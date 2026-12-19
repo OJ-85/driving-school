@@ -23,6 +23,7 @@ import { assess, missingInspectionItems, translateSavedAssessment } from '../lea
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { steeringFinding } from '../content/steering-feedback'
+import { stoppingContact } from '../content/stopping-feedback'
 import { junctionFeedback } from '../content/junction-feedback'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
@@ -504,7 +505,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         missedTurn ? missedTurn.title :
         final.uncheckedReverseTick !== null && (final.sawMirror || final.sawShoulder) ? reverseFinding(final,language)+'.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
-      el('feedback-tip').textContent = success ? '' : steering?.tip ?? missedTurn?.tip ?? guidedTaskText(task, language).brief
+      el('feedback-tip').textContent = success ? '' : steering?.tip ?? stoppingContact(final,language)?.tip ?? missedTurn?.tip ?? guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = manualCopy.hillStats(
         final.manual.hill.maxRollback.toLocaleString(language, { maximumFractionDigits: 2 }), final.manual.stalls.length)
       if(final.cabin.technical) {
@@ -556,7 +557,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-body').textContent = final.contact === 'cone' ? copy.cone :
       final.contact === 'edge' ? copy.edge : final.outcome !== 'finished' ? copy.timeout :
       missed ? reverseFinding(final,language)+'.' : handling.combined
-    el('feedback-tip').textContent = final.contact ? handling.contact : missed ? copy.reverseTip : ''
+    el('feedback-tip').textContent = final.contact ? stoppingContact(final,language)?.tip ?? handling.contact : missed ? copy.reverseTip : ''
     return
   }
   const completed = final.outcome === 'finished'

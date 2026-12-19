@@ -32,6 +32,34 @@ export function nearestCone(pose: Pose, cones: readonly number[][]) {
   return {gap, body, edge, x, z}
 }
 
+// Locate the touching part of the body on the short course. Use the same
+// recorded pose for current and archived drives without running physics again.
+export function bayContactPoint(pose: Pose, contact: 'cone' | 'edge') {
+  const {x:halfWidth,y:halfLength}=carHalfSize
+  const c=Math.cos(pose.heading), s=Math.sin(pose.heading)
+  let point
+  if(contact==='cone') {
+    const cone=nearestCone(pose,course.cones)
+    if(!cone || cone.gap>1e-5) return
+    point=cone.body
+  } else {
+    const corners=[-halfWidth,halfWidth].flatMap(x=>[-halfLength,halfLength].map(z=>bodyPoint(pose,x,z)))
+    const outside=({x,z}:{x:number,z:number})=>
+      Math.max(Math.abs(x)-course.width/2,Math.abs(z)-course.length/2)
+    const depth=Math.max(...corners.map(outside))
+    if(depth < -1e-5) return
+    // A straight impact reaches the boundary with both corners at once.
+    const leading=corners.filter(p=>depth-outside(p)<1e-5)
+    point={x:leading.reduce((n,p)=>n+p.x,0)/leading.length,z:leading.reduce((n,p)=>n+p.z,0)/leading.length}
+  }
+  const dx=point.x-pose.x, dz=point.z-pose.z
+  const lateral=dx*c+dz*s, aft=-dx*s+dz*c
+  const left=lateral<=-halfWidth+1e-5, right=lateral>=halfWidth-1e-5
+  const part=aft<=-halfLength+1e-5 ? left?'frontLeft':right?'frontRight':'front' :
+    aft>=halfLength-1e-5 ? left?'rearLeft':right?'rearRight':'rear' : left?'left':'right'
+  return {point,part} as const
+}
+
 function layout(cones: number[][], length: number) {
   const { R } = collisionEngine()
   const world = new R.World({ x: 0, y: 0 })
