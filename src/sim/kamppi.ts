@@ -1,4 +1,5 @@
-import { stationChangeId, stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationText, stationWalkId } from '../content/kamppi-station'
+import { queueTargetSeconds, stationChangeId, stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationSpeedLimit, stationStart, stationText, stationWalkId } from '../content/kamppi-station'
+import { triggers as changeTargets } from '../content/lane-change.json'
 import { advanceChange, type ChangeFault, type StationChange } from './kamppi-lane-change'
 import { advanceStationWalker, startStationWalkers, type StationPedestrian, type StationWalkEvent } from './kamppi-crossings'
 import { advanceQueue, nearestAhead, startPassingCar, startQueue, stationPhase, type QueueCar } from './kamppi-traffic'
@@ -61,7 +62,7 @@ export function stepKamppi(prev:KamppiState,input:Input,measureClearance=true):K
   let signalSince=prev.signal===lamps.signal ? prev.signalSince : tick
   const gaze=gazeTarget(input)
   const {at:along,right}=stationPosition(car)
-  const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
+  const fastTicks=Math.abs(car.speed)*3.6>stationSpeedLimit ? prev.fastTicks+1 : 0
   let {nextLight,committed,passedFork,events,eventTick}=prev
   let outcome:DriveFrame['outcome']='driving'
   function record(event:StationEvent) {
@@ -99,9 +100,9 @@ export function stepKamppi(prev:KamppiState,input:Input,measureClearance=true):K
   let followingTicks=0
   if (traffic) {
     const gap=stationGap(car,traffic,front)
-    if (manoeuvring && gap?.seconds!==undefined && gap.seconds<0.8 && gap.metres>0) changeFault('front')
+    if (manoeuvring && gap?.seconds!==undefined && gap.seconds<changeTargets.shortGapSeconds && gap.metres>0) changeFault('front')
     // Ignore slow queue creep and brief changes in spacing. Two seconds is the training target.
-    if (gap?.seconds!==undefined && gap.seconds<2) {
+    if (gap?.seconds!==undefined && gap.seconds<queueTargetSeconds) {
       followingTicks=(prev.followingTicks ?? 0)+1
       if (followingTicks===HZ && !events.some(e=>e.rule==='gap'))
         record({tick,along,rule:'gap',metres:gap.metres,seconds:gap.seconds})

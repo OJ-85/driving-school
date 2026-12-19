@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { stationFinish, stationFork, stationId, stationLane, stationLights, stationPoint, stationPosition, stationQueueId } from '../src/content/kamppi-station'
 import { assess, translateSavedAssessment } from '../src/learning/assessment'
+import { queueText } from '../src/content/kamppi-station'
 import { packReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { playRecording, scenarioIds } from '../src/sim/headless'
@@ -94,9 +95,23 @@ it('marks a sustained short gap before the impact, with separate replay frames a
   for (const lang of ['fi','sv','en'] as const) {
     const translated=translateSavedAssessment(report,state,lang)
     expect(translated.events[0].section).toContain('20 §')
+    expect(translated.events[0].tip).toContain(queueText[lang].target)
+    expect(translated.events[1].section).toBe('3 ja 20 §')
+    expect(translated.events.map(e=>e.lawCheckedOn)).toEqual(['2026-12-19','2026-12-19'])
     expect(translated.events[1]).toMatchObject({practiceId:stationQueueId,severity:'vaaratilanne'})
     expect(translated.events[1].title).toContain(stationHint(state,lang))
   }
+  for(const event of report.events) delete event.lawCheckedOn
+  report.events[0].tip=report.events[0].tip.replace(' '+queueText.fi.target,'')
+  report.events[1].section='Harjoitusradan tavoite'
+  const [priorGap,priorContact]=translateSavedAssessment(report,state,'en').events
+  expect(priorGap.tip).toMatch(/^Gap \d+\.\d m/)
+  expect(priorGap.tip).not.toContain(queueText.en.target)
+  expect(priorContact.tip).toBe(queueText.en.tip)
+  expect(priorContact.section).toBe('Harjoitusradan tavoite')
+  expect(priorContact.lawCheckedOn).toBeUndefined()
+  report.events[0].tip='Oma palaute'
+  expect(translateSavedAssessment(report,state,'sv').events[0]).toEqual(report.events[0])
 })
 
 it('does not count a brief gap or slow creeping as sustained tailgating',()=>{

@@ -58,7 +58,7 @@ it('preserves the front bumper crossing, phase, street and assessment in saved h
   const saved=assess(state)
   for (const lang of ['fi','sv','en'] as const) {
     const report=translateSavedAssessment(saved,state,lang)
-    expect(report.events[0]).toMatchObject({section:'74 § ja liite 2, kohta 1',practiceId:stationId})
+    expect(report.events[0]).toMatchObject({section:'74 § ja liite 2, kohta 1',practiceId:stationId,lawCheckedOn:'2026-12-04'})
     expect(report.events[2].title).toContain(lang==='sv' ? 'Stationsplatsen' : 'Asema-aukio')
   }
   expect((await playRecording(packReplay(record))).state).toEqual(state)
@@ -72,6 +72,7 @@ it('uses the decision at amber onset and treats red and amber together as stop',
   expect(cross(20*60).events).toEqual([])
   expect(cross(21*60,true).events).toEqual([])
   expect(cross(21*60).events[0].rule).toBe('amberLight')
+  expect(assess(cross(21*60)).events[0]).toMatchObject({section:'74 § ja liite 2, kohta 3',lawCheckedOn:'2026-12-04'})
 })
 
 it('separates the wrong branch, missed signal, sustained speeding and pavement contact',()=>{
@@ -81,9 +82,14 @@ it('separates the wrong branch, missed signal, sustained speeding and pavement c
   const missed=stationDrive({signal:false}).state
   expect(missed).toMatchObject({outcome:'finished',events:[{rule:'signal',fault:'missing'}]})
   expect(assess(missed).suggestion).toBe(stationId)
+  expect(assess(missed).events[0].lawCheckedOn).toBe('2026-12-19')
   const fast=stationDrive({speed:9,ignoreLights:true}).state
   expect(fast.events[0]).toMatchObject({rule:'speed',speedKmh:32.4})
   expect(fast.events.at(-1)?.rule).toBe('kerb')
+  const report=assess(fast,'en')
+  expect(report.events[0]).toMatchObject({section:'8 § ja liite 3.3, C32 ja C34',lawCheckedOn:'2026-12-19'})
+  expect(report.events[0].tip).toContain('32.4 km/h')
+  expect(report.events.at(-1)?.lawCheckedOn).toBeUndefined()
   expect(fast.outcome).toBe('collision')
 })
 

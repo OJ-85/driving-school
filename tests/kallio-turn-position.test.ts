@@ -29,6 +29,7 @@ it.each([[right,'right',1.3,'Too far left'],[left,'left',2.3,'too far right']] a
     const report=translateSavedAssessment(saved,state,'en')
     expect(report.events[0]).toMatchObject({title:expect.stringContaining(title),section:'21 §',practiceId:plannedKallioId})
     expect(report.events[0].tip).toContain('12 m')
+    expect(report.events[0].lawCheckedOn).toBe('2026-12-15')
     expect(report.events[0].tip).toContain(offset+' m')
     expect(translateSavedAssessment(saved,state,'sv').events[0].title).toContain('Fjärde Linjen')
     const record=packReplay({...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(f=>Array(6).fill(f)).slice(0,state.tick)})

@@ -55,7 +55,7 @@ it('replays bicycle impact at its recorded frame and restores the previous pedes
   expect(startKallio(ends,100).cyclist!.cruise).not.toBe(state.cyclist!.cruise)
   for (const lang of ['fi','sv','en'] as const) {
     const [event]=assess(state,lang).events
-    expect(event).toMatchObject({severity:'vaaratilanne',section:'4 §',tick:1710,practiceId:plannedKallioId})
+    expect(event).toMatchObject({severity:'vaaratilanne',section:'4 §',tick:1710,practiceId:plannedKallioId,lawCheckedOn:'2026-12-19'})
     expect(event.title).toContain(lang==='sv' ? 'Agricolagatan' : 'Agricolankatu')
   }
 })

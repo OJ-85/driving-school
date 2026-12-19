@@ -124,12 +124,25 @@
     "44": "0ef0adae4310d9599daf882de9dc7ba26d1822ac8c21bf2d20f63ea35e12f077",
     "45": "50fa3f54c39640d80e6c37e7a5b639e199766fe97db9662fcc54e1f19d5b4e9b",
     "A9": "1aa0138ba82cc48a42452205ec079902b5b57fef47e22fd91a86bfd5248007e5",
+    "C18": "5ad1e287a8f2b19074fe7dc7b58e225e5ecc4eb0f3ddefd8dce55690fadb956e",
     "C32": "0ca6a5b7a4485252b34432f035617657407385bce5a47c551f4692d87e53b26c",
+    "C34": "5c8acea3389ffaaac81260b7cbffe3dfaa4552c7453ba74726a96d9af8c9b7c9",
     "E24": "568ad33b2973ab2d6913360670f719fc8e9f1566fe44a39c7c51e56b2aa56d0e",
     "E26": "62773f4f52785256856367467b5b27630619b56ed4675811d3d5aa5d9a346a3d",
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
+        "urban.speed": ["8", "C32", "C34"],
+        "kallio.turnBan": ["8", "C18"],
+        "kallio.cycleContact": ["4"],
+        "kamppi.gap": ["20"],
+        "kamppi.contact": ["3", "20"]
+      }
+    },
     {
       "checked": "2026-12-19",
       "version": "20261079",

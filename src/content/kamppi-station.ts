@@ -5,6 +5,8 @@ export const stationId='helsinki-kamppi-v1-station'
 export const stationQueueId='helsinki-kamppi-v1-queue'
 export const stationWalkId='helsinki-kamppi-v1-crossings'
 export const stationChangeId='helsinki-kamppi-v1-change'
+export const stationSpeedLimit=30
+export const queueTargetSeconds=2
 // Every historical version belongs to one exercise. Only the latest is used for new drives.
 const recordings=[
   [58,stationId],[59,stationQueueId],[60,stationWalkId],[61,stationChangeId],
@@ -71,11 +73,13 @@ export function queueDistance(gap:{metres:number,seconds?:number},language:Lesso
   const label={fi:'Väli',sv:'Avstånd',en:'Gap'}[language]
   const format=(n:number)=>n.toFixed(1).replace('.',language==='en' ? '.' : ',')
   // Avoid rounding a short headway up to the two-second training target.
-  const seconds=gap.seconds===undefined ? '' : gap.seconds<2 && gap.seconds>=1.95 ? '< 2' : format(gap.seconds)
+  const seconds=gap.seconds===undefined ? '' : gap.seconds<queueTargetSeconds && gap.seconds>=queueTargetSeconds-.05
+    ? '< '+queueTargetSeconds : format(gap.seconds)
   return label+' '+format(gap.metres)+' m'+(seconds ? ' ('+seconds+' s)' : '')
 }
 export const queueText={
   fi:{
+    target:`Harjoituksessa tavoite on vähintään ${queueTargetSeconds} s. Väli jäi tavoitetta lyhyemmäksi vähintään sekunnin ajaksi.`,
     title:'Jonossa Asema-aukiolle',other:'Kaksi autoa edellä',start:'Aja jonossa Asema-aukiolle',
     brief:'Seuraa kahta autoa oikealla kaistalla. Tavoittele ajossa vähintään kahden sekunnin turvaväliä. Tarkista jokainen valo itse ja näytä suuntaa oikealle ennen haaraa.',
     braking:'Edellä ajava jarruttaa',waiting:'Jono pysähtyi',moving:'Jono lähtee liikkeelle',
@@ -83,6 +87,7 @@ export const queueText={
     review:'Vertaa omaa jarrutustasi edellä ajavan jarruvaloihin ja tarkista valot ennen liikkeellelähtöä.',
   },
   sv:{
+    target:`Målet i övningen är minst ${queueTargetSeconds} s. Avståndet låg under målet i minst en sekund.`,
     title:'I kö till Stationsplatsen',other:'Två bilar framför dig',start:'Kör i kö till Stationsplatsen',
     brief:'Följ två bilar i höger körfält. Sikta på minst två sekunders avstånd under körningen. Kontrollera varje trafikljus själv och blinka höger före förgreningen.',
     braking:'Bilen framför bromsar',waiting:'Kön har stannat',moving:'Kön börjar röra sig',
@@ -90,6 +95,7 @@ export const queueText={
     review:'Jämför din inbromsning med bromsljusen framför dig och kontrollera trafikljuset innan du kör iväg.',
   },
   en:{
+    target:`The exercise target is at least ${queueTargetSeconds} s. Your gap stayed below it for at least one second.`,
     title:'In traffic to Asema-aukio',other:'Two cars ahead',start:'Drive in traffic to Asema-aukio',
     brief:'Follow two cars in the right lane. Aim for at least a two-second gap while moving. Check each light yourself and signal right before the fork.',
     braking:'Car ahead braking',waiting:'Queue stopped',moving:'Queue moving off',
