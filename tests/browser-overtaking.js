@@ -5,7 +5,7 @@ async root => {
     sv:{left:'Styr åt vänster', right:'Styr åt höger', meet:'höger om spärrlinjen', assess:'Bedöm den mötande', pass:'omkörda bilen i spegeln', returned:'Fortsätt i ditt körfält'},
     en:{left:'Steer left', right:'Steer right', meet:'right of the solid line', assess:'Assess the oncoming', pass:'passed in your mirror', returned:'Continue in your lane'},
   }[language]
-  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
@@ -120,6 +120,10 @@ async root => {
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-overtaking-pass')
     await drive(0)
     await click('review')
+    for (const section of ['32 § 2 mom. 2 ja 3 kohta','30 ja 32 §','20 ja 30–33 §']) {
+      const source=page.locator('#rule-events a').filter({hasText:section})
+      await source.locator('..').locator('time[datetime="2026-12-19"]').waitFor()
+    }
     const eventTicks=[]
     for (const title of ['Ohitusväli ei riittänyt','Vastaantuleva auto joutui jarruttamaan','Törmäys maantien liikenteeseen']) {
       await page.locator('#rule-events').getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())

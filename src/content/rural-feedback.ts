@@ -1,5 +1,9 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
+import overtaking from './overtaking.json'
+import ruralTour from './rural-tour.json'
+import voice from './instructor-voice.json'
+import { ruleReviewDates } from './law-reviews'
 
 export const ruralReview = {
   fi: {
@@ -293,8 +297,8 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
     'rural-entry': {
       look: {title:'Du kontrollerade inte båda hållen på landsvägen', tip:'Se åt vänster och höger precis innan du kör ut på landsvägen.'},
-      signal: {title:'Blinkers saknades före svängen', tip:'Blinka åt det håll du ska svänga redan före korsningen.'},
-      yield: {title:'En förare på landsvägen måste bromsa', tip:'Vänta på en lucka där du kan köra ut utan att hindra den övriga trafiken.'},
+      signal: {title:'Blinkers saknades före svängen', tip:'Blinka i god tid före korsningen och fortsätt blinka genom hela svängen.'},
+      yield: {title:'En förare på landsvägen måste bromsa', tip:'Väjningspliktsmärket kräver att du väjer. Visa det i god tid genom att sakta in eller stanna. Vänta på en lucka där föraren på landsvägen slipper bromsa.'},
       contact: {title:'Kollision med trafik på landsvägen', tip:'Bedöm den närmande bilens hastighet och låt den passera korsningen om det behövs.'},
       route: {title:'Du lämnade rutten vid infarten', tip:'Sväng åt det angivna hållet och räta upp bilen i ditt körfält.'},
       speed: {title:'Du överskred hastighetsgränsen', tip:'Lätta på gasen och håll den gällande hastighetsbegränsningen.'},
@@ -305,7 +309,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       restSignal: {title:'Blinkers saknades när du svängde in på rastplatsen', tip:'Blinka höger innan du kör åt sidan.'},
       fatigue: {title:'Du fortsatte köra trött förbi rastplatsen', tip:'Känn igen upprepade gäspningar och tunga ögonlock. Parkera på ett säkert ställe och vila.'},
       following: {title:'Avståndet till bilen framför blev för kort', tip:'Anpassa hastigheten till bilen framför och lämna utrymme för att bromsa.'},
-      solid: {title:'Du korsade spärrlinjen', tip:'Stanna till höger om spärrlinjen och vänta på en lämplig omkörningssträcka.'},
+      solid: {title:'Du korsade spärrlinjen', tip:'Håll dig till höger om den dubbla spärrlinjen. Du får varken köra på linjen eller korsa den.'},
       outCheck: {title:'Du missade en kontroll före omkörningen', tip:'Kontrollera vänster sidospegel och döda vinkeln till vänster innan du kör ut.'},
       backCheck: {title:'Du missade spegelkontrollen före återgången', tip:'Kontrollera i spegeln att avståndet till den omkörda bilen är tillräckligt.'},
       signal: {title:'Blinkers saknades vid körfältsbytet', tip:'Blinka åt det håll du ska byta innan du flyttar dig och håll blinkern på under bytet.'},
@@ -350,8 +354,8 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
     'rural-entry': {
       look: {title:'You missed a check along the main road', tip:'Look left and right just before joining the main road.'},
-      signal: {title:'Turn signal missing', tip:'Signal in the direction of your turn before reaching the junction.'},
-      yield: {title:'A driver on the main road had to brake', tip:'Wait for a gap that lets you join without disrupting traffic on the main road.'},
+      signal: {title:'Turn signal missing', tip:'Signal in good time before reaching the junction and keep signalling throughout the turn.'},
+      yield: {title:'A driver on the main road had to brake', tip:'The sign requires you to give way. Show this early by slowing down or stopping. Wait for a gap that lets you join without making the driver on the main road brake.'},
       contact: {title:'Collision with traffic on the main road', tip:'Judge the approaching car’s speed and let it pass the junction if needed.'},
       route: {title:'You left the route while joining', tip:'Turn in the indicated direction and straighten up in your lane.'},
       speed: {title:'Speed limit exceeded', tip:'Ease off the accelerator and stay within the posted limit.'},
@@ -362,7 +366,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       restSignal: {title:'No signal when pulling into the rest area', tip:'Signal right before moving over to the side.'},
       fatigue: {title:'You drove on past the rest area while tired', tip:'Recognise repeated yawning and heavy eyelids. Park somewhere safe and rest.'},
       following: {title:'Following distance too short', tip:'Match your speed to the vehicle ahead and leave room to brake.'},
-      solid: {title:'You crossed the solid line', tip:'Stay to the right of the solid line and wait for a suitable place to overtake.'},
+      solid: {title:'You crossed the solid line', tip:'Stay to the right of the double solid line. You must not drive on it or cross it.'},
       outCheck: {title:'Check missed before overtaking', tip:'Check your left mirror and left blind spot before pulling out.'},
       backCheck: {title:'Mirror check missed before returning', tip:'Check your mirror to make sure you are far enough ahead of the vehicle you passed.'},
       signal: {title:'Lane-change signal missing', tip:'Signal in the direction of the change before moving across and keep the indicator on during the change.'},
@@ -400,4 +404,58 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
 export function ruralRule<T extends RuleText>(family:RuleFamily, key:string, rule:T, language:LessonLanguage): T {
   const translation = language !== 'fi' && rules[language][family][key]
   return translation ? {...rule, ...translation} : rule
+}
+
+// These numbers are simulator scoring targets. Keep them out of the statute label.
+function exerciseTarget(id:string, language:LessonLanguage) {
+  const {followingSeconds,returnSeconds} = overtaking.triggers
+  const speed = ruralTour.scenarios.thaw.thaw.targetKmh
+  switch (id) {
+    case 'overtaking.following': return {
+      fi:`Tässä harjoituksessa tavoite on vähintään ${followingSeconds} sekunnin turvaväli.`,
+      sv:`I övningen är målet ett avstånd på minst ${followingSeconds} sekunder till bilen framför.`,
+      en:`This exercise aims for a gap of at least ${followingSeconds} seconds behind the vehicle ahead.`,
+    }[language]
+    case 'overtaking.returnGap': return {
+      fi:`Jätä tässä harjoituksessa ohitetulle autolle vähintään ${returnSeconds} sekunnin väli sen nopeudella.`,
+      sv:`Lämna i övningen minst ${returnSeconds} sekunders avstånd räknat med den omkörda bilens fart.`,
+      en:`In this exercise, leave a gap of at least ${returnSeconds} seconds at the speed of the vehicle you passed.`,
+    }[language]
+    case 'rural-tour.roughSpeed': return {
+      fi:`Harjoituksen tavoite vaurion kohdalla on enintään ${speed} km/h.`,
+      sv:`Övningens mål är högst ${speed} km/h vid vägskadan.`,
+      en:`The target in this exercise is at most ${speed} km/h over the damaged surface.`,
+    }[language]
+  }
+}
+
+// Other drives reuse rural translations. Only date findings from the reviewed scenarios.
+export function reviewedRuralRule<T extends RuleText>(family:RuleFamily, key:string, rule:T, language:LessonLanguage) {
+  const translated=ruralRule(family,key,rule,language)
+  const id=family+'.'+key
+  const lawCheckedOn=ruleReviewDates.get(id)
+  const target=exerciseTarget(id,language)
+  return {...translated, ...(target && {tip:translated.tip+' '+target}), ...(lawCheckedOn && {lawCheckedOn})}
+}
+
+// Reports from before the rural source review store Finnish text instead of a rule ID.
+// Match only known previous wording when translating them, without upgrading their citations.
+export const previousRuralFeedback: Record<string,{section:string,tip?:string}> = {
+  'rural-entry.signal':{section:'48 §',tip:voice['rural-entry-signal']},
+  'rural-entry.yield':{section:'B5',tip:voice['rural-entry-yield']},
+  'rural-entry.contact':{section:'B5'},
+  'rural-entry.speed':{section:'Harjoituksen nopeusrajoitus'},
+  'overtaking.phone':{section:'98 §'},
+  'overtaking.fatigue':{section:'17 §'},
+  'overtaking.solid':{section:'K3',tip:voice['overtaking-solid']},
+  'overtaking.signal':{section:'48 §'},
+  'overtaking.gap':{section:'32 §'},
+  'overtaking.following':overtaking.rules.following,
+  'overtaking.returnGap':overtaking.rules.returnGap,
+  'overtaking.speed':{section:'Harjoituksen nopeusrajoitus'},
+  'rural-tour.roughSpeed':{section:'Tieliikennelaki 5 § ja harjoituksen tilannenopeustavoite',tip:ruralTour.rules.roughSpeed.tip},
+  'rural-tour.limit':{section:'Osuuden nopeusrajoitus'},
+  'rural-tour.lane':{section:'Ajoneuvon paikka ajoradalla'},
+  'rural-tour.conflict':{section:'Kohtaaminen maantiellä'},
+  'rural-tour.contact':{section:'Kohtaaminen maantiellä'},
 }

@@ -186,10 +186,23 @@ async root => {
     await ready()
     await page.locator('#exercise').selectOption('koivula-rural-right')
     await drive('right',0,'sv')
+    async function yieldReference(list,locale) {
+      const label={sv:'25 § samt bilagorna 3.2 och 4.2, B5 och L2',fi:'25 § sekä liitteet 3.2 ja 4.2, B5 ja L2',
+        en:'section 25 and Annexes 3.2 and 4.2, B5 and L2'}[locale]
+      const link=by(list).locator('a').filter({hasText:label})
+      await link.waitFor()
+      const article=locale==='sv' ? 'sv/lagstiftning' : 'fi/lainsaadanto'
+      if(await link.getAttribute('href')!=='https://www.finlex.fi/'+article+'/2018/729') throw Error('Wrong yield source')
+      const date=link.locator('..').locator('time[datetime="2026-12-19"]')
+      await date.waitFor()
+      if(!(await date.innerText()).includes(locale==='en'?'19/12/2026':'19.12.2026')) throw Error('Wrong yield review date')
+    }
+    await yieldReference('rule-events','sv')
     if(!(await text('feedback-tip')).includes('började bromsa') || await text('other-label')!=='Trafik på landsvägen') throw Error('Missing braking feedback')
     await setLanguage('fi')
     if(!(await text('feedback-tip')).includes('alkoi jarruttaa')) throw Error('Missing Finnish replay tip')
     await click('review')
+    await yieldReference('rule-events','fi')
     const entry=await seek('Auto siirtyi Harjuntielle','Vaihda ohjaamoon')
     const brake=await seek('Vasemmalta tullut auto alkoi jarruttaa','Vaihda ohjaamoon')
     if(!(entry<brake)) throw Error('Braking occurred before entry')
@@ -201,6 +214,17 @@ async root => {
     await seek('Käännös päättyi','Vaihda ohjaamoon')
     await page.getByRole('button',{name:/Maantiellä ajava joutui jarruttamaan/}).first().evaluate(node=>node.click())
     if (Number(await page.locator('#timeline').inputValue())!==brake) throw Error('Wrong yield event on replay')
+    await click('primary')
+    await setLanguage('en')
+    await saved()
+    await page.reload()
+    await ready()
+    await click('open-history')
+    await yieldReference('saved-events','en')
+    await click('history-replay')
+    await page.locator('#replay-tools').waitFor()
+    await yieldReference('rule-events','en')
+    if(await jump('yield')!==brake) throw Error('Saved yield event moved')
     return {lesson:13,right:true,left:true,peakKmh:peaks,saved:true,entered,turned,earlyEntry:entry,brake}
   } finally {await context.close()}
 }

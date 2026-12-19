@@ -49,7 +49,7 @@ import { steeringFinding } from '../content/steering-feedback'
 import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
-import { ruralRule, ruralStrengths } from '../content/rural-feedback'
+import { previousRuralFeedback, reviewedRuralRule, ruralRule, ruralStrengths } from '../content/rural-feedback'
 import { nightRules, riskReview } from '../content/risk-feedback'
 import { wildlifeStrengths } from '../content/night-driving-text'
 import cityLessons from '../content/city-lessons.json'
@@ -358,18 +358,16 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
-      ...rated(e.tick,ruralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTourText[language].patches[e.patch])),
+      ...rated(e.tick,reviewedRuralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTourText[language].patches[e.patch])),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
       ...rated(e.tick,e.rule==='closed' ? ruralRule(s.world,'closed',detour.closedRule,language) : ruralRule(s.world,e.rule,signposted.rules[e.rule],language)),
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
-    case 'overtaking': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
-    case 'motorway': return s.events.map(e => rated(e.tick,{
-      ...ruralRule(s.world,e.rule,motorway.rules[e.rule],language),lawCheckedOn:ruleReviewDates.get('motorway.'+e.rule),
-    }))
-    case 'rural-entry': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
+    case 'overtaking': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
+    case 'motorway': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,motorway.rules[e.rule],language)))
+    case 'rural-entry': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
     case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e,language))
     case 'roadworks': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
@@ -627,8 +625,13 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   const oldTip = end.world === 'course' && end.drill === 'inspection'
     ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
-    const index = original.findIndex(row => {
-      if (row.tick !== event.tick || row.area !== event.area || row.section !== event.section || row.severity !== event.severity) return false
+    const index = original.findIndex((row,i) => {
+      if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
+      if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour')) {
+        const previous=previousRuralFeedback[end.world+'.'+end.events[i].rule]
+        if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
+      }
+      if (row.section !== event.section) return false
       if (end.world==='course' && end.drill==='steering' && row.tick===end.tick) {
         if (end.contact==='cone' && event.title===fi.coneRule && event.tip===fi.contactTip) return true
         if (end.outcome==='off-route' && event.title===fi.gateRule && event.tip===fi.gateTip) return true
