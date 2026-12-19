@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Tasa-arvoinen risteys ilman liikennettä (MVP-tilanne 2, 3.5, 7.6, 8.3, 8.4 ja 8.6). Oppitunnin 5 palaute kertoo, kumpi sivukatu jäi tarkistamatta. Uusinta vertaa kummankin suunnan ensimmäistä katsetta hetkeen, jolloin auton keula ylitti risteyksen reunan. Myöhäiseen katseeseen pääsee suoraan aikajanalta. Testit kattavat viimeisen hyväksytyn tarkistuksen, puuttuvat katseet, peilit ja olan yli katsomisen sekä kesken jääneen lähestymisen. Arviointi ja tallennusmuoto säilyvät ennallaan.
+
 Kärkikolmio vilkkaalla kadulla (MVP-tilanne 4, 6.5, 7.3, 8.4 ja 8.6). Risteyksen uusinta yhdistää liikennevirrassa syntyvän auton numeron palautteeseen, karttaan ja etäisyysmittaukseen. Jos autot reagoivat molemmista suunnista samalla hetkellä, kumpikin näkyy omalla numerollaan. Testit seuraavat autoa myös aiemman auton poistuttua, pienimmän välin kohdalla ja tallenteen avaamisen jälkeen. Arviointi ja tallennusmuoto säilyvät ennallaan.
 
 STOP ja kulman aita (MVP-tilanne 5, 7.3, 7.6, 8.4 ja 8.6). Näkölinja kulkee kuljettajan silmän kohdalta vasemmalta tulevien kaistalle. Aidan kaksi osaa ovat yhteisiä näkymälle, havainnoinnin arvioinnille ja uusinnalle. Vertailupiste on harjoitusta varten valittu 20 metrin päähän risteyksen keskeltä. Arviointi erottaa pysähtymisen, sivukatujen tarkistuksen ja väistämisen. Testit vertaavat samaa ajoa varhaisen katseen kanssa ja ilman uutta tarkistusta, myös tallennuksen jälkeen. Uusintaversiot 68 ja 69 säilyttävät vanhojen ajojen alkuperäiset tulokset.

@@ -8,6 +8,7 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {junctions,lineZ, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
+import {emptyJunctionGuide} from './empty-junction-guide'
 import {junctionMeasurements} from './junction-measurements'
 import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
 import {signalReplay} from './signal-replay'
@@ -26,7 +27,8 @@ function showSightLine(state:State) {
     return
   }
   const side=gaze==='left' ? -1 : gaze==='right' ? 1 : 0
-  path.setAttribute('stroke','#fff')
+  const checked=gaze==='left' ? state.sawLeft : state.sawRight
+  path.setAttribute('stroke',state.junction==='empty' && side ? (checked ? '#65f4b1' : '#ff755a') : '#fff')
   path.setAttribute('d',side ?
     `M${x+side*1.6} ${z-0.8} l${side*7} -1.8 m${-side*1.6} -0.75 l${side*1.6} 0.75 ${-side*1.1} 1.5` : '')
 }
@@ -40,6 +42,13 @@ function projectJunction(state:State, guide?:JunctionReplay) {
     stop.setAttribute('stroke',missed ? '#ff755a' : state.stoppedAtLine ? '#65f4b1' : '#fff')
     stop.setAttribute('d',`M0 ${lineZ-.8} v.8 h${junctionNetwork.player.street.width/2} v-.8`)
   } else stop.setAttribute('d','')
+  const edge=el('junction-entry-edge')
+  if(state.junction==='empty') {
+    const entry=guide?.moments.entry
+    const crossed=entry!==undefined && state.tick>=entry
+    edge.setAttribute('stroke',!crossed ? '#fff' : state.sawLeft && state.sawRight ? '#65f4b1' : '#ff755a')
+    edge.setAttribute('d',`M0 ${junctionNetwork.entryZ} h${junctionNetwork.player.street.width/2}`)
+  } else edge.setAttribute('d','')
   showSightLine(state)
 }
 
@@ -91,14 +100,17 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
   const details=guide ? crossingDetails(guide,language) : signalReplay(frames,language)
   if(!details) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
-  const timeline=[...details.timeline,...measurements.moments].sort((a,b)=>a.tick-b.tick)
+  const empty=guide?.junction==='empty' ? emptyJunctionGuide(frames,guide,language) : undefined
+  const timeline=[...details.timeline,...measurements.moments,...(empty?.timeline ?? [])].sort((a,b)=>a.tick-b.tick)
   return {world:'street' as const,title:details.title,timeline,checks:details.checks,
     project(frame:State,bounds:{left:number,width:number},metresPerPixel:number) {
       projectJunction(frame,guide)
       measurements.project(frame,bounds,metresPerPixel)
     },
     describe(frame:State) {
-      return {...details.describe(frame),reading:measurements.reading(frame)}
+      const description=details.describe(frame)
+      const reading=measurements.reading(frame)
+      return empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
     },
   }
 }
