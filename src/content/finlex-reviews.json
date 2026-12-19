@@ -31,6 +31,12 @@
     }]
   },
   "provisions": {
+    "82": "376e906af64c88456e9fd74f5b698faedf1fa95ecdda562c80eafce0e176324f",
+    "A11": "3382ebdb0f6833010f1e0089122f74ac0016d9892881d29f060a0639f600a01a",
+    "C1": "3acb645ed890d2d0cd9e3f0954da0f4baf286888c23310a41c3bc94560843bd0",
+    "F1": "3fbb4514c9fc26177903227f7d131a7ac75f1b190d7a4ae46b789130e848b7eb",
+    "F2": "7644cf4ec358761b5cad52e449da664f698b16063fb1d6b83d149a8e04920604",
+    "F3": "7b987abe41d5a5fd8b926418bfa6df295d9d9ec6dc9bac87a091d121ab93e517",
     "9": "fe245dcd9603379eb77d11d8b1557d8ffbe5873ec78dd2f6535e42d61a4925f2",
     "E10": "7ebe547dad1fce71ab12ca23e5cd60dc3641ed5cf63374b7651719b447947024",
     "E14": "fffc4ff333244dc049615a52dfb439ab2be14b9cab6f5f41fb09b761589e1b83",
@@ -117,6 +123,37 @@
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
+        "tyomaa-ennakkovaroitus": ["4", "5", "A11"],
+        "tyomaa-iltarajoitus": ["8", "82", "C32"],
+        "tyomaa-kuorma-auton-takana": ["4", "20"],
+        "tyomaa-ajovuoron-vaihto": ["8", "65", "C1"],
+        "tyomaa-ajolupa-este": ["3", "5", "8"],
+        "tyomaa-ohjaamaton-este": ["30"],
+        "tyomaa-sivusiirtyma": ["35", "48"],
+        "tyomaa-kaivannon-paa": ["3", "35", "48"],
+        "tyomaa-tyontekija": ["3", "4", "5"],
+        "kiertotie-navigaattori": ["8", "C1"],
+        "kiertotie-seuraava-haara": ["4", "48", "liite3.6"],
+        "kiertotie-oikealta": ["24"],
+        "kiertotie-mennyt-kaannos": ["3", "34"],
+        "kiertotie-pyorailija": ["24"],
+        "kiertotie-nopeus": ["5", "8", "C32"],
+        "kuva-koivula-roadworks-controller-38": ["A11"],
+        "kuva-koivula-roadworks-controller-164": ["5", "8", "C32"],
+        "kuva-koivula-roadworks-controller-630": ["8", "65", "C1"],
+        "kuva-koivula-roadworks-controller-852": ["8", "65", "C1"],
+        "kuva-koivula-roadworks-controller-958": ["35", "48"],
+        "kuva-koivula-roadworks-controller-1420": ["3", "35", "48"],
+        "kuva-koivula-roadworks-controller-1730": ["8", "C32"],
+        "kuva-koivula-detour-koskela-228": ["81", "F1", "F2", "F3"],
+        "kuva-koivula-detour-koskela-625": ["8", "C1"],
+        "kuva-koivula-detour-koskela-1098": ["24", "81", "liite3.6"]
+      }
+    },
     {
       "checked": "2026-12-19",
       "version": "20261079",

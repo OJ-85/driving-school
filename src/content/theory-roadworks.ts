@@ -53,7 +53,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:0, explanation:'Varoitus antaa aikaa sovittaa ajaminen tulevaan vaarakohtaan. Katveessa voi olla pysähtynyt jono jo ennen varsinaista työaluetta.',
   },
   {
-    kind:'text', ...work, id:'tyomaa-iltarajoitus', section:'8 § ja liite 3.3, C32',
+    kind:'text', ...work, id:'tyomaa-iltarajoitus', section:'8 ja 82 § sekä liite 3.3, C32',
     translations:{
       sv:{
         prompt:'Du kör genom ett vägarbete på kvällen. Maskinerna är avstängda, men ett 30-märke står kvar utan någon tilläggsskylt som begränsar tiden. Vilken hastighetsgräns gäller?',
@@ -62,7 +62,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'Den skyltade gränsen på 30 km/h även nu.',
           '30 km/h bara om jag ser någon i arbetskläder på körbanan.',
         ],
-        explanation:'Gränsen gäller även när inga arbetare syns. Det kan fortfarande vara trångt och vägbanan kan vara ojämn under natten.',
+        explanation:'Ingen tilläggsskylt begränsar tiden. Hastighetsgränsen 30 km/h gäller också på kvällen när maskinerna står stilla.',
         driveGoal:workGoal.sv,
       },
       en:{
@@ -72,7 +72,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'The posted 30 km/h limit, even at this time.',
           '30 km/h only if I see a worker on the carriageway.',
         ],
-        explanation:'The limit remains in force even when no workers are visible. The roadway can still be narrow and uneven overnight.',
+        explanation:'There is no supplementary plate limiting the hours. The 30 km/h limit still applies in the evening when the machinery is idle.',
         driveGoal:workGoal.en,
       },
     },
@@ -82,7 +82,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
       'Merkin osoittamaa 30 km/h:n rajoitusta myös tähän aikaan.',
       '30 km/h vain, jos näen työvaatteissa olevan henkilön ajoradalla.',
     ],
-    correct:1, explanation:'Rajoituksen voimassaolo ei riipu siitä, näkyykö työmaalla työntekijöitä. Kapea ajotila ja epätasainen pinta voivat jäädä paikalleen yöksi.',
+    correct:1, explanation:'Merkin alla ei ole voimassaoloaikaa rajaavaa lisäkilpeä. Rajoitus on 30 km/h myös illalla, vaikka koneet ovat pysähdyksissä.',
   },
   {
     kind:'text', ...work, id:'tyomaa-polypilvi', section:'5 §',
@@ -149,7 +149,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:0, explanation:'Väli antaa aikaa pysähtyä, jos kuorma-auto jarruttaa. Kauempaa myös ohjaaja ja työalueen rajat voivat tulla näkyviin aikaisemmin.',
   },
   {
-    kind:'text', ...work, id:'tyomaa-ajovuoron-vaihto', section:'8 ja 65 §',
+    kind:'text', ...work, id:'tyomaa-ajovuoron-vaihto', section:'8 ja 65 § sekä liite 3.3, C1',
     translations:{
       sv:{
         prompt:'Bilarna framför dig fick köra in på arbetsområdet. Innan du når trafikdirigeraren vänder hen stoppmärket mot dig. Vad gör du?',
@@ -158,7 +158,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'Jag stannar före dirigeraren och väntar tills min riktning får köra igen.',
           'Jag kör fram i höjd med dirigeraren och stannar först vid schaktet.',
         ],
-        explanation:'Dirigeraren kan stoppa kön för att släppa fram trafik från andra hållet på det enda öppna körfältet. Kontrollera vilket tecken du själv får även när du kör i kö.',
+        explanation:'När trafikdirigeraren vänder märket C1 mot dig måste du stanna. Vänta på klartecken för din riktning även om bilen framför fick köra.',
         driveGoal:workGoal.sv,
       },
       en:{
@@ -168,7 +168,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'I stop before the controller and wait until my direction is allowed through again.',
           'I pull level with the controller and stop only when I reach the excavation.',
         ],
-        explanation:'The controller may stop a queue to let traffic through from the other end of the single open lane. Check the signal given to you even when following other cars.',
+        explanation:'When the controller turns the C1 sign towards you, you must stop. Wait for the signal to proceed in your direction even if the car ahead went through.',
         driveGoal:workGoal.en,
       },
     },
@@ -178,7 +178,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
       'Pysähdyn ennen ohjaajaa ja odotan oman suuntani seuraavaa ajolupaa.',
       'Ajan ohjaajan rinnalle ja pysähdyn vasta kaivannon kohdalla.',
     ],
-    correct:1, explanation:'Ohjaaja voi katkaista jonon vaihtaessaan ajosuuntaa yksikaistaisella osuudella. Tarkista sinulle annettu merkki myös jonossa ajaessasi.',
+    correct:1, explanation:'Kun liikenteenohjaaja kääntää C1-merkin sinua kohti, sinun on pysähdyttävä. Odota oman suuntasi ajolupaa, vaikka edellä ajanut auto pääsi läpi.',
   },
   {
     kind:'text', ...work, id:'tyomaa-ajolupa-este', section:'3, 5 ja 8 §',
@@ -319,7 +319,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'Jag håller samma fart eftersom arbetarens fötter är bakom konerna.',
           'Jag tutar och kör genast förbi intill röret.',
         ],
-        explanation:'Räkna med det utrymme lasten behöver. När arbetaren rör sig kan röret snabbt hamna i din körväg.',
+        explanation:'Rörets ände kan svänga ut i körfältet när arbetaren vänder sig. Sänk farten i tid så att du kan stanna om utrymmet blir för trångt.',
         driveGoal:workGoal.sv,
       },
       en:{
@@ -329,7 +329,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'I maintain speed because the worker’s feet are behind the cones.',
           'I sound the horn and pass close to the pipe immediately.',
         ],
-        explanation:'Allow for the space taken up by the load. A movement by the worker can swing the pipe into your path in an instant.',
+        explanation:'The end of the pipe can swing into your lane as the worker turns. Slow down early so you can stop if there is too little room to pass.',
         driveGoal:workGoal.en,
       },
     },
@@ -339,7 +339,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
       'Pidän nopeuden ennallaan, koska työntekijän jalat ovat kartioiden takana.',
       'Annan äänimerkin ja ajan heti putken vierestä.',
     ],
-    correct:0, explanation:'Arvioi myös kuorman tarvitsema tila. Työntekijän liike voi tuoda putken hetkessä auton ajolinjalle.',
+    correct:0, explanation:'Putken pää voi heilahtaa ajolinjallesi, kun työntekijä kääntyy. Hidasta ajoissa, jotta voit pysähtyä, jos sivutila ei riitä.',
   },
   {
     kind:'text', ...detour, id:'kiertotie-navigaattori', section:'8 § ja liite 3.3, C1',
@@ -448,7 +448,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'Jag fortsätter till en säker och tillåten plats där jag kan välja en ny rutt eller vända utan att utsätta någon för fara.',
           'Jag gör genast en U-sväng även om de bakom måste väja.',
         ],
-        explanation:'Att backa på ett farligt ställe är ett dåligt sätt att rätta till ett vägval. Fortsätt framåt så får du tid att hitta en säker plats att vända.',
+        explanation:'Här skulle du backa in i korsningen framför trafiken bakom dig. Fortsätt till en plats där du kan vända säkert utan att i onödan hindra andra.',
         driveGoal:detourGoal.sv,
       },
       en:{
@@ -458,7 +458,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
           'I continue to a safe, permitted place where I can choose a new route or turn around without endangering anyone.',
           'I make a U-turn immediately even if the drivers behind have to take avoiding action.',
         ],
-        explanation:'Reversing into danger is a poor way to correct a missed turn. Continuing gives you time to find a safe place to turn around.',
+        explanation:'Reversing here would take you back into the junction with traffic behind you. Continue to a place where you can turn safely without unnecessarily obstructing others.',
         driveGoal:detourGoal.en,
       },
     },
@@ -468,7 +468,7 @@ export const roadworksQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
       'Jatkan turvalliseen sallittuun paikkaan, jossa voin valita uuden reitin tai kääntyä vaarantamatta liikennettä.',
       'Teen heti U-käännöksen, vaikka takana tulevat joutuisivat sen vuoksi väistämään.',
     ],
-    correct:1, explanation:'Reittivirhettä ei pidä korjata vaarallisella peruutuksella. Jatkamalla eteenpäin saat aikaa etsiä turvallisen kääntymispaikan.',
+    correct:1, explanation:'Tässä peruuttaisit takaisin risteykseen takana tulevien eteen. Jatka paikkaan, jossa voit kääntää auton turvallisesti haittaamatta tarpeettomasti muita.',
   },
   {
     kind:'text', id:'kiertotie-pyorailija', section:'24 §',

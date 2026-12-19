@@ -350,6 +350,9 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     await field('theory-reason').filter({hasText:review.en}).waitFor()
+    if (batch === 'lanes') {
+      await field('theory-law').filter({hasText:'sections 8 and 65 and Annex 3.3, C1 · Legal reference checked 19/12/2026'}).waitFor()
+    }
     if (batch === 'braking-course') {
       await field('theory-reason').filter({hasText:'specific to this simulation'}).waitFor()
       await field('theory-law').filter({hasText:'section 5 · Legal reference checked 19/12/2026'}).waitFor()
@@ -363,6 +366,9 @@ async root => {
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
+    if (batch === 'lanes') {
+      await field('theory-law').filter({hasText:'8 och 65 § samt bilaga 3.3, C1 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
+    }
     if (batch === 'braking-course') {
       await field('theory-reason').filter({hasText:'den här simuleringen'}).waitFor()
       await field('theory-law').filter({hasText:'5 § · Laghänvisningen kontrollerad'}).waitFor()

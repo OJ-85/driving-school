@@ -35,7 +35,13 @@ import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound
 import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
 
-function citedKeys(section:string) {
+function citedKeys(label:string) {
+  // Both 3–5 § and F1–F3 include a source between the printed endpoints.
+  const section=label.replace(/\b([A-Z]?)(\d+)–\1(\d+)\b/g,(_,prefix:string,start:string,end:string)=>{
+    const length=Number(end)-Number(start)+1
+    if(length<2 || length>Object.keys(reviewRegister.provisions).length) throw Error('Invalid range in '+label)
+    return Array.from({length},(_,i)=>prefix+(Number(start)+i)).join(', ')
+  })
   const sections=section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
   const signals=section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
   const signs=section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
@@ -158,6 +164,7 @@ describe('mixed theory practice',() => {
     const questions=theoryBank.filter(q=>q.kind==='text')
     expect(questions.length).toBeGreaterThanOrEqual(300)
     for (const q of questions) {
+      expect(questionReviewDates.has(q.id),q.id).toBe(true)
       expect(localizedTheoryQuestion(q,'fi').question).toBe(q)
       for (const language of ['sv','en'] as const) {
         const view = localizedTheoryQuestion(q,language)
