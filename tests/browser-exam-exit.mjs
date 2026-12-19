@@ -64,17 +64,26 @@ export default async function examExit(page,base) {
     await by(last).waitFor()
     assert.match(await by('history-exam-next-practice').textContent(),missMirror?/Peruutus ruutuun/:/Turvallinen autosta poistuminen/)
     if(missMirror) assert.match(await by('history-exam-evidence').textContent(),/Tarkista myös peili/)
+    if(missDoorCheck) {
+      const finding=by(last+'-event-'+(missMirror?1:0)).locator('..')
+      assert.match(await finding.textContent(),/Vasen katve jäi tarkistamatta/)
+      assert.doesNotMatch(await finding.textContent(),/Vasen sivupeili jäi tarkistamatta/)
+      assert.match(await finding.locator('a').textContent(),/41 § 2 mom. ja harjoituksen havainnointitavoite/)
+      assert.equal(await finding.locator('time').getAttribute('datetime'),'2026-12-19')
+    }
     if(scenario==='both'){
       const first=by(last+'-event-0')
       assert.match(await first.textContent(),/Peili jäi tarkistamatta/)
-      assert.match(await by(last+'-event-1').textContent(),/Ovi avattiin tarkistamatta liikennettä/)
+      assert.match(await by(last+'-event-1').textContent(),/Havainnointi jäi puutteelliseksi/)
       if(process.env.ROUTE_SCREENSHOTS){
         await first.evaluate(node=>node.scrollIntoView({block:'center'}))
         await page.screenshot({path:'output/exam-depot-feedback.png'})
       }
       await first.click()
-    }else await by(last).click()
+    }else if(missDoorCheck) await by(last+'-event-0').click()
+    else await by(last).click()
     await by('timeline').waitFor()
+    if(scenario==='short') assert.equal(Number(await by('timeline').inputValue()),offset+parking.exit.openedAt)
     if(scenario==='both') assert.equal(Number(await by('timeline').inputValue()),offset+parking.uncheckedReverseTick)
     assert.equal(Number(await by('timeline').getAttribute('max')),end.tick)
     const seek=async(key,expected)=>{
@@ -123,7 +132,7 @@ export default async function examExit(page,base) {
     await seek('door',exit.openedAt)
     await page.waitForFunction(()=>document.getElementById('trace-traffic-past').getAttribute('d'))
     assert.match(await by('shared-reading').textContent(),/Pyöräilijä ohitti oven/)
-    if(missDoorCheck) assert.match(await by('junction-phase').textContent(),/vasen katve/)
+    if(missDoorCheck) assert.match(await by('junction-phase').textContent(),/Vasen katve jäi tarkistamatta/)
     if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exit-'+scenario+'.png'})
     await marker('walker-0').click()
     await page.waitForFunction(()=>document.getElementById('course-routes').getAttribute('display')==='none' &&

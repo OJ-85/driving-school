@@ -4,8 +4,8 @@
   "cyclist": {"speed":3.6,"lateral":-1.55,"startBehind":11,"spread":4,"clearAt":-2.4,"reactionSeconds":1.8},
   "lookSeconds":5,
   "rules":{
-    "look":{"title":"Ovi avattiin tarkistamatta liikennettä","tip":"Tarkista vasen sivupeili ja vasen katve juuri ennen oven avaamista.","section":"Autosta poistumisen havainnointi","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
-    "traffic":{"title":"Ovi esti pyöräilijän ohituksen","tip":"Pidä ovi kiinni, kunnes pyöräilijä on ohittanut oven.","section":"Tieliikennelaki 41 §","area":"Muiden huomioiminen","severity":"vaaratilanne"},
-    "secure":{"title":"Auto jäi varmistamatta","tip":"Kytke tämän auton seisontajarru ja sammuta moottori ennen poistumista.","section":"Harjoitusauton pysäköinti","area":"Oman toiminnan hallinta","severity":"vakava virhe"}
+    "look":{"title":"Havainnointi jäi puutteelliseksi ennen oven avaamista","tip":"Tarkista vasen sivupeili ja vasen katve juuri ennen oven avaamista.","section":"41 § 2 mom. ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "traffic":{"title":"Ovi esti pyöräilijän ohituksen","tip":"Pidä ovi kiinni, kunnes pyöräilijä on ohittanut oven.","section":"41 § 2 mom.","area":"Muiden huomioiminen","severity":"vaaratilanne"},
+    "secure":{"title":"Auton varmistus jäi kesken","tip":"Kytke tämän auton seisontajarru ja sammuta moottori ennen poistumista.","section":"41 § 1 mom. ja harjoitusauton varmistaminen","area":"Oman toiminnan hallinta","severity":"vakava virhe"}
   }
 }

@@ -134,6 +134,15 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "vehicle-exit.look": ["41"],
+        "vehicle-exit.traffic": ["41"],
+        "vehicle-exit.secure": ["41"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "night-road.glare": ["49"],
         "night-road.animalContact": ["5"],
         "school-zone.limit": ["8", "C32"],

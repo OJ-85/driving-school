@@ -3,6 +3,7 @@ import {examRoadText} from '../content/exam-road-text'
 import {handlingText} from '../content/handling-text'
 import {junctionReplayText} from '../content/junction-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
+import {exitRule} from '../learning/vehicle-exit-feedback'
 import type {PracticeState} from '../sim/practice'
 import type {Session} from '../sim/replay'
 import {bodyPoint,type Pose} from '../sim/vehicle'
@@ -11,14 +12,11 @@ import {drawTrace,sampleTrace} from './recorded-trace'
 
 const captions={
   fi:{title:'Katseet ennen oven avaamista',early:'Liian aikaisin',behind:'Pyöräilijä lähestyy takaa',
-    wait:'Odota, että pyöräilijä on ohittanut oven. Tarkista vasen sivupeili ja katve vielä ennen avaamista.',
-    brake:'Seisontajarru jäi kytkemättä.',engine:'Moottori jäi käyntiin.'},
+    wait:'Odota, että pyöräilijä on ohittanut oven. Tarkista vasen sivupeili ja katve vielä ennen avaamista.'},
   sv:{title:'Blickar innan dörren öppnades',early:'För tidigt',behind:'Cyklisten närmar sig bakifrån',
-    wait:'Vänta tills cyklisten har passerat dörren. Kontrollera vänster sidospegel och döda vinkeln igen innan du öppnar.',
-    brake:'Parkeringsbromsen var inte åtdragen.',engine:'Motorn var fortfarande igång.'},
+    wait:'Vänta tills cyklisten har passerat dörren. Kontrollera vänster sidospegel och döda vinkeln igen innan du öppnar.'},
   en:{title:'Checks before opening the door',early:'Too early',behind:'Cyclist approaching from behind',
-    wait:'Wait for the cyclist to pass the door. Check the left mirror and blind spot again before opening it.',
-    brake:'The parking brake was off.',engine:'The engine was still running.'},
+    wait:'Wait for the cyclist to pass the door. Check the left mirror and blind spot again before opening it.'},
 }
 
 // Use the last observations at the instant of opening. Looking back after
@@ -32,7 +30,8 @@ export function doorChecks(exit:VehicleExit,language:LessonLanguage,offset=0) {
     const early=!freshExitCheck(tick,opened)
     return {key,tick:offset+tick,label:early ? label+' · '+captions[language].early : label}
   }
-  return [check('mirror-left',exit.mirrorTick),check('shoulder-left',exit.shoulderTick)]
+  const {mirrorTick,shoulderTick}=exit.openingChecks ?? exit
+  return [check('mirror-left',mirrorTick),check('shoulder-left',shoulderTick)]
 }
 
 export function cyclistStatus(z:number,language:LessonLanguage) {
@@ -61,8 +60,7 @@ export function exitGuide(frames:readonly Session[],language:LessonLanguage) {
   if(end?.world!=='course' || !end.exit) return
   const copy=captions[language],road=examRoadText[language],handling=handlingText[language]
   const {openedAt,leftAt}=end.exit
-  const opening=openedAt===null ? undefined : frames[openedAt]
-  const checks=opening?.world==='course' && opening.exit ? doorChecks(opening.exit,language) : []
+  const checks=doorChecks(end.exit,language)
   const timeline:{key:string,tick:number,label:string}[]=[]
   const bike=exitConfig.cyclist
   const last=end.tick
@@ -77,13 +75,7 @@ export function exitGuide(frames:readonly Session[],language:LessonLanguage) {
   function describe(frame:PracticeState) {
     const exit=frame.exit!,z=exitCyclistZ(exit,frame.tick)
     const label=cyclistStatus(z,language)
-    const notes:string[]=[]
-    if(exit.events.some(e=>e.rule==='traffic')) notes.push(road.exitRules.traffic.tip)
-    if(exit.events.some(e=>e.rule==='look')) notes.push(road.exitRules.look.tip)
-    if(exit.leftAt!==null) {
-      if(!exit.parkingBrake) notes.push(copy.brake)
-      if(!exit.engineOff) notes.push(copy.engine)
-    }
+    const notes=exit.events.map(event=>exitRule(exit,event,language).tip)
     const message=notes.length ? notes.join(' ') : exit.leftAt!==null ? road.safeExit :
       exit.openedAt!==null ? road.openedDoor : z<bike.clearAt ? road.checkExit : copy.wait
     return {message,label,reading:label}

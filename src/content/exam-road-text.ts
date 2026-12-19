@@ -36,9 +36,9 @@ export const examRoadText = {
     safeExit:'Du säkrade bilen och steg ur utan att störa övrig trafik.', checkExit:'Kontrollera bilen och trafiken bredvid den.',
     exitChecks:'Observationer och urstigning', openedDoor:'Förardörren öppnades', exitMarker:'Du steg ur bilen',
     exitRules:{
-      look:{title:'Dörren öppnades utan att trafiken kontrollerades',tip:'Kontrollera vänster sidospegel och döda vinkeln precis innan du öppnar dörren.'},
+      look:{title:'Bristande uppsikt innan dörren öppnades',tip:'Kontrollera vänster sidospegel och döda vinkeln precis innan du öppnar dörren.'},
       traffic:{title:'Dörren hindrade cyklisten från att passera',tip:'Håll dörren stängd tills cyklisten har passerat.'},
-      secure:{title:'Bilen säkrades inte',tip:'Dra åt parkeringsbromsen och stäng av motorn innan du stiger ur.'},
+      secure:{title:'Alla steg för att säkra bilen utfördes inte',tip:'Dra åt parkeringsbromsen och stäng av motorn innan du stiger ur.'},
     },
     ruralFinish:'Du kom fram till Järvitie', ruralStop:'Landsvägskörningen avbröts', ruralDriven:'Körd sträcka på landsvägen',
     voice:{
@@ -73,9 +73,9 @@ export const examRoadText = {
     safeExit:'You secured the car and got out without disrupting other traffic.', checkExit:'Check the car and the traffic alongside it.',
     exitChecks:'Observations and getting out', openedDoor:'Driver’s door opened', exitMarker:'You got out of the car',
     exitRules:{
-      look:{title:'Door opened without checking traffic',tip:'Check the left mirror and blind spot just before opening the door.'},
+      look:{title:'Incomplete checks before opening the door',tip:'Check the left mirror and blind spot just before opening the door.'},
       traffic:{title:'The door blocked the passing cyclist',tip:'Keep the door closed until the cyclist has passed.'},
-      secure:{title:'The car was left unsecured',tip:'Apply the parking brake and switch off the engine before getting out.'},
+      secure:{title:'Steps to secure the car were missed',tip:'Apply the parking brake and switch off the engine before getting out.'},
     },
     ruralFinish:'You reached Järvitie', ruralStop:'The rural drive ended early', ruralDriven:'Distance driven on the rural road',
     voice:{
