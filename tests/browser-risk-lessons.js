@@ -215,6 +215,19 @@ async root => {
     await openHistory()
     const stops = page.locator('#history-stops tbody tr')
     await stops.nth(3).waitFor()
+    const viewport = page.viewportSize()
+    await page.setViewportSize({width:320,height:640})
+    const fits = await page.locator('#history').evaluate(dialog => {
+      const bounds = dialog.getBoundingClientRect()
+      const table = dialog.querySelector('#history-stops table').getBoundingClientRect()
+      return table.left > bounds.left && table.right < bounds.right && dialog.scrollWidth <= dialog.clientWidth &&
+        [...dialog.querySelectorAll('#history-stops tbody tr')].every(row => {
+          const [name, before, braking, total] = [...row.cells].map(cell => cell.getBoundingClientRect())
+          return name.bottom <= before.top && before.right <= braking.left && braking.right <= total.left
+        })
+    })
+    if (!fits) throw Error('Stopping distances require horizontal scrolling or overlap')
+    await page.setViewportSize(viewport)
     for (const [i,row] of (await stops.all()).entries()) {
       const text = await row.locator('td').nth(1).innerText()
       if (Number(text.replace(' m','').replace(',','.')) !== distances[i]) throw Error('Archived comparison differs from the measured drive')

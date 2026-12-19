@@ -209,6 +209,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }).catch(() => { /* Keep the written feedback available. */ })
   }
 
+  function focusDrive() {
+    picker.focus({ preventScroll: true })
+    el('history-drives').scrollIntoView({ block: 'start' })
+  }
+
   function select(id: string) {
     generation++
     picker.value = id
@@ -218,6 +223,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       button.setAttribute('aria-pressed', String(button.dataset.drive === id))
     })
     const language = lessonLanguage(), copy = driveHistoryText[language]
+    el('history-drive-title').textContent = historyTitle(report, language)
     const available = canReplay(id)
     showJunctionPractice(report, language)
     const fromBackup = temporary?.id === id
@@ -425,7 +431,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
         button.style.setProperty('--fill', grade * 20 + '%')
         button.title = historyTitle(report, language) + ' · ' + date.format(report.endedAt)
         button.setAttribute('aria-label', assessment.areas[trend.area] + ' ' + grade + '/5 · ' + button.title)
-        button.addEventListener('click', () => { select(report.id); picker.focus() })
+        button.addEventListener('click', () => { select(report.id); focusDrive() })
         samples.append(button)
       }
       tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
@@ -471,6 +477,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('achievements').hidden = false
     render(rows, stored?.passed, selectedId)
     el('instructor-plans').hidden = false
+    if (selectedId && displayed.has(selectedId)) focusDrive()
   }
 
   backup.addEventListener('click', () => {

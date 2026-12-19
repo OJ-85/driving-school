@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Arvosanoista ajopalautteeseen (15.1, 15.2 ja 16.10). Harjoitussuosituksen voi avata näppäimistöllä ennen arvosanataulukkoa. Kapealla näytöllä osa-alueen viisi arvosanaa ja keskiarvo mahtuvat samalle riville. Tunnin 20 pysähtymismatkat näkyvät pinnan ja lähtönopeuden alla. Valitun ajon koko nimi näkyy palautteen yhteydessä. Selaintesti ajaa viisi harjoitusta, avaa vanhemman ajon arvosanasta ja tarkistaa kohdistuksen myös uusinnasta palatessa kaikilla kolmella kielellä.
+
 Heikoimman osa-alueen harjoitussuositus (10.5, 15.1 ja 15.2). Suositus säilyttää sen ajon lähtönopeuden, liikennetiheyden tai ajoavustimien asetukset, josta harjoitusehdotus tuli. Asetukset näkyvät ennen harjoituksen avaamista. Keskeytynyt jarrutusharjoitus säilyttää lähtönopeuden ilman pysähtymismatkan mittausta. Selaintesti vaihtaa asetuksia ajon jälkeen ja tarkistaa suosituksen myös vanhasta palautteesta sekä uusinnan poistamisen jälkeen. Synkronointi ja varmuuskopion lukija tarkistavat, että asetukset vastaavat tallennetta.
 
 Paluu lisäharjoituksesta (9.1, 9.7 ja 16.1). Tunnin kautta avattu lisäharjoitus muistaa lähtötunnin ja tehtävän harjoituksen ajan. Paluupainike, opetuspolun välilehti ja peliohjaimen B palauttavat kohdistuksen lisäharjoitukseen. Erillinen suoritusmerkintä säilyy, vaikka paluu tehdään uusinnan jälkeen. Selaintestit kattavat jo suoritetun tunnin, ohitetun tunnin toisen tehtävän, kielenvaihdon ja toiseen harjoitukseen siirtymisen.
