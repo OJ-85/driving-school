@@ -61,6 +61,7 @@ try {
   await source.selectOption('dated')
   assert.equal(await text('position'),'1 / '+questionReviewDates.size)
   for (const [act,law,key] of [[register,'Tieliikennelaki','5'],[register,'Tieliikennelaki','liite2-1'],
+                               [register,'Tieliikennelaki','52'],[register,'Tieliikennelaki','M1'],
                                [register.vehiclesAct,'Ajoneuvolaki','12']]) {
     const ids = act.reviews.flatMap(row=>Object.entries(row.questions??{}).filter(([,refs])=>refs.includes(key)).map(([id])=>id))
     const label = law+' · '+key+(/^\d+$/.test(key) ? ' §' : '')

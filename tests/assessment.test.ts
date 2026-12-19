@@ -33,6 +33,32 @@ import { exerciseChoices } from '../src/view/exercises'
 beforeAll(prepareCourseCollisions)
 
 describe('practice assessment', () => {
+  it('dates the law behind each turn event while keeping observation and clearance goals separate',()=>{
+    const mapped=Object.assign({},...lawRegister.reviews.map(review=>review.rules))
+    for (const drive of [
+      {...startCycleTurn(),events:(Object.keys(cycleTurn.rules) as (keyof typeof cycleTurn.rules)[]).map((rule,tick)=>({rule,tick}))},
+      {...startLeftTurn(),events:(Object.keys(leftTurn.rules) as (keyof typeof leftTurn.rules)[]).map((rule,tick)=>({rule,tick}))},
+    ]) {
+      for (const language of ['fi','sv','en'] as const) {
+        const events=eventsFor(drive,language)
+        expect(events).toHaveLength(drive.events.length)
+        for (const [i,{rule}] of drive.events.entries()) {
+          const signal=rule==='redLight'||rule==='amberLight'
+          const refs=mapped[(signal?'junction-rules':drive.world)+'.'+rule]
+          const {section,lawCheckedOn}=events[i]
+          if (section.startsWith('Harjoituksen')) {
+            expect(refs).toBeUndefined()
+            expect(lawCheckedOn).toBeUndefined()
+            continue
+          }
+          expect(lawCheckedOn).toBe(signal?'2026-12-04':'2026-12-15')
+          const provisions=Array.from(section.matchAll(/([\d ,ja]+)§/g),match=>match[1].match(/\d+/g)??[]).flat()
+          if(signal) provisions.push('liite2-'+section.at(-1))
+          expect(refs).toEqual([...provisions,...(section.match(/\b[A-Z]\d+\b/g)??[])])
+        }
+      }
+    }
+  })
   it('tracks the cited provisions for crossing and shared-street driving rules',()=>{
     const mapped=Object.assign({},...lawRegister.reviews.map(review=>review.rules))
     for (const [family,rules] of [['crossings',crossings.rules],['shared-street',sharedStreet.rules]] as const) {

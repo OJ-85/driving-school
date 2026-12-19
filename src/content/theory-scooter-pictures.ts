@@ -29,7 +29,7 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Risteääkö kaistanuolen osoittama ajoreittisi peilissä näkyvän lautailijan reitin kanssa, jos hän jatkaa suoraan?',
-    correct:0, explanation:'Oikea käännös vie auton pyörätien jatkeen poikki. Seuraa lautailijan etenemistä jo ennen sivukadun suuta.', section:'24 ja 52 §',
+    correct:0, explanation:'Oikea käännös vie auton pyörätien jatkeen poikki. Seuraa lautailijan etenemistä jo ennen sivukadun suuta.', section:'8, 24 ja 52 §, tiemerkintä M1',
   },
   {
     id:'kuva-koivula-scooter-turn-20', kind:'picture', scene:{scenarioId,
@@ -61,7 +61,7 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Voitko tästä sivuikkunan näkymästä päätellä, että lautailija on jo jäänyt autosi taakse?',
-    correct:1, explanation:'Lautailija näkyy yhä aivan auton vieressä. Ikkunan reuna katkaisee näkymän. Seuraa hänen sijaintiaan ennen kuin käännät pyörätien yli.', section:'4 ja 24 §',
+    correct:1, explanation:'Lautailija näkyy yhä aivan auton vieressä. Ikkunan reuna katkaisee näkymän. Seuraa hänen sijaintiaan ennen kuin käännät pyörätien yli.', section:'4, 24 ja 52 §',
   },
   {
     id:mirror.id, kind:'picture', scene:{scenarioId,description:mirror.description},
@@ -76,7 +76,7 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Onko tässä vielä syytä hidastaa, vaikka jatkeen keskellä ei näy ketään?',
-    correct:0, explanation:'Oikea peili näyttää jatketta lähestyvän lautailijan. Hidasta ajoissa, jotta voit antaa hänen kulkea ennen käännöstäsi.', section:'24 ja 25 §',
+    correct:0, explanation:'Oikea peili näyttää jatketta lähestyvän lautailijan. Hidasta ajoissa, jotta voit antaa hänen kulkea ennen käännöstäsi.', section:'24, 25 ja 52 §',
   },
   {
     id:'kuva-koivula-scooter-turn-186', kind:'picture', scene:{scenarioId,
@@ -95,7 +95,7 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Varmistaako näiden kahden kuvan ero, että lautailija on ehtinyt jo koko sivukadun yli?',
-    correct:1, explanation:'Ensimmäisessä ajovaiheessa lautailija näkyi peilissä. Myöhempi kuva ei näytä häntä jatkeen toisella puolella. Tarkista auton oikea sivu ja katve ennen kääntymistä.', section:'4 ja 24 §',
+    correct:1, explanation:'Ensimmäisessä ajovaiheessa lautailija näkyi peilissä. Myöhempi kuva ei näytä häntä jatkeen toisella puolella. Tarkista auton oikea sivu ja katve ennen kääntymistä.', section:'4, 24 ja 52 §',
   },
   {
     id:'kuva-koivula-scooter-turn-223', kind:'picture', scene:{scenarioId,
@@ -161,7 +161,7 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Osoittaako lautailijan paikka näissä kuvissa, että juuri hän on nyt ohittanut kääntymisreittisi?',
-    correct:0, explanation:'Aiemmassa kuvassa lauta oli sivukadulla, myöhemmässä jo sen toisella puolella. Tarkista vielä jatkeen molemmat suunnat ennen liikkeellelähtöä.', section:'4 ja 24 §',
+    correct:0, explanation:'Aiemmassa kuvassa lauta oli sivukadulla, myöhemmässä jo sen toisella puolella. Tarkista vielä jatkeen molemmat suunnat ennen liikkeellelähtöä.', section:'4, 24 ja 52 §',
   },
   {
     id:'kuva-koivula-scooter-turn-456', kind:'picture', scene:{scenarioId,
@@ -193,6 +193,6 @@ export const scooterPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
       },
     },
     prompt:'Kannattaako sinun kiihdyttää heti näytön 40 kilometriin tunnissa, kun auto on vielä kääntymässä jatkeen yli?',
-    correct:1, explanation:'Rajoitus kertoo suurimman sallitun nopeuden. Valitse käännöksessä vauhti, jolla pystyt seuraamaan jatketta ja hallitsemaan auton ajolinjan.', section:'5 ja 9 §',
+    correct:1, explanation:'Rajoitus kertoo suurimman sallitun nopeuden. Valitse käännöksessä vauhti, jolla pystyt seuraamaan jatketta ja hallitsemaan auton ajolinjan.', section:'5 ja 8 § sekä liite 3.3, C32',
   },
 ]

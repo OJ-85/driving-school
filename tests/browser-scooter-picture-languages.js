@@ -67,6 +67,7 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     assert((await field('theory-reason').innerText()).startsWith('In the earlier picture'),'Wrong practice explanation')
+    assert((await field('theory-law').innerText()).includes('sections 4, 24 and 52 · Legal reference checked 15/12/2026'),'Missing English source check')
     assert((await field('theory-drive-goal').innerText()).startsWith('Drive through'),'Wrong practice recommendation')
     await field('theory-drive').click()
     assert(await field('exercise').inputValue()==='koivula-scooter-turn','Wrong driving exercise')
@@ -74,6 +75,8 @@ async root => {
     await field('open-theory').click()
     assert(await field('theory-answers').getByLabel('Nej',{exact:true}).isChecked(),'Practice answer lost')
     assert((await field('theory-reason').innerText()).startsWith('På den tidigare bilden'),'Resumed feedback language did not change')
+    assert((await field('theory-law').innerText()).includes('4, 24 och 52 § · Laghänvisningen kontrollerad'),'Missing Swedish source check')
+    assert((await field('theory-law').getAttribute('href')).includes('/sv/lagstiftning/'),'Wrong source language')
     await field('theory-picture').locator('figcaption').filter({hasText:'Efter passagen'}).waitFor()
     return {pictures:ticks.length,languages:['sv','en'],comparisons:2,practiceDrive:true,resumed:true}
   } finally {await ctx.close()}

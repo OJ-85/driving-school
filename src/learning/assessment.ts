@@ -142,6 +142,15 @@ function turnObservationEvent(tick:number,side:'left'|'right',missed:TurnCheck,s
   return rated(tick,{...rule,tip:freeTurnObservationText[language][missed]},suffix)
 }
 
+function turnEvent(s: Extract<Session,{world:'left-turn'|'cycle-turn'}>, e: typeof s.events[number],
+  rule: Rule, language: LessonLanguage, suffix = '') {
+  // The protected turn uses the same signal rules as the other junctions.
+  const family = e.rule === 'redLight' || e.rule === 'amberLight' ? 'junction-rules' : s.world
+  const lawCheckedOn = ruleReviewDates.get(family+'.'+e.rule)
+  const event = rated(e.tick,{...withClearance(rule,e.closePass,language),lawCheckedOn},suffix)
+  return e.closePass ? {...event,practiceId:s.scenarioId} : event
+}
+
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
     case 'kamppi': return s.events.map(e=>{
@@ -340,14 +349,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'left-turn': return s.events.map(e => {
       const rule=cityRule(s.world,e.rule,leftTurn.rules[e.rule],language)
       const suffix=e.actor === undefined ? '' : language === 'fi' ? ' · ' + (e.actor + 1) + '. auto' : ' · ' + junctionFeedback[language].vehicle + ' ' + (e.actor + 1)
-      const event=rated(e.tick,withClearance(rule,e.closePass,language),suffix)
-      return e.closePass ? {...event,practiceId:s.scenarioId} : event
+      return turnEvent(s,e,rule,language,suffix)
     })
     case 'cycle-turn': return s.events.map(e => {
       const rule = e.rule === 'solidLine' || e.rule === 'laneArrow' ? cityRule('shared',e.rule,cycleTurn.rules[e.rule],language)
         : residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)
-      if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}
-      return rated(e.tick,rule)
+      return turnEvent(s,e,rule,language)
     })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({

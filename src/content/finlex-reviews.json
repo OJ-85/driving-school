@@ -41,6 +41,7 @@
     "98": "b92852fdd761e62317eb8dbf09fb8826ce12112cd12182f30a9d4cc31dc00035",
     "G19": "59040c434e25d4c1cec860d5f005c9b2f197d9fccc4cfde8236ce3a26c35ba41",
     "K3": "6c6031bbf35d5d827493866aced43e453600173baa603fe5da9c70846fb8bc4d",
+    "M1": "8b40fe43a2cef25fb8c879d4d21c5058812d5056d8c2bd1cc410d5ba4c3dc629",
     "E30": "a24788f87a8fe22aab0e0540110e7698f90875f0f014247d343d243f85cff293",
     "B3": "31013a02aa2b10a3ebab35a4b655948d2730edd793fa72b76b15275495f9c682",
     "B4": "da4df08d6be9df73622406c887cedc3807ecdc70199ae987a156ea6606753ba4",
@@ -59,6 +60,7 @@
     "2": "951c1cf6a5ba164d9e04e8763f7aa953a4ef3419ea26f08603ef946cbc13bc66",
     "B7": "f8724347511dfde6f269ce18465eae6efc92d9102913827bcc6d49aea80038d0",
     "51": "ccec0dddcb2f491ace5d5d585653dc58f38969357b3c37df6dfe7b08807d8147",
+    "52": "351e89a1037183de88a5166d171d8b59c687d7f74a07806fd237143194e1765e",
     "184": "b49abba0605ed9bad4ac49b7c75ff44c68609bb8a471f07085e77a6af49df555",
     "31": "8f03d0e9f211220c41b2a802603946e3fbf9e3596804e4c043f7d2df4be9955f",
     "32": "345250d5d78d42bdd1d0a66700d289bc4f31bb43a27877da7bc5b3fd0a4a7847",
@@ -115,6 +117,46 @@
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-15",
+      "version": "20261079",
+      "questions": {
+        "kuva-koivula-left-turn": ["8", "24", "M1"],
+        "kuva-koivula-left-turn-96": ["24"],
+        "riski-toinen-vastaantulija": ["24"],
+        "kuva-koivula-cycle-turn": ["24"],
+        "kuva-koivula-cycle-turn-117": ["24"],
+        "riski-pyoratien-jatke": ["24"],
+        "kuva-koivula-scooter-turn-5": ["8", "24", "52", "M1"],
+        "kuva-koivula-scooter-turn-20": ["24", "52"],
+        "kuva-koivula-scooter-turn-50": ["4", "24", "52"],
+        "kuva-koivula-scooter-turn-140": ["24", "25", "52"],
+        "kuva-koivula-scooter-turn-186": ["4", "24", "52"],
+        "kuva-koivula-scooter-turn-223": ["24", "48", "52"],
+        "kuva-koivula-scooter-turn-250": ["24", "52"],
+        "kuva-koivula-scooter-turn-283": ["24", "52"],
+        "kuva-koivula-scooter-turn-335": ["4", "24", "52"],
+        "kuva-koivula-scooter-turn-456": ["48"],
+        "kuva-koivula-scooter-turn-481": ["5", "8", "C32"]
+      },
+      "rules": {
+        "cycle-turn.signal": ["48"],
+        "cycle-turn.yield": ["24"],
+        "cycle-turn.contact": ["24"],
+        "cycle-turn.scooterYield": ["24", "52"],
+        "cycle-turn.scooterContact": ["24", "52"],
+        "cycle-turn.route": ["21", "22"],
+        "cycle-turn.solidLine": ["K3"],
+        "cycle-turn.laneArrow": ["M1"],
+        "left-turn.signal": ["48"],
+        "left-turn.position": ["21"],
+        "left-turn.yield": ["24"],
+        "left-turn.contact": ["24"],
+        "left-turn.route": ["21", "22"],
+        "left-turn.solidLine": ["K3"],
+        "left-turn.laneArrow": ["M1"]
+      }
+    },
     {
       "checked": "2026-12-05",
       "version": "20261079",

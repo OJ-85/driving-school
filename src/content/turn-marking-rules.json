@@ -4,13 +4,13 @@
     "tip": "Pidä renkaat lähestymiskaistalla. Aloita käännös risteyksessä sulkuviivan päätyttyä.",
     "severity": "virhe",
     "area": "Ajoneuvon käsittely",
-    "section": "Tieliikennelaki, liite 4.1, K3"
+    "section": "liite 4.1, K3"
   },
   "laneArrow": {
     "title": "Poistumissuunta poikkesi ajokaistanuolesta",
     "tip": "Tarkista tulokaistan nuoli ennen risteystä ja poistu sen osoittamaan suuntaan.",
     "severity": "vakava virhe",
     "area": "Liikennetilanteiden ennakointi ja hallinta",
-    "section": "Tieliikennelaki, liite 4.3, M1"
+    "section": "liite 4.3, M1"
   }
 }

@@ -85,7 +85,7 @@ async root => {
     assert((await first.locator('a').innerText()).includes('section 74 and Annex 2, point 1'),'Wrong citation')
     const pairReview=field('te-mistakes').locator('li').filter({hasText:'Does the difference between these two pictures'})
     assert((await pairReview.innerText()).includes('The rider was in the mirror on the approach.'),'Wrong picture explanation')
-    assert((await pairReview.locator('a').innerText()).includes('sections 4 and 24'),'Wrong picture reference')
+    assert((await pairReview.locator('a').innerText()).includes('sections 4, 24 and 52 · Legal reference checked 15/12/2026'),'Wrong picture reference')
     const second=field('te-mistakes').locator('li').nth(1)
     assert(await second.locator('strong').getAttribute('lang')==='en' && (await second.innerText()).includes('No answer.'),'Missing unanswered English question')
     await field('te-again').click()
