@@ -48,7 +48,7 @@ export default async function menuAccessibility(root,base) {
   const review=new Set()
   const results=[]
   const errors=[]
-  async function journey(page,language,width) {
+  async function journey(page,language,width,height) {
     page.on('pageerror',error=>errors.push(error.message))
     await page.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{get:()=>false}))
     const by=id=>page.locator('#'+id)
@@ -101,6 +101,7 @@ export default async function menuAccessibility(root,base) {
     await by('exercise').waitFor()
     assert.equal(await by('tools-menu').evaluate(menu=>menu.open),false)
     await activate('tools-summary')
+    await by('physics-loading').waitFor({state:'hidden'})
     await audit('open-theory')
     await checkContrast(by('open-theory'))
     // Keep the question order reproducible across browser runs.
@@ -162,11 +163,21 @@ export default async function menuAccessibility(root,base) {
     await focus('te-title')
     await activate('te-leave')
     await focus('open-theory-exam')
+    // Keep Start under the pointer when switching from keys to the mouse.
+    await by('exercise').focus()
+    await key('Home')
+    await by('exercise').selectOption('koivula-stopped-at-crossing')
+    await focus('exercise')
+    await page.waitForFunction(()=>document.querySelector('#exercise:focus-visible'))
+    const box=await by('primary').boundingBox()
+    assert.ok(box && box.y>=0 && box.y+box.height<=height,language+' Start scrolled away after selecting an exercise')
+    await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
+    await page.locator('#drive-panel[data-mode=drive]').waitFor({timeout:5000})
     results.push({language,width})
   }
   for(const [language,width,height] of [['fi',1024,600],['sv',320,680],['en',1280,720]]) {
     const context=await root.context().browser().newContext({viewport:{width,height}})
-    try { await journey(await context.newPage(),language,width) }
+    try { await journey(await context.newPage(),language,width,height) }
     finally { await context.close() }
   }
   assert.deepEqual(errors,[])

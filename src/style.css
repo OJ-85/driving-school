@@ -514,8 +514,9 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
 #viewport:focus{outline:none}
 /* Before a drive the primary action stays in view at the bottom of the window. */
 #drive-panel:is([data-mode=ready],[data-mode=result]) #actions{position:sticky;bottom:0;z-index:2;background:#f6f7f1;padding:.6rem 0;box-shadow:0 -.7rem .7rem -.7rem #172d2933}
-/* Let the panel scroll to the focused control without the action bar covering it. */
-#drive-panel:is([data-mode=ready],[data-mode=result]):has(:focus-visible):not(:has(#actions :focus-visible,#title:focus-visible)) #actions{position:static}
+/* Reserve space when revealing a keyboard target. Changing the bar's position
+   on :focus-visible moves Start between pointer-down and click. */
+#drive-panel:is([data-mode=ready],[data-mode=result]) :is(button,select,input,summary,a):not(#actions *){scroll-margin-bottom:calc(var(--actions-height,0px) + .5rem)}
 #touch-notice{margin:0 0 .8rem;padding:.75rem .9rem;background:#fcf4df;border-left:.22rem solid #b5781d;color:#392e1b}
 /* The default ring is below 3:1 on the dark header and instrument cluster. */
 header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline-color:#f5be5d}
