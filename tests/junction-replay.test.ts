@@ -165,6 +165,53 @@ it('distinguishes a late look from a side check and leaves the empty crossing em
   expect(guide.junction).toBe('empty')
   expect(approachingCar(frames[192])).toBeUndefined()
   expect(junctionPhase(guide,guide.endTick)).toBe('empty')
+  const replay=junctionGuide(frames,'en',[])!
+  expect(replay.timeline.filter(t=>t.key.startsWith('late-'))).toEqual([
+    {key:'late-right',tick:252,label:'Late look · Right'},
+  ])
+  expect(replay.describe(frames[1]).message).toContain('Check the right')
+  expect(replay.describe(frames[191]).reading).not.toContain('before entry')
+  expect(replay.describe(frames[192]).reading).toContain('Left · 3.18 s before entry\nRight · No check')
+  expect(replay.describe(frames[251]).reading).toContain('Right · No check')
+  expect(replay.describe(frames[252]).reading).toContain('Right · 1 s after entry')
+  expect(replay.describe(frames[252]).message).toContain('Late look · Right')
+  expect(replay.describe(frames.at(-1)!).message).toContain('without checking the right')
+})
+
+it('honours the last accepted step and ignores repeat glances after a successful scan',()=>{
+  const record=newRecording(85,'koivula-empty')
+  record.inputs=Array.from({length:960},(_,i)=>({...neutral,gas:true,look:i===0 || i>191 ? 1 : i===191 ? -1 : 0}))
+  const frames=reconstruct(record) as State[]
+  const guide=junctionGuide(frames,'en',record.inputs)!
+  expect(guide.describe(frames[191]).message).toContain('Check the left')
+  expect(guide.describe(frames[192]).reading).toContain('Left · at entry')
+  expect(guide.describe(frames.at(-1)!).message).toContain('checked both side streets')
+  expect(guide.timeline.some(t=>t.key.startsWith('late-'))).toBe(false)
+  expect(frames.at(-1)!.events).toEqual([])
+})
+
+it('keeps mirror and shoulder views distinct from side street observations',()=>{
+  const record=newRecording(85,'koivula-empty')
+  record.inputs=Array.from({length:960},(_,i)=>({...neutral,gas:true,check:i%2 ? 'mirror-left' : 'shoulder-right'}))
+  const frames=reconstruct(record) as State[]
+  const guide=junctionGuide(frames,'sv',record.inputs)!
+  expect(guide.timeline.map(t=>t.key)).toEqual(['entry'])
+  expect(guide.describe(frames.at(-1)!).message).toContain('någondera sidogatan')
+  expect(guide.describe(frames.at(-1)!).reading).toContain('Vänster · Ingen blick\nHöger · Ingen blick')
+})
+
+it('gives no entry verdict if the drive times out before reaching the junction',()=>{
+  let state=start(85,'empty')
+  const frames=[state]
+  while(state.outcome==='driving') {
+    state=step(state,{...neutral,brake:true,look:1})
+    frames.push(state)
+  }
+  const guide=junctionGuide(frames,'fi',[])!
+  expect(state.outcome).toBe('timeout')
+  expect(guide.timeline.some(t=>t.key==='entry')).toBe(false)
+  expect(guide.describe(state).message).toContain('Tarkista vielä vasen')
+  expect(guide.describe(state).reading).not.toContain('Ei katsetta')
 })
 
 it('does not apply the guide to traffic lights or an empty buffer',()=>{

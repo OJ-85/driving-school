@@ -1,5 +1,15 @@
+import type {LessonLanguage} from './lesson-translations'
+
 export const junctionReplayText = {
   fi:{
+    scan:{
+      left:'Vasen sivukatu jäi tarkistamatta ennen risteykseen ajoa.',
+      right:'Oikea sivukatu jäi tarkistamatta ennen risteykseen ajoa.',
+      both:'Ajoit risteykseen tarkistamatta kumpaakaan sivukatua.',
+      complete:'Tarkistit molemmat sivukadut ennen risteykseen ajoa.',
+      late:'Myöhäinen katse',before:'ennen risteykseen ajoa',after:'risteykseen ajon jälkeen',entry:'risteykseen ajettaessa',
+      lookLeft:'Tarkista vielä vasen sivukatu ennen ylitystä.',lookRight:'Tarkista vielä oikea sivukatu ennen ylitystä.',
+    },
     traffic:{
       braking:(n:number,side:string)=>`${side} tullut auto ${n} joutui jarruttamaan.`,
       collision:(n:number,side:string)=>`Törmäsit ${side} tulleeseen autoon ${n}.`,
@@ -48,6 +58,14 @@ export const junctionReplayText = {
     },
   },
   sv:{
+    scan:{
+      left:'Du körde in i korsningen utan att kontrollera sidogatan till vänster.',
+      right:'Du körde in i korsningen utan att kontrollera sidogatan till höger.',
+      both:'Du körde in i korsningen utan att kontrollera någondera sidogatan.',
+      complete:'Du kontrollerade båda sidogatorna innan du körde in i korsningen.',
+      late:'Sen blick',before:'före infarten',after:'efter infarten',entry:'vid infarten',
+      lookLeft:'Kontrollera också sidogatan till vänster innan du kör in.',lookRight:'Kontrollera också sidogatan till höger innan du kör in.',
+    },
     traffic:{
       braking:(n:number,side:string)=>`Bil ${n} ${side} fick bromsa.`,
       collision:(n:number,side:string)=>`Du kolliderade med bil ${n} ${side}.`,
@@ -96,6 +114,14 @@ export const junctionReplayText = {
     },
   },
   en:{
+    scan:{
+      left:'You entered the junction without checking the left side street.',
+      right:'You entered the junction without checking the right side street.',
+      both:'You entered the junction without checking either side street.',
+      complete:'You checked both side streets before entering the junction.',
+      late:'Late look',before:'before entry',after:'after entry',entry:'at entry',
+      lookLeft:'Check the left side street too before entering.',lookRight:'Check the right side street too before entering.',
+    },
     traffic:{
       braking:(n:number,side:string)=>`Car ${n} ${side} had to brake.`,
       collision:(n:number,side:string)=>`You collided with car ${n} ${side}.`,
@@ -143,4 +169,10 @@ export const junctionReplayText = {
       emptyApproach:'Look left and right before entering, even if you cannot see any traffic yet.',
     },
   },
+}
+
+export function emptyScanSummary(language:LessonLanguage,{sawLeft,sawRight}:{sawLeft:boolean,sawRight:boolean}) {
+  const text=junctionReplayText[language].scan
+  if(sawLeft && sawRight) return text.complete
+  return sawLeft ? text.right : sawRight ? text.left : text.both
 }

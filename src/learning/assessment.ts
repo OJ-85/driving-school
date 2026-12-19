@@ -43,7 +43,7 @@ import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { schoolSpeedLabel, schoolZoneText } from '../content/school-zone-text'
-import { junctionReplayText } from '../content/junction-replay-text'
+import { emptyScanSummary, junctionReplayText } from '../content/junction-replay-text'
 import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
@@ -351,6 +351,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       const copy = junctionFeedback[language]
       return s.events.map(e => {
         const rule=reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language)
+        if (s.junction==='empty' && e.rule==='scan') rule.tip=emptyScanSummary(language,s)+' '+rule.tip
         if (s.fenceScan && e.rule==='scan' && !s.sawLeft) rule.tip=junctionReplayText[language].fence.missed
         return rated(e.tick,rule,
           (e.side ? ' · ' + copy[e.side] : '') + (s.flow && e.actor !== undefined ? ' · ' + copy.vehicle + ' ' + (e.actor+1) : ''))

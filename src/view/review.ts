@@ -25,6 +25,7 @@ import { assessmentText, handlingStrengths, reverseFinding } from '../content/as
 import { steeringFinding } from '../content/steering-feedback'
 import { stoppingContact } from '../content/stopping-feedback'
 import { junctionFeedback } from '../content/junction-feedback'
+import { emptyScanSummary } from '../content/junction-replay-text'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import {cycleTurnReplayText} from '../content/cycle-turn-replay-text'
@@ -394,7 +395,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const junction = junctionFeedback[language]
     el('feedback-title').textContent = clean ? junction.success : junction.heading
     el('feedback-body').textContent = clean ? (empty ? junction.empty : final.stoppedAtLine ? junction.stopped : junction.gap)
-      : final.outcome === 'timeout' ? junction.timeout : junction.review
+      : final.outcome === 'timeout' ? junction.timeout
+      : final.junction==='empty' && final.events.some(e=>e.rule==='scan') ? emptyScanSummary(language,final) : junction.review
     const text = junctionPractice[language]
     const emergency = final.traffic.some(a => a.ambulance)
     if (emergency) {
@@ -718,7 +720,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function explainReplayEvent() {
     const end = playback!.last
-    const junctionIncident = end.world === 'street' && (end.junction==='stop' || junctions[end.junction].control==='B5' ||
+    const junctionIncident = end.world === 'street' && (end.junction==='empty' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
       end.junction === 'right' && end.events.some(event => event.tick === position))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
@@ -782,13 +784,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     driver = !parkingChecks?.overhead.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
-    if (playback!.last.world === 'school') explainReplayEvent()
+    const end=playback!.last
+    if (end.world==='school' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
   })
   return {
     replayGuide,
     focusSavedEvent() {
       const end=playback!.last
-      if (end.world==='street' && junctions[end.junction].control==='B5') explainReplayEvent()
+      if (end.world==='street' && (end.junction==='empty' || junctions[end.junction].control==='B5')) explainReplayEvent()
       else play.focus()
     },
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
