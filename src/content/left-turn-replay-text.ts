@@ -6,6 +6,13 @@ export const leftTurnReplayText={
     toLine:'Pysäytysviivalle',toJunction:'Risteykseen',inJunction:'Risteyksessä',
     forYou:'Jarruttaa takiasi',forLead:'Jarruttaa edellä ajavan takia',forLight:'Jarruttaa valoihin',
     stopped:'Pysähtynyt',atLight:'Odottaa valoissa',
+    incident:{
+      yield:(n:number)=>n+'. auto joutui jarruttamaan.',
+      contact:(n:number)=>'Törmäsit '+n+'. autoon.',
+      nearMiss:(n:number)=>'Ohitit '+n+'. auton liian läheltä.',
+    },
+    atTurn:(distance:string|undefined,speed:string)=>'Kun aloitit käännöksen, auto oli '+
+      (distance ? distance+' päässä risteyksestä' : 'jo risteyksessä')+' ja sen nopeus oli '+speed+'.',
     labels:{
       brake:'Jarrutus',indicate:'Vasen vilkku',turn:'Käännös alkoi',complete:'Käännös valmis',
       line:'Pysäytysviivan ylitys',cleared:'Pois risteyksestä',
@@ -17,6 +24,7 @@ export const leftTurnReplayText={
     late:'Käännös oli jo alkanut. Tarkista peili ja vasen katve ennen kuin käännät.',
     gap:(distance:string,speed:string)=>'Ensimmäinen auto ohitti risteyksen. Toinen auto on '+distance+' päässä risteyksestä ja sen nopeus on '+speed+'.',
     inside:'Toinen auto on jo risteyksessä. Seuraa sen ajolinjaa ennen kuin käännyt.',
+    bothClear:'Molemmat vastaantulijat ovat ohittaneet risteyksen. Tarkista muu liikenne ennen kuin jatkat.',
     turn:'Ajolinjasi risteää vastaantulevan kaistan kanssa. Jätä vastaantulijoille tilaa jatkaa jarruttamatta.',
     waiting:'Seuraa vasenta nuolivaloa. Odota vihreää ennen pysäytysviivaa.',
     green:'Vihreä nuoli syttyi vasemmalle. Tarkista vielä, että ajolinja on vapaa.',
@@ -30,6 +38,13 @@ export const leftTurnReplayText={
     toLine:'Till stopplinjen',toJunction:'Till korsningen',inJunction:'I korsningen',
     forYou:'Bromsar för dig',forLead:'Bromsar för bilen framför',forLight:'Bromsar för trafikljuset',
     stopped:'Står stilla',atLight:'Väntar vid trafikljuset',
+    incident:{
+      yield:(n:number)=>'Bil '+n+' måste bromsa.',
+      contact:(n:number)=>'Du kolliderade med bil '+n+'.',
+      nearMiss:(n:number)=>'Du passerade för nära bil '+n+'.',
+    },
+    atTurn:(distance:string|undefined,speed:string)=>'När du började svänga var bilen '+
+      (distance ? distance+' från korsningen' : 'redan i korsningen')+' och hastigheten var '+speed+'.',
     labels:{
       brake:'Inbromsning',indicate:'Vänster blinkers',turn:'Svängen började',complete:'Svängen avslutad',
       line:'Passerade stopplinjen',cleared:'Lämnade korsningen',
@@ -41,6 +56,7 @@ export const leftTurnReplayText={
     late:'Svängen hade redan börjat. Kontrollera spegeln och döda vinkeln till vänster innan du svänger.',
     gap:(distance:string,speed:string)=>'Den första bilen har passerat korsningen. Den andra bilen är '+distance+' från korsningen och kör i '+speed+'.',
     inside:'Den andra bilen är redan i korsningen. Följ dess körlinje innan du svänger.',
+    bothClear:'Båda de mötande bilarna har passerat korsningen. Kontrollera övrig trafik innan du fortsätter.',
     turn:'Du korsar det mötande körfältet. Ge mötande bilar plats att fortsätta utan att bromsa.',
     waiting:'Följ vänsterpilen. Vänta på grönt före stopplinjen.',
     green:'Vänsterpilen lyser grönt. Kontrollera att vägen är fri.',
@@ -54,6 +70,13 @@ export const leftTurnReplayText={
     toLine:'To stop line',toJunction:'To junction',inJunction:'In junction',
     forYou:'Braking for you',forLead:'Braking for the car ahead',forLight:'Braking for the light',
     stopped:'Stopped',atLight:'Waiting at the light',
+    incident:{
+      yield:(n:number)=>'Car '+n+' had to brake.',
+      contact:(n:number)=>'You collided with car '+n+'.',
+      nearMiss:(n:number)=>'You passed too close to car '+n+'.',
+    },
+    atTurn:(distance:string|undefined,speed:string)=>'When you started turning, the car was '+
+      (distance ? distance+' from the junction' : 'already in the junction')+' at '+speed+'.',
     labels:{
       brake:'Braking',indicate:'Left indicator',turn:'Turn started',complete:'Turn completed',
       line:'Crossed the stop line',cleared:'Cleared the junction',
@@ -65,6 +88,7 @@ export const leftTurnReplayText={
     late:'You had already started turning. Check the mirror and left blind spot before you steer.',
     gap:(distance:string,speed:string)=>'The first car has cleared the junction. The second car is '+distance+' away and travelling at '+speed+'.',
     inside:'The second car is already in the junction. Watch its path before you turn.',
+    bothClear:'Both oncoming cars have cleared the junction. Check for other traffic before continuing.',
     turn:'Your path crosses the oncoming lane. Leave room for oncoming cars to continue without braking.',
     waiting:'Watch the left-turn arrow. Wait for green before the stop line.',
     green:'The left-turn arrow is green. Check that the way is clear.',

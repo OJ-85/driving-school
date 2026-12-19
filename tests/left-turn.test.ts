@@ -10,7 +10,7 @@ import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
 import { turnCue } from '../src/view/exercises'
-import { leftTurnGuide, oncomingGap } from '../src/view/left-turn-guide'
+import { leftTurnGuide, leftTurnIncidentTick, oncomingGap } from '../src/view/left-turn-guide'
 import { oncomingBadges } from '../src/view/oncoming-badges'
 import { leftTurnFraming } from '../src/view/world-views'
 
@@ -66,6 +66,8 @@ describe('left turn across oncoming traffic', () => {
       const guide=leftTurnGuide(reconstruct(record),language)!
       expect(guide.timeline.find(m=>m.key==='nearMiss')).toMatchObject({tick,actor,label:row?.title})
       expect(guide.describe(frame).message).toContain(cm+' cm')
+      expect(leftTurnIncidentTick(s,tick-1)).toBe(tick)
+      expect(guide.describe(frame).message).toContain(language==='fi' ? (actor+1)+'. auton' : language==='sv' ? 'bil '+(actor+1) : 'car '+(actor+1))
       const rows=guide.describe(frame).reading.split('\n')
       expect(rows[actor+1]).toContain(cm+' cm')
       expect(rows[2-actor]).not.toContain(cm+' cm')
@@ -258,9 +260,41 @@ describe('left-turn replay guide',()=>{
       expect(cleared.message).toMatch(/second car is 36 m away.*29\.9 km\/h/)
       expect(cleared.reading).toContain('Car 2 · 29.9 km/h · To junction 36 m')
       expect(guide.describe(frames[tick('cleared1')-1]).message).toContain('already in the junction')
+      expect(guide.describe(frames[tick('cleared1')]).message).toContain('Both oncoming cars have cleared')
+      expect(guide.describe(frames[tick('cleared1')+1]).message).toContain('Both oncoming cars have cleared')
+      expect(guide.describe(frames[tick('turn')]).reading).toContain(mirror==='mirror-center' ? 'Interior mirror' : 'Left side mirror')
       expect(guide.observations.map(m=>m.key)).toEqual(['cleared0','cleared1','turn','complete'])
       expect(guide.timeline.some(m=>m.key.startsWith('arrow-') || m.key==='line')).toBe(false)
     }
+  })
+  it.each([[0,1,'3 m','28.8 km/h'],[240,2,'5.5 m','29.9 km/h']] as const)(
+    'compares the conflict after a %i-tick wait with the recorded turn start',(wait,number,distance,speed)=>{
+      const {record,s}=drive(wait,false)
+      const {frames,guide,tick}=replay(record)
+      expect(s.eventTick).toBe(tick('turn'))
+      expect(leftTurnIncidentTick(s)).toBe(tick('yield'))
+      expect(leftTurnIncidentTick(s,tick('yield'))).toBe(tick('contact'))
+      expect(leftTurnIncidentTick(s,tick('contact'))).toBeUndefined()
+      const initial=guide.describe(frames[tick('turn')])
+      expect(initial.reading).toContain('Car '+number+' · '+speed+' · To junction '+distance)
+      expect(initial.message).not.toContain('had to brake')
+      const brake=guide.describe(frames[tick('yield')])
+      expect(brake.message).toContain('Car '+number+' had to brake.')
+      expect(brake.message).toContain(distance+' from the junction at '+speed)
+      expect(brake.reading).not.toContain('To junction '+distance+' · Braking')
+      const contact=guide.describe(frames[tick('contact')])
+      expect(contact.message).toContain('You collided with car '+number)
+      expect(contact.message).toContain(distance+' from the junction at '+speed)
+    })
+  it('distinguishes a car already in the junction from one approaching and keeps the clearance marker useful',()=>{
+    const {record,s}=drive(22,false)
+    const {guide,tick,frames}=replay(record)
+    expect(leftTurnIncidentTick(s)).toBe(tick('nearMiss'))
+    expect(guide.describe(frames[tick('nearMiss')]).message).toContain('already in the junction at 28.8 km/h')
+    expect(tick('cleared0')).toBeGreaterThan(tick('nearMiss'))
+    expect(guide.describe(frames[tick('cleared0')]).message).toContain('second car is 36 m away')
+    const old=reconstruct({...record,version:7}).at(-1) as LeftTurnState
+    expect(leftTurnIncidentTick(old)).toBeUndefined()
   })
   it('retains the first late glance and every finding at the start of the turn',()=>{
     const {record}=drive(100,false)
@@ -270,6 +304,8 @@ describe('left-turn replay guide',()=>{
     const {frames,guide,tick}=replay(record)
     expect(tick('lateMirror')).toBe(t)
     expect(tick('lateShoulder')).toBe(t+1)
+    expect(guide.describe(frames[t]).reading).toContain('Left side mirror · At turn start\nOver the left shoulder · Not checked yet')
+    expect(guide.describe(frames[t+1]).reading).toContain('Over the left shoulder · 0.02 s after')
     expect(guide.describe(frames[t+1]).message).toContain('already started')
     const findings=eventsFor(frames.at(-1)!,'en').filter(e=>e.tick===t)
     expect(findings).toHaveLength(3)
@@ -343,6 +379,9 @@ describe('left-turn replay guide',()=>{
     const {record}=drive(0,true,36,'protected')
     const {guide,tick,frames}=replay(record)
     expect(tick('redLight')).toBe(tick('line'))
+    expect(leftTurnIncidentTick(frames.at(-1)!)).toBe(tick('line'))
+    expect(leftTurnIncidentTick(frames.at(-1)!,tick('line'))).toBe(tick('yield'))
+    expect(guide.describe(frames[tick('line')]).message).not.toContain('When you started turning')
     expect(guide.describe(frames[tick('line')]).label).toContain('Red')
     const edited=authoredRecording({...leftTurnDraft('protected'),initialArrow:'green'})
     const rerun=replay(drive(0,true,37,'protected',edited).record)

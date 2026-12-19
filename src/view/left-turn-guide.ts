@@ -28,6 +28,13 @@ function arrow(frame:LeftTurnState) {
     protectedTurnLights(frame.tick,frame.signalOffsetSeconds).player
 }
 
+// A signal or observation mistake can precede the conflict. Keep an earlier
+// stop-line violation first on turns controlled by an arrow.
+export function leftTurnIncidentTick(end:LeftTurnState,after=0) {
+  return end.events.find(event=>event.tick>after &&
+    (event.actor!==undefined || event.rule==='redLight' || event.rule==='amberLight'))?.tick
+}
+
 export function oncomingGap(frame:LeftTurnState,index:number) {
   const other={x:road.laneX,z:frame.traffic[index].z,heading:Math.PI}
   const contact=frame.outcome==='collision' && frame.events.some(e=>
@@ -44,9 +51,10 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const title=end.signalOffsetSeconds===undefined ? copy.title : copy.protectedTitle
   const own:Position[]=[],traffic=end.traffic.map(():Position[]=>[])
   const reasons=end.traffic.map(()=>new Map<number,string>())
-  const timeline:{tick:number,key:string,label:string,actor?:number}[]=turnLooks(frames,language,copy.labels).markers
+  const {markers,checksAt}=turnLooks(frames,language,copy.labels)
+  const timeline:{tick:number,key:string,label:string,actor?:number}[]=markers
   const indicators=turnIndicators(end,language)
-  let previous:LeftTurnState|undefined
+  let previous:LeftTurnState|undefined,turnStart:LeftTurnState|undefined
   let braked=false,lineTick=Infinity
 
   for(const frame of frames) {
@@ -85,7 +93,10 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
         lineTick=tick
         timeline.push({tick,key:'line',label:copy.labels.line+' · '+cues.lights[light]})
       }
-      if(frame.turning && !previous.turning) mark('turn')
+      if(frame.turning && !previous.turning) {
+        turnStart=frame
+        mark('turn')
+      }
       if(frame.turnComplete && !previous.turnComplete) mark('complete')
     }
     previous=frame
@@ -99,12 +110,25 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     const {actor,rule}=end.events[index]
     timeline.push({tick,key:rule,label:title,actor})
     const advice=tips.get(tick) ?? []
-    advice.push(rule==='signal' ? indicators.tip(tip) : tip)
+    if(actor!==undefined && (rule==='yield' || rule==='contact' || rule==='nearMiss')) {
+      const car=turnStart && turnStart.tick<=tick ? turnStart.traffic[actor] : undefined
+      const details=[copy.incident[rule](actor+1)]
+      if(car && car.z<=clearedZ) {
+        const remaining=toJunction(car.z)
+        details.push(copy.atTurn(remaining>0 ? units.distance(remaining) : undefined,units.speed(car.speed)))
+      }
+      advice.unshift(...details,tip)
+    } else if(rule==='redLight' || rule==='amberLight') advice.unshift(title+'. '+tip)
+    else advice.push(rule==='signal' ? indicators.tip(tip) : tip)
     tips.set(tick,advice)
   })
   timeline.sort((a,b)=>a.tick-b.tick)
   const observations=timeline.filter(m=>['line','turn','complete','cleared0','cleared1'].includes(m.key))
-  const actorsAt=(tick:number)=>timeline.filter(m=>m.tick===tick && m.actor!==undefined).map(m=>m.actor!)
+  const actorsAt=(tick:number)=>{
+    const involved=end.events.filter(e=>e.tick===tick && e.actor!==undefined)
+    if(involved.length) return involved.map(e=>e.actor!)
+    return observations.filter(m=>m.tick===tick && m.actor!==undefined).map(m=>m.actor!)
+  }
 
   function describe(frame:LeftTurnState) {
     const own=[text.own,units.speed(Math.abs(frame.speed)),indicators.reading(frame.signal)]
@@ -125,7 +149,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
       if(gap) row.push(text.gap+' '+units.distance(gap.distance))
       return row.join(' · ')
     })
-    return {...adviceAt(frame),reading:[own.join(' · '),...cars].join('\n')}
+    return {...adviceAt(frame),reading:[own.join(' · '),...cars,...checksAt(frame.tick)].join('\n')}
   }
 
   function adviceAt(frame:LeftTurnState) {
@@ -140,6 +164,9 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     if(advice) return {label,message:advice.join(' ')}
     if(outcome==='timeout') return {label,message:review.turnTimeout}
     if(outcome==='finished' && !frame.events.length) return {label,message:light ? review.turnClear : review.turnGap}
+    // At the clearance marker explain the remaining traffic even when an
+    // earlier fault would otherwise keep its advice on screen.
+    if(!light && actors.length) return {label,message:nextCar(traffic[1])}
     if(mirror) return {label,message:frame.mirrorChecked ? copy.mirror : copy.late}
     if(look==='shoulder-left') return {label,message:frame.shoulderChecked ? copy.shoulder : copy.late}
     const issue=frame.events.at(-1)
@@ -148,12 +175,14 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
       return {label,message:light==='green' ? copy.green : light==='amber' ? copy.amber : copy.waiting}
     }
     if(frame.turnComplete) return {label,message:copy.exit}
-    if(!light && traffic[0].z>clearedZ && traffic[1].z<=clearedZ) {
-      const distance=toJunction(traffic[1].z)
-      const message=distance>0 ? copy.gap(units.distance(distance),units.speed(traffic[1].speed)) : copy.inside
-      return {label,message}
-    }
+    if(!light && traffic[0].z>clearedZ && (!frame.turning || traffic[1].z<=clearedZ)) return {label,message:nextCar(traffic[1])}
     return {label,message:frame.turning || light ? copy.turn : copy.approach}
+  }
+
+  function nextCar(car:LeftTurnState['traffic'][number]) {
+    if(car.z>clearedZ) return copy.bothClear
+    const distance=toJunction(car.z)
+    return distance>0 ? copy.gap(units.distance(distance),units.speed(car.speed)) : copy.inside
   }
 
   function project(frame:LeftTurnState,metresPerPixel:number) {

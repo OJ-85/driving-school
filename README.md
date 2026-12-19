@@ -504,6 +504,8 @@ Yläkuvassa pyörätien jatke korostuu sinisellä, kun pyörän tai sähköpotku
 
 Vasemman käännöksen uusinnassa voit verrata molempien vastaantulijoiden nopeuksia ja etäisyyksiä risteykseen myös ohjaamosta. Uusinta kertoo, jarruttaako auto sinun, edellä ajavan vai liikennevalon takia. Kun autojen väli on enintään kymmenen metriä, näet sen lukemana ja yläkuvassa valkoisena viivana. Nuolivaloharjoituksessa näet myös oman auton etäisyyden pysäytysviivalle.
 
+**Näytä virhehetki** vie ensimmäiseen tilanteeseen, jossa vastaantulija joutui jarruttamaan takiasi, autot ohittivat toisensa läheltä tai ne törmäsivät. Jos ylitit pysäytysviivan sitä ennen vastoin nuolivaloa, näet ensin viivan ylityksen. Uusintayrityksessä painike etsii uutta virhettä jatkokohdan jälkeen. Selitys kertoo, missä kyseinen vastaantulija oli ja kuinka nopeasti se ajoi käännöksen alkaessa. Vertaa näitä tietoja valitun hetken lukemiin. Näet myös peilin ja katveen tarkistusten ajoituksen. Aikajanalla voit palata vilkun käyttöön ja muihin virheisiin erikseen.
+
 Kun odotat kääntymistä ja tarkistat peilin tai katveen uudelleen, valitse uusinnan aikajanalta **Viimeinen tarkistus**. Näet, kuinka monta sekuntia ennen käännöstä aloitit tarkistuksen. Vertaa liikennetilannetta ensimmäisen ja viimeisen tarkistuksen aikana. Kaikki katseet löytyvät havaintovalikosta.
 
 Valitse käännöksen uusinnassa vilkun syttyminen tai sammuminen. Aikajana näyttää muutoksen ajan suhteessa käännöksen alkuun. Molemmissa kuvakulmissa voit seurata, kumpi vilkku oli käytössä. Jos vaihdoit vilkun suuntaa kesken ajon, voit palata myös korjauksen hetkeen.
