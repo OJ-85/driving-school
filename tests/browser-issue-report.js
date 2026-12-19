@@ -6,6 +6,12 @@ async root => {
     en: {guided:'Learning path', resumeDrive:'Resume driving', paused:'Paused', startDrive:'Start exercise', choose:'Choose an exercise', open:'Report an issue', feedback:'Report a feedback issue', close:'Close', select:'Driving moment or assessed event', note:'What happened and what did you expect?', download:'Download report', draft:'Open draft on GitHub', required:'Describe the problem you noticed.', tick:'tick', saved:'Saved replay', startup:'3D view failed to open', start:'Start task', finish:'Finish inspection', inspection:'Pre-drive inspection incomplete'},
   }
   const copy = labels[language]
+  const citation = {
+    fi: {act:'Tieliikennelaki 729/2018, 5 ja 29 § sekä harjoituksen tilannenopeustavoite', date:'Lakiviite tarkistettu ', goal:'Harjoitusradan tavoite', locale:'fi-FI'},
+    sv: {act:'Vägtrafiklag 729/2018, 5 och 29 § samt övningens hastighetsmål', date:'Laghänvisningen kontrollerad ', goal:'Mål på övningsbanan', locale:'sv-FI'},
+    en: {act:'Road Traffic Act 729/2018 (in Finnish), sections 5 and 29 and the speed target for this exercise', date:'Legal reference checked ', goal:'Practice course objective', locale:'en-GB'},
+  }[language]
+  const url = language === 'sv' ? 'https://www.finlex.fi/sv/lagstiftning/2018/729' : 'https://www.finlex.fi/fi/lainsaadanto/2018/729'
   const school = {
     fi: {limit:'Kevennä kaasua',children:'Vauhti lasten lähellä',advice:'Hidasta jo ennen'},
     sv: {limit:'Släpp gasen',children:'För hög fart nära barnen',advice:'Sänk farten innan'},
@@ -57,6 +63,10 @@ async root => {
     await picker.selectOption(await children.getAttribute('value'))
     await note.fill(write)
     const report = await download()
+    const checked = citation.date + new Date(report.event.lawCheckedOn + 'T00:00:00Z').toLocaleDateString(citation.locale, {timeZone:'UTC'})
+    if (!report.event.lawCheckedOn || !report.context.some(line => line.endsWith(citation.act)) ||
+      !report.context.includes(checked) || !report.context.includes(url) ||
+      await dialog.locator('#issue-context').textContent() !== report.context.join('\n')) throw Error('Missing localised source in issue preview or download')
     if (drafts || report.language !== language || report.description !== write || report.replay.scenarioId !== 'koivula-school-zone' ||
       report.event.title !== 'Vauhti lasten lähellä' || report.tick !== report.event.tick ||
       !report.replay.runs.some(run => run.input.gas) ||
@@ -82,6 +92,10 @@ async root => {
     const archived = await download()
     if (archived.view !== 'Tallennettu uusinta' || !archived.context[0].includes(copy.saved) || archived.replay.scenarioId !== report.replay.scenarioId ||
       archived.tick !== tick || JSON.stringify(report.replay) !== JSON.stringify(archived.replay)) throw new Error('Archived replay reported a different drive')
+    await picker.selectOption(await picker.locator('option').filter({ hasText: school.children }).getAttribute('value'))
+    const saved = await download()
+    if (saved.tick !== report.tick || !saved.context.some(line => line.endsWith(citation.act)) ||
+      !saved.context.includes(checked) || !saved.context.includes(url)) throw Error('Archived replay lost its reviewed source')
     await page.reload()
     await button(copy.guided).click()
     await button(copy.start).click()
@@ -91,6 +105,8 @@ async root => {
     await picker.selectOption(await inspection.getAttribute('value'))
     await note.fill('Test & ÅÄÖ')
     const guided = await download()
+    if (!guided.context.some(line => line.endsWith(citation.goal)) || guided.context.some(line => line.includes('finlex.fi') || line.includes(citation.date)))
+      throw Error('Course objective mislabelled as a reviewed law')
     if (guided.event.title !== 'Lähtötarkastus jäi kesken' || !guided.context.some(line => line.includes(copy.inspection)) ||
       guided.replay.scenarioId !== 'course-inspection' || guided.event.tick !== guided.tick) throw Error('Translated event lost its recorded evidence')
     await page.addInitScript(() => {
