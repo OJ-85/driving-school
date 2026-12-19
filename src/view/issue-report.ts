@@ -7,6 +7,7 @@ import { issueReportText } from '../content/issue-report-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { pickerText } from '../content/scenario-picker-text'
 import type { TheoryKind } from '../content/theory'
+import { ruleReference } from './rule-detail'
 
 // Only public question content belongs in a report. Never pass a learner's
 // TheoryItem, attempt, answer order or progress to the issue composer.
@@ -60,10 +61,14 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
       copy.time + ': ' + seconds(tick) + ' (' + copy.tick + ' ' + tick + ')', copy.seed + ': ' + record.seed, copy.build + ': ' + build]
     if (record.trafficDensity) lines.push(picker.density + ': ' + picker.traffic[record.trafficDensity])
     if (record.entryKmh) lines.push(copy.speed + ': ' + record.entryKmh + ' km/h')
-    if (event) lines.push(copy.event + ': ' + (displayEvent ?? event).title,
-      copy.rating + ': ' + rating.severity[event.severity] + ' · ' + rating.areas[event.area],
-      copy.advice + ': ' + (displayEvent ?? event).tip,
-      copy.reference + ': ' + (event.section === assessmentText.fi.goal ? rating.goal : event.section))
+    if (event) {
+      const reference = ruleReference(event, language)
+      lines.push(copy.event + ': ' + (displayEvent ?? event).title,
+        copy.rating + ': ' + rating.severity[event.severity] + ' · ' + rating.areas[event.area],
+        copy.advice + ': ' + (displayEvent ?? event).tip,
+        copy.reference + ': ' + reference.title)
+      if (reference.act) lines.push(reference.dateLabel, reference.act.url)
+    }
     return lines
   }
   const selected = () => targets[picker.selectedIndex]
