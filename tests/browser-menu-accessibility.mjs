@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {accessibilityChecks} from './accessibility.mjs'
-import {checkPlayback} from './playback-visibility.mjs'
+import {checkPlayback,checkReadable} from './playback-visibility.mjs'
 
 // Axe cannot always determine the background of text over a WebGL scene.
 // Check the opaque backdrop of each label and measure control edges separately.
@@ -22,6 +22,12 @@ async function checkContrast(locator,text=false) {
     if(text){
       let background=node
       while(getComputedStyle(background).backgroundColor===transparent) background=background.parentElement
+      for(let el=node;el;el=el.parentElement){
+        const layer=getComputedStyle(el)
+        if(layer.opacity!=='1' || layer.filter!=='none' || layer.mixBlendMode!=='normal')
+          throw Error('Cannot measure blended text on '+node.id)
+      }
+      if(getComputedStyle(background).backgroundImage!=='none') throw Error('Expected a solid text background')
       surfaces.push(getComputedStyle(background).backgroundColor)
     }else{
       if(!parseFloat(style.borderTopWidth)) return [0]
@@ -53,10 +59,11 @@ export default async function menuAccessibility(root,base) {
     const audit=async id=>{
       await by(id).waitFor()
       const name=language+' '+id
-      for(const rule of await check(name)) review.add(rule)
+      for(const rule of await check(name,{recheckContrast:true,measureText:el=>checkContrast(el,true)})) review.add(rule)
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' scrolls horizontally')
     }
     const focus=async id=>assert.ok(await by(id).evaluate(node=>node===document.activeElement),'Expected focus on '+id)
+    const visibleText=selector=>checkReadable(page.locator(selector))
     const tabTo=async selector=>{
       for(let i=0;i<24;i++) {
         await key('Tab')
@@ -99,11 +106,12 @@ export default async function menuAccessibility(root,base) {
     // Keep the question order reproducible across browser runs.
     await page.evaluate(()=>{Math.random=()=>.41})
     await activate('open-theory')
+    await by('theory-play').waitFor()
+    await visibleText('#theory-question')
     await audit('theory-form')
     // In compact playback, only active indicators and gauges need space.
     const hazards={fi:'Hätävilkut',sv:'Varningsblinkers',en:'Hazard lights'}
     const horn={fi:'Torvi',sv:'Signalhorn',en:'Horn'}
-    await by('theory-play').waitFor()
     assert.equal(await by('hazard-switch').getAttribute('aria-label'),hazards[language])
     assert.equal(await by('hazard-switch svg').getAttribute('aria-hidden'),'true')
     assert.equal(await by('horn-switch').textContent(),horn[language])
@@ -125,10 +133,12 @@ export default async function menuAccessibility(root,base) {
     await checkContrast(by('theory-answers label').first())
     await focus('theory-question')
     await tabTo('#theory-answers input')
+    await visibleText('#theory-answers label:has(:focus)')
     await key('Space')
     await activate('theory-submit')
     await audit('theory-feedback')
     await focus('theory-verdict')
+    await visibleText('#theory-verdict')
     await activate('theory-leave')
     await focus('open-theory')
     await key('Shift+Tab')
@@ -138,9 +148,11 @@ export default async function menuAccessibility(root,base) {
     await focus('te-title')
     await activate('te-start')
     await audit('te-questions')
+    await visibleText('#te-title')
     await checkContrast(by('te-answers label').first())
     await focus('te-title')
     await tabTo('#te-answers input')
+    await visibleText('#te-answers label:has(:focus)')
     await key('Space')
     await activate('te-finish')
     await audit('te-confirm')
@@ -158,5 +170,6 @@ export default async function menuAccessibility(root,base) {
     finally { await context.close() }
   }
   assert.deepEqual(errors,[])
+  assert.ok(!review.has('color-contrast'),'Unresolved menu or theory contrast')
   return {results,manualReview:[...review]}
 }
