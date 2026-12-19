@@ -82,7 +82,7 @@ it('scores the prohibited exit only when confirmed and retains the warning and t
   for (const language of ['fi','sv','en'] as const) {
     const report=translateSavedAssessment(saved,state,language)
     const [event]=report.events
-    expect(event).toMatchObject({severity:'vakava virhe',section:'8 § ja liite 3.3, C18',practiceId:plannedKallioId})
+    expect(event).toMatchObject({severity:'vakava virhe',section:'8 § ja liite 3.3, C18',practiceId:plannedKallioId,lawCheckedOn:'2026-12-19'})
     expect(event.title).toContain(language==='sv' ? 'Fjärde Linjen → Östra Prästgatan' : 'Neljäs linja → Itäinen Papinkatu')
     expect(event.tip).toContain({fi:'Siltasaarenkadulle',sv:'Broholmsgatan',en:'Siltasaarenkatu'}[language])
     const checks=kallioReplayChecks(replay,inputs,[],language)

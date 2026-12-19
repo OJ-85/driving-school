@@ -32,6 +32,7 @@ it.each([
   for (const language of ['fi','sv','en'] as const) {
     const report=assess(state,language), street=language==='sv' ? 'Fjärde Linjen' : 'Neljäs linja'
     expect(report.events[0]).toMatchObject({title:freeSignalText[language][fault]+' · '+street,section:'Tieliikennelaki 48 §',practiceId:plannedKallioId})
+    expect(report.events[0].lawCheckedOn).toBe('2026-12-19')
     if (lead!==undefined) expect(report.events[0].tip).toContain((Math.abs(lead)/60).toLocaleString(language,{maximumFractionDigits:2})+' s')
   }
   const record=recording(frames,state.tick)

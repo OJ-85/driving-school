@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { stationChangeId, stationChangeText, stationFork, stationPoint, stationPosition, stationVersions } from '../src/content/kamppi-station'
 import { assess, translateSavedAssessment } from '../src/learning/assessment'
+import { laneChange } from '../src/sim/lane-change'
 import { packReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { playRecording, scenarioIds } from '../src/sim/headless'
@@ -60,6 +61,8 @@ it('rejects stale, opposite-side and same-tick checks and a late signal',()=>{
     const saved=translateSavedAssessment(report,state,lang)
     saved.events.forEach((e,i)=>{
       expect(e.practiceId).toBe(stationChangeId)
+      expect(e.lawCheckedOn).toBe('2026-12-19')
+      expect(e.tip).toContain(i<2 ? '5 s' : lang==='sv'?'0,5 s':'0.5 s')
       expect(e.title).toContain(lang==='sv' ? 'Brunnsgatan' : 'Kaivokatu')
       expect(e.tip).not.toBe(report.events[i].tip)
     })
@@ -74,7 +77,14 @@ it('requires a continuous lane-change signal and a separate fork signal',()=>{
   }
   expect(state.events).toMatchObject([{rule:'change',fault:'signal'},{rule:'signal',fault:'missing'}])
   const saved=assess(state)
-  expect(saved.events[0].lawCheckedOn).toBeUndefined()
+  expect(saved.events.map(e=>e.lawCheckedOn)).toEqual(['2026-12-19','2026-12-19'])
+  const [change]=saved.events
+  delete change.lawCheckedOn
+  change.tip=laneChange.rules.signal.tip
+  const earlier=translateSavedAssessment(saved,state,'en').events[0]
+  expect(earlier.tip).not.toContain('0.5 s')
+  expect(earlier.tip).not.toBe(change.tip)
+  expect(earlier.lawCheckedOn).toBeUndefined()
   saved.events[0].section='48 §'
   const [translated]=translateSavedAssessment(saved,state,'en').events
   expect(translated.tip).toBe(assess(state,'en').events[0].tip)
@@ -94,11 +104,13 @@ it('separates forced braking, contact and joining too close behind',()=>{
   const hit=steerRight(0.2)
   expect(hit.outcome).toBe('collision')
   expect(hit.events.at(-1)?.rule).toBe('contact')
+  expect(assess(hit).events.at(-1)).toMatchObject({section:'35 §',lawCheckedOn:'2026-12-19'})
   expect(assess(hit).events.at(-1)?.severity).toBe('vaaratilanne')
   const s=startKamppi(stationChangeId)
   const traffic=[{...s.traffic![0],...queuePose(27),at:27}]
   const close=stepKamppi({...s,...stationPoint(21,0.2),traffic,speed:5,signal:'right',change:{phase:'changing'}},neutral)
   expect(close.events).toMatchObject([{rule:'change',fault:'front'}])
+  expect(assess(close,'en').events[0].tip).toContain('0.8 s')
 })
 
 it('rejects a car straddling the lanes at the fork',()=>{

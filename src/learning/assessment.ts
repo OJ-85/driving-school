@@ -21,7 +21,7 @@ import { ruralTourText } from '../content/rural-tour-text'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
-import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationText } from '../content/kamppi-station'
+import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationSpeedLimit, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
@@ -140,8 +140,14 @@ function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage
 }
 
 function turnSignalEvent(tick:number,fault:SignalFault,street:string,language:LessonLanguage) {
-  const rule=ruralRule('signposted','signal',signposted.rules.signal,language)
-  return rated(tick,{...rule,title:freeSignalText[language][fault],lawCheckedOn:'2026-12-05'},street)
+  const rule=reviewedRuralRule('signposted','signal',signposted.rules.signal,language)
+  return rated(tick,{...rule,title:freeSignalText[language][fault]},street)
+}
+
+function urbanSpeedRule(speedKmh:number,limit:number,language:LessonLanguage) {
+  const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
+  return {...rule,tip:speedReading(speedKmh,limit,language)+' '+rule.tip,
+    section:'8 § ja liite 3.3, C32 ja C34',lawCheckedOn:ruleReviewDates.get('urban.speed')}
 }
 
 function turnObservationEvent(tick:number,side:'left'|'right',missed:TurnCheck,suffix:string,language:LessonLanguage) {
@@ -168,30 +174,27 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const rule={...junctionRules.nearMiss,...freeCarPassText[language],section:'Harjoituksen turvaväli toiseen autoon'}
         return {...rated(e.tick,withClearance(rule,e.closePass,language),' · '+stationCarLabels[language][e.carIndex]+suffix),practiceId}
       }
-      if (e.rule==='change') return {...rated(e.tick,cityRule('lane-change',e.fault,laneChange.rules[e.fault],language),suffix),practiceId}
+      if (e.rule==='change') return {...rated(e.tick,reviewedCityRule('lane-change',e.fault,laneChange.rules[e.fault],language),suffix),practiceId}
       if (e.rule==='contact' && s.change && s.change.phase!=='settled')
-        return {...rated(e.tick,cityRule('lane-change','contact',laneChange.rules.contact,language),suffix),practiceId}
+        return {...rated(e.tick,reviewedCityRule('lane-change','contact',laneChange.rules.contact,language),suffix),practiceId}
       if (e.rule==='blocked' || e.rule==='pedestrianContact' || e.rule==='nearMiss') {
         const key=e.rule==='blocked' ? 'yield' : e.rule==='pedestrianContact' ? 'contact' : 'nearMiss'
         return {...rated(e.tick,reviewedCrossing(key,e.closePass,language),suffix),practiceId}
       }
       if (e.rule==='gap') {
         const rule=ruralRule('motorway','gap',motorway.rules.gap,language)
-        const tip=queueDistance(e,language)+'. '+rule.tip
-        return {...rated(e.tick,{...rule,tip},suffix),practiceId}
+        const tip=queueDistance(e,language)+'. '+rule.tip+' '+queueText[language].target
+        return {...rated(e.tick,{...rule,tip,lawCheckedOn:ruleReviewDates.get('kamppi.gap')},suffix),practiceId}
       }
       if (e.rule==='contact') {
         const copy=queueText[language]
-        return {...courseEvent(e.tick,copy.contact+suffix,copy.tip,others,'vaaratilanne'),practiceId}
+        return {...rated(e.tick,{title:copy.contact,tip:copy.tip,area:others,severity:'vaaratilanne',
+          section:'3 ja 20 §',lawCheckedOn:ruleReviewDates.get('kamppi.contact')},suffix),practiceId}
       }
       if (e.rule==='redLight' || e.rule==='amberLight')
-        return {...rated(e.tick,cityRule('left-turn',e.rule,leftTurn.rules[e.rule],language),suffix),practiceId}
+        return {...rated(e.tick,reviewedJunction(e.rule,undefined,undefined,language),suffix),practiceId}
       if (e.rule==='signal') return {...turnSignalEvent(e.tick,e.fault,' · '+t.station,language),practiceId}
-      if (e.rule==='speed') {
-        const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
-        const tip=speedReading(e.speedKmh,30,language)+' '+rule.tip
-        return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32 ja C34'},suffix),practiceId}
-      }
+      if (e.rule==='speed') return {...rated(e.tick,urbanSpeedRule(e.speedKmh,stationSpeedLimit,language),suffix),practiceId}
       return {...courseEvent(e.tick,t[e.rule],e.rule==='lane' ? t.tip : t.review,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId}
     })
     case 'kallio': {
@@ -209,23 +212,23 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           const rule=e.rule==='carContact' ? residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language) :
             withClearance({...junctionRules.nearMiss,...freeCarPassText[language],section:narrowStreet.rules.meetingSpace.section},e.closePass,language)
           const street=(language==='sv' && e.sv) || e.street || t.street
-          return {...rated(e.tick,{...rule,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+          const lawCheckedOn=ruleReviewDates.get(e.rule==='carContact'?'narrow-street.oncoming':'narrow-street.meetingSpace')
+          return {...rated(e.tick,{...rule,lawCheckedOn},' · '+street),practiceId:s.scenarioId}
         }
         if (e.rule==='lane' || (e.rule==='speed' && 'speedKmh' in e)) {
-          const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
+          const rule=e.rule==='lane' ? {...reviewedRuralRule('signposted','lane',signposted.rules.lane,language),
+            tip:lanePositionTip(e.over,language)} : urbanSpeedRule(e.speedKmh,e.limit,language)
           const street=(language==='sv' && e.sv) || e.street || t.street
-          const tip=e.rule==='lane' ? lanePositionTip(e.over,language) : speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
-          const section=e.rule==='lane' ? rule.section : '8 § ja liite 3.3, C32 ja C34'
-          return {...rated(e.tick,{...rule,tip,section,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+          return {...rated(e.tick,rule,' · '+street),practiceId:s.scenarioId}
         }
         if (e.rule==='turnPosition') {
-          const rule=cityRule('left-turn','position',leftTurn.rules.position,language)
+          const rule=reviewedCityRule('left-turn','position',leftTurn.rules.position,language)
           const copy=turnPositionText[language]
           const title=e.overlapsCentre ? copy.overlap : e.side==='left' ? rule.title : copy.rightFault
           const evidence=copy.evidence(Math.round(e.remaining),e.right.toLocaleString(language,{maximumFractionDigits:1}))
           const tip=evidence+' '+copy[e.side]
           const street=(language==='sv' && e.sv) || e.street
-          return {...rated(e.tick,{...rule,title,tip,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+          return {...rated(e.tick,{...rule,title,tip},' · '+street),practiceId:s.scenarioId}
         }
         if (e.rule==='turnObservation') {
           const suffix=' · '+((language==='sv' && e.sv) || e.street)
@@ -246,7 +249,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const street=site && ((language==='sv' && site.sv) || site.street)
         if (e.rule==='cycleContact' || e.rule==='cycleNearMiss') {
           const rule=e.rule==='cycleContact' ? {...residentialRule('turn','contact',cycleTurn.rules.contact,language),
-            section:'4 §',tip:unsignedCycleText[language].tip,lawCheckedOn:'2026-12-12'} :
+            section:'4 §',tip:unsignedCycleText[language].tip,lawCheckedOn:ruleReviewDates.get('kallio.cycleContact')} :
             withClearance({...junctionRules.nearMiss,...freeCyclePassText[language],section:'Harjoituksen turvaväli pyöräilijään'},e.closePass,language)
           return {...rated(e.tick,rule,' · '+street),practiceId:s.scenarioId}
         }
@@ -670,6 +673,19 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
       if (end.world==='parking') {
         const previous=previousParkingFeedback[end.events[i].rule]
         if (previous && previous.title===event.title && previous.section===event.section && previous.tip===event.tip) return true
+      }
+      if (end.world==='kamppi' && row.title===event.title) {
+        const finding=end.events[i]
+        if (finding.rule==='contact' && event.section==='Harjoitusradan tavoite' && event.tip===queueText.fi.tip) return true
+        if (finding.rule==='gap' && event.section===row.section &&
+          event.tip===queueDistance(finding,'fi')+'. '+motorway.rules.gap.tip) {
+          archivedTip=queueDistance(finding,language)+'. '+ruralRule('motorway','gap',motorway.rules.gap,language).tip
+          return true
+        }
+        if (finding.rule==='change' && row.section===event.section && event.tip===laneChange.rules[finding.fault].tip) {
+          archivedTip=cityRule('lane-change',finding.fault,laneChange.rules[finding.fault],language).tip
+          return true
+        }
       }
       if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour' ||
         end.world==='motorway' || end.world==='signposted' || end.world==='railway' || end.world==='roadworks' ||

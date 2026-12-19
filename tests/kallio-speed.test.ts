@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { mappedSpeedLimit, networkSegments, plannedKallioId, plannedRoute, routePoint, speedReading } from '../src/content/kallio-route-drive'
-import { eventsFor } from '../src/learning/assessment'
+import { assess, eventsFor, translateSavedAssessment } from '../src/learning/assessment'
+import { provisions, reviews } from '../src/content/finlex-reviews.json'
 import { packReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { playRecording } from '../src/sim/headless'
@@ -43,6 +44,16 @@ it('clears the cue on recovery and records a second sustained excess only after 
   expect(state.events.map(e=>e.tick)).toEqual([HZ*2,HZ*4+1])
 })
 
+it('tracks the mapped driving references including both limit signs and the turn ban',()=>{
+  const rows=reviews.flatMap(review=>Object.entries(review.rules??{}))
+    .filter(([id])=>/^(urban|kallio|kamppi)\./.test(id))
+  expect(Object.fromEntries(rows)).toMatchObject({
+    'urban.speed':['8','C32','C34'],'kallio.turnBan':['8','C18'],'kallio.cycleContact':['4'],
+    'kamppi.gap':['20'],'kamppi.contact':['3','20'],
+  })
+  for(const [,refs] of rows) for(const key of refs!) expect(provisions).toHaveProperty(key)
+})
+
 it('restores the measured speed and local street name in a saved drive and retains the v52 result',async()=>{
   const {state,frames}=await controllerDrive(ends,{speed:9.5})
   expect(state).toMatchObject({outcome:'finished',events:[{tick:294,rule:'speed',limit:30,speedKmh:32.4}]})
@@ -51,14 +62,20 @@ it('restores the measured speed and local street name in a saved drive and retai
   expect(frame).toMatchObject({speed:9,events:state.events})
   for (const [language,street,reading] of [['fi','Kaarlenkatu','32,4'],['sv','Karlsgatan','32,4'],['en','Kaarlenkatu','32.4']] as const) {
     const [event]=eventsFor(frame,language)
-    expect(event).toMatchObject({tick:294,practiceId:plannedKallioId,section:'8 § ja liite 3.3, C32 ja C34'})
+    expect(event).toMatchObject({tick:294,practiceId:plannedKallioId,section:'8 § ja liite 3.3, C32 ja C34',lawCheckedOn:'2026-12-19'})
     expect(event.title).toContain(street)
     expect(event.tip).toContain(reading+' km/h')
     expect(event.tip).toContain('30 km/h')
   }
   expect((await playRecording(recording)).state).toEqual(state)
+  const archived=assess(state)
+  archived.events[0].lawCheckedOn='2026-12-12'
+  const [translated]=translateSavedAssessment(archived,state,'sv').events
+  expect(translated).toMatchObject({lawCheckedOn:'2026-12-12',tip:eventsFor(state,'sv')[0].tip})
+  expect(translated.title).toContain('Karlsgatan')
   const previous=(await playRecording({...recording,version:52})).state
   expect(previous).not.toHaveProperty('speedLimit')
   expect(previous.world==='kallio' && previous.events).toEqual([{tick:294,rule:'speed'}])
   expect(eventsFor(previous,'en')[0].title).toBe('Speed exceeded 30 km/h')
+  expect(eventsFor(previous,'en')[0].lawCheckedOn).toBeUndefined()
 })

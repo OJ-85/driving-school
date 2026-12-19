@@ -75,6 +75,7 @@ it('shows the closest frame with both speeds after separation and no contact',as
     expect(rated.tip).toContain(Math.round(event.closePass!.gap*100)+' cm')
     expect(rated.tip.match(/\d+ km\/h/g)).toEqual([event.closePass!.speedKmh,event.closePass!.otherSpeedKmh!].map(v=>Math.round(v)+' km/h'))
     expect(rated.practiceId).toBe(plannedKallioId)
+    expect(rated.lawCheckedOn).toBe('2026-12-19')
   }
 })
 
@@ -82,6 +83,7 @@ it('prioritizes impact over an earlier lane fault and leaves older traffic uncha
   const {state,saved,record}=await encounter(-1.6)
   expect(state).toMatchObject({outcome:'collision',eventTick:state.tick,oncoming:{braking:true,pass:null},events:[{rule:'lane'},{rule:'carContact'}]})
   expect(eventsFor(state,'en')[1]).toMatchObject({title:'Collision with the oncoming car · Kaarlenkatu',severity:'vaaratilanne',section:'30 §'})
+  expect(eventsFor(state).map(e=>e.lawCheckedOn)).toEqual(['2026-12-19','2026-12-19'])
   const checks=kallioReplayChecks(reconstruct(record),record.inputs,[],'en')
   expect([...checks.values()]).toEqual(['The oncoming car is braking.'])
   expect((await playRecording(saved,state.tick-1)).state).toMatchObject({outcome:'driving',oncoming:{braking:true}})
