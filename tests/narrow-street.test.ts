@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
-import { approachingLastCar, behindParkedRow, narrowStreet, narrowStreetSteering, shouldWaitForOncoming, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from '../src/sim/narrow-street'
+import { approachingLastCar, behindParkedRow, narrowStreet, narrowStreetSteering, parkedRowMargin, shouldWaitForOncoming, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from '../src/sim/narrow-street'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { eventsFor } from '../src/learning/assessment'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { narrowRoad } from '../src/content/road-scenarios'
-import { narrowStreetGuide } from '../src/view/narrow-street-guide'
+import { narrowIncidentTick, narrowStreetGuide } from '../src/view/narrow-street-guide'
+import { narrowGaps } from '../src/view/narrow-street-gaps'
 import { narrowStreetFraming } from '../src/view/world-views'
 import { debugNetwork } from '../src/view/debug-network'
 import { debugTraffic } from '../src/view/debug-traffic'
@@ -105,6 +106,7 @@ describe('meeting on a narrow residential street', () => {
     const hit = stepNarrowStreet({ ...s, x: 1.15 }, neutral)
     expect(hit.outcome).toBe('collision')
     expect(hit.events).toContainEqual({ tick: 1, rule: 'parked', parkedIndex: i })
+    expect(narrowGaps(hit).parked).toEqual({index:i,distance:0,path:''})
     expect(stepNarrowStreet(hit, neutral)).toBe(hit)
   })
   it.each([1, 2, 43] as const)('replays the first parked car impact at tick 177 in version %i', version => {
@@ -141,6 +143,8 @@ describe('meeting on a narrow residential street', () => {
     const old=reconstruct({...record,version:2}).at(-1) as NarrowStreetState
     const guide=narrowStreetGuide(frames,'en')!
     const passes=s.events.filter(e=>e.closePass)
+    expect(narrowIncidentTick(s)).toBe(ticks[0])
+    expect(narrowIncidentTick(s,ticks[0])).toBe(ticks[1])
     expect(passes.map(e=>e.tick)).toEqual(ticks)
     const shape=collisionEngine().car
     passes.forEach((event,i)=>{
@@ -151,6 +155,12 @@ describe('meeting on a narrow residential street', () => {
       const gap=shape.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x:actor.x,y:actor.z},0,1)!.distance
       expect(event.closePass!.gap).toBeCloseTo(gap,5)
       expect(Math.round(gap*100)).toBe(cm[i])
+      const gaps=narrowGaps(frame,s.events)
+      const shown=parked===undefined ? gaps.oncoming : gaps.parked
+      expect(shown?.distance).toBe(event.closePass!.gap)
+      if(parked!==undefined) expect(gaps.parked?.index).toBe(parked)
+      expect(guide.describe(frame).reading).toContain('Gap '+cm[i]+' cm')
+      expect(guide.describe(frame).message).toContain(parked===undefined ? 'oncoming car' : 'parked car '+(parked+1))
       expect(event.closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
       if (parked===undefined) expect(event.closePass!.otherSpeedKmh).toBeCloseTo(frame.oncomingSpeed*3.6)
       else expect(parked).toBe(i)
@@ -205,6 +215,7 @@ describe('meeting on a narrow residential street', () => {
     const s = startNarrowStreet(85)
     const hit = stepNarrowStreet({ ...s, x: s.oncomingX, z: s.oncomingZ, speed: 0 }, neutral)
     expect(hit.outcome).toBe('collision')
+    expect(narrowGaps(hit).oncoming).toEqual({distance:0,path:''})
     expect(hit.events.map(e => e.rule)).toContain('oncoming')
     for (const [x, z, rule] of [[2.3,25,'edge'],[-1.3,-33,'return']] as const) {
       const wrong = stepNarrowStreet({ ...s, x, z }, neutral)
@@ -215,6 +226,44 @@ describe('meeting on a narrow residential street', () => {
 })
 
 describe('narrow street replay guide',()=>{
+  it.each([true,false])('matches the nearest parked and oncoming body edges throughout the drive (wait %s)',wait=>{
+    const {record,s}=drive(wait,false,false)
+    const shape=collisionEngine().car
+    let parkedCount=0,oncomingCount=0,nearError=0,farError=0
+    for(const frame of reconstruct(record) as NarrowStreetState[]) {
+      const gap=(x:number,z:number)=>Math.max(0,shape.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x,y:z},0,10)?.distance ?? Infinity)
+      const {parked,oncoming}=narrowGaps(frame,s.events)
+      const row=Math.min(...narrowRoad.parked.map(p=>gap(p.x,p.z)))
+      for(const [shown,expected] of [[parked,row],[oncoming,gap(frame.oncomingX,frame.oncomingZ)]] as const) {
+        if(!shown) {
+          expect(expected).toBeGreaterThan(9.9999)
+          continue
+        }
+        const error=Math.abs(shown.distance-expected)
+        if(expected<1) nearError=Math.max(nearError,error)
+        else farError=Math.max(farError,error)
+        if(shown===parked) parkedCount++
+        else oncomingCount++
+        if(!shown.distance) continue
+        const [x,z,u,v]=shown.path.slice(1).split(/ L| /).map(Number)
+        expect(Math.hypot(x-u,z-v)).toBeCloseTo(shown.distance,7)
+      }
+    }
+    // At several metres, Rapier can stop a few millimetres short of the
+    // nearest corner on almost parallel faces. Sub-metre gaps display in cm.
+    expect(nearError).toBeLessThan(.005)
+    expect(farError).toBeLessThan(.01)
+    expect(parkedCount).toBeGreaterThan(0)
+    expect(oncomingCount).toBeGreaterThan(0)
+  })
+  it('uses the leading corner for almost parallel cars and the trailing corner for the return',()=>{
+    const heading=-.0095
+    const state={...startNarrowStreet(85),heading,x:-1,z:0,oncomingX:-.85,oncomingZ:-12}
+    const extent=2.2*Math.cos(heading)+.9*Math.abs(Math.sin(heading))
+    expect(narrowGaps(state).oncoming!.distance).toBeCloseTo(12-2.2-extent,10)
+    expect(parkedRowMargin({...state,z:-13})).toBeCloseTo(13-7-2.2-extent,10)
+  })
+
   it('shows speeds without sign details on an unsigned street',()=>{
     const start=startNarrowStreet()
     const guide=narrowStreetGuide([start],'en')!
@@ -269,6 +318,11 @@ describe('narrow street replay guide',()=>{
     expect(shouldWaitForOncoming(frames[tick('passed')-1])).toBe(true)
     expect(shouldWaitForOncoming(frames[tick('passed')])).toBe(false)
     expect(tick('cleared')).toBeLessThan(tick('returned'))
+    const cleared=tick('cleared')
+    expect(parkedRowMargin(frames[cleared-1])).toBeLessThanOrEqual(0)
+    expect(parkedRowMargin(frames[cleared])).toBeGreaterThan(0)
+    expect(guide.describe(frames[cleared-1]).reading).toContain('Distance until rear clears')
+    expect(guide.describe(frames[tick('returned')]).reading).toContain('Rear past the row')
     const shoulder=guide.checks.find(c=>c.key==='backShoulder')!
     expect(shoulder.tick).toBeGreaterThan(tick('moved'))
     expect(shoulder.tick).toBeLessThan(tick('returned'))
@@ -303,6 +357,8 @@ describe('priority signs at the narrowing', () => {
     expect(errors).toHaveLength(1)
     const frames = reconstruct(unpackReplay(packReplay(rush.record))) as NarrowStreetState[]
     expect(frames[errors[0].tick]).toMatchObject({braking:true,events:[{rule:'signedYield'}]})
+    expect(narrowIncidentTick(rush.s)).toBe(errors[0].tick)
+    expect(narrowIncidentTick(rush.s,errors[0].tick)).toBe(rush.s.tick)
     expect(frames.at(-1)).toEqual(rush.s)
     expect(rush.s.outcome).toBe('collision')
     const farAway = {...startNarrowStreet(85,giveWay),oncomingZ:-160}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {resizeOverhead,replayBrowser} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function narrowStreetGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
@@ -114,6 +115,10 @@ export default async function narrowStreetGuide(page,base) {
   await click('show-paths')
   const back=await jump('backMirror'),right=await jump('backShoulder')
   const cleared=await jump('cleared'),returned=await jump('returned')
+  assert.match(await text('shared-reading'),/Rear past the row/)
+  assert.equal(await text('narrow-parked-number'),'3')
+  assert.match(await path('narrow-parked-gap'),/^M.+ L/)
+  await visibleExplanation(page)
   assert.ok(back<right && right<cleared && cleared<returned)
   await checkStreet('return',800,620)
   await click('camera')
@@ -126,6 +131,10 @@ export default async function narrowStreetGuide(page,base) {
   await savedReplay()
   assert.match(await text('junction-guide-title'),/Möte/)
   assert.equal(await jump('backMirror'),back)
+  assert.match(await text('shared-reading'),/Parkerad bil 2 · Avstånd 1,5 m/)
+  assert.equal(await jump('cleared'),cleared)
+  assert.match(await text('shared-reading'),/Parkerad bil 3/)
+  assert.match(await text('shared-reading'),/Bakänden förbi bilraden/)
   assert.equal(await jump('waiting'),wait)
   assert.match(await text('junction-caption'),/väntar vid B4/)
   assert.match(await text('shared-reading'),/Till märket 80 cm · B4 Väjningsplikt vid möte/)
@@ -139,6 +148,10 @@ export default async function narrowStreetGuide(page,base) {
   await language('en')
   await drive('yield')
   const impact=await jump('parked0')
+  await visibleExplanation(page)
+  assert.match(await text('shared-reading'),/Parked car 1 · Gap 0 cm/)
+  assert.equal(await text('narrow-parked-distance'),'0 cm')
+  assert.equal(await path('narrow-parked-gap'),'')
   assert.equal(impact,177)
   assert.equal(await path('trace-player-future'),'')
   assert.equal(await by('junction-checks').locator('[data-moment]').count(),0)
@@ -147,6 +160,9 @@ export default async function narrowStreetGuide(page,base) {
   await savedReplay()
   await page.setViewportSize({width:390,height:844})
   assert.equal(await jump('parked0'),impact)
+  await visibleExplanation(page)
+  assert.match(await text('shared-reading'),/1\. pysäköity auto · Väli 0 cm/)
+  assert.equal(await text('narrow-parked-number'),'1')
   assert.match(await text('junction-phase'),/takakulma/)
   assert.equal(await text('meeting-player'),'B4')
   assert.equal(await text('meeting-oncoming'),'B3')

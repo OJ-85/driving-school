@@ -120,7 +120,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     const hideTraffic=['street','kamppi','parking','motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
     el('shared-reading').hidden=!['street','crossing','cycle-turn','left-turn','roundabout','departure','lane-change','bus-stop','parking','kamppi','kallio','shared-street','narrow-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
-    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
+    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','narrow-street','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
       el(world+'-routes').setAttribute('display',!course && guide.world===world ? 'inline' : 'none')
     }
 
@@ -240,7 +240,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
           marker.style.left=100*(sign.x-bounds.left)/bounds.width+'%'
           marker.style.top=100*(sign.z-bounds.top)/bounds.height+'%'
         }
-        guide.project(frame)
+        guide.project(frame,bounds.height/Math.max(1,el('viewport').clientHeight))
       } else if(guide?.world==='shared-street' && frame.world==='shared-street') {
         projectPaths(camera,frame)
         guide.project(frame)
