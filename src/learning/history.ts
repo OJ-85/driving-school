@@ -1,6 +1,8 @@
 import { areas, assess, eventsFor, type Grade } from './assessment'
 import { hasAdjustableTraffic, supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { JunctionTraffic } from '../sim/junction-flow'
+import type { AssistSettings } from '../sim/driver-assists'
+import type { EntrySpeed } from '../content/braking-surfaces'
 import type { Input } from '../sim/vehicle'
 import type { PracticeState } from '../sim/practice'
 
@@ -13,6 +15,9 @@ export interface DriveReport {
   dailyDay?: number
   /** Older reports lack this field even when a density was selected. */
   junctionTraffic?: JunctionTraffic
+  /** A collision can end the exercise before a stopping distance exists. */
+  brakingEntryKmh?: EntrySpeed
+  assists?: AssistSettings
   braking?: Pick<NonNullable<PracticeState['braking']>, 'entryKmh' | 'surface' | 'beforeBrake' | 'afterBrake'>
   ticks: number
   /** Last tick restored from a recording before the learner took control. */
@@ -47,9 +52,11 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
       })
     }
   }
-  if (s.world === 'course' && s.braking && s.outcome === 'finished') {
+  if (s.world === 'course' && s.assists) report.assists = {abs:s.assists.abs, esc:s.assists.esc}
+  if (s.world === 'course' && s.braking) {
     const { entryKmh, surface, beforeBrake, afterBrake } = s.braking
-    report.braking = { entryKmh, surface, beforeBrake, afterBrake }
+    if (s.outcome === 'finished') report.braking = { entryKmh, surface, beforeBrake, afterBrake }
+    else report.brakingEntryKmh = entryKmh
   }
   return report
 }
@@ -105,8 +112,8 @@ export function progressByArea(reports: readonly DriveReport[]) {
       if (samples.length === 5) break
     }
     const average = samples.length ? samples.reduce((sum, item) => sum + item.grade, 0) / samples.length : null
-    const practiceId = samples.find(item => item.practiceId)?.practiceId
-    return { area, samples: samples.reverse(), average, practiceId }
+    const practice = samples.find(item => item.practiceId)
+    return { area, samples: samples.reverse(), average, practiceId:practice?.practiceId, practiceReport:practice?.report }
   })
   const weakest = trends.filter(t => t.average !== null && t.practiceId).sort((a, b) => a.average! - b.average!)[0]
   return { trends, weakest }

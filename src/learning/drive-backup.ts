@@ -1,6 +1,6 @@
 import { isPlainObject } from '../sim/drive-input'
 import { advanceSession, startRecording } from '../sim/replay'
-import { validSharedDrive } from './drive-sync'
+import { matchesDriveSettings, validSharedDrive } from './drive-sync'
 import type { DriveReport, SavedReplay } from './history'
 import { migrateExport } from './save-format'
 
@@ -20,7 +20,7 @@ export function readDriveBackup(file: unknown, local: DriveReport): SavedReplay 
   }
   if (!validSharedDrive(pair)) return
   const { report, replay } = pair
-  if (local.junctionTraffic !== undefined && local.junctionTraffic !== (replay.trafficDensity ?? 'scripted')) return
+  if (!matchesDriveSettings(local, replay)) return
   if (report.id !== local.id || report.endedAt !== local.endedAt || report.scenarioId !== local.scenarioId ||
       report.ticks !== local.ticks || report.outcome !== local.outcome || report.retryFromTick !== local.retryFromTick ||
       report.lesson !== local.lesson || report.dailyDay !== local.dailyDay) return

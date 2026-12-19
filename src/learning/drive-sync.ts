@@ -1,5 +1,7 @@
 import type { DriveReport, SavedReplay } from './history'
 import { isJunctionTraffic } from '../sim/junction-flow'
+import { validAssists } from '../sim/driver-assists'
+import { roadScenarios } from '../content/road-scenarios'
 import type { RatedEvent } from './assessment'
 import { areas } from './areas'
 import { checkedInput, isPlainObject } from '../sim/drive-input'
@@ -49,13 +51,22 @@ export function validSavedAssessment(a: DriveReport['assessment'], ticks: number
     (a.weakest === undefined || validScore(a.weakest))
 }
 
+export function matchesDriveSettings(report: DriveReport, replay: SavedReplay) {
+  if (report.junctionTraffic !== undefined && !(hasAdjustableTraffic(report.scenarioId) &&
+      isJunctionTraffic(report.junctionTraffic) && report.junctionTraffic === (replay.trafficDensity ?? 'scripted'))) return false
+  if (report.brakingEntryKmh !== undefined && (report.braking || report.outcome === 'finished' ||
+      roadScenarios.courseById.get(report.scenarioId)?.task !== 'braking' || !isEntrySpeed(report.brakingEntryKmh) ||
+      report.brakingEntryKmh !== (replay.entryKmh ?? 30))) return false
+  if (report.assists !== undefined && !(validAssists(report.assists) && validAssists(replay.assists) &&
+      report.assists.abs === replay.assists.abs && report.assists.esc === replay.assists.esc)) return false
+  return true
+}
+
 export function validSharedDrive(value: unknown): value is SharedDrive {
   if (!isPlainObject(value) || Object.keys(value).length !== 2) return false
   const report = value.report as DriveReport, replay = value.replay as SavedReplay
   return validReport(report) && replay?.scenarioId === report.scenarioId &&
-    (report.junctionTraffic === undefined || (hasAdjustableTraffic(report.scenarioId) &&
-      isJunctionTraffic(report.junctionTraffic) && report.junctionTraffic === (replay.trafficDensity ?? 'scripted'))) &&
-    savedReplayTicks(replay) === report.ticks
+    matchesDriveSettings(report, replay) && savedReplayTicks(replay) === report.ticks
 }
 
 export function savedReplayTicks(replay: SavedReplay): number | undefined {
