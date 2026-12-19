@@ -73,6 +73,13 @@ it('requires a continuous lane-change signal and a separate fork signal',()=>{
     state=stepKamppi(state,state.change?.phase==='changing' ? {...input,signal:'off'} : input)
   }
   expect(state.events).toMatchObject([{rule:'change',fault:'signal'},{rule:'signal',fault:'missing'}])
+  const saved=assess(state)
+  expect(saved.events[0].lawCheckedOn).toBeUndefined()
+  saved.events[0].section='48 §'
+  const [translated]=translateSavedAssessment(saved,state,'en').events
+  expect(translated.tip).toBe(assess(state,'en').events[0].tip)
+  expect(translated.section).toBe('48 §')
+  expect(translated.lawCheckedOn).toBeUndefined()
 })
 
 it('separates forced braking, contact and joining too close behind',()=>{

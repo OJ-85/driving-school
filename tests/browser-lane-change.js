@@ -190,12 +190,19 @@ async root => {
     // Keyboard steering ramps up and limits lock at speed. Raw steering reaches 2 cm one tick earlier.
     const closest=await page.locator('#timeline').inputValue()
     if(closest!=='184' || !detail.includes('Väli oli 8 cm ja ajonopeus 29 km/h')) throw Error('Wrong adjacent-car frame or clearance at '+closest+' · '+detail)
+    if(await near.locator('..').locator('time,a').count()) throw Error('Side clearance received a statutory limit')
     if(await moment('closest-')!==184 || !(await page.locator('#junction-phase').textContent()).includes('8 cm')) throw Error('Incorrect clearance marker')
     await page.reload()
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,false)
     await click('review')
     if(await page.locator('#junction-checks span[data-moment^="missing-"]').count()<2) throw Error('Missing observations received timestamps')
+    for(const title of ['Sivupeili jäi tarkistamatta','Katve jäi tarkistamatta']) {
+      const row=page.locator('#rule-events li').filter({hasText:title})
+      if(!(await row.textContent()).includes('5 sekunnin') ||
+        !(await row.locator('a').textContent()).includes('35 § ja harjoituksen havainnointitavoite') ||
+        await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing observation context for '+title)
+    }
     await page.getByRole('button',{name:/Viereisen kaistan auto joutui jarruttamaan|Osuma viereisen kaistan autoon/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue()) <= 0) throw Error('Missing conflict frame')
     for (const straight of [false,true]) {
@@ -227,6 +234,8 @@ async root => {
       await click('review')
       if (straight) {
         await page.locator('#rule-events').getByRole('button',{name:/Takaa lähestyvä ambulanssi joutui hidastamaan/}).evaluate(el=>el.click())
+        if(await page.locator('#rule-events a').filter({hasText:'10 § 1 mom.'}).locator('..').locator('time[datetime="2026-12-19"]').count()<1)
+          throw Error('Missing emergency vehicle reference')
         if (!(await page.locator('#timestamp').textContent()).includes('Ambulanssi jarruttaa')) throw Error('Missing ambulance braking frame')
       } else {
         const obs = page.locator('#observations')

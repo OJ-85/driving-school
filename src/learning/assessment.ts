@@ -373,19 +373,19 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'roadworks': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
     case 'railway': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,railway.rules[e.rule],language)))
     case 'bus-stop': return s.events.map(e => {
-      const rule=cityRule(s.world,e.rule,busStop.rules[e.rule],language)
+      const rule=reviewedCityRule(s.world,e.rule,busStop.rules[e.rule],language)
       const row=rated(e.tick,withClearance(rule,e.closePass,language))
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'lane-change': return s.events.map(e => {
-      const rule=cityRule(s.world,e.rule,laneChange.rules[e.rule],language)
+      const rule=reviewedCityRule(s.world,e.rule,laneChange.rules[e.rule],language)
       const row=rated(e.tick,withClearance(rule,e.closePass,language))
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'departure': {
       const copy=curbDepartureText[language]
       const events = s.events.map(e => {
-        const rule=cityRule(s.world,e.rule,departure.rules[e.rule],language)
+        const rule=reviewedCityRule(s.world,e.rule,departure.rules[e.rule],language)
         const row=rated(e.tick,withClearance(rule,e.closePass,language))
         return e.closePass ? {...row,practiceId:s.scenarioId} : row
       })
@@ -628,8 +628,12 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
       if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour' ||
-        end.world==='motorway' || end.world==='signposted' || end.world==='railway' || end.world==='roadworks')) {
-        const key=end.world+'.'+end.events[i].rule
+        end.world==='motorway' || end.world==='signposted' || end.world==='railway' || end.world==='roadworks' ||
+        end.world==='departure' || end.world==='bus-stop' || end.world==='lane-change' || end.world==='kamppi')) {
+        // A departure can also end with an extra route finding after the recorded events.
+        const finding=end.events[i]
+        const key=end.world==='kamppi' && finding?.rule==='change' ? 'lane-change.'+finding.fault :
+          end.world+'.'+finding?.rule
         const previous=previousRuralFeedback[key] ?? previousCityFeedback[key]
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }

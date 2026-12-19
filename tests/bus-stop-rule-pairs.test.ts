@@ -47,6 +47,7 @@ const grades:Record<Rule,number>={yield:2,distance:3,nearMiss:1,contact:1}
 function pair(route:Route,key:Rule,good:Driver,bad:Driver,seed=busStop.seed) {
   const clean=drive(route,good,seed),fault=drive(route,bad,seed)
   const {cleanFrames,faultFrames,feedback}=checkRulePair(clean,fault,key,busStop.rules[key],grades[key])
+  expect(feedback.lawCheckedOn).toBe(key==='nearMiss' ? undefined : '2026-12-19')
   const tick=feedback.tick
   expect(fault.state.outcome).toBe(key==='contact' ? 'collision' : 'finished')
   expect(assess(fault.state).suggestion).toBe(busStop.scenarios[route].id)

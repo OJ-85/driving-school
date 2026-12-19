@@ -134,6 +134,33 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "bus-stop.yield": ["26"],
+        "bus-stop.distance": ["20"],
+        "bus-stop.contact": ["5", "20"],
+        "lane-change.ambulanceBraked": ["10"],
+        "lane-change.ambulanceContact": ["10", "35"],
+        "lane-change.noPass": ["10"],
+        "lane-change.slot": ["35", "E30"],
+        "lane-change.order": ["E30"],
+        "lane-change.reserved": ["E9", "E10"],
+        "lane-change.mirror": ["35"],
+        "lane-change.shoulder": ["35"],
+        "lane-change.signal": ["48"],
+        "lane-change.rear": ["35"],
+        "lane-change.front": ["20", "35"],
+        "lane-change.contact": ["35"],
+        "departure.mirror": ["35"],
+        "departure.shoulder": ["35"],
+        "departure.signal": ["48"],
+        "departure.earlyCancel": ["48"],
+        "departure.traffic": ["35"],
+        "departure.collision": ["35"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "roadworks.stop": ["8", "65", "C1"],
         "roadworks.limit": ["8", "C32"],
         "roadworks.worker": ["3", "8"],

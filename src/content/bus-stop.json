@@ -25,6 +25,7 @@
   },
   "triggers": {
     "finishZ": -45,
+    "shortGapSeconds": 0.8,
     "timeLimitSeconds": 60
   },
   "scenarios": {
@@ -65,16 +66,16 @@
       }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 20 ja 26 §",
+  "source": "Tieliikennelaki 729/2018, 5, 20 ja 26 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin",
-  "sourceChecked": "2026-12-03",
+  "sourceChecked": "2026-12-19",
   "rules": {
     "yield": {
       "title": "Et antanut pysäkiltä lähtevälle bussille tilaa",
       "tip": "Hidasta vasemman vilkun näkyessä ja anna bussin lähteä pysäkiltä.",
       "area": "Muiden huomioiminen",
       "severity": "vakava virhe",
-      "section": "26 §"
+      "section": "26 §, 1 mom."
     },
     "distance": {
       "title": "Etäisyys bussiin jäi lyhyeksi",
@@ -95,7 +96,7 @@
       "tip": "Sovita nopeus edellä ajavan liikkeeseen ja pysähdy tarvittaessa.",
       "area": "Muiden huomioiminen",
       "severity": "vaaratilanne",
-      "section": "20 §"
+      "section": "5 ja 20 §"
     }
   }
 }

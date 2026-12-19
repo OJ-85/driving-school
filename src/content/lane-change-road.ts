@@ -9,6 +9,7 @@ export function readLaneChangeRoad(file: typeof laneChange) {
     Number.isInteger(limit) && limit > 0 && Number.isFinite(southZ) && Number.isFinite(northZ) &&
     southZ > spawn.z + 2.2 && spawn.z > triggers.finishZ && triggers.finishZ > northZ + 2.2 &&
     spawn.x === laneWidth/2 && Number.isFinite(triggers.observationSeconds) && triggers.observationSeconds > 0 &&
+    Number.isFinite(triggers.shortGapSeconds) && triggers.shortGapSeconds > 0 &&
     Number.isFinite(triggers.signalLeadSeconds) && triggers.signalLeadSeconds > 0, map.id + '.map')
   const from = {id:'etelä',x:0,z:southZ}, to = {id:'pohjoinen',x:0,z:northZ}
   const street = {name:map.street,width:2*laneWidth,limit,nodes:[from.id,to.id]}

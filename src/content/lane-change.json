@@ -20,6 +20,7 @@
     "finishZ": -38,
     "timeLimitSeconds": 60,
     "observationSeconds": 5,
+    "shortGapSeconds": 0.8,
     "signalLeadSeconds": 0.5
   },
   "scenarios": {
@@ -85,11 +86,11 @@
   },
   "source": "Tieliikennelaki 729/2018, 20, 35 ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "sourceChecked": "2026-12-03",
+  "sourceChecked": "2026-12-19",
   "rules": {
     "ambulanceBraked": {
       "title":"Takaa lähestyvä ambulanssi joutui hidastamaan","tip":"Tarkkaile taustapeiliä ja oikean kaistan liikennettä ajoissa. Siirry oikealle turvalliseen väliin, jotta vasen kaista vapautuu.",
-      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"10 §"
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"10 § 1 mom."
     },
     "ambulanceContact": {
       "title":"Osuma ohittavaan ambulanssiin","tip":"Pidä ajolinja vakaana ja jätä tilaa koko ambulanssille, myös sen takaosalle.",
@@ -97,11 +98,11 @@
     },
     "noPass": {
       "title":"Ambulanssi ei päässyt ohitse","tip":"Anna ambulanssin ohittaa. Valitse nopeus ja ajolinja niin, että se pääsee etenemään esteettä.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"10 §"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"10 § 1 mom."
     },
     "slot": {
       "title":"Takimmaiselle autolle jäi liian vähän tilaa","tip":"Tarkista myös välin takaosa peilistä ja katveesta ennen kuin liityt jonoon.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"20 ja 35 § sekä liite 3.5, E30"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"35 § sekä liite 3.5, E30"
     },
     "order": {
       "title":"Sivuutit ensimmäisen auton vuoron","tip":"Anna vasemman jonon ensimmäisen auton edetä ja siirry sen taakse. Seuraava auto jättää sinulle tilaa.",
@@ -142,7 +143,7 @@
       "tip": "Näytä vaihtosuunnan vilkkua ennen siirtymistä ja pidä se päällä vaihdon ajan.",
       "area": "Muiden huomioiminen",
       "severity": "virhe",
-      "section": "48 §"
+      "section": "48 § 1 mom. 3 kohta ja 2 mom."
     },
     "rear": {
       "title": "Viereisen kaistan auto joutui jarruttamaan",
