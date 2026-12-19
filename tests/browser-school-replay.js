@@ -74,18 +74,41 @@ async root => {
         return rows.locator('p span').allTextContents()
       }
       async function guide(saved) {
+        await page.setViewportSize(saved ? {width:320,height:520} : {width:1024,height:600})
         const path=id=>by(id).getAttribute('d')
         async function jump(key) {
           const button=by('junction-guide').locator('button[data-moment="'+key+'"]')
-          await button.evaluate(node=>{node.click();window.schoolFrame()})
+          await button.press('Enter')
+          await page.evaluate(()=>window.schoolFrame())
           assert(await button.getAttribute('aria-current')==='time','Wrong marker '+key)
+          assert(await by('junction-phase').evaluate(node=>{
+            const box=node.getBoundingClientRect(),x=box.left+box.width/2
+            const road=document.getElementById('viewport').getBoundingClientRect()
+            return document.activeElement===node && road.top>=-1 && road.bottom<=innerHeight+1 &&
+              [box.top+1,box.bottom-1].every(y=>document.elementFromPoint(x,y)===node)
+          }),'Road and explanation should be visible at '+key)
           return Number(await by('timeline').inputValue())
         }
+        async function visibleMarker(id,label) {
+          const visible=await by(id).evaluate(node=>{
+            const box=node.getBoundingClientRect(),road=document.getElementById('viewport').getBoundingClientRect()
+            return box.width>0 && box.top>=road.top && box.bottom<=road.bottom && box.left>=road.left && box.right<=road.right &&
+              [...document.querySelectorAll('#junction-caption,.location')].every(item=>{
+                const other=item.getBoundingClientRect()
+                return box.right<=other.left || box.left>=other.right || box.bottom<=other.top || box.top>=other.bottom
+              })
+          })
+          assert(visible && (await by(id).textContent()).includes(label),'Missing or covered marker '+id)
+        }
         const sign=await jump('sign-30')
+        await visibleMarker('school-entry','30')
         assert(await by('junction-paths').isVisible() && await path('school-signs') && await path('school-range'),'Missing sign or target overlay')
         assert((await by('shared-reading').innerText()).includes(copy.sign+' 30'),'Wrong limit on entry')
         const start=await path('school-children')
         const gate=await jump('gate')
+        await visibleMarker('school-target',copy.lang==='sv' ? 'Mål' : 'Target')
+        await visibleMarker('school-target','20 km/h')
+        await visibleMarker('school-exit','40')
         const range=await by('shared-reading').innerText()
         assert(start && start!==await path('school-children'),'The children should walk toward the kerb')
         assert(range.includes(copy.target+' 20 km/h') && range.includes(copy.sign+' 30 km/h'),'Missing target or posted limit')
@@ -94,15 +117,24 @@ async root => {
           await page.screenshot({path:'output/school-'+copy.lang+'.png'})
         }
         if(copy.lang==='sv') {
+          assert(range.includes('30 km/h (+13,2 km/h)') && range.includes('20 km/h (+23,2 km/h)'),'Mixed up the two excess speeds')
+          assert(range.includes('Du har ännu inte bromsat') && !(await path('school-press-line')),'Unexpected brake press')
           assert(await jump('children-1')===gate,'Missing school gate feedback')
           const first=await jump('limit-0'),second=await jump('limit-1'),last=await jump('limit-2')
           assert(first<second && second===sign && gate<last,'Repeated speeding events mixed up')
         } else {
+          assert(range.includes('Last brake press · 43.4\u00a0m before the zone') && !range.includes('(+'),'Wrong brake position at the gate')
           const braking=by('junction-guide').locator('button[data-moment^="brake-"]').first()
-          await braking.evaluate(node=>{node.click();window.schoolFrame()})
-          assert(await path('school-brake'),'Missing brake marker')
+          await jump(await braking.getAttribute('data-moment'))
+          assert(await path('school-brake') && await path('school-press-line'),'Missing brake marker')
+          await visibleMarker('school-press','Brake')
+          await jump('sign-30')
+          await visibleMarker('school-press','Brake')
+          assert(!(await path('school-brake')) && await path('school-press-line'),'Brake release erased the last press')
+          assert((await by('shared-reading').innerText()).includes('26.8\u00a0m before the sign'),'Wrong brake position at sign')
         }
         const clear=await jump('clear')
+        assert(!(await path('school-press-line')),'Brake comparison held after passing children')
         assert(!(await by('shared-reading').innerText()).includes(copy.target),'Target held after passing children')
         return [sign,gate,clear,await jump('sign-40')]
       }
@@ -113,6 +145,7 @@ async root => {
           const row = options.find(o => o.text.includes(label))
           assert(row && row.tick > (ticks.at(-1) || 0) && row.text.includes(copy.speed), 'Missing or unordered landmark '+label+' in '+JSON.stringify(options))
           await by('observations').selectOption(String(row.tick))
+          assert(await by('junction-phase').evaluate(node=>node===document.activeElement),'Explanation missing after landmark selection')
           const readout = await by('timestamp').innerText()
           assert(Number(await by('timeline').inputValue()) === row.tick && readout.includes(copy.sign+' '+limit+' km/h'), 'Wrong replay frame for '+label)
           assert(readout.includes(copy.target+' 20 km/h') === near && readout.includes(row.text.slice(row.text.indexOf(copy.speed))), 'Wrong measured speed or child target at '+label)

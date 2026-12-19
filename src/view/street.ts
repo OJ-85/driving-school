@@ -2561,7 +2561,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
+      // Leave room for the first brake marker behind the car at the school sign.
+      const centerZ = state.world === 'school' ? state.z - (replay ? 4 : 7) : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const focus = aboveFocus[state.world]
       const framing=replay && state.world==='course' ? courseBayFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
         replay && state.world==='parking' ? parkingBayFraming(state,canvasSize.width,canvasSize.height,camera.fov) :

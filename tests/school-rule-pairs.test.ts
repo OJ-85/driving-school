@@ -96,3 +96,44 @@ it('preserves sub-decimal overshoots in the speed caption',()=>{
     expect(schoolSpeed((n+.01)/3.6,'en')).toBe('Your speed > '+n+' km/h')
   }
 })
+
+it('distinguishes a missed exercise target from speeding at the gate',()=>{
+  const run=drive(27,1000),frames=replayDrive(run)
+  const guide=schoolGuide(frames,'en',run.record.inputs)!
+  const tick=guide.timeline.find(m=>m.key==='gate')!.tick
+  const reading=(speed:number)=>guide.describe({...frames[tick],speed:speed/3.6}).reading.split('\n')
+  expect(guide.describe(frames[tick-1]).reading).not.toContain('(+')
+  expect(reading(20).slice(0,2)).toEqual(['Speed limit 30 km/h','Exercise target at most 20 km/h'])
+  expect(reading(20.01)[1]).toContain('(< +0.1 km/h)')
+  expect(reading(27).slice(0,2)).toEqual(['Speed limit 30 km/h','Exercise target at most 20 km/h (+7 km/h)'])
+  expect(reading(30)[0]).toBe('Speed limit 30 km/h')
+  expect(reading(32.4).slice(0,2)).toEqual(['Speed limit 30 km/h (+2.4 km/h)','Exercise target at most 20 km/h (+12.4 km/h)'])
+})
+
+it('places a brake press at the pre-input bumper even on the sign crossing step',()=>{
+  const before={...startSchool(),z:map.entryZ+2.2+.12}
+  const input={...neutral,brake:true}
+  const after=stepSchool(before,input)
+  expect(postedLimit(after.z)).toBe(30)
+  const guide=schoolGuide([before,after],'en',[input])!
+  expect(guide.describe(after).reading).toContain('Last brake press · 0.1\u00a0m before the sign')
+  expect(guide.describe(before).reading).toContain('Brake not yet pressed')
+})
+
+it('tracks separate presses across the gate, including backward seeks and a held pedal',()=>{
+  const run=drive(27,360),frames=replayDrive(run)
+  const guide=schoolGuide(frames,'en',run.record.inputs)!
+  const at=(key:string)=>guide.timeline.find(m=>m.key===key)!.tick
+  const reading=(tick:number)=>guide.describe(frames[tick]).reading
+  const latest=(tick:number)=>reading(tick).split('\n').at(-1)
+  const gate=at('gate'),second=at('brake-361'),clear=at('clear')
+  const zoneStart=Math.max(...frames[0].children.map(c=>c.z))+triggers.approachDistance
+  const after=(zoneStart-(frames[second-1].z-2.2)).toLocaleString('en',{maximumFractionDigits:1})
+  expect(latest(second)).toBe('Last brake press · '+after+'\u00a0m past the start of the zone')
+  expect(latest(second+5)).toBe(latest(second))
+  expect(latest(gate)).toBe('Last brake press · 43.4\u00a0m before the zone')
+  expect(latest(second-1)).toBe(latest(gate))
+  expect(latest(at('sign-30'))).toBe('Last brake press · 26.8\u00a0m before the sign')
+  expect(latest(clear-1)).toBe(latest(second))
+  expect(reading(clear)).not.toContain('Last brake press')
+})

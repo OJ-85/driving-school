@@ -9,6 +9,9 @@ export function schoolSpeedLabel(speed:number,language:LessonLanguage,thresholds
 
 export const schoolZoneText = {
   fi: {
+    goal:'Tavoite',pedal:'Jarru',noBrake:'Jarrua ei vielä painettu',
+    lastPress:'Viimeisin jarrupainallus',beforeSign:'ennen merkkiä',
+    beforeZone:'ennen alueen alkua',afterZone:'alueen alun jälkeen',
     brake:'Oma jarrutus alkoi', toSign:'Matkaa merkille', toGate:'Matkaa lasten kohdalle', untilClear:'Matkaa alueen ohi',
     observe:'Seuraa oikealla liikkuvia lapsia ja hidasta ennen kuin saavut heidän kohdalleen.',
     compare:'Vertaa ajonopeuttasi rajoitukseen, kun etupuskuri saavuttaa merkin.',
@@ -23,6 +26,9 @@ export const schoolZoneText = {
     approachingChildren: 'Lasten kohdalla', clear: 'Lapset ohitettu', speed: 'Oma nopeus', target: 'Harjoituksen tavoite enintään',
   },
   sv: {
+    goal:'Mål',pedal:'Broms',noBrake:'Du har ännu inte bromsat',
+    lastPress:'Senaste bromstryck',beforeSign:'före märket',
+    beforeZone:'före områdets början',afterZone:'efter områdets början',
     brake:'Du började bromsa', toSign:'Avstånd till märket', toGate:'Avstånd till området vid barnen', untilClear:'Kvar tills bilen passerat området',
     observe:'Håll uppsikt över barnen till höger och sakta in innan du når dem.',
     compare:'Jämför farten med hastighetsgränsen när den främre stötfångaren når märket.',
@@ -37,6 +43,9 @@ export const schoolZoneText = {
     approachingChildren: 'I höjd med barnen', clear: 'Du har passerat barnen', speed: 'Din hastighet', target: 'Övningens mål är högst',
   },
   en: {
+    goal:'Target',pedal:'Brake',noBrake:'Brake not yet pressed',
+    lastPress:'Last brake press',beforeSign:'before the sign',
+    beforeZone:'before the zone',afterZone:'past the start of the zone',
     brake:'You started braking', toSign:'Distance to sign', toGate:'Distance to exercise zone', untilClear:'Distance until clear',
     observe:'Watch the children on your right and slow down before you reach them.',
     compare:'Compare your speed with the posted limit when your front bumper reaches the sign.',
