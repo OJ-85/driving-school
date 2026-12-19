@@ -53,6 +53,9 @@ for(const [cruise,cutoff,rule,segment] of [
       const guide=schoolGuide(faultFrames,lang,bad.record.inputs)!
       expect(guide.observations.find(m=>m.key==='brake-'+(cutoff+1))).toMatchObject({tick:cutoff+1})
       const event=eventsFor(frame,lang)[0]
+      expect(feedback.lawCheckedOn).toBe('2026-12-19')
+      expect(eventsFor(bad.state,lang)[0].tip).toBe(event.tip)
+      expect(event.tip).toContain(schoolSpeed(frame.speed,lang))
       expect(guide.timeline.find(m=>m.key===rule+'-'+segment)).toMatchObject({tick,label:event.title})
       expect(guide.describe(frame).message).toBe(event.tip)
       expect(guide.describe(frame).message).not.toContain('{cautionSpeed}')
@@ -80,7 +83,9 @@ it('allows exactly 30 km/h in the signed area and detects the next increase',()=
   const exact=stepSchool(entry,neutral)
   expect(exact.speed).toBe(30/3.6)
   expect(exact.events).toEqual([])
-  expect(stepSchool({...entry,speed:entry.speed+.001},neutral).events).toMatchObject([{rule:'limit',limit:30}])
+  const over=stepSchool({...entry,speed:entry.speed+.001},neutral)
+  expect(over.events).toMatchObject([{rule:'limit',limit:30}])
+  expect(eventsFor(over,'en')[0].tip).toContain('Your speed > 30 km/h · Speed limit 30 km/h.')
 })
 
 it('preserves sub-decimal overshoots in the speed caption',()=>{

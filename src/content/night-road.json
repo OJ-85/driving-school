@@ -41,7 +41,7 @@
   "rules": {
     "animalContact": { "title": "Osuma eläimeen", "tip": "Hidasta heti, kun näet eläimen lähellä tietä. Varaa tilaa pysähtyä ennen eläintä.", "section": "5 §", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "vaaratilanne" },
     "animalMissed": { "title": "Eläinhavainto jäi ilmoittamatta", "tip": "Seuraa molempia pientareita ja ilmoita näkemäsi eläin ennen sivuutusta.", "section": "Harjoituksen havaintotehtävä", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "virhe" },
-    "glare": { "title": "Kaukovalot häikäisivät vastaantulijaa", "tip": "Vaihda lähivaloille ajoissa ja pidä ne kytkettyinä kohtaamiseen asti.", "section": "49 §", "area": "Muiden huomioiminen", "severity": "vakava virhe" },
+    "glare": { "title": "Kaukovalot saattoivat häikäistä vastaantulijaa", "tip": "Vaihda lähivaloille ajoissa ja pidä ne kytkettyinä kohtaamiseen asti.", "section": "49 § 3 mom. 2 kohta", "area": "Muiden huomioiminen", "severity": "vakava virhe" },
     "missed": { "title": "Jalankulkija jäi havaitsematta", "tip": "Sovita nopeus näkyvyyteen ja seuraa myös tien oikeaa reunaa.", "section": "Harjoituksen havaintotehtävä", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "virhe" }
   },
   "source": "Tieliikennelaki 729/2018, 5 ja 49 §",

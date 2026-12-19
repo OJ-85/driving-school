@@ -41,6 +41,7 @@ import { laneChange } from '../sim/lane-change'
 import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
+import { schoolSpeedLabel, schoolZoneText } from '../content/school-zone-text'
 import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
@@ -50,7 +51,7 @@ import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths, previousCityFeedback, reviewedCityRule } from '../content/city-feedback'
 import { previousRuralFeedback, reviewedRuralRule, ruralRule, ruralStrengths } from '../content/rural-feedback'
-import { nightRules, riskReview } from '../content/risk-feedback'
+import { glareThreshold, nightRules, riskReview } from '../content/risk-feedback'
 import { wildlifeStrengths } from '../content/night-driving-text'
 import cityLessons from '../content/city-lessons.json'
 import { previousResidentialFeedback, residentialRule, residentialStrengths } from '../content/residential-feedback'
@@ -125,10 +126,16 @@ export function missingInspectionItems(cabin: Cabin, language: LessonLanguage) {
   }).join(', ')
 }
 
-function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage, cautionSpeed = schoolZone.triggers.cautionSpeed) {
+function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage,
+  reading?:{speed?:number,limit?:number}, cautionSpeed = schoolZone.triggers.cautionSpeed) {
   const rule = schoolZone.rules[key]
   const text = language === 'fi' ? rule : examRoadText[language].schoolRules[key]
-  return { ...rule, title:text.title, tip:schoolText(text.tip,cautionSpeed) }
+  let tip=schoolText(text.tip,cautionSpeed)
+  if(reading?.speed!==undefined && reading.limit!==undefined) {
+    const speed=schoolSpeedLabel(reading.speed,language,[reading.limit,cautionSpeed])
+    tip=speed+' · '+schoolZoneText[language].sign+' '+reading.limit+' km/h. '+tip
+  }
+  return { ...rule, title:text.title, tip, lawCheckedOn:ruleReviewDates.get('school-zone.'+key) }
 }
 
 function turnSignalEvent(tick:number,fault:SignalFault,street:string,language:LessonLanguage) {
@@ -297,12 +304,13 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
       const text = language === 'fi' ? rule : nightRules[language][e.rule]
-      return rated(e.tick,{...rule,title:text.title,tip:text.tip})
+      const tip=e.rule==='glare' ? text.tip+' '+glareThreshold(nightRoad.triggers.glareDistance,language) : text.tip
+      return rated(e.tick,{...rule,title:text.title,tip,lawCheckedOn:ruleReviewDates.get('night-road.'+e.rule)})
     })
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
         const rule = e.rule === 'stop' ? reviewedJunction('stop', undefined, undefined, language) : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
-          ? reviewedCrossing(e.rule, e.closePass, language) : schoolRule(e.rule, language, examFile.triggers.cautionSpeed)
+          ? reviewedCrossing(e.rule, e.closePass, language) : schoolRule(e.rule, language, e, examFile.triggers.cautionSpeed)
         const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
         return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString(language) + ' km'), practicePack }
       })
@@ -328,7 +336,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return s.events.map(e => rated(e.tick, reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language),
         (e.side ? ' · ' + copy[e.side] : '') + (s.flow && e.actor !== undefined ? ' · ' + copy.vehicle + ' ' + (e.actor+1) : '')))
     }
-    case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language),
+    case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language,e),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => {
       const rule={...residentialRule('narrow',e.rule,narrowStreet.rules[e.rule],language),
@@ -618,6 +626,7 @@ export function assess(s: Session, language: LessonLanguage = 'fi') {
 export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: Session, language: LessonLanguage) {
   if (language === 'fi') return saved
   const original = eventsFor(end), localized = eventsFor(end, language)
+  const previousGlareTip=nightRules[language].glare.tip
   const originalSkills = completedSkills(end, 'fi'), localizedSkills = completedSkills(end, language)
   // Older reports grouped even a single missing mirror under “peilit”.
   const fi = assessmentText.fi
@@ -627,8 +636,26 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   const oldTip = end.world === 'course' && end.drill === 'inspection'
     ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
+    let archivedTip:string|undefined
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
+      // Reconstructing an older replay can produce measurements absent from the saved report.
+      if ((end.world==='school' || end.world==='exam-road') && row.title===event.title) {
+        const key=end.events[i]?.rule
+        if (key==='children' || key==='limit') {
+          const target=end.world==='school' ? schoolZone.triggers.cautionSpeed : examFile.triggers.cautionSpeed
+          const section=key==='limit' ? 'Liite 3.3, C32' : schoolZone.rules.children.section
+          if (event.section===section && event.tip===schoolRule(key,'fi',undefined,target).tip) {
+            archivedTip=schoolRule(key,language,undefined,target).tip
+            return true
+          }
+        }
+      }
+      if (end.world==='night-road' && end.events[i].rule==='glare' && event.section==='49 §' &&
+        event.title==='Kaukovalot häikäisivät vastaantulijaa' && event.tip===nightRoad.rules.glare.tip) {
+        archivedTip=previousGlareTip
+        return true
+      }
       if (end.world==='roundabout' || end.world==='narrow-street') {
         const previous=previousResidentialFeedback[end.world+'.'+end.events[i].rule]
         if (previous && previous.section===event.section && (previous.title ?? row.title)===event.title &&
@@ -659,7 +686,7 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
       return row.title === event.title && (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip))
     })
     const match = localized[index]
-    return match ? { ...event, title: match.title, tip: match.tip } : event
+    return match ? { ...event, title: match.title, tip: archivedTip ?? match.tip } : event
   }
   function translateScore(row: typeof saved.scores[number]) {
     const strength = row.strength && row.strength === originalSkills[row.area] ? localizedSkills[row.area] ?? row.strength : row.strength

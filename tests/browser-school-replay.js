@@ -10,7 +10,7 @@ async root => {
   ]
   const results = []
   for (const copy of cases) {
-    const context = await root.context().browser().newContext({viewport:{width:860,height:680}})
+    const context = await root.context().browser().newContext({viewport:{width:860,height:680},deviceScaleFactor:0.5})
     try {
       await context.addInitScript(() => {
         let clock = 0, pending = []
@@ -61,6 +61,18 @@ async root => {
       assert(cues.includes(copy.approach) && cues.includes(copy.children) && cues.includes('20 km/h'), 'Missing coaching')
       assert(await by('feedback-title').innerText() === copy.result && (await by('area-grades').textContent()).includes(copy.evidence), 'Wrong assessment')
       assert((await by('source').innerText()).includes(copy.law) && await by('source').getAttribute('hreflang') === (copy.lang === 'en' ? 'fi' : 'sv'), 'Wrong legal reference')
+      async function measuredSpeeds(id) {
+        if(copy.lang==='en') return []
+        const rows=by(id).locator('li').filter({hasText:copy.speed})
+        assert(await rows.count()===4,'Expected three speed limits and one school gate event')
+        assert(await rows.locator('a[hreflang="sv"]').filter({hasText:'C32'}).count()===3,'Missing speed limit references')
+        assert(await rows.locator('time[datetime="2026-12-19"]').count()===4,'Missing review dates')
+        const gate=rows.filter({hasText:'För hög fart nära barnen'})
+        assert((await gate.textContent()).includes(copy.target+' 20 km/h') && (await gate.textContent()).includes(copy.sign+' 30 km/h'),
+          'The exercise target and speed limit should be separate')
+        assert((await gate.locator('a').textContent()).includes('5 och 29 §'),'Missing caution reference')
+        return rows.locator('p span').allTextContents()
+      }
       async function guide(saved) {
         const path=id=>by(id).getAttribute('d')
         async function jump(key) {
@@ -109,15 +121,20 @@ async root => {
         return ticks
       }
       await click('review')
+      const readings=await measuredSpeeds('rule-events')
+      if(copy.lang==='sv') assert(readings.length===4 && readings.every(t=>t.startsWith(copy.speed)),'Missing measured speeds')
       const guideTicks=await guide(false)
       const ticks = await seekLandmarks()
       assert(JSON.stringify(guideTicks)===JSON.stringify(ticks),'Replay guide and observation menu differ')
+      await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
       await page.reload()
       await by('startup').waitFor({state:'hidden'})
       await click('open-history')
       await by('history-replay').waitFor()
+      assert(JSON.stringify(await measuredSpeeds('saved-events'))===JSON.stringify(readings),'Saved speeds changed')
       await click('history-replay')
       await by('replay-tools').waitFor()
+      assert(JSON.stringify(await measuredSpeeds('rule-events'))===JSON.stringify(readings),'Replayed speeds changed')
       assert(JSON.stringify(await guide(true))===JSON.stringify(ticks),'Saved guide changed')
       assert(JSON.stringify(await seekLandmarks()) === JSON.stringify(ticks), 'Saved replay changed landmark times')
       results.push({language:copy.lang, landmarks:ticks})

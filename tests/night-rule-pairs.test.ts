@@ -24,6 +24,9 @@ function checkRulePair(...args:Parameters<typeof checkDrives<NightState>>) {
   for(const language of ['fi','sv','en'] as const) {
     const guide=nightGuide(result.faultFrames,language,bad.record.inputs)!
     const [{title,tick,tip}]=eventsFor(bad.state,language)
+    const checked=rule==='glare' || rule==='animalContact'
+    expect(result.feedback.lawCheckedOn).toBe(checked ? '2026-12-19' : undefined)
+    if(rule==='glare') expect(tip).toContain(String(triggers.glareDistance))
     expect(guide.timeline.find(m=>m.key===rule)).toEqual({key:rule,tick,label:title})
     expect(guide.describe(result.faultFrames[tick]).message).toBe(tip)
     const good=nightGuide(result.cleanFrames,language,clean.record.inputs)!

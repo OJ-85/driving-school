@@ -3,6 +3,7 @@ import type schoolFile from '../src/content/school-zone.json'
 import type narrowFile from '../src/content/narrow-street.json'
 import { narrowRoad, schoolRoad, schoolFile as school, steeredFiles } from '../src/content/road-scenarios'
 import { readNarrowRoad, readSchoolRoad } from '../src/content/residential-roads'
+import { eventsFor } from '../src/learning/assessment'
 import { prepareCollisions } from '../src/sim/collisions'
 import { neutral } from '../src/sim/vehicle'
 import { startNarrowStreet, stepNarrowStreet } from '../src/sim/narrow-street'
@@ -32,7 +33,9 @@ it('derives school signs, pavement, cockpit limit and speeding events from the s
   })))
   expect(postedLimit(21.201)).toBe(40)
   expect(postedLimit(21.2)).toBe(25)
-  expect(stepSchool({...start,z:21.201,speed:8}, neutral).events).toEqual([{tick:1,rule:'limit',segment:1,limit:25}])
+  const entry=stepSchool({...start,z:21.201,speed:8},neutral)
+  expect(entry.events).toEqual([{tick:1,rule:'limit',segment:1,limit:25,speed:entry.speed}])
+  expect(eventsFor(entry,'en')[0].tip).toContain('Your speed 28.8 km/h · Speed limit 25 km/h.')
   expect(postedLimit(-15.8)).toBe(40)
 })
 

@@ -1,3 +1,12 @@
+import type { LessonLanguage } from './lesson-translations'
+
+export function schoolSpeedLabel(speed:number,language:LessonLanguage,thresholds:readonly number[]) {
+  const kmh=speed*3.6
+  // A small overshoot can round back to the exact limit or exercise target.
+  const above=thresholds.some(n=>speed>n/3.6 && kmh<n+.05)
+  return schoolZoneText[language].speed+(above ? ' > ' : ' ')+kmh.toLocaleString(language,{maximumFractionDigits:1})+' km/h'
+}
+
 export const schoolZoneText = {
   fi: {
     brake:'Oma jarrutus alkoi', toSign:'Matkaa merkille', toGate:'Matkaa lasten kohdalle', untilClear:'Matkaa alueen ohi',
