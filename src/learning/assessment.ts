@@ -48,7 +48,7 @@ import { reverseCornerFailure } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
 import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
-import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
+import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths, previousCityFeedback, reviewedCityRule } from '../content/city-feedback'
 import { previousRuralFeedback, reviewedRuralRule, ruralRule, ruralStrengths } from '../content/rural-feedback'
 import { nightRules, riskReview } from '../content/risk-feedback'
 import { wildlifeStrengths } from '../content/night-driving-text'
@@ -370,8 +370,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'rural-entry': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
     case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e,language))
-    case 'roadworks': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
-    case 'railway': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,railway.rules[e.rule],language)))
+    case 'roadworks': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
+    case 'railway': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,railway.rules[e.rule],language)))
     case 'bus-stop': return s.events.map(e => {
       const rule=cityRule(s.world,e.rule,busStop.rules[e.rule],language)
       const row=rated(e.tick,withClearance(rule,e.closePass,language))
@@ -628,8 +628,9 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
       if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour' ||
-        end.world==='motorway' || end.world==='signposted')) {
-        const previous=previousRuralFeedback[end.world+'.'+end.events[i].rule]
+        end.world==='motorway' || end.world==='signposted' || end.world==='railway' || end.world==='roadworks')) {
+        const key=end.world+'.'+end.events[i].rule
+        const previous=previousRuralFeedback[key] ?? previousCityFeedback[key]
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }
       if (row.section !== event.section) return false

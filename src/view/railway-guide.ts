@@ -2,7 +2,7 @@ import {junctionReplayText} from '../content/junction-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {railwayReplayText} from '../content/railway-replay-text'
 import {railwayText} from '../content/railway-text'
-import {eventsFor} from '../learning/assessment'
+import {cityRule} from '../content/city-feedback'
 import {railway,railwayPosition,recentRailwayCheck,trainBody,trainPhase,type RailwayState} from '../sim/railway'
 import type {Session} from '../sim/replay'
 import {driverEye} from '../sim/vehicle'
@@ -63,8 +63,10 @@ export function railwayGuide(frames:readonly Session[],language:LessonLanguage) 
   }) : []
   const timeline=[...observations]
   const advice=new Map<number,string[]>()
-  eventsFor(end,language).forEach(({tick,title,tip},index)=>{
-    timeline.push({tick,key:end.events[index].rule,label:title})
+  // The guide shows the observation window separately in the reading at every tick.
+  end.events.forEach(({tick,rule})=>{
+    const {title,tip}=cityRule('railway',rule,railway.rules[rule],language)
+    timeline.push({tick,key:rule,label:title})
     advice.set(tick,[...(advice.get(tick) ?? []),tip])
   })
   timeline.sort((a,b)=>a.tick-b.tick)

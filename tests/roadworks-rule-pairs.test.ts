@@ -62,6 +62,7 @@ function pair(rule:keyof typeof rules,grade:number,clean:Driver,fault:Driver,see
   const good=drive(clean,seed),bad=drive(fault,seed)
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const tick=feedback.tick
+  expect(feedback.lawCheckedOn).toBe(rule==='edge' ? undefined : '2026-12-19')
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   for(const lang of ['fi','sv','en'] as const) {
     const guide=roadworksGuide(faultFrames,lang)!
