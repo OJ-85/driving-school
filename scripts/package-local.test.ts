@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {unzipSync} from 'fflate'
 import {afterEach,beforeEach,expect,it} from 'vitest'
-import {packageSite,readLocalPackage} from './package-local'
+import {packageSite,readLocalPackage,readPinnedPackage} from './package-local'
 
 let dir:string
 beforeEach(()=>{
@@ -62,6 +62,12 @@ it('checks the archive matching the current build, rejecting missing and damaged
   const release=readLocalPackage(dir,dir)
   expect(release.checksum).toEqual(checksum)
   expect(release.files).toEqual(unzipSync(zip))
+  site('./assets/new-version.js')
+  expect(()=>readLocalPackage(dir,dir)).toThrow('Missing')
+  expect(readPinnedPackage(dir,checksum).files).toEqual(release.files)
+  expect(()=>readPinnedPackage(dir,checksum.slice(0,16))).toThrow('full SHA-256')
+  expect(()=>readPinnedPackage(dir,checksum.slice(0,16)+'0'.repeat(48))).toThrow('mismatch')
+  site()
   writeFileSync(path,zip.subarray(0,zip.length-1))
   expect(()=>readLocalPackage(dir,dir)).toThrow('ZIP checksum mismatch')
 })

@@ -32,8 +32,13 @@ export function packageSite(directory:string) {
 // The build checksum identifies the matching ZIP even with older copies present.
 // Check the full digest before opening the archive, and never extract it to disk.
 export function readLocalPackage(directory:string,output:string) {
-  const {filename,checksum}=packageSite(directory)
-  const path=join(output,filename)
+  return readPinnedPackage(output,packageSite(directory).checksum)
+}
+
+// A facilitator can resume the same round even after rebuilding dist.
+export function readPinnedPackage(output:string,checksum:string) {
+  if(!/^[a-f0-9]{64}$/.test(checksum)) throw Error('Expected the full SHA-256 checksum of the local ZIP')
+  const path=join(output,'ajovuoro-'+checksum.slice(0,16)+'.zip')
   if(!existsSync(path)) throw Error('Missing '+path+'. Run npm run release:local first.')
   const bytes=readFileSync(path)
   if(createHash('sha256').update(bytes).digest('hex')!==checksum) throw Error('ZIP checksum mismatch: '+path)

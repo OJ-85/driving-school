@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict'
-import {once} from 'node:events'
 import {existsSync,readFileSync,writeFileSync} from 'node:fs'
-import {createServer} from 'node:http'
-import {extname} from 'node:path'
+import {packageServer,prefix} from './package-server.ts'
 import {chromium,firefox,webkit,type BrowserContext,type Page} from 'playwright'
 import {readLocalPackage} from './package-local.ts'
+import {playtestRound} from './playtest.ts'
+import {playtestSheet} from './playtest-sheet.ts'
 import {measureStartup} from '../tests/browser-startup.mjs'
 
-const types:Record<string,string>={
-  '.webmanifest':'application/manifest+json','.js':'text/javascript','.css':'text/css',
-  '.html':'text/html','.wasm':'application/wasm','.png':'image/png','.svg':'image/svg+xml',
-  '.json':'application/json','.mp3':'audio/mpeg','.webp':'image/webp',
-}
-const prefix='/driving-school/'
 const [mode,...options]=process.argv.slice(2)
 const startup=mode==='--startup'
 const guided=mode==='--path'
@@ -31,31 +25,8 @@ if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run re
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
 
-// Only serve in-memory ZIP entries. A request outside the deployment prefix
-// reveals a root-relative reference that a normal development server can hide.
 const missing=new Set<string>()
-const server=createServer((req,res)=>{
-  const url=req.url?.split('?')[0] ?? ''
-  let name=''
-  if(url.startsWith(prefix)) {
-    try { name=decodeURIComponent(url.slice(prefix.length)) || 'index.html' }
-    catch { res.writeHead(400).end(); return }
-  }
-  if(!Object.hasOwn(files,name)) {
-    if(url!=='/favicon.ico') missing.add(url)
-    res.writeHead(404).end()
-    return
-  }
-  res.writeHead(200,{'Content-Type':types[extname(name)] ?? 'application/octet-stream'})
-  res.end(files[name])
-})
-async function stop() {
-  if(!server.listening) return
-  const closed=once(server,'close')
-  server.close()
-  server.closeAllConnections()
-  await closed
-}
+const {server,listen,stop}=packageServer(files,missing)
 
 const executablePath=browserOption ? undefined : process.env.PLAYWRIGHT_CHROMIUM
 const channel=browserOption==='--browser=chrome' ? 'chrome' : browserOption==='--browser=edge' ||
@@ -67,23 +38,14 @@ const browser=await (browserOption==='--browser=firefox' ? firefox.launch() :
 }))
 const errors:string[]=[]
 try {
-  server.listen(0,'127.0.0.1')
-  await once(server,'listening')
-  const address=server.address()
-  assert(address && typeof address!=='string')
-  const base='http://127.0.0.1:'+address.port+prefix
-  if(startup) await verifyStartup(base)
-  else if(rehearsal || guided) {
-    if(rehearsal) {
-      const page=await browser.newPage()
-      await page.goto(base)
-      console.log('Facilitator rehearsal',await fixture('playtest')(page))
-      await page.close()
-    }
-    await verifyPath(base)
+  if(rehearsal) await verifyPlaytest()
+  else {
+    const base=await listen()
+    if(startup) await verifyStartup(base)
+    else if(guided) await verifyPath(base)
+    else if(exam) await verifyExam(base)
+    else await verifyRelease(base)
   }
-  else if(exam) await verifyExam(base)
-  else await verifyRelease(base)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missing],[])
   if(rehearsal) console.log('Automated rehearsal passed. Learner responses and independent completion still require the five-person playtest.')
@@ -150,6 +112,22 @@ async function verifyRelease(base:string) {
 
 function fixture(name:string) {
   return new Function('return ('+readFileSync('tests/browser-'+name+'.js','utf8').trim()+')')()
+}
+
+async function verifyPlaytest() {
+  const round=await playtestRound(files,0,missing)
+  try {
+    const page=await browser.newPage()
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.setContent(playtestSheet(round.links,checksum,''))
+    const urls=await page.locator('section:first-child a').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')!))
+    assert.deepEqual(urls,round.links.flatMap(learner=>[learner.junction,learner.path]))
+    assert.equal(new Set(urls.map(url=>new URL(url).origin)).size,10)
+    console.log('Facilitator rehearsal',await fixture('playtest')(page,urls[0],urls.slice(1)))
+    console.log('The first drive was absent from the other nine histories and restored at its original link.')
+    await page.close()
+    await verifyPath(round.links[0].path)
+  } finally { await round.stop() }
 }
 
 async function verifyPath(base:string) {

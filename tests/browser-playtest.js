@@ -1,6 +1,6 @@
 // Rehearse the Finnish facilitator protocol, using a fresh profile for each outcome.
-async root => {
-  const url = new URL(root.url())
+async (root,base=root.url(),otherActivities=[]) => {
+  const url = new URL(base)
   url.searchParams.set('seed','fixed')
   const results = []
   for (const [wait,check,expected,example] of [
@@ -77,6 +77,24 @@ async root => {
       const history=await page.locator('#saved-events').textContent()
       if ((expected && !history.includes(expected)) || (example && history.includes('Väistä oikealta tulevaa')))
         throw Error('Saved events differ from the learner’s drive: '+history)
+      // Reuse the same browser profile. None of the other nine tasks should
+      // contain learner A's junction attempt, even after reloading the game.
+      if (!example && otherActivities.length) {
+        const drive=await page.locator('#history-drive').inputValue()
+        for(const address of otherActivities) {
+          await page.goto(address)
+          await button('Aloita tehtävä').waitFor()
+          await button('Edistyminen').click()
+          await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
+        }
+        await page.goto(url.href)
+        // A returning learner may resume in the scenario picker.
+        await page.locator('#startup').waitFor({state:'hidden'})
+        await button('Edistyminen').click()
+        await page.locator('#history-replay').waitFor()
+        if(!drive || await page.locator('#history-drive').inputValue()!==drive ||
+          await page.locator('#saved-events').textContent()!==history) throw Error('Returning to learner A lost the original drive')
+      }
       if(errors.length) throw Error(errors.join(', '))
       results.push({wait,check,replay:example?'example':'own',tick,learnerAttempts:1})
     } finally { await context.close() }
