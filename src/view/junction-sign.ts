@@ -2,6 +2,7 @@ import { postedSign, signFace } from './traffic-sign'
 import * as T from 'three'
 import { approachMarkings } from '../content/road-network'
 import { lineZ } from '../sim/intersection'
+import { stopFence } from '../content/junction-sight'
 
 // The coloured face points toward the approach (+z).
 export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4.1, at = lineZ, snow = false) {
@@ -41,8 +42,7 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
   paint.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   group.add(new T.Mesh(paint, new T.MeshBasicMaterial({color:0xfaf8ef, side:T.DoubleSide})))
   if (obstructed) {
-    box(0x806454, -6.9, 1.15, 13.4, 0.25, 2.3, 13.4)
-    box(0x806454, -13.1, 1.15, 6.85, 12.5, 2.3, 0.25)
+    for (const {x,z,width,height,length} of stopFence) box(0x806454,x,height/2,z,width,height,length)
     for (let z = 7; z < 20; z += 2.5) box(0x665549, -6.72, 1.2, z, 0.16, 2.4, 0.18)
   }
   return group

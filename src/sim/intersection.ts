@@ -3,6 +3,7 @@ import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
+import { fenceSightLine } from '../content/junction-sight'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
@@ -56,6 +57,7 @@ export interface State extends DriveFrame {
   flow?: ReturnType<typeof startFlow>['flow']
   events: JunctionEvent[]
   stoppedAtLine: boolean
+  fenceScan?: true
   amberCommitted?: boolean
   sawLeft: boolean
   sawRight: boolean
@@ -66,7 +68,7 @@ export function rightJunctionIncident(state: State) {
   return state.events.find(event => event.rule === 'yield' || event.rule === 'nearMiss')
 }
 
-export function start(seed = junctionFile.seed, junction: Junction = 'right', density?: TrafficDensity): State {
+export function start(seed = junctionFile.seed, junction: Junction = 'right', density?: TrafficDensity, checkFence = true): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const definition = junctions[junction]
   const winter = junctionWinter(junction)
@@ -80,6 +82,7 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
   })
   return {
     world: 'street', junction, ...(rain && { rain: startRain() }), tick: 0, ...junctionFile.spawn, heading: 0,
+    ...(junction==='stop' && checkFence && {fenceScan:true}),
     ...('tram' in definition && {tram:startTram(definition.tram, sample)}),
     ...('turningCar' in definition && {turner:startTurningCar(definition.turningCar, sample)}),
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
@@ -105,8 +108,8 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
   const approaching = beforeJunction(previous.z)
-  const blocked = winter && leftViewBlocked(previous.x, z, winter)
-  const canCheck = winter ? frontZ >= junctionNetwork.entryZ : approaching
+  const blocked = previous.fenceScan ? fenceSightLine(previous.x,z).blocked : winter && leftViewBlocked(previous.x, z, winter)
+  const canCheck = winter || previous.fenceScan ? frontZ >= junctionNetwork.entryZ : approaching
   const sawLeft = previous.sawLeft || (canCheck && !blocked && gaze === 'left')
   const sawRight = previous.sawRight || (canCheck && gaze === 'right')
   const control = definition.control
@@ -126,7 +129,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     if (lights?.player === 'red' || lights?.player === 'red-amber') record('redLight')
     if (lights?.player === 'amber' && !amberCommitted) record('amberLight')
   }
-  const gradeScan = definition.checkBothSides || (scanEveryJunction && control !== 'signals')
+  const gradeScan = previous.fenceScan || definition.checkBothSides || (scanEveryJunction && control !== 'signals')
   if (gradeScan && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
     record(winter && !sawLeft ? 'snowbank' : 'scan')
   }

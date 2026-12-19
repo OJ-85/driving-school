@@ -3,6 +3,7 @@ import {junctionFeedback} from '../content/junction-feedback'
 import {junctionReplayText} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'
 import {junctionWinter, leftSightLine} from '../content/winter-junction'
+import {fenceSightLine} from '../content/junction-sight'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {junctions,lineZ, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
@@ -17,8 +18,8 @@ function showSightLine(state:State) {
   const {x,z,gaze}=state
   const winter=junctionWinter(state.junction)
   const path=el('junction-gaze')
-  if(winter && gaze==='left') {
-    const ray=leftSightLine(x,z,winter)
+  if((winter || state.fenceScan) && gaze==='left') {
+    const ray=winter ? leftSightLine(x,z,winter) : fenceSightLine(x,z)
     const tip=ray.blocked ? 'm-.65 -.65 l1.3 1.3 m0 -1.3 l-1.3 1.3' : 'm1.7 -.6 l-1.7 .6 1.2 1.4'
     path.setAttribute('stroke',ray.blocked ? '#e75939' : '#fff')
     path.setAttribute('d',`M${ray.eyeX} ${ray.eyeZ} L${ray.x} ${ray.z} ${tip}`)
@@ -52,14 +53,22 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
   ]
   const timeline=guide.timeline.map<{key:string,tick:number,label:string}>(event=>{
     const direction=guide.signed && 'side' in event && event.side ? ' · '+junctionFeedback[language][event.side] : ''
-    return {key:event.key,label:copy.moments[event.key]+direction,tick:event.tick}
+    const name=guide.fence && event.key==='blocked' ? copy.fence.look : copy.moments[event.key]
+    return {key:event.key,label:name+direction,tick:event.tick}
   })
   return {title,timeline,checks,
     describe(frame:State) {
       const phase=junctionPhase(guide,frame.tick)
-      const label=frame.gaze==='left' && phase==='blocked' ? copy.blockedCaption :
+      const label=frame.gaze==='left' && phase==='blocked' ? (guide.fence ? copy.fence.caption : copy.blockedCaption) :
         frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
       const missedCheck=phase==='entry' && frame.events.some(event=>event.rule==='scan')
+      if(guide.fence) {
+        const fence=copy.fence
+        if(phase==='blocked') return {label,message:fence.blocked}
+        if(phase==='missedView' || (missedCheck && !frame.sawLeft)) return {label,message:fence.missed}
+        if(guide.moments.left===frame.tick && guide.moments.stopped!==frame.tick) return {label,message:fence.checked}
+        if(phase==='visible') return {label,message:frame.sawLeft ? fence.checked : fence.visible}
+      }
       const message=guide.junction==='right' && missedCheck ? copy.missedCheck :
         guide.junction==='right' && phase==='braking' ? copy.forcedBrake : copy.phase[phase]
       return {message,label}

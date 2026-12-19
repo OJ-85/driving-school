@@ -1,4 +1,5 @@
 import {junctionWinter, leftViewBlocked} from '../content/winter-junction'
+import {fenceSightLine} from '../content/junction-sight'
 import {beforeJunction, junctions, passedPlayerLane, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 
@@ -35,8 +36,9 @@ export function junctionReplay(frames:readonly Session[]) {
     if (frame.sawRight) moments.right ??= frame.tick
     if (frame.stoppedAtLine) moments.stopped ??= frame.tick
     if (!beforeJunction(frame.z)) moments.entry ??= frame.tick
-    else if (winter) {
-      if (!leftViewBlocked(frame.x,frame.z,winter)) moments.visible ??= frame.tick
+    else if (winter || frame.fenceScan) {
+      const blocked=winter ? leftViewBlocked(frame.x,frame.z,winter) : fenceSightLine(frame.x,frame.z).blocked
+      if (!blocked) moments.visible ??= frame.tick
       else if (frame.gaze==='left') moments.blocked ??= frame.tick
     }
     if (end.junction==='right' && frame.traffic.some(car=>car.direction===-1 && passedPlayerLane(car,frame.x))) {
@@ -55,7 +57,7 @@ export function junctionReplay(frames:readonly Session[]) {
     .filter((key):key is Milestone=>key!=='left' && key!=='right')
     .map(key=>({key,tick:moments[key]!}))
   const timeline=[...milestones,...incidents].sort((a,b)=>a.tick-b.tick)
-  return {moments,timeline,incidents,signed,junction:end.junction,endTick:end.tick,finished:end.outcome==='finished'}
+  return {moments,timeline,incidents,signed,fence:end.fenceScan,junction:end.junction,endTick:end.tick,finished:end.outcome==='finished'}
 }
 export type JunctionReplay=NonNullable<ReturnType<typeof junctionReplay>>
 
@@ -73,7 +75,7 @@ export function junctionPhase(guide:JunctionReplay, tick:number) {
   }
   if (tick===endTick && finished) {
     if (moments.missedStop!==undefined) return 'missedStop'
-    if (junction==='winterYield' && moments.left===undefined) return 'missedView'
+    if ((junction==='winterYield' || guide.fence) && moments.left===undefined) return 'missedView'
     if (signed) return 'signedClear'
     return junction==='right' ? 'clear' : 'empty'
   }

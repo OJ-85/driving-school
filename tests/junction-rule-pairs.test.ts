@@ -24,7 +24,10 @@ function drive(junction:Junction,driver:Driver,seed=85) {
   return {state,record}
 }
 
-const scan=(driver:Driver):Driver=>s=>scanned(s.tick,driver(s))
+const scan=(driver:Driver):Driver=>s=>{
+  const input=scanned(s.tick,driver(s))
+  return s.fenceScan && !s.sawLeft && s.z-2.2<=lineZ+2 ? {...input,look:-1} : input
+}
 const cross=(delay:number)=>scan(wait(delay))
 
 function stopAtLine(until:number) {

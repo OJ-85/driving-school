@@ -170,7 +170,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -193,6 +193,11 @@ const clearanceVersions = new Map<string,Recording['version']>([
 
 // Junction recordings that grade the side-street scan in every unsignalled junction.
 const scanGradedVersion = 44
+const stopVersion = 68
+const authoredStopVersion = 69
+function junctionVersion(id:string) {
+  return id===junctions.stop.id ? stopVersion : scanGradedVersion
+}
 
 const stockClearanceVersions = new Set(clearanceVersions.values())
 
@@ -221,7 +226,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
-    return {version:scanGradedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
+    return {version:junctionVersion(scenarioId),scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const reversing=reversingVersion(scenarioId)
   if (reversing) return {version:reversing,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
@@ -232,7 +237,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   if (practice) return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  if (roadScenarios.junctionById.has(scenarioId)) return {version:scanGradedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  if (roadScenarios.junctionById.has(scenarioId)) return {version:junctionVersion(scenarioId),scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const clearanceVersion = world && clearanceVersions.get(world)
   if (clearanceVersion) return {version:clearanceVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
@@ -254,7 +259,7 @@ function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scen
     case 'cycle-turn': return {version:35,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
     case 'left-turn': return {version:37,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
     case 'roundabout': return {version:39,scenarioId:roundabout.scenarios[draft.template].id,seed:roundabout.seed}
-    case 'junction': return {version:16,scenarioId:junctions[draft.template].id,seed:draft.seed}
+    case 'junction': return {version:draft.template==='stop' ? authoredStopVersion : 16,scenarioId:junctions[draft.template].id,seed:draft.seed}
     case 'crosswalk': return {version:15,scenarioId:crossings.scenarios[draft.template].id,seed:crossings.seed}
   }
 }
@@ -265,7 +270,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
@@ -313,19 +318,21 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen ajoharjoituksen tallenne.')
     return startSession(record.scenarioId,record.seed)
   }
-  if (version === scanGradedVersion) {
+  if (version === scanGradedVersion || version === stopVersion) {
+    if (version===stopVersion && record.scenarioId!==junctions.stop.id) throw Error('Uusintaversio 68 vaatii STOP-harjoituksen.')
     const junction = roadScenarios.junctionById.get(record.scenarioId)
     const density = record.trafficDensity
     if (junction === undefined || record.authored !== undefined || record.entryKmh !== undefined || record.assists !== undefined ||
       (density !== undefined && (!isTrafficDensity(density) || !hasAdjustableTraffic(record.scenarioId)))) throw Error('Virheellinen risteysharjoituksen tallenne.')
-    return start(record.seed, junction, density)
+    return start(record.seed, junction, density, version===stopVersion)
   }
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)
     const header = authoredHeader(draft)
     const oldTurn=version===18 && (draft.kind==='cycle-turn' || draft.kind==='left-turn')
     const oldRoundabout=version===17 && draft.kind==='roundabout'
-    if ((!oldTurn && !oldRoundabout && version!==header.version) || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
+    const oldStop=version===16 && draft.kind==='junction' && draft.template==='stop'
+    if ((!oldTurn && !oldRoundabout && !oldStop && version!==header.version) || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
       record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
     if (draft.kind === 'night-road') return startAuthoredNight(draft,record.seed)
@@ -337,7 +344,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       return startRoundabout(record.seed,variant,draft)
     }
     if (draft.kind === 'junction') {
-      const state = start(draft.seed, draft.template, draft.density === 'scripted' ? undefined : draft.density)
+      const state = start(draft.seed, draft.template, draft.density === 'scripted' ? undefined : draft.density, version===authoredStopVersion)
       return {...state, speed:draft.carKmh / 3.6}
     }
     return startCrossing(draft.template, record.seed, draft)
@@ -361,9 +368,10 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   if (record.version === 10 && !hasAdjustableTraffic(record.scenarioId)) throw new Error('Uusintaversio 10 vaatii risteävää liikennettä.')
   if (record.version === 6 || (record.version === 10 && density !== undefined)) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(record.scenarioId)) throw new Error('Virheellinen uusinnan liikennetiheys.')
-    return start(record.seed,roadScenarios.junctionById.get(record.scenarioId)!,density)
+    return start(record.seed,roadScenarios.junctionById.get(record.scenarioId)!,density,false)
   }
   if (density !== undefined) throw new Error('Liikennetiheys vaatii uusintaversion 6 tai 10.')
+  if (record.scenarioId===junctions.stop.id) return start(record.seed,'stop',undefined,false)
   if (roadScenarios.courseById.get(record.scenarioId)?.key === 'brakingWet') return startPractice('brakingWet', 30, record.seed, false)
   return startSession(record.scenarioId,record.seed)
 }
