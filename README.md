@@ -633,6 +633,8 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 [Viiden oppijan pelitesti](PELITESTI.md) sisältää risteysuusinnan tehtävän, opetuspolun havainnoinnin ja täytettävän tuloslomakkeen.
 
+Voit harjoitella pelitestin kulun paikallisesti komennolla `npm run test:playtest`, kun olet ensin luonut paketin komennolla `npm run release:local`. Tarkistus käyttää samaa ZIP-tiedostoa koko ajan ja tulostaa sen tiivisteen. Se tarkistaa oman ja esimerkkiajon uusinnan, virhehetken selityksen ja ajohistorian neljässä risteystilanteessa. Sen jälkeen testi ajaa puhtaassa profiilissa oppitunnit 1–8 ja lyhyen koeajon suomeksi. Voit valita asennetun selaimen esimerkiksi komennolla `npm run test:playtest -- --browser=edge`. Viiden oppijan omat selitykset ja itsenäinen eteneminen arvioidaan erikseen.
+
 ### Julkaisupaketti omalla koneella
 
 Tarvitset Node.js 24:n. Aja projektihakemistossa ensimmäisellä kerralla `npm ci`. Luo sitten staattinen sivusto ilman GitHub Actionsia.

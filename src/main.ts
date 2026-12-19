@@ -15,7 +15,7 @@ import { renderFreeItinerary } from './view/free-itinerary'
 import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
-import { HZ, junctions, lightsAt, lineZ, rightJunctionIncident, type Input } from './sim/intersection'
+import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { busStopCue, cityCueText } from './content/city-cue-text'
@@ -753,7 +753,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
   el('sample').hidden = !!editorPreview || next !== 'result' || state.world !== 'street' || state.junction !== 'right' ||
-    !!rightJunctionIncident(state)
+    state.events.some(event => event.rule === 'yield' || event.rule === 'collision')
   el('sample').lang = sceneLanguage
   el('sample').textContent = junctionPractice[sceneLanguage].sample
   // While driving, Pause is a quiet secondary action; the 3D view holds focus so Space and Enter can't press it.

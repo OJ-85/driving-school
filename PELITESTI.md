@@ -4,13 +4,15 @@ Testaa samalla tuotantoversiolla viiden B-ajokorttia suorittavan oppijan kanssa.
 
 ## Valmistelu
 
-Kirjaa testikopioon version commit, pelin osoite, selainversio, laite ja ohjaustapa. Käytä osallistujatunnuksia A–E. Varaa kullekin oppijalle oma selainprofiili, jotta toisen suoritukset ja asetukset eivät vaikuta aloitukseen. Voit käyttää julkaistua peliä tai paikallista tuotantokäännöstä komennoilla `npm run build` ja `npm exec -- vite preview`. Ota tuloksia varten oma kopio tämän sivun lomakkeesta.
+Kirjaa testikopioon version commit tai ZIP-paketin SHA-256-tiiviste, pelin osoite, selainversio, laite ja ohjaustapa. Käytä osallistujatunnuksia A–E. Jätä nimet ja muut tunnistetiedot pois vastauksista. Varaa kullekin oppijalle oma selainprofiili, jotta toisen suoritukset ja asetukset eivät vaikuta aloitukseen. Ota tuloksia varten oma kopio tämän sivun lomakkeesta.
+
+Voit harjoitella järjestelyt ennen oppijoiden tapaamista. Aja projektikansiossa `npm run release:local` ja sitten `npm run test:playtest`. Testi avaa saman ZIP-paketin ensin risteysajoja varten ja sitten puhtaassa profiilissa opetuspolkua ja lyhyttä koetta varten. Automaattiajoja ei kirjata alla oleviin taulukoihin. Voit käynnistää paikallisen pelin samasta käännöksestä komennolla `npm exec -- vite preview`.
 
 ## Vaihe 0 · risteys ja uusinta
 
 1. Avaa pelin osoite parametrilla `?seed=fixed`. Valitse **Skenaariot → Valitse harjoitus → Tasa-arvoinen risteys**. Jätä liikennetiheydeksi **Harjoituksen oletus**. Tee valmistelut ennen kuin annat ohjaimet oppijalle.
 2. Anna tehtävä *”Aja tämän risteyksen läpi niin kuin itse ajaisit. Katso sen jälkeen pelin palaute ja uusinta.”* Anna oppijan käyttää pelin omia ohjeita ja kuvakulmia.
-3. Jos oikealta tullut auto joutui jarruttamaan tai autot törmäsivät, käytä oppijan omaa uusintaa. Jos auto pääsi kulkemaan esteettä, avaa palautteesta **Katso esimerkkivirhe**. Se on käytettävissä myös silloin, kun sivukatujen tarkistus jäi ainoaksi huomioksi. Pidä kirjaa siitä, kumman ajon oppija näki. Jos uusinta jäi katsomatta, kirjaa syy.
+3. Jos oikealta tullut auto joutui jarruttamaan tai autot törmäsivät, valitse **Katso uusinta**. Muussa tapauksessa valitse **Katso esimerkkivirhe**. Tämä koskee myös ajoa, jossa autot ohittivat toisensa läheltä tai sivukatu jäi tarkistamatta. Valinnalla **Näytä virhehetki** pääset suoraan tilanteeseen. Pidä kirjaa siitä, kumman ajon oppija näki. Jos uusinta jäi katsomatta, kirjaa syy.
 4. Kysy *”Mitä tässä ajossa tapahtui? Miksi? Mitä tekisit vastaavassa tilanteessa?”* Kirjaa ensimmäinen vastaus ennen lisäkysymyksiä tai palautetta. Esimerkkiajossa kysymys koskee esimerkin kuljettajaa.
 
 **Arviointi ohjaajalle.** Onnistuneesta selityksestä käy ilmi, että kuljettaja meni oikealta lähestyneen auton eteen, vaikka hänen piti antaa sen kulkea ensin. Hyväksy sama ajatus oppijan omin sanoin. Jos oppija mainitsee vain törmäyksen tai puuttuneen katseen, merkitse syy avoimeksi. Kirjaa seuraavaksi ehdotettu toiminta ja mahdollinen vihjeen jälkeinen vastaus erikseen.

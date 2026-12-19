@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Pelitestin harjoittelu paikallisesta ZIP-paketista (vaihe 0, 8.4, 16.7 ja 16.8). Jos autot vain ohittavat toisensa läheltä, oppija voi nyt avata väistämisvirheen esimerkin. Komento `npm run test:playtest` tarkistaa virhehetken ja alkuperäisen palautteen säilymisen neljässä eri ajossa sekä opetuspolun ja lyhyen koeajon samasta paketista. Oppijoiden vastauksia ja avuntarvetta koskeva arviointi odottaa oikeaa pelitestiä.
+
 Liikkeellelähtö tien reunasta (MVP-tilanne 1, 7.6, 7.10 ja 8.4). Uusinta yhdistää peilin, vasemman katveen ja vilkun ensimmäisen myöhäisen käytön lähtöhetkeen. Katseen voi avata ohjaamosta ja autojen välin tarkistaa yläkuvasta. Virheeseen siirtyminen näyttää ensin toisen auton jarrutuksen, liian pienen välin tai törmäyksen, jos sellainen tapahtui. Testit vertaavat mittaviivaa tallennettuun pienimpään väliin ja erottavat ajoneuvojen törmäyksen reunakiveen osumisesta. Arviointiperusteet ja tallennusmuoto säilyvät ennallaan.
 
 Tasa-arvoinen risteys ilman liikennettä (MVP-tilanne 2, 3.5, 7.6, 8.3, 8.4 ja 8.6). Oppitunnin 5 palaute kertoo, kumpi sivukatu jäi tarkistamatta. Uusinta vertaa kummankin suunnan ensimmäistä katsetta hetkeen, jolloin auton keula ylitti risteyksen reunan. Myöhäiseen katseeseen pääsee suoraan aikajanalta. Testit kattavat viimeisen hyväksytyn tarkistuksen, puuttuvat katseet, peilit ja olan yli katsomisen sekä kesken jääneen lähestymisen. Arviointi ja tallennusmuoto säilyvät ennallaan.

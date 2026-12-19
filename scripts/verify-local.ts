@@ -16,7 +16,8 @@ const prefix='/driving-school/'
 const [mode,...options]=process.argv.slice(2)
 const startup=mode==='--startup'
 const guided=mode==='--path'
-const exam=mode==='--exam' || guided
+const rehearsal=mode==='--playtest'
+const exam=mode==='--exam' || guided || rehearsal
 const browserOption=options.find(option=>option.startsWith('--browser='))
 const locale=options.find(option=>option.startsWith('--language='))
 const language=locale?.slice('--language='.length) ?? 'fi'
@@ -25,7 +26,7 @@ if ((mode!==undefined && !exam && !startup) ||
     (browserOption && !browsers.includes(browserOption)) ||
     (locale && (!guided || !['fi','sv','en'].includes(language))) ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam or test:playtest -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -72,11 +73,20 @@ try {
   assert(address && typeof address!=='string')
   const base='http://127.0.0.1:'+address.port+prefix
   if(startup) await verifyStartup(base)
-  else if(guided) await verifyPath(base)
+  else if(rehearsal || guided) {
+    if(rehearsal) {
+      const page=await browser.newPage()
+      await page.goto(base)
+      console.log('Facilitator rehearsal',await fixture('playtest')(page))
+      await page.close()
+    }
+    await verifyPath(base)
+  }
   else if(exam) await verifyExam(base)
   else await verifyRelease(base)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missing],[])
+  if(rehearsal) console.log('Automated rehearsal passed. Learner responses and independent completion still require the five-person playtest.')
 } finally {
   await stop()
   await browser.close()
