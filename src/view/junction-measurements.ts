@@ -33,6 +33,34 @@ export function junctionGap(frame:State,car:CrossCar) {
 }
 
 type Side='left'|'right'
+type MapBounds={left:number,width:number}
+
+// Keep the number next to the correct lane, even when both cars are passing
+// the same point. The outline uses metres and the badge uses screen pixels.
+function markCar(side:Side,car:CrossCar|undefined,incident:boolean,bounds:MapBounds,scale:number) {
+  const marker=document.getElementById('junction-'+side+'-car')!
+  if(car?.id===undefined || car.x<bounds.left || car.x>bounds.left+bounds.width) {
+    marker.setAttribute('display','none')
+    return
+  }
+  marker.setAttribute('display','inline')
+  const body=marker.querySelector('rect')!,badge=marker.querySelector('g')!
+  const {x:halfWidth,y:halfLength}=carHalfSize
+  marker.setAttribute('transform',`translate(${car.x} ${car.z})`)
+  marker.setAttribute('stroke',incident ? '#ffcb61' : '#8ee8ff')
+  body.setAttribute('x',String(-halfLength))
+  body.setAttribute('y',String(-halfWidth))
+  body.setAttribute('width',String(2*halfLength))
+  body.setAttribute('height',String(2*halfWidth))
+  const left=(bounds.left-car.x)/scale,right=left+bounds.width/scale
+  const dx=Math.max(left+19,Math.min(right-19,-car.direction*22))
+  const dz=car.direction*25
+  badge.setAttribute('transform',`translate(${scale*dx} ${car.direction*halfWidth+scale*dz}) scale(${scale})`)
+  badge.querySelector('path')!.setAttribute('d',`M0 0 L${-dx} ${-dz}`)
+  const label=badge.querySelector('text')!,number=String(car.id+1)
+  if(label.textContent!==number) label.textContent=number
+}
+
 export function junctionMeasurements(frames:readonly Session[],inputs:readonly Input[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='street') return
@@ -42,14 +70,16 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   const {distance,speed}=replayUnits(language)
   const own:Position[]=[],tracks=new Map<number,{start:number,points:Position[]}>()
   const moments:{key:string,tick:number,label:string}[]=[]
-  const selected=new Map<number,number>()
+  const selected={left:new Map<number,number>(),right:new Map<number,number>()}
   for(const event of end.events) {
-    if(event.actor===undefined) continue
-    selected.set(event.tick,event.actor)
+    if(event.actor===undefined || !event.side) continue
+    const lane=selected[event.side]
+    lane.set(event.tick,event.actor)
     // The grader confirms the minimum only once the gap starts increasing.
     if(event.rule==='nearMiss' && event.closePass) {
-      selected.set(event.tick-1,event.actor)
-      const label=[copy.closest,event.side && feedback[event.side],clearanceReading(event.closePass,language)].filter(Boolean).join(' · ')
+      if(!lane.has(event.tick-1)) lane.set(event.tick-1,event.actor)
+      const vehicle=end.flow && feedback.vehicle+' '+(event.actor+1)
+      const label=[copy.closest,feedback[event.side],vehicle,clearanceReading(event.closePass,language)].filter(Boolean).join(' · ')
       moments.push({tick:event.tick-1,key:'closest-'+event.actor,label})
     }
   }
@@ -80,13 +110,13 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   }
 
   function traffic(frame:State,side:Side) {
-    const priority=selected.get(frame.tick)
+    const priority=selected[side].get(frame.tick)
     const involved=frame.traffic.find((car,i)=>(car.id ?? i)===priority && (car.direction===1?'left':'right')===side)
     const departing=frame.traffic.find(car=>car.direction===(side==='right'?-1:1) && Math.abs(car.x-frame.x)<=12)
     const car=involved ?? approachingCar(frame,side) ?? departing
     if(!car) return
     const track=tracks.get(car.id ?? frame.traffic.indexOf(car))!
-    return {car,track,gap:junctionGap(frame,car)}
+    return {car,track,gap:junctionGap(frame,car),incident:!!involved}
   }
 
   function reading(frame:State) {
@@ -94,18 +124,25 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed)]
     if(remaining>=0) lines.push((hasLine?text.line:text.entry)+' '+distance(remaining))
     else if(hasLine && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
+    const others:string[]=[]
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
       if(!current || current.gap.distance>45) continue
-      lines.push([text.car+' '+feedback[side],speed(current.car.speed),copy.gap+' '+distance(current.gap.distance)].join(' · '))
+      const car=current.car.id===undefined ? text.car : text.car+' '+(current.car.id+1)
+      const gap=copy.gap+' '+distance(current.gap.distance)
+      const name=car+' '+feedback[side]
+      // On a phone the incident and its gap should come before the other lane.
+      if(current.incident && frame.flow) lines.push([name,gap,speed(current.car.speed)].join(' · '))
+      else others.push([name,speed(current.car.speed),gap].join(' · '))
     }
-    return lines.join('\n')
+    return [...lines,...others].join('\n')
   }
-  function project(frame:State) {
+  function project(frame:State,bounds:MapBounds,metresPerPixel:number) {
     drawTrace('trace-player',recordedTrace(own,frame.tick))
     const gaps:string[]=[]
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
+      markCar(side,current && current.gap.distance<=45 ? current.car : undefined,!!current?.incident,bounds,metresPerPixel)
       const trace=current?recordedTrace(current.track.points,frame.tick-current.track.start):{past:[],future:[]}
       drawTrace('junction-'+side,trace,side==='left'?'left-path':'other-path')
       if(current && current.gap.distance<=12) gaps.push(current.gap.path)

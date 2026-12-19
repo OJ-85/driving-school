@@ -1,5 +1,11 @@
 export const junctionReplayText = {
   fi:{
+    traffic:{
+      braking:(n:number,side:string)=>`${side} tullut auto ${n} joutui jarruttamaan.`,
+      collision:(n:number,side:string)=>`Törmäsit ${side} tulleeseen autoon ${n}.`,
+      nearMiss:(n:number,side:string)=>`Ohitit ${side} tulleen auton ${n} läheltä.`,
+      compare:'Vertaa väliä siihen hetkeen, kun ajoit risteykseen.',
+    },
     missedCheck:'Keltaisen auton keula ylitti risteyksen reunan ennen kuin kuljettaja tarkisti molemmat sivukadut. Katso vasemmalle ja oikealle jo lähestyessäsi.',
     forcedBrake:'Keltainen auto ajoi oikealta tulevan sinisen auton eteen. Sinisen auton kuljettaja joutui jarruttamaan. Odota, että oikealta tuleva pääsee ensin.',
     paths:'Näytä ajolinjat ylhäältä', checks:'Katseet ennen risteystä',
@@ -42,6 +48,12 @@ export const junctionReplayText = {
     },
   },
   sv:{
+    traffic:{
+      braking:(n:number,side:string)=>`Bil ${n} ${side} fick bromsa.`,
+      collision:(n:number,side:string)=>`Du kolliderade med bil ${n} ${side}.`,
+      nearMiss:(n:number,side:string)=>`Du passerade nära bil ${n} ${side}.`,
+      compare:'Jämför avståndet med när du körde in i korsningen.',
+    },
     missedCheck:'Den gula bilens front passerade korsningens kant innan föraren kontrollerat båda sidogatorna. Se åt vänster och höger redan på väg mot korsningen.',
     forcedBrake:'Den gula bilen körde ut framför den blå bilen från höger. Föraren av den blå bilen var tvungen att bromsa. Låt bilen från höger köra först.',
     paths:'Visa körlinjer ovanifrån',checks:'Blickar före korsningen',
@@ -84,6 +96,12 @@ export const junctionReplayText = {
     },
   },
   en:{
+    traffic:{
+      braking:(n:number,side:string)=>`Car ${n} ${side} had to brake.`,
+      collision:(n:number,side:string)=>`You collided with car ${n} ${side}.`,
+      nearMiss:(n:number,side:string)=>`You passed close to car ${n} ${side}.`,
+      compare:'Compare the gap with the one at junction entry.',
+    },
     missedCheck:'The yellow car entered the junction before the driver checked both side streets. Look left and right on the approach.',
     forcedBrake:'The yellow car pulled out in front of the blue car from the right. The other driver had to brake. Let the car from the right go first.',
     paths:'Show paths in overhead view',checks:'Side checks before entry',

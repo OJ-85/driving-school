@@ -483,6 +483,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
     () => { void history.open(report.id) },tick,retryControls(record,language,report.retryFromTick))
+  return tick!==undefined ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (traffic !== undefined) densityPicker.value = traffic === 'scripted' ? '' : traffic
