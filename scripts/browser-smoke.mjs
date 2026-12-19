@@ -26,6 +26,7 @@ const smoke = [
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-signals.mjs',
   'tests/browser-signed-junctions.mjs',
+  'tests/browser-junction-flow.js',
   'tests/browser-kamppi-queue.mjs',
   'tests/browser-kamppi-crossings.mjs',
   'tests/browser-kamppi-change.mjs',

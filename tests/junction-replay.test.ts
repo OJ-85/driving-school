@@ -178,7 +178,7 @@ it.each([undefined,'busy'] as const)('shows both approaches and a right-side nea
   expect(guide.signed).toBe(true)
   expect(approachingCar(frames[0],'left')!.direction).toBe(1)
   expect(approachingCar(frames[0],'right')!.direction).toBe(-1)
-  expect(guide.incidents).toEqual([{key:'nearMiss',tick:292,side:'right'}])
+  expect(guide.incidents).toEqual([{key:'nearMiss',tick:292,side:'right',number:density ? 4 : undefined}])
   expect(junctionPhase(guide,0)).toBe('yieldApproach')
   expect(junctionPhase(guide,292)).toBe('nearMiss')
 })
@@ -195,6 +195,73 @@ it('follows the next left-hand car and distinguishes wet and dry traffic timings
   ])
   const safe=junctionReplay(drive(500,'koivula-yield'))!
   expect(junctionPhase(safe,safe.endTick)).toBe('signedClear')
+})
+
+function busyReplay(wait:number) {
+  const record=newRecording(85,'koivula-yield','busy')
+  record.inputs=Array.from({length:wait+420},(_,tick)=>({...neutral,brake:tick<wait,gas:tick>=wait}))
+  const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+  return {frames,inputs:record.inputs,end:frames.at(-1)!}
+}
+
+it('matches a generated car after earlier traffic has left and respects the retry boundary',()=>{
+  const {frames,inputs,end}=busyReplay(1550)
+  expect(end.events.map(e=>[e.tick,e.rule])).toEqual([[1852,'scan'],[1880,'yield'],[1882,'collision']])
+  expect(junctionMistakeTick(end)).toBe(1880)
+  expect(junctionMistakeTick(end,1852)).toBe(1880)
+  expect(junctionMistakeTick(end,1880)).toBe(1882)
+  expect(junctionMistakeTick(end,1882)).toBeNull()
+  expect(end.eventTick).toBe(1852)
+  for(const [language,label,vehicle] of [['fi','Auto 13 oikealta','auto 13'],['sv','Bil 13 från höger','bil 13'],['en','Car 13 from the right','car 13']] as const) {
+    const guide=junctionGuide(frames,language,inputs)!
+    const at=guide.describe(frames[1880])
+    expect(guide.timeline.find(e=>e.key==='braking')!.label).toContain(vehicle)
+    expect(at.message.toLowerCase()).toContain(vehicle)
+    expect(at.reading.split('\n').find(row=>row.startsWith(label))).toContain('21 cm')
+    expect(guide.describe(end).reading.split('\n').find(row=>row.startsWith(label))).toContain('0 cm')
+  }
+})
+
+it('shows both incident vehicles when one hits the learner as the other brakes',()=>{
+  const {frames,inputs,end}=busyReplay(3525)
+  const data=junctionMeasurements(frames,inputs,'en')!
+  const left=data.traffic(end,'left')!,right=data.traffic(end,'right')!
+  expect(end.events.slice(-2).map(e=>[e.tick,e.rule,e.actor])).toEqual([[3855,'collision',26],[3855,'yield',27]])
+  expect(right.car.slot).toBe(frames[0].traffic[0].slot)
+  expect(right.car.id).not.toBe(frames[0].traffic[0].id)
+  expect(left.incident && right.incident).toBe(true)
+  expect(left.gap.distance).toBe(0)
+  expect(right.gap.distance).toBeCloseTo(3.76,1)
+  const guide=junctionGuide(frames,'en',inputs)!
+  expect(junctionPhase(junctionReplay(frames)!,end.tick)).toBe('signedCollision')
+  expect(guide.describe(end).message).toMatch(/collided with car 27 from the left.*Car 28 from the right had to brake/)
+  expect(guide.describe(end).reading).toMatch(/Car 27 from the left.*0 cm.*\nCar 28 from the right.*3.8 m/)
+  expect(junctionMistakeTick(end)).toBe(3835)
+})
+
+it('keeps the departing car at the minimum gap and its confirmation, then resumes tracking the next car',()=>{
+  const {frames,inputs,end}=busyReplay(3600)
+  const data=junctionMeasurements(frames,inputs,'en')!
+  const event=end.events.find(e=>e.rule==='nearMiss')!
+  const closest=data.moments.find(m=>m.key==='closest-27')!
+  expect(closest.tick).toBe(event.tick-1)
+  expect(closest.label).toContain('car 28')
+  expect(data.traffic(frames[closest.tick],'right')!.gap.distance).toBeCloseTo(event.closePass!.gap,10)
+  expect(data.traffic(frames[event.tick],'right')!.car.id).toBe(27)
+  expect(data.traffic(frames[event.tick+1],'right')!.car.id).not.toBe(27)
+  expect(junctionMistakeTick(end)).toBe(event.tick)
+})
+
+it('keeps default B5 traffic unnumbered and preserves a missed snowbank check on its own',()=>{
+  const frames=drive(0,'koivula-rain-yield')
+  const guide=junctionGuide(frames,'en',[])!
+  expect(guide.timeline.find(m=>m.key==='braking')!.label).not.toMatch(/car \d+/)
+  expect(guide.describe(frames[199]).reading).toContain('Car from the left')
+  expect(junctionMistakeTick(frames.at(-1)!)).toBe(199)
+  const winter=drive(0,'koivula-snowbank-yield','busy')
+  const entry=junctionMistakeTick(winter.at(-1)!)!
+  expect(winter[entry].events[0].rule).toBe('snowbank')
+  expect(junctionGuide(winter,'en',[])!.describe(winter[entry]).message).toContain('snowbank')
 })
 
 it('switches sides when a near miss on the left precedes a conflict on the right',()=>{

@@ -197,12 +197,13 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     project(frame:Session,camera?:PerspectiveCamera) {
       el('viewport').classList.toggle('side-replay-labels',!!camera && (frame.world==='narrow-street' || frame.world==='cycle-turn' || frame.world==='left-turn' || frame.world==='school'))
       el('viewport').classList.toggle('roundabout-replay',!!camera && frame.world==='roundabout')
+      el('viewport').classList.toggle('numbered-junction',!!camera && frame.world==='street' && !!frame.flow)
       const visible=!!camera && !!guide && !toggle.parentElement!.hidden && toggle.checked
       if(overlay.hidden===visible) overlay.hidden=!visible
       if(!visible) return
       if(guide?.world==='street' && frame.world==='street') {
-        projectPaths(camera,frame)
-        guide.project(frame)
+        const bounds=projectPaths(camera,frame)
+        guide.project(frame,bounds,bounds.height/Math.max(1,el('viewport').clientHeight))
       } else if(guide?.world==='crossing' && frame.world==='crossing') {
         projectPaths(camera,frame)
         guide.project(frame)

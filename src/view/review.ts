@@ -718,7 +718,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function explainReplayEvent() {
     const end = playback!.last
-    const junctionIncident = end.world === 'street' && (end.junction==='stop' ||
+    const junctionIncident = end.world === 'street' && (end.junction==='stop' || junctions[end.junction].control==='B5' ||
       end.junction === 'right' && end.events.some(event => event.tick === position))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
@@ -786,6 +786,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   return {
     replayGuide,
+    focusSavedEvent() {
+      const end=playback!.last
+      if (end.world==='street' && junctions[end.junction].control==='B5') explainReplayEvent()
+      else play.focus()
+    },
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
       replayLanguage = language
       // Analyse every tick once, then keep only keyframes for playback.
@@ -1008,8 +1013,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
         : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
         : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined
-      const mistake = end.world === 'street' ? junctionMistakeTick(end) : conflict ?? end.eventTick
-      eventJump = start === undefined ? mistake : conflict ?? attemptEvents({assessment,retryFromTick:start})
+      const mistake = end.world === 'street' ? junctionMistakeTick(end,start) : conflict ?? end.eventTick
+      eventJump = start === undefined || end.world==='street' ? mistake : conflict ?? attemptEvents({assessment,retryFromTick:start})
         .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart

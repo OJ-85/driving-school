@@ -492,6 +492,8 @@ Näkyvyystarkistus koskee uusia STOP-ajoja sekä valmiissa harjoituksessa (uusin
 
 Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kuljetun reitin ja katkoviiva seuraavat tallennetut sekunnit. Vertaile omaa nopeuttasi ja risteävien autojen etäisyyksiä. STOP-harjoituksessa valkoinen jana näyttää etupuskurin etäisyyden pysäytysviivaan. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
 
+Kun valitset liikennetiheydeksi **Rauhallinen** tai **Vilkas**, risteyksen uusinta näyttää seurattavien autojen numerot. Vertaa palautteen numeroa yläkuvaan, aikajanaan ja etäisyyslukemaan. Keltainen kehys osoittaa tapahtumaan osallistuneen auton. Kärkikolmioharjoituksessa **Näytä virhehetki** vie ensimmäiseen pakotettuun jarrutukseen, läheltä piti -tilanteeseen tai törmäykseen. Puuttuvan katseen voit tarkistaa erikseen risteykseen ajon kohdalta.
+
 Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
 
 Valitse Koivukadun suojatien uusinnassa jarrutuksen alku. Vertaa sitä hetkeen, jolloin jalankulkija astui ajoradalle, tuli näkyviin pakettiauton takaa tai lapsi lähti juoksemaan. Katkoviiva näyttää reitin seuraavat tallennetut sekunnit. Näet molempien nopeudet ja jalankulkijan etäisyyden autoon. Pakettiauton kohdalla näet myös oman auton etupuskurin sijainnin suhteessa pakettiauton keulaan.

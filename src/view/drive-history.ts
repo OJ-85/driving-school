@@ -55,7 +55,7 @@ function historyTitle(report: DriveReport, language: LessonLanguage) {
     ? title + ' · ' + trafficLabel(report.junctionTraffic, language) : title
 }
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void,
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
   practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
   continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage,
   openClip: (clip:HazardClip,onReturn:()=>void) => void) {
@@ -172,9 +172,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     try {
       const record = await loadRecording(report.id)
       if (!dialog.open || request !== generation) return
-      play(record, report, tick, lessonNumber)
+      const focusEvent=play(record, report, tick, lessonNumber)
       dialog.close()
-      el('play').focus()
+      // The replay cannot receive focus while the history dialog is modal.
+      if (focusEvent) focusEvent()
+      else el('play').focus()
     } catch {
       if (!dialog.open || request !== generation) return
       replayIds.delete(report.id)

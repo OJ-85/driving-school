@@ -4,7 +4,7 @@ import {beforeJunction, junctions, passedPlayerLane, type State} from '../sim/in
 import type {Session} from '../sim/replay'
 
 type Side='left'|'right'
-type Incident={key:'braking'|'collision'|'nearMiss',tick:number,side?:Side}
+type Incident={key:'braking'|'collision'|'nearMiss',tick:number,side?:Side,number?:number}
 type Milestone='entry'|'passed'|'blocked'|'visible'|'stopped'|'missedStop'
 export type JunctionMoment=Side|Milestone|Incident['key']
 type JunctionMoments=Partial<Record<Side|Milestone,number>>
@@ -15,9 +15,12 @@ function isConflict(rule:State['events'][number]['rule']) {
 
 // Missing a side check is recorded at entry, before the other driver reacts.
 // Show the first actual conflict without changing the grade or the event log.
-export function junctionMistakeTick(state:State) {
-  if(state.junction==='right') return state.events.find(event=>isConflict(event.rule))?.tick ?? state.eventTick
-  return state.eventTick
+export function junctionMistakeTick(state:State,after=0) {
+  const first=after ? state.events.find(e=>e.tick>after)?.tick ?? null : state.eventTick
+  if(state.junction==='right' || junctions[state.junction].control==='B5') {
+    return state.events.find(event=>event.tick>after && isConflict(event.rule))?.tick ?? first
+  }
+  return first
 }
 
 /** Only straight crossings with a single conflict area use this diagram. */
@@ -47,10 +50,11 @@ export function junctionReplay(frames:readonly Session[]) {
   }
   // Keep the side for each incident. A later car can approach from the opposite direction.
   const incidents:Incident[]=[]
-  for(const {rule,tick,side} of end.events) {
+  for(const {rule,tick,side,actor} of end.events) {
     if(rule==='stop') moments.missedStop=tick
     if(isConflict(rule)) {
-      incidents.push({key:rule==='yield' ? 'braking' : rule,tick,side})
+      const number=end.flow && actor!==undefined ? actor+1 : undefined
+      incidents.push({key:rule==='yield' ? 'braking' : rule,tick,side,number})
     }
   }
   const milestones=(Object.keys(moments) as (keyof JunctionMoments)[])
@@ -69,6 +73,9 @@ export function junctionPhase(guide:JunctionReplay, tick:number) {
   const {moments,finished,endTick,junction,signed}=guide
   const incident=latestAt(guide.incidents,tick)
   if (incident) {
+    // Both lanes can react on the final tick. A second driver braking
+    // does not cancel the impact with the first car.
+    if (signed && tick===endTick && guide.incidents.some(e=>e.tick===tick && e.key==='collision')) return 'signedCollision'
     if (signed && incident.key==='braking' && incident.side) return incident.side==='left' ? 'leftBraking' : 'rightBraking'
     if (signed && incident.key==='collision') return 'signedCollision'
     return incident.key

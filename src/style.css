@@ -465,6 +465,8 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .side-replay-labels #junction-caption{top:auto;bottom:.75rem}
 /* Keep the right side for school signs and the lower left for brake marks. */
 .side-replay-labels:has(#school-routes[display="inline"]) #junction-caption{top:2.8rem;bottom:auto;max-width:calc(50% - 1.75rem)}
+/* Leave the lanes and numbered cross traffic visible on short screens. */
+.viewport.numbered-junction #junction-paths #junction-caption{top:auto;bottom:.6rem;left:.6rem;right:auto;max-width:calc(50% - 2.25rem);overflow-wrap:anywhere;line-height:1.2;padding:.3rem .45rem}
 .roundabout-replay{container-type:inline-size}
 .roundabout-replay .location,.roundabout-replay #junction-caption{top:.75rem;line-height:1.25}
 @container (max-width:35rem){
