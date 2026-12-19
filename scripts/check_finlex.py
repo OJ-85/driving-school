@@ -178,7 +178,7 @@ def fingerprints(references, act, xml, archive=None):
 def compare(register, actual):
     changed = [key for key, expected in register["provisions"].items() if actual[key] != expected]
     for key in changed:
-        affected = [item for review in register["reviews"] for kind in ("questions", "rules", "signGroups")
+        affected = [item for review in register["reviews"] for kind in ("questions", "rules", "signGroups", "clips")
                     for item, refs in review.get(kind, {}).items() if key in refs]
         status = "Current SHA-256: " + actual[key] if actual[key] else "Provision missing from this edition"
         print(f"Review {key}: {', '.join(affected)}\n  {status}")

@@ -64,6 +64,8 @@ export default async function practice(page,base) {
     await field('theory-drive').waitFor()
     await field('theory-clip').waitFor()
     const feedback=await field('theory-feedback').innerText()
+    assert.match(feedback,/Lakiviite tarkistettu 19\.12\.2026/)
+    if(question==='riski-pysakilta') assert.match(feedback,/enintään 60 km\/h/)
     await click('theory-clip')
     assert.equal(await field('clip-select').inputValue(),clipId)
     assert.equal(await field('clip-leave').innerText(),'Palaa teoriakysymykseen')

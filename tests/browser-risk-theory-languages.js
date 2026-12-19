@@ -59,7 +59,7 @@ async root => {
             const choice=index=>options.find(label=>Number(label.querySelector('input').value)===index)
             const wrong=choice((correct+1)%3)
             wrong.querySelector('input').click()
-            return {prompt:title.textContent,answer:wrong.textContent,correct:choice(correct).textContent}
+            return {id,prompt:title.textContent,answer:wrong.textContent,correct:choice(correct).textContent}
           },{language,id,correct}))
         }
         await click('te-finish')
@@ -74,6 +74,10 @@ async root => {
             if(answer.querySelector('span').textContent!==row.answer || correct.querySelector('span').textContent!==row.correct) throw Error('Answer key: '+row.prompt)
             if(reason.lang!==language || reason.textContent.length<20 || law.lang!==language) throw Error('Review language: '+row.prompt)
             if(!law.href.includes(language==='sv'?'/sv/lagstiftning/':'/fi/lainsaadanto/')) throw Error('Citation: '+row.prompt)
+            const checked=language==='sv'?'Laghänvisningen kontrollerad':'Legal reference checked'
+            if(!law.textContent.includes(checked)) throw Error('Missing date for '+row.id)
+            if(row.id==='peltotie-vireys' && !law.textContent.includes((language==='sv'?'17 §':'section 17')+' · '+checked)) throw Error('Wrong fatigue reference')
+            if(row.id==='pysakilta' && !reason.textContent.includes('60 km/h')) throw Error('Missing bus speed limit condition')
           }
         },{expected,language})
         await click('te-leave')

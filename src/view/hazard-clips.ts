@@ -2,7 +2,7 @@ import { clipFrames, clipPassKey, clipTiming, hazardClips } from '../learning/ha
 import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { sectionLabel, trafficActEditions } from '../content/law-reviews'
+import { clipReviewDates, lawReviewLabel, sectionLabel, trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
@@ -154,11 +154,14 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-explanation').lang = translated ? language() : 'fi'
     el('clip-explanation').textContent = translated?.explanation ?? selected.explanation
     const source = el('clip-source') as HTMLAnchorElement
-    const law = trafficActEditions[language()]
-    source.lang = language()
+    const locale = language()
+    const law = trafficActEditions[locale]
+    const checked = clipReviewDates.get(selected.id)
+    source.lang = locale
     source.hreflang = law.language
     source.href = law.url
-    source.textContent = law.title + ', ' + sectionLabel(selected.section,language())
+    source.textContent = law.title + ', ' + sectionLabel(selected.section,locale)
+      + (checked ? ' · ' + lawReviewLabel(checked,locale) : '')
     status.textContent = (selected.cue ? copy().cue : copy().onset) + ' ' + seconds(onset)
     el('clip-window').textContent = copy().interval + ' · ' + seconds(onset) + ' – ' + seconds(deadline)
     const percent = (frame:number) => 100*frame/(frames.length-1) + '%'
