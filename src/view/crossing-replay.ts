@@ -5,7 +5,7 @@ import type {Session} from '../sim/replay'
 
 type Incident=CrossingState['events'][number]['rule']
 type Observation='stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'|'frontOn'|'allOn'|'rearOn'|'allOff'
-export type CrossingMoment=Observation|Incident|'lookRight'|'kerb'|'entry'|'demisted'
+export type CrossingMoment=Observation|Incident|'lookRight'|'lookClear'|'kerb'|'entry'|'demisted'
 type Marker<K extends CrossingMoment=CrossingMoment>={key:K,tick:number}
 
 /** Use the reconstructed recording, including old event rules, for both replay controls. */
@@ -20,7 +20,8 @@ export function crossingReplay(frames:readonly Session[]) {
   const timeline:Marker[]=[]
   const pass=end.events.some(e=>e.rule==='pass')
   let previous:CrossingState|undefined
-  let screened=false,looked=false,braked=false,clearedAtEntry=false
+  let screened=false,wasScreened=false,looked=false,braked=false,clearedAtEntry=false
+  let blockedLook:number|undefined,clearLook:number|undefined
   let prior:ReturnType<typeof crossingPosition>|undefined
   for(const frame of frames) {
     if(frame.world!=='crossing' || previous?.tick===frame.tick) continue
@@ -28,9 +29,17 @@ export function crossingReplay(frames:readonly Session[]) {
     const here=crossingPosition(frame)
     const mark=(key:CrossingMoment)=>timeline.push({key,tick})
     const observe=(key:Observation)=>observations.push({key,tick})
-    if(!looked && !here.entered && frame.gaze==='right') {
+    const now=!!van && vanScreensWalker(frame)
+    if(!here.entered && frame.gaze==='right') {
+      // The visibility marker already leads to this exact frame if the
+      // driver is looking right as the sight line opens.
+      if(!looked && !(screened && !now)) mark('lookRight')
+      if(now) blockedLook ??= tick
+      else if(wasScreened && clearLook===undefined) {
+        clearLook=tick
+        if(looked && !screened) mark('lookClear')
+      }
       looked=true
-      mark('lookRight')
     }
     if(!braked && frame.brake>0) {
       braked=true
@@ -64,12 +73,12 @@ export function crossingReplay(frames:readonly Session[]) {
     }
     if(previous?.glass && frame.glass && viewObscured(previous.glass) && !viewObscured(frame.glass)) mark('demisted')
     if(van) {
-      const now=vanScreensWalker(frame)
       if(now!==screened) {
         const key=now ? 'blocked' : 'visible'
         mark(key)
         if(previous) observe(key)
         screened=now
+        wasScreened ||= now
       }
       if(!previous?.stoppedBeside && frame.stoppedBeside) {
         mark('stopped')
@@ -85,7 +94,7 @@ export function crossingReplay(frames:readonly Session[]) {
   }
   for(const event of end.events) timeline.push({key:event.rule,tick:event.tick})
   timeline.sort((a,b)=>a.tick-b.tick)
-  return {timeline,observations,van,child,season,patchSpeed,clearedAtEntry}
+  return {timeline,observations,van,child,season,patchSpeed,clearedAtEntry,blockedLook,clearLook}
 }
 export type CrossingReplay=NonNullable<ReturnType<typeof crossingReplay>>
 

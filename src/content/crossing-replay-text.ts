@@ -1,7 +1,10 @@
 export const crossingReplayText={
   fi:{
     title:'Anna jalankulkijalle esteetön kulku',vanTitle:'Pysähdy pakettiauton rinnalle',
+    blockedLook:'Pakettiauto peitti jalankulkijan, kun kuljettaja katsoi oikealle.',
+    clearLook:'Kuljettaja katsoi oikealle myös näkyvyyden palattua.',
     labels:{
+      lookClear:'Katse oikealle katveen jälkeen',
       lookRight:'Katse oikealle',kerb:'Jalankulkija astui ajoradalle',entry:'Auto saapui suojatielle',
       stopped:'Pysähdys pakettiauton rinnalla',blocked:'Näkyvyys peittyi',visible:'Näkyvyys palautui',
       passed:'Pakettiauton ohitus',pavement:'Vastakkainen jalkakäytävä',
@@ -12,6 +15,7 @@ export const crossingReplayText={
       approach:'Seuraa oikeaa jalkakäytävää ja tarkista suojatien molemmat päät. Hidasta ajoissa, jotta jalankulkija voi ylittää tien esteettä.',
       van:'Pakettiauto voi peittää suojatien oikean reunan. Pysähdy sen rinnalle ja tarkista katve ennen kuin jatkat.',
       lookRight:'Kuljettaja katsoi oikealle. Vertaa jalankulkijan paikkaa ja kuljettajan näkymää ohjaamosta.',
+      lookClear:'Näkymä on suunnattu oikealle. Pakettiauto ei enää peitä jalankulkijaa. Vertaa ohjaamonäkymää yläkuvaan.',
       brake:'Jarrutus alkoi tässä. Katso, missä jalankulkija oli ja paljonko matkaa suojatielle jäi.',
       kerb:'Jalankulkija ylittää tietä oikealta. Seuraa hänen etenemistään ja jätä kulkureitti vapaaksi.',
       entry:'Auton keula saapui suojatielle. Tarkista, missä jalankulkija oli suhteessa auton ajolinjaan.',
@@ -25,7 +29,10 @@ export const crossingReplayText={
   },
   sv:{
     title:'Ge den gående fri passage',vanTitle:'Stanna bredvid skåpbilen',
+    blockedLook:'Skåpbilen skymde den gående när föraren tittade åt höger.',
+    clearLook:'Föraren tittade åt höger också när sikten var fri igen.',
     labels:{
+      lookClear:'Blick åt höger när sikten blev fri',
       lookRight:'Blick åt höger',kerb:'Den gående steg ut på vägen',entry:'Bilen nådde övergångsstället',
       stopped:'Stopp bredvid skåpbilen',blocked:'Sikten skymdes',visible:'Fri sikt förbi skåpbilen',
       passed:'Passage av skåpbilen',pavement:'Gångbanan på andra sidan',
@@ -36,6 +43,7 @@ export const crossingReplayText={
       approach:'Följ gångbanan till höger och kontrollera båda ändarna av övergångsstället. Sakta in i tid så att den gående kan korsa vägen obehindrat.',
       van:'Skåpbilen kan skymma övergångsställets högra sida. Stanna bredvid bilen och kontrollera det skymda området innan du fortsätter.',
       lookRight:'Föraren såg åt höger. Jämför den gåendes läge med utsikten från förarplatsen.',
+      lookClear:'Vyn är riktad åt höger. Skåpbilen skymmer inte längre den gående. Jämför förarvyn med vyn ovanifrån.',
       brake:'Här började inbromsningen. Se var den gående var och hur långt det var kvar till övergångsstället.',
       kerb:'Den gående korsar vägen från höger. Följ rörelsen och lämna vägen fri.',
       entry:'Bilens front nådde övergångsstället. Jämför den gåendes läge med bilens körlinje.',
@@ -49,7 +57,10 @@ export const crossingReplayText={
   },
   en:{
     title:'Give the pedestrian room to cross',vanTitle:'Stop alongside the van',
+    blockedLook:'The van hid the pedestrian when the driver looked right.',
+    clearLook:'The driver also looked right after the view cleared.',
     labels:{
+      lookClear:'Look right with a clear view',
       lookRight:'Look to the right',kerb:'Pedestrian stepped off the kerb',entry:'Car reached the crossing',
       stopped:'Stopped beside the van',blocked:'View blocked',visible:'View past the van',
       passed:'Passed the van',pavement:'Far pavement reached',
@@ -60,6 +71,7 @@ export const crossingReplayText={
       approach:'Watch the pavement on the right and check both ends of the crossing. Slow down early enough for the pedestrian to cross without stopping.',
       van:'The van can hide the right side of the crossing. Stop alongside it and check the hidden area before continuing.',
       lookRight:'The driver looked right. Compare the pedestrian’s position with the view from the driver’s seat.',
+      lookClear:'The view points right. The van no longer hides the pedestrian. Compare the driver view with the overhead view.',
       brake:'Braking began here. Check where the pedestrian was and how much space remained before the crossing.',
       kerb:'The pedestrian is crossing from the right. Follow their progress and keep their path clear.',
       entry:'The front of the car reached the crossing. Compare the pedestrian’s position with the car’s path.',

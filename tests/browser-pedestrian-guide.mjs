@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function pedestrianGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
@@ -16,22 +17,24 @@ export default async function pedestrianGuide(page,base) {
       await page.screenshot({path:'output/crossing-'+key+'.png'})
     }
   }
-  async function drive(id,brakeStart=0,go=0) {
+  async function drive(id,brakeStart=0,go=0,lookAgain=false) {
     await by('exercise').selectOption(id)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(({brakeStart,go})=>{
+    await page.evaluate(({brakeStart,go,lookAgain})=>{
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
       window.advance()
       for(let i=0;i<165 && document.getElementById('review').hidden;i++){
         if(i===4) key('ArrowRight',true)
         if(i===7) key('ArrowRight',false)
+        if(lookAgain && i===25) key('ArrowRight',true)
+        if(lookAgain && i===28) key('ArrowRight',false)
         if(i===brakeStart && i<go) key('ArrowDown',true)
         if(i===go) {key('ArrowDown',false);key('ArrowUp',true)}
         window.advance(8)
       }
       key('ArrowUp',false)
-    },{brakeStart,go})
+    },{brakeStart,go,lookAgain})
     assert.ok(await by('review').isVisible())
     assert.ok(await by('junction-paths').isHidden())
     await click('review')
@@ -43,7 +46,7 @@ export default async function pedestrianGuide(page,base) {
   await page.goto(base+'?seed=fixed')
   await ready()
   await language('en')
-  await drive('koivula-stopped-at-crossing',40,65)
+  await drive('koivula-stopped-at-crossing',40,65,true)
   await page.setViewportSize({width:1320,height:840})
   const blocked=await jump('blocked')
   assert.ok(await path('sight-end'))
@@ -70,12 +73,17 @@ export default async function pedestrianGuide(page,base) {
   assert.equal(await path('sight-end'),'')
   assert.ok(await path('pedestrian-sight'))
   assert.ok(Number(await by('pedestrian-position').getAttribute('cx'))<startX)
+  assert.equal(await jump('lookClear'),201)
+  assert.equal(await path('sight-end'),'')
+  assert.match(await text('junction-phase'),/view points right/)
+  await visibleExplanation(page)
   const stopped=await jump('stopped')
   assert.match(await text('shared-reading'),/To front of van/)
   assert.match(await path('crossing-ruler'),/^M.+ V/)
   assert.match(await path('own-past'),/^M.+ L/)
   await shot('stopped')
   assert.match(await text('junction-phase'),/stopped beside/)
+  assert.match(await text('junction-phase'),/also looked right/)
   assert.equal(await moment('pass').count(),0)
   assert.ok(blocked<look && look<visible && visible<stopped && stopped<await jump('passed'))
   await click('camera')
@@ -94,6 +102,9 @@ export default async function pedestrianGuide(page,base) {
   await language('sv')
   await savedReplay()
   assert.match(await text('junction-guide-title'),/skåpbilen/)
+  assert.equal(await jump('lookClear'),201)
+  assert.match(await text('junction-phase'),/skymmer inte längre/)
+  await visibleExplanation(page)
   assert.equal(await jump('stopped'),stopped)
   assert.equal(await jump('blocked'),blocked)
   assert.equal(await by('observations').locator('option').filter({hasText:'Skåpbilen skymmer'}).getAttribute('value'),String(blocked))
@@ -105,9 +116,31 @@ export default async function pedestrianGuide(page,base) {
   assert.equal(await moment('stopped').count(),0)
   const pass=await jump('pass')
   assert.match(await text('junction-phase'),/Pysähdy/)
+  assert.equal(await moment('lookClear').count(),0)
+  assert.match(await text('junction-phase'),/^Ohitus pysähtymättä\..*peitti jalankulkijan/)
+  await visibleExplanation(page)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await shot('mobile')
   await reload()
+  await language('en')
+  await page.setViewportSize({width:1024,height:600})
+  await drive('koivula-stopped-at-crossing',15,15)
+  await by('jump').press('Enter')
+  assert.equal(await by('timeline').inputValue(),'285')
+  assert.match(await text('junction-phase'),/^Passed without stopping\..*van hid the pedestrian/)
+  await visibleExplanation(page)
+  await page.setViewportSize({width:360,height:740})
+  await savedReplay()
+  await moment('yield').press('Enter')
+  assert.equal(await by('timeline').inputValue(),'297')
+  assert.match(await text('junction-phase'),/^Pedestrian had to wait\..*van hid the pedestrian/)
+  await visibleExplanation(page)
+  await moment('lookRight').press('Enter')
+  await page.evaluate(()=>window.advance())
+  await visibleExplanation(page)
+  assert.ok(await path('sight-end'))
+  await reload()
+  await language('fi')
   await drive('koivula-running-child',0,65)
   const brake=await jump('brake')
   assert.equal(await path('pedestrian-path'),'')

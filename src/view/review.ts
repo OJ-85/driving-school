@@ -710,12 +710,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     position=tick
     playing=false
     update()
-    explainJunctionEvent()
+    explainReplayEvent()
   },redraw)
 
-  function explainJunctionEvent() {
+  function explainReplayEvent() {
     const end = playback!.last
-    if (end.world !== 'street' || end.junction !== 'right' || !end.events.some(event => event.tick === position)) return
+    const junctionIncident = end.world === 'street' && end.junction === 'right' && end.events.some(event => event.tick === position)
+    if (end.world !== 'crossing' && !junctionIncident) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')
     phase.focus({preventScroll:true})
@@ -760,7 +761,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
-    explainJunctionEvent()
+    explainReplayEvent()
   })
   el('rut-change').addEventListener('click', () => {
     const end = playback!.last
@@ -1019,7 +1020,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         playing = false
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
-        explainJunctionEvent()
+        explainReplayEvent()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
     },
