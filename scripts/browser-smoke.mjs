@@ -24,6 +24,7 @@ const smoke = [
   'tests/browser-overtaking.js',
   'tests/browser-distractions.js',
   'tests/browser-kamppi-drive.mjs',
+  'tests/browser-kamppi-signals.mjs',
   'tests/browser-signed-junctions.mjs',
   'tests/browser-kamppi-queue.mjs',
   'tests/browser-kamppi-crossings.mjs',

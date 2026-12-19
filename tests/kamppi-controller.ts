@@ -21,7 +21,10 @@ export async function clearanceDrive(offset=-0.4,change=false) {
   return stationDrive({queue:!change,change,ignoreLights:true,ignoreQueue:true,passOffset:offset,speed:5.4})
 }
 
-export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean,walk?:boolean,ignoreWalk?:boolean,change?:boolean,passOffset?:number}={}) {
+export function stationDrive(options:{
+  ignoreLights?:boolean,skipLight?:number,departAt?:number,leftLane?:boolean,signal?:boolean,speed?:number,
+  queue?:boolean,ignoreQueue?:boolean,walk?:boolean,ignoreWalk?:boolean,change?:boolean,passOffset?:number
+}={}) {
   let state=startKamppi(options.change ? stationChangeId : options.walk ? stationWalkId : options.queue ? stationQueueId : undefined)
   const frames:Input[]=[],inputs:Input[]=[],waits=new Set<number>()
   let signalled=false
@@ -36,13 +39,13 @@ export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,si
     const light=stationLights[state.nextLight]
     const remaining=light && light.at-stationFront(state)
     const crossing=!options.ignoreWalk && state.pedestrians?.some(p=>p.site.light===state.nextLight && walkingOnRoad(p))
-    const stop=!options.ignoreLights && light && (crossing || stationPhase(state.nextLight,state.tick,state.pedestrians)!=='green') &&
+    const stop=!options.ignoreLights && state.nextLight!==options.skipLight && light && (crossing || stationPhase(state.nextLight,state.tick,state.pedestrians)!=='green') &&
       !state.committed && remaining<state.speed**2/10+2
     if (stop && state.speed===0) waits.add(light.id)
     const tail=state.traffic?.at(-1)
     const follow=!options.change || state.along>=58
     const targetSpeed=tail && follow && !options.ignoreQueue ? Math.max(0,(tail.at-state.along-7)/2.5) : Infinity
-    const brake=!!stop || state.speed>targetSpeed+0.25 || targetSpeed<0.85
+    const brake=state.tick<(options.departAt ?? 0) || !!stop || state.speed>targetSpeed+0.25 || targetSpeed<0.85
     const gas=!brake && state.speed<Math.min(options.speed ?? 5.3,targetSpeed)
     const signal=!signalled && options.signal!==false && state.along>stationFork-16
     if (signal) signalled=true

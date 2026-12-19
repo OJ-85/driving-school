@@ -32,10 +32,22 @@ const text={
   },
 }
 
+// Both graders use the front bumper and speed before the first amber step.
+export function amberDecision(language:LessonLanguage,remaining:number,velocity:number) {
+  const copy=text[language],{distance,speed}=replayUnits(language)
+  const estimate=signalStoppingDistance(velocity)
+  return [copy.onset+' '+distance(remaining)+' ('+speed(velocity)+')',copy.estimate+' '+distance(estimate),
+    remaining<estimate?copy.short:copy.enough].join(' · ')
+}
+
+export function amberResult(language:LessonLanguage,fault:boolean) {
+  return fault ? text[language].fault : text[language].accepted
+}
+
 export function signalReplay(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='street' || !lightsAt(end.junction,end.tick)) return
-  const copy=text[language],cue=cityCueText[language],{distance,speed}=replayUnits(language)
+  const copy=text[language],cue=cityCueText[language],{distance}=replayUnits(language)
   const timeline:{key:string,tick:number,label:string}[]=[]
   const phases:{tick:number,message:string}[]=[]
   let previous:State|undefined, priorLight:Light|undefined
@@ -44,20 +56,15 @@ export function signalReplay(frames:readonly Session[],language:LessonLanguage) 
     const {tick}=frame,light=lightsAt(frame.junction,tick)!.player
     const gap=stopLineGap(frame.z)
     if(light!==priorLight) {
-      let message=light==='green'?copy.green:copy.red
-      if(light==='amber' && previous) {
-        // The grader samples speed and bumper position before the first amber step.
-        const remaining=stopLineGap(previous.z),estimate=signalStoppingDistance(previous.speed)
-        message=[copy.onset+' '+distance(remaining)+' ('+speed(previous.speed)+')',copy.estimate+' '+distance(estimate),
-          remaining<estimate?copy.short:copy.enough].join(' · ')
-      }
+      const message=light==='amber' && previous ? amberDecision(language,stopLineGap(previous.z),previous.speed)
+        : light==='green'?copy.green:copy.red
       phases.push({tick,message})
       timeline.push({tick,key:'signal-'+light,label:cue.signal+' · '+cue.lights[light]})
     }
     if(gap<0) {
       const label=copy.cross+' · '+cue.lights[light]
       const fault=frame.events.some(e=>e.rule==='redLight' || e.rule==='amberLight')
-      const verdict=fault ? copy.fault : light==='amber' ? copy.accepted : ''
+      const verdict=light==='amber' ? amberResult(language,fault) : fault ? copy.fault : ''
       phases.push({tick,message:[label,verdict].filter(Boolean).join('. ')})
       timeline.push({tick,key:'line-crossing',label})
       // Later signal changes do not affect a crossing already made.
