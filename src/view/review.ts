@@ -361,10 +361,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (parked?.exit) {
     const exit = parked.exit
     el('feedback-title').textContent = exit.leftAt !== null ? examCopy.leftCar : final.outcome === 'danger' ? examCopy.blockedCyclist : examCopy.incompleteExit
-    el('feedback-body').textContent = exit.events.length ? exit.events.map(e => {
-      const rule = examCopy.exitRules[e.rule]
-      return rule.title + '. ' + rule.tip
-    }).join(' ') : exit.leftAt !== null ? examCopy.safeExit : examCopy.checkExit
+    const findings=report.events.filter(e=>e.practiceId===drills.exit.id)
+    el('feedback-body').textContent = findings.length ? findings.map(e=>e.title+'.').join(' ') :
+      exit.leftAt !== null && !exit.events.length ? examCopy.safeExit : examCopy.checkExit
     el('feedback-tip').textContent = final.world === 'exam-road' ? distanceDriven(final.distance) : ''
     const act = trafficActEditions[language]
     source.textContent = sectionLabel(exitConfig.source,language)

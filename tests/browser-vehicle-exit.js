@@ -58,8 +58,36 @@ async root=>{
       check(el('timeline').value===el('timeline').max,'Wrong blocked frame')
       check(el('junction-phase').textContent.includes('Pidä ovi kiinni'),'Missing door conflict advice')
       check(!el('trace-traffic-future').getAttribute('d'),'Path continues after danger')
-      return {clean:true,doorTick:Number(open.value),unsafe:true}
+      const rules=el('rule-events')
+      check(rules.querySelectorAll('time[datetime="2026-12-19"]').length===2,'Missing door references')
+      check(rules.textContent.includes('Vasen sivupeili jäi tarkistamatta. Vasen katve jäi tarkistamatta.'),'Missing observations')
+      return {clean:true,doorTick:Number(open.value),unsafe:true,blockedTick:Number(el('timeline').value)}
     })
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+    await page.goto(root.url())
+    await page.locator('#startup').waitFor({state:'hidden'})
+    const click=locator=>locator.evaluate(node=>node.click())
+    await click(page.locator('#open-settings'))
+    await page.locator('#settings-language').selectOption('sv')
+    await click(page.locator('#settings form[method="dialog"] button'))
+    await click(page.locator('#open-history'))
+    await page.locator('#history-replay').waitFor()
+    async function checkSources(id) {
+      const list=page.locator('#'+id)
+      // History loads and translates the selected recording asynchronously.
+      await list.locator('li').first().waitFor({state:'attached'})
+      const links=list.locator('a[hreflang="sv"]').filter({hasText:'41 § 2 mom.'})
+      if(await links.count()!==2 || await list.locator('time[datetime="2026-12-19"]').count()!==2)
+        throw Error('Wrong Swedish references in '+id+' · '+await list.textContent())
+      if(!(await list.textContent()).includes('Du kontrollerade inte vänster sidospegel.') ||
+        !(await list.textContent()).includes('sista 5 sekunderna')) throw Error('Lost door check evidence in '+id)
+    }
+    await checkSources('saved-events')
+    await click(page.locator('#history-replay'))
+    await page.locator('#replay-tools').waitFor()
+    await checkSources('rule-events')
+    await click(page.locator('#rule-events').getByRole('button',{name:/Dörren hindrade cyklisten/}))
+    if(Number(await page.locator('#timeline').inputValue())!==result.blockedTick) throw Error('Wrong saved conflict frame')
     if(errors.length) throw Error(errors.join(', '))
     return result
   }finally{await ctx.close()}

@@ -56,6 +56,10 @@ it('grades missing preparations and stale observations separately from a conflic
   waitUntil(-20)
   const open=input({cabin:'open-driver-door'}), left=input({cabin:'leave-vehicle'})
   expect(assess(left).events).toMatchObject([{tick:open.tick,severity:'virhe'},{tick:left.tick,severity:'vakava virhe'}])
+  const [look,secure]=assess(left,'en').events
+  expect(look.tip).toContain('left mirror too early')
+  expect(look.tip).toContain('left blind spot too early')
+  expect(secure.tip).toContain('The parking brake was off. The engine was still running.')
   expect(exitConfig.rules.look.area).not.toBe(exitConfig.rules.secure.area)
 })
 it('starts the exit at the actual parked pose and preserves legacy finishes and full-route event timestamps',()=>{

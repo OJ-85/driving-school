@@ -12,6 +12,7 @@ import { leftTurn } from '../sim/left-turn'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departure } from '../sim/departure'
 import {exitConfig} from '../sim/vehicle-exit'
+import {exitRule,previousExitRule} from './vehicle-exit-feedback'
 import {examRoadText} from '../content/exam-road-text'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
@@ -418,8 +419,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         manualCopy.rollbackTip, handling, 'virhe'))
       for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, manualCopy.stall,
         manualCopy.stallTip, handling, 'virhe'))
-      for (const event of s.exit?.events ?? []) events.push({
-        ...rated(event.tick,{...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule]}), practiceId:drills.exit.id,
+      if (s.exit) for (const event of s.exit.events) events.push({
+        ...rated(event.tick,exitRule(s.exit,event,language)), practiceId:drills.exit.id,
       })
       for (const event of s.turn?.events ?? []) {
         const {title,tip}=turnFeedback(event,language)
@@ -637,8 +638,13 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
     ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
     let archivedTip:string|undefined
+    const oldExit=reversing?.exit && previousExitRule(reversing.exit,event.tick-end.tick+reversing.tick,event)
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
+      if (oldExit && row.title===exitConfig.rules[oldExit].title) {
+        archivedTip=examRoadText[language].exitRules[oldExit].tip
+        return true
+      }
       // Reconstructing an older replay can produce measurements absent from the saved report.
       if ((end.world==='school' || end.world==='exam-road') && row.title===event.title) {
         const key=end.events[i]?.rule

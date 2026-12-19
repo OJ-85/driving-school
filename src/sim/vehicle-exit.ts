@@ -18,6 +18,7 @@ export interface VehicleExit {
   engineOff:boolean
   mirrorTick:number|null
   shoulderTick:number|null
+  openingChecks?:{mirrorTick:number|null,shoulderTick:number|null}
   openedAt:number|null
   leftAt:number|null
   events:{tick:number,rule:ExitRule}[]
@@ -54,6 +55,8 @@ export function stepExit(previous:VehicleExit,input:Input,tick:number) {
   }
   if(action==='open-driver-door' && exit.openedAt===null) {
     exit.openedAt=tick
+    // Later glances still move the camera, but cannot change the evidence at opening.
+    exit.openingChecks={mirrorTick:exit.mirrorTick,shoulderTick:exit.shoulderTick}
     if(!freshExitCheck(exit.mirrorTick,tick) || !freshExitCheck(exit.shoulderTick,tick)) record('look')
   }
   const z=exitCyclistZ(exit,tick), bike=config.cyclist

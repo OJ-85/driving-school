@@ -33,13 +33,23 @@ it('orders both depot decisions by time and prioritises severity before time in 
     const saved=translateSavedAssessment(assessment,run.state,language)
     const reverseEvent=saved.events[0]
     expect(reverseEvent.title).toBe(assessmentText[language].mirrorMissed)
-    expect(saved.events[1]).toMatchObject(examRoadText[language].exitRules.look)
+    const tip=examRoadText[language].exitRules.look.tip
+    expect(saved.events[1]).toMatchObject({title:examRoadText[language].exitRules.look.title,
+      section:'41 § 2 mom. ja harjoituksen havainnointitavoite',lawCheckedOn:'2026-12-19'})
+    expect(saved.events[1].tip).toContain(tip)
+    expect(saved.events[1].tip).toContain({fi:'Vasen katve jäi tarkistamatta.',sv:'Du kontrollerade inte döda vinkeln',en:'You missed the left blind spot check.'}[language])
     expect(attempt.evidence?.find(row=>row.kind==='improvement')?.[language]).toBe(reverseEvent.tip)
     if(language!=='fi') {
       expect(archive[language].map(row=>row.title)).toEqual(saved.events.map(row=>row.title))
+      expect(archive[language][1].tip).toBe(saved.events[1].tip)
       const restored=translateSavedAssessment(legacy,run.state,language)
       expect(restored.events).toEqual([saved.events[1],reverseEvent])
       expect(restored.weakest?.grade).toBe(assessment.weakest?.grade)
+      const old={...legacy.events[0],title:'Ovi avattiin tarkistamatta liikennettä',section:'Autosta poistumisen havainnointi',
+        tip:examRoadText.fi.exitRules.look.tip}
+      delete old.lawCheckedOn
+      const earlier=translateSavedAssessment({...legacy,events:[old,legacy.events[1]]},run.state,language)
+      expect(earlier.events[0]).toEqual({...old,...examRoadText[language].exitRules.look})
     }
   }
   const engine=record.inputs.find(input=>input.cabin==='stop-engine')!
@@ -47,5 +57,7 @@ it('orders both depot decisions by time and prioritises severity before time in 
   const unsafe=await playRecording(record)
   const serious=finishExamStage(unsafe.state,record)
   expect(serious.assessment.events.map(e=>e.tick)).toEqual([reverse,door,end.tick])
+  expect(serious.assessment.events[2]).toMatchObject({section:'41 § 1 mom. ja harjoitusauton varmistaminen',lawCheckedOn:'2026-12-19'})
+  expect(serious.assessment.events[2].tip).toContain('Moottori jäi käyntiin.')
   expect(examRecommendation(examAttempt([...stages,serious],'short',61))).toMatchObject({grade:2,practiceId:drills.exit.id})
 },30000)
