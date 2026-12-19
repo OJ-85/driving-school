@@ -15,6 +15,12 @@ async root => {
     const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     const by=id=>page.locator('#'+id)
+    async function stopReference(list,label) {
+      const link=by(list).locator('a').filter({hasText:label})
+      if(await link.getAttribute('href')!=='https://www.finlex.fi/fi/lainsaadanto/2018/729' ||
+        await link.locator('..').locator('time[datetime="2026-12-19"]').count()!==1)
+        throw Error('Wrong controller stop reference in '+list)
+    }
     async function jump(key) {
       const row=by('junction-guide').locator('button[data-moment="'+key+'"]')
       if(await row.count()!==1) throw Error(key+' in '+await by('junction-guide').textContent())
@@ -106,6 +112,7 @@ async root => {
         if(!await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth)) throw Error('Mobile overflow')
         await shot('mobile')
         const rules = page.locator('#rule-events')
+        await stopReference('rule-events','8 ja 65 § sekä liite 3.3, C1')
         await rules.getByRole('button',{name:/Ohitit liikenteenohjaajan pysäytysmerkin/}).evaluate(el => el.click())
         if (!(await stamp.textContent()).includes('Pysäytysmerkki')) throw Error('Wrong stop frame')
         if (await rules.getByRole('button',{name:/Ajoit suljetulle työalueelle/}).count() !== 1) throw Error('Missed closure impact')
@@ -119,8 +126,10 @@ async root => {
         await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
         await by('open-history').evaluate(node=>node.click())
         await by('history-replay').waitFor()
+        await stopReference('saved-events','sections 8 and 65 and Annex 3.3, C1')
         await by('history-replay').evaluate(node=>node.click())
         await by('replay-tools').waitFor()
+        await stopReference('rule-events','sections 8 and 65 and Annex 3.3, C1')
         if(await jump('closed')!==impact || await by('junction-guide-title').textContent()!=='Permission and lane changes')
           throw Error('Saved impact changed')
         await shot('saved')

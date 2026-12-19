@@ -14,11 +14,11 @@
   },
   "source":"Tieliikennelaki 729/2018, 11 ja 19 § sekä liite 3.1","url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "rules":{
-    "look":{"title":"Radan molemmat suunnat jäivät varmistamatta","tip":"Tarkista radan suunnat läheltä tasoristeystä ennen kuin lähdet ylittämään sitä.","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"11 § ja harjoituksen havainnointitavoite"},
-    "yield":{"title":"Lähdit ylittämään rataa junan lähestyessä tai ylittäessä tietä","tip":"Odota ennen rataa, kunnes koko juna on ohittanut tien ja olet varmistanut radan olevan vapaa.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"11 §"},
-    "stopped":{"title":"Pysähdyit tasoristeykseen","tip":"Varmista ennen kiskoja, että voit ylittää radan viivyttelemättä.","area":"Ajoneuvon käsittely","severity":"vakava virhe","section":"11 §"},
-    "contact":{"title":"Osuma junaan","tip":"Jätä koko autosi radan ulkopuolelle junan kulkiessa ohi.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"11 §"},
-    "lane":{"title":"Siirryit vastaantulevien kaistalle","tip":"Aja Ratatien oikeaa kaistaa ylityksen läpi.","area":"Ajoneuvon käsittely","severity":"virhe","section":"19 §"},
+    "look":{"title":"Radan molemmat suunnat jäivät varmistamatta","tip":"Tarkista radan suunnat läheltä tasoristeystä ennen kuin lähdet ylittämään sitä.","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"11 § 2 mom. ja harjoituksen havainnointitavoite"},
+    "yield":{"title":"Lähdit ylittämään rataa junan lähestyessä tai ylittäessä tietä","tip":"Odota ennen rataa, kunnes koko juna on ohittanut tien ja olet varmistanut radan olevan vapaa.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"11 § 3 mom."},
+    "stopped":{"title":"Pysähdyit tasoristeykseen","tip":"Varmista ennen kiskoja, että voit ylittää radan viivyttelemättä.","area":"Ajoneuvon käsittely","severity":"vakava virhe","section":"11 § 3 mom."},
+    "contact":{"title":"Osuma junaan","tip":"Jätä koko autosi radan ulkopuolelle junan kulkiessa ohi.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"11 § 1 mom."},
+    "lane":{"title":"Siirryit vastaantulevien kaistalle","tip":"Aja Ratatien oikeaa kaistaa ylityksen läpi.","area":"Ajoneuvon käsittely","severity":"virhe","section":"19 § 3 mom."},
     "edge":{"title":"Poistuit Ratatien ajoradalta","tip":"Pysy omalla ajokaistalla radan yli.","area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen ajolinja"}
   }
 }

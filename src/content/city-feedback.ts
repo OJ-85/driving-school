@@ -1,5 +1,8 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
+import { ruleReviewDates } from './law-reviews'
+import railway from './railway.json'
+import { railwayReplayText } from './railway-replay-text'
 
 export const cityReview = {
   fi: {
@@ -316,9 +319,9 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
     'roadworks': {
       stop: {title:'Du körde förbi trafikdirigentens stopptecken', tip:'Stanna före dirigenten. Vänta på hens tillstånd också efter att den mötande bilen har passerat arbetsområdet.'},
-      limit: {title:'Du överskred hastighetsgränsen vid vägarbetet', tip:'Sakta ner före 30-märket. Gränsen ändras först vid nästa hastighetsbegränsningsmärke.'},
+      limit: {title:'Du överskred hastighetsgränsen vid vägarbetet', tip:'Sakta ner före 30-märket. På Siltatie gäller 50 km/h igen först vid 50-märket.'},
       worker: {title:'Kollision med trafikdirigenten', tip:'Lämna ett tryggt avstånd i sidled vid dirigenten och vänta på tillstånd innan du kör in på arbetsplatsen.'},
-      signal: {title:'Blinkers saknades vid sidoförflyttningen', tip:'Blinka vänster när du flyttar dig förbi arbetsområdet och höger när du återvänder till ditt körfält.'},
+      signal: {title:'Blinkers saknades vid sidoförflyttningen', tip:'Blinka vänster innan du kör förbi arbetsområdet och höger innan du återvänder. Börja i god tid och blinka under hela körfältsbytet.'},
       lane: {title:'Du körde i det mötande körfältet utanför det dirigerade området eller före tillstånd', tip:'Håll till höger fram till stoppstället. Återvänd till ditt körfält efter arbetsområdet.'},
       closed: {title:'Du körde in på det avstängda arbetsområdet', tip:'Styr till vänster före avspärrningen när du har fått tillstånd. Håll hela bilen utanför schaktet.'},
       contact: {title:'Kollision med en mötande bil', tip:'Håll till höger fram till stoppstället och låt den mötande bilen passera innan du flyttar ut.'},
@@ -422,9 +425,9 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
     'roadworks': {
       stop: {title:'You passed the traffic controller’s stop sign', tip:'Stop before the controller. Wait for their permission even after the oncoming car has passed the work zone.'},
-      limit: {title:'You exceeded the roadworks speed limit', tip:'Slow down before the 30 sign. The limit only changes back at the next speed limit sign.'},
+      limit: {title:'You exceeded the roadworks speed limit', tip:'Slow down before the 30 sign. On Siltatie the limit returns to 50 km/h at the 50 sign.'},
       worker: {title:'Collision with the traffic controller', tip:'Leave a safe sideways gap at the controller and wait for permission before driving into the work zone.'},
-      signal: {title:'No signal for the sideways move', tip:'Signal left as you move past the work zone and right as you return to your lane.'},
+      signal: {title:'No signal for the sideways move', tip:'Signal left before moving out to pass the work zone and right before returning. Start early and keep signalling throughout each lane change.'},
       lane: {title:'You used the opposing lane outside the controlled section or before permission', tip:'Keep right up to the stopping point. Return to your lane after the work zone.'},
       closed: {title:'You drove into the closed work zone', tip:'After permission, steer left before the barrier. Keep the whole car clear of the trench.'},
       contact: {title:'Collision with an oncoming car', tip:'Keep right up to the stopping point and let the oncoming car pass before you move over.'},
@@ -524,4 +527,30 @@ export function cityRule<T extends RuleText>(family:RuleFamily, key:string, rule
   const copy = rules[language]
   const translation = copy[family][key] ?? copy.shared[key]
   return translation ? {...rule, ...translation} : rule
+}
+
+export function reviewedCityRule<T extends RuleText>(family:RuleFamily, key:string, rule:T, language:LessonLanguage) {
+  const translated=cityRule(family,key,rule,language)
+  const lawCheckedOn=ruleReviewDates.get(family+'.'+key)
+  if (!lawCheckedOn) return translated
+  if (family==='railway' && key==='look') {
+    const {observationDistance,observationSeconds}=railway.triggers
+    const target=railwayReplayText[language].timing(observationDistance,observationSeconds)
+    return {...translated,tip:translated.tip+' '+target,lawCheckedOn}
+  }
+  return {...translated,lawCheckedOn}
+}
+
+// Only match the exact pre-review wording when translating older Finnish reports.
+export const previousCityFeedback: Record<string,{section:string,tip?:string}> = {
+  'roadworks.stop':{section:'8 ja 65 §'},
+  'roadworks.limit':{section:'9 § ja liite 3.3, C32',tip:'Hidasta ennen 30 km/h:n merkkiä. Rajoitus vaihtuu takaisin vasta seuraavan nopeusrajoitusmerkin kohdalla.'},
+  'roadworks.signal':{section:'48 §',tip:'Osoita vasemmalla vilkulla siirtyminen työalueen ohi ja oikealla paluu omalle kaistalle.'},
+  'roadworks.lane':{section:'Harjoituksen ajoreitti'},
+  'roadworks.contact':{section:'3 ja 30 §'},
+  'railway.look':{section:'11 § ja harjoituksen havainnointitavoite',tip:railway.rules.look.tip},
+  'railway.yield':{section:'11 §'},
+  'railway.stopped':{section:'11 §'},
+  'railway.contact':{section:'11 §'},
+  'railway.lane':{section:'19 §'},
 }

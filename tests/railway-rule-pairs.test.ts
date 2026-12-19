@@ -36,6 +36,7 @@ function pair(rule:keyof typeof rules,grade:number,clean:Driver,fault:Driver,tra
   const good=drive(seed,train,clean),bad=drive(seed,train,fault)
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const tick=feedback.tick
+  expect(feedback.lawCheckedOn).toBe(rule==='edge' ? undefined : '2026-12-19')
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   expect(assess(bad.state).suggestion).toBe(bad.state.scenarioId)
   return {at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state,cleanFrames,faultFrames}
@@ -119,6 +120,9 @@ for(const [direction,side,field] of [['left',-1,'leftTick'],['right',1,'rightTic
     expect(clean.observations.find(m=>m.key==='window')?.tick).toBe(508)
     expect(clean.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'valid',tick:508})
     expect(fault.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'early',tick:507})
+    const {message,reading}=fault.describe(at)
+    expect(reading).toContain(triggers.observationDistance+' m')
+    expect(message).not.toContain(triggers.observationDistance+' m')
   })
 
   it('requires the '+direction+' glance before entering the deck',()=>{

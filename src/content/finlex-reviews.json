@@ -134,6 +134,24 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "roadworks.stop": ["8", "65", "C1"],
+        "roadworks.limit": ["8", "C32"],
+        "roadworks.worker": ["3", "8"],
+        "roadworks.signal": ["48"],
+        "roadworks.lane": ["8", "19"],
+        "roadworks.closed": ["3", "8"],
+        "roadworks.contact": ["30"],
+        "railway.look": ["11"],
+        "railway.yield": ["11"],
+        "railway.stopped": ["11"],
+        "railway.contact": ["11"],
+        "railway.lane": ["19"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "motorway.mergeLook": ["35"],
         "motorway.exitLook": ["35"],
         "motorway.mergeSignal": ["48"],

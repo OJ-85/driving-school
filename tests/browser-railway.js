@@ -79,6 +79,11 @@ async root => {
       if(!!train!==(mode!=='clear')) throw Error('Incorrect train on replay')
       if (mode === 'rush') {
         if(await jump('yield')!==entry || await jump('contact')<=entry) throw Error('Merged failure and collision')
+        for(const [title,section] of [['Lähdit ylittämään rataa','11 § 3 mom.'],['Osuma junaan','11 § 1 mom.']]) {
+          const row=by('rule-events').locator('li').filter({hasText:title})
+          if(await row.locator('a').textContent()!=='Tieliikennelaki 729/2018, '+section ||
+            await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Wrong train reference for '+title)
+        }
         await page.locator('#rule-events').getByRole('button',{name:/Osuma junaan/}).evaluate(el => el.click())
         if (!(await page.locator('#timestamp').textContent()).includes('Juna tasoristeyksessä')) throw Error('Wrong collision frame')
       } else if (mode === 'wait') {
