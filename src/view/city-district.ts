@@ -432,8 +432,27 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     new T.BoxGeometry(0.06, 0.45, 0.45).translate(-0.8, 0.22, 0),
     new T.BoxGeometry(0.06, 0.45, 0.45).translate(0.8, 0.22, 0),
   ])
-  const built = new Map<TileKey, {mesh: T.Group, used: number}>()
+  const built = new Map<TileKey, {mesh: T.Group, scenery?: T.Group, used: number}>()
   let frame = 0
+
+  function buildScenery(tile: DistrictTile<DistrictMap>) {
+    const mesh = new T.Group()
+    if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
+    if (tile.benches.length) {
+      const streets = tile.paths.map(p => p.points)
+      const benches = new T.InstancedMesh(bench, wood, tile.benches.length)
+      const matrix = new T.Matrix4()
+      tile.benches.forEach((b, i) => {
+        // Untagged benches face across the nearest footpath.
+        const heading = b.heading ?? nearestHeading(streets, b.point[0], b.point[1]) + Math.PI / 2
+        benches.setMatrixAt(i, matrix.makeRotationY(heading).setPosition(b.point[0], 0, b.point[1]))
+      })
+      benches.userData.shared = true
+      benches.computeBoundingSphere()
+      mesh.add(benches)
+    }
+    return mesh
+  }
 
   function build(tile: DistrictTile<DistrictMap>) {
     const mesh = new T.Group()
@@ -464,20 +483,6 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     }
     const pools = tile.areas.filter(a => a.kind === 'water').flatMap(area => flatArea(area, 0.045, new T.Color(0xffffff)))
     if (pools.length) mesh.add(new T.Mesh(mergeGeometries(pools), water))
-    if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
-    if (tile.benches.length) {
-      const streets = tile.paths.map(p => p.points)
-      const benches = new T.InstancedMesh(bench, wood, tile.benches.length)
-      const matrix = new T.Matrix4()
-      tile.benches.forEach((b, i) => {
-        // Untagged benches face across the nearest footpath.
-        const heading = b.heading ?? nearestHeading(streets, b.point[0], b.point[1]) + Math.PI / 2
-        benches.setMatrixAt(i, matrix.makeRotationY(heading).setPosition(b.point[0], 0, b.point[1]))
-      })
-      benches.userData.shared = true
-      benches.computeBoundingSphere()
-      mesh.add(benches)
-    }
     const roads = tile.roads.map(road => {
       const lanes = (road.forward?.lanes ?? 0) + (road.backward?.lanes ?? 0)
       return ribbon(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1, streetY)
@@ -536,7 +541,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     group,
     tileCount: tiles.size,
     /** Shows the tiles within the radius of (x, z), building missing ones, and drops the oldest unused ones. */
-    update(x: number, z: number) {
+    update(x: number, z: number, low = false) {
       frame++
       const wanted = new Set(tilesAround(x, z, radius))
       for (const key of wanted) {
@@ -550,6 +555,13 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
         }
         entry.used = frame
         entry.mesh.visible = true
+        // Auto quality can drop mid-drive. Keep the street and building
+        // meshes and create the optional instances only when first needed.
+        if (!low && !entry.scenery && (tile.trees.length || tile.benches.length)) {
+          entry.scenery = buildScenery(tile)
+          entry.mesh.add(entry.scenery)
+        }
+        if (entry.scenery) entry.scenery.visible = !low
       }
       for (const [key, entry] of built) if (!wanted.has(key)) entry.mesh.visible = false
       const idle = [...built].filter(([key]) => !wanted.has(key)).sort((a, b) => a[1].used - b[1].used)

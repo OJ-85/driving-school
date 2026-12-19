@@ -2218,12 +2218,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           // Building parts replace the outlines they cover; parts of the drive's own buildings stay out with them.
           const detailed=withParts(withDetails({...map,...landscape.default as Partial<typeof map>},details.default),parts.default)
           const green=clearCorridor(detailed as typeof map,corridor,9)
-          if (lowQuality()) { green.trees=[]; green.benches=[] }
-          kamppiDistrict=createCityDistrict(green,{radius:320,exclude:{roads,buildings},streetY:-0.07})
-          kamppi!.group.add(kamppiDistrict.group)
+          const district=createCityDistrict(green,{radius:320,exclude:{roads,buildings},streetY:-0.07})
+          // The first stop line's neighbourhood includes the tile that
+          // enters view 11 m after departure. Build it with the district.
+          const first=stationPoint(stationLights[0].at)
+          district.update(first.x,first.z,lowQuality())
+          kamppi!.group.add(district.group)
+          kamppiDistrict=district
         }).catch(()=>{ /* The drive works without the surrounding district. */ })
       }
-      kamppiDistrict?.update(state.x,state.z)
+      const tiles=kamppiDistrict?.update(state.x,state.z,low)
+      canvas.dataset.districtTiles=String(tiles?.shown ?? 0)
       for (const {person} of stationWalkers) person.visible=false
       for (const [i,{site,walker}] of (state.pedestrians ?? []).entries()) {
         const p=stationWalkerPoint(site,walker.x)
@@ -2492,7 +2497,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
     if (freeGround) freeGround.visible = state.world === 'free-drive'
-    if (kamppi) kamppi.group.visible=state.world==='kamppi'
+    if (kamppi) {
+      kamppi.group.visible=state.world==='kamppi'
+      if (!kamppi.group.visible && canvas.dataset.districtTiles!==undefined) delete canvas.dataset.districtTiles
+    }
     if (kallioScene) kallioScene.visible = state.world === 'kallio' && !state.route
     if (kallioNetwork) kallioNetwork.visible = state.world === 'kallio' && !!state.route
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road

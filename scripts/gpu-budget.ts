@@ -2,6 +2,7 @@ export const drives={
   course:'course-start-stop',
   school:'koivula-school-zone',
   free:'koivula-free-drive-v1',
+  kamppi:'helsinki-kamppi-v1-station',
   rural:'koivula-rural-tour',
   exam:'koivula-exam-route',
 }
@@ -21,6 +22,7 @@ export interface DriveSample {
   metres:number|null
   schoolLimits?:number[]
   free?:{active:boolean,street:string,traffic:string,from:number,to:number}
+  kamppi?:{active:boolean,street:string,minimumTiles:number,from:number,to:number}
   exam?:{active:boolean,stage:string,street:string,from:number,to:number}
   frames:number
   milliseconds:number
@@ -69,6 +71,13 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
         free.from>68 || free.from<45 || free.to<1 || free.to>40 ||
         free.from-free.to!==s.metres || s.metres<20)
         problem('Incomplete busy Keskuskatu approach to Torikatu')
+    } else if(exercise===drives.kamppi) {
+      const k=s.kamppi
+      // The front bumper starts 40 m from the first line on Kaivokatu.
+      if(!k?.active || k.street!=='Kaivokatu' || !Number.isInteger(k.minimumTiles) || k.minimumTiles<1 ||
+        !Number.isInteger(k.from) || !Number.isInteger(k.to) || k.from>40 || k.from<30 || k.to<1 ||
+        k.from-k.to!==s.metres || s.metres<18)
+        problem('Incomplete approach to the first signal in the loaded Kamppi district')
     } else if(exercise===drives.exam) {
       const exam=s.exam
       if(!exam?.active || !exam.stage.endsWith('2/2') || exam.street!=='Koivukatu')

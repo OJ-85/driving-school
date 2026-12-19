@@ -5,6 +5,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
   const results = []
   const exam = exercise === 'koivula-exam-route'
   const free = exercise === 'koivula-free-drive-v1'
+  const kamppi = exercise === 'helsinki-kamppi-v1-station'
   for (const quality of ['standard', 'low']) {
     const context = await browser.newContext({ viewport: { width: 1760, height: 792 }, deviceScaleFactor: 1 })
     try {
@@ -39,9 +40,13 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         await page.getByRole('heading',{name:'Koivulan koereitti',exact:true}).waitFor()
         await page.locator('#primary').click()
       }
-      if (exam || free) {
+      if (kamppi) {
+        // The drivable corridor appears before the surrounding OSM district.
+        await page.waitForFunction(() => Number(document.querySelector('.viewport > canvas').dataset.districtTiles) > 0)
+      }
+      if (exam || free || kamppi) {
         // Pulse the normal accelerator on the real-time clock. Stay on
-        // the first free-drive block, or let the exam pedestrian cross.
+        // the first block in town, or let the exam pedestrian cross.
         await page.evaluate(target => {
           let held = false
           setInterval(() => {
@@ -61,8 +66,8 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         await page.keyboard.down('ArrowUp')
         await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 12)
         await page.keyboard.up('ArrowUp')
-      } else if (free) {
-        await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 20)
+      } else if (free || kamppi) {
+        await page.waitForFunction(speed => Number(document.querySelector('#speed').textContent) >= speed, free ? 20 : 15)
       } else if (exercise === 'koivula-school-zone') {
         // Coast from the initial 40 zone through the school entrance.
         await page.locator('#speed-limit').filter({hasText:'40'}).waitFor()
@@ -92,15 +97,17 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const street = document.querySelector('#place').textContent
         let active = true
         const school = exercise === 'koivula-school-zone'
+        const kamppi = exercise === 'helsinki-kamppi-v1-station'
+        let minimumTiles = Number(canvas.dataset.districtTiles)
         const speed = document.querySelector('#speed')
         let minimumKmh = Number(speed.textContent)
         // The stopping drill counts down to the bay. Koulukatu has no odometer,
         // so verify progress by the change of speed limit at the school entrance.
         const progress = () => {
-          if (free) {
+          if (free || kamppi) {
             const cue = document.querySelector('#description').textContent
             const match = cue.match(/ · (\d+) m · /)
-            if (!match) throw Error('Missing navigator distance: '+cue)
+            if (!match) throw Error('Missing approach distance: '+cue)
             return -Number(match[1])
           }
           if (school) return Number(document.querySelector('#speed-limit').textContent)
@@ -126,6 +133,13 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const checkVisibility = () => {
           visibleMirrors = Math.min(visibleMirrors,visible())
           foreground &&= !document.hidden
+          if (kamppi) {
+            minimumTiles = Math.min(minimumTiles,Number(canvas.dataset.districtTiles))
+            active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
+              document.querySelector('#exercise').value === exercise &&
+              document.querySelector('#place').textContent === street &&
+              !document.querySelector('#kallio-drive-credit').hidden
+          }
           if (free) active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
             document.querySelector('#free-mode').getAttribute('aria-pressed') === 'true' &&
             document.querySelector('#free-destination').value === '1' &&
@@ -185,6 +199,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
             exercise, foreground, contextLost: gl.isContextLost(), minimumKmh,
             exam: exam ? {active,stage,street,from:initial,to:progress()} : undefined,
             free: free ? {active,street,traffic:document.querySelector('#free-traffic-density').value,from:-initial,to:-progress()} : undefined,
+            kamppi: kamppi ? {active,street,minimumTiles,from:-initial,to:-progress()} : undefined,
             metres: school ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
             frames: times.length, milliseconds: end - start,
             fps: times.length * 1000 / (end - start), slowestSecond: Math.min(...seconds),
