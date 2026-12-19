@@ -10,7 +10,7 @@ async root => {
   try {
     await context.addInitScript(() => {
       const index = sessionStorage.getItem('reindexed') ? 3 : 0
-      window.wheel = {index, id: 'USB-ratti', connected: true, mapping: '', axes: [0, 0.1], buttons: []}
+      window.wheel = {index, id: 'USB-ratti-'+'1234567890'.repeat(5), connected: true, mapping: '', axes: [0, 0.1], buttons: []}
       window.pedals = {index: 4, id: 'USB-polkimet', connected: true, mapping: '', axes: [1], buttons: [{value: 0}]}
       Object.defineProperty(navigator, 'getGamepads', {value: () => Array.from({length: 5}, (_, i) =>
         [window.wheel, window.pedals].find(p => p.index === i && p.connected) ?? null)})
@@ -31,6 +31,12 @@ async root => {
     }
     const message = text => page.locator('#wheel-message').filter({hasText: text}).waitFor()
     const capture = () => button(copy.capture).click()
+    async function dismissCalibration(name) {
+      await button(name).focus()
+      await page.keyboard.press('Enter')
+      if(!await button(copy.start).evaluate(el=>document.activeElement===el && el.matches(':focus-visible')))
+        throw Error('Wheel calibration lost keyboard focus after '+name)
+    }
     await panel(true)
     await button(copy.start).click()
     await capture()
@@ -54,13 +60,17 @@ async root => {
     await button(copy.use).click()
     await page.evaluate(() => sessionStorage.setItem('reindexed', '1'))
     await page.reload()
+    await page.setViewportSize({width:320,height:680})
     await panel()
     await message('USB-ratti')
+    if(await page.locator('#settings').evaluate(el=>el.scrollWidth>el.clientWidth+1))
+      throw Error('Device name overflows settings')
     await button(copy.start).click()
-    await button(copy.cancel).click()
+    await dismissCalibration(copy.cancel)
     await wheel(-0.41, -0.02, 0.51)
     await preview.waitFor()
     await button(copy.close).click()
+    await page.setViewportSize({width:1280,height:900})
     await page.locator('#exercise').selectOption('course-start-stop')
     await button(copy.startDrive).click()
     await wheel(0.1, 1, 0.51)
@@ -85,7 +95,7 @@ async root => {
     }
     await button(copy.close).click()
     await panel()
-    await button(copy.forget).click()
+    await dismissCalibration(copy.forget)
     if (await page.evaluate(() => localStorage.getItem('ajovuoro.wheel-calibration')) !== null) throw Error('Calibration was retained')
     return {separatePedals: true, reconnectedAfterReload: true, halfTravelRecorded: true, disconnectPaused: true}
   } finally { await context.close() }

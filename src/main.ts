@@ -1003,18 +1003,25 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
 
 // Some browsers stop scrolling when only the top of a focused button
 // is visible. Reveal the whole control after the menu layout settles.
-for (const id of ['drive-panel', 'theory-panel', 'theory-exam-panel']) {
+function revealKeyboardFocus(target:HTMLElement) {
+  requestAnimationFrame(() => {
+    if (target === document.activeElement && target.matches(':focus-visible'))
+      target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+  })
+}
+for (const id of ['drive-panel', 'theory-panel', 'theory-exam-panel', 'settings']) {
   const panel = el(id)
   panel.addEventListener('focusin', event => {
     const target = event.target
     if (!(target instanceof HTMLElement) || !target.matches('a,button,input,select,summary')) return
     if (id === 'drive-panel' && panel.dataset.mode !== 'ready' && panel.dataset.mode !== 'result') return
-    requestAnimationFrame(() => {
-      if (target === document.activeElement && target.matches(':focus-visible'))
-        target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
-    })
+    revealKeyboardFocus(target)
   })
 }
+// Expanding a section collapses its sibling and moves the focused heading.
+el('settings').querySelectorAll<HTMLElement>('details > summary').forEach(summary => {
+  summary.addEventListener('click', () => revealKeyboardFocus(summary))
+})
 
 // Automated browser scripts expect the tool buttons to be visible without opening the menu.
 if (navigator.webdriver) (el('tools-menu') as HTMLDetailsElement).open = true

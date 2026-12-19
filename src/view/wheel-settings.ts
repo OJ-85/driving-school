@@ -27,12 +27,14 @@ export function createWheelSettings() {
   let percentSuffix = ' %'
 
   function render() {
+    const focused = document.activeElement
     capture.textContent = step === 'preview' ? copy.use : step ? copy.capture : copy.start
     cancel.hidden = !step
     forget.hidden = !saved || !!step
     message.textContent = [notice && copy[notice], sessionOnly && copy.session,
       step ? copy[step] : saved && copy.savedWheel + saved.left.device].filter(Boolean).join(' ')
     live.setAttribute('aria-label', copy.readings)
+    if (dialog.open && ((focused === cancel && cancel.hidden) || (focused === forget && forget.hidden))) capture.focus()
   }
   function display(next?: Notice, temporary = false) {
     notice = next
