@@ -292,7 +292,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         return rated(e.tick,{...junctionRules.collision,title:copy.contact,tip:copy.contactTip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix)
       }
       const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
-      return rated(e.tick,e.rule==='speed' ? rule : {...rule,tip:freePositionTips[language][e.rule]},suffix)
+      return rated(e.tick,e.rule==='speed' ? {...rule,section:'Harjoituksen nopeusrajoitus'} : {...rule,tip:freePositionTips[language][e.rule]},suffix)
     })
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
@@ -362,7 +362,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
-      ...rated(e.tick,e.rule==='closed' ? ruralRule(s.world,'closed',detour.closedRule,language) : ruralRule(s.world,e.rule,signposted.rules[e.rule],language)),
+      ...rated(e.tick,reviewedRuralRule(s.world,e.rule,e.rule==='closed' ? detour.closedRule : signposted.rules[e.rule],language)),
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
     case 'overtaking': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
@@ -627,7 +627,8 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
-      if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour')) {
+      if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour' ||
+        end.world==='motorway' || end.world==='signposted')) {
         const previous=previousRuralFeedback[end.world+'.'+end.events[i].rule]
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }

@@ -54,17 +54,17 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit viereisen kaistan ennen liittymistä ja poistumista." }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 8, 20, 35, 48 ja 59–61 § sekä liite 3.3, C32", "sourceChecked":"2026-12-03", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "source": "Tieliikennelaki 729/2018, 8, 20, 35, 48 ja 59–61 § sekä liite 3.3, C32", "sourceChecked":"2026-12-19", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "rules": {
     "mergeLook":{"title":"Liittymissuunnan tarkistus puuttui","tip":"Tarkista vasen sivupeili ja vasen katve ennen liittymistä.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
     "exitLook":{"title":"Poistumissuunnan tarkistus puuttui","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä hidastuskaistalle.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
-    "mergeSignal":{"title":"Vasen suuntamerkki puuttui liittymisestä","tip":"Näytä vasenta vilkkua ennen siirtymistä ja pidä se päällä kaistanvaihdon ajan.","section":"48 §","area":"Muiden huomioiminen","severity":"virhe"},
-    "exitSignal":{"title":"Oikea suuntamerkki puuttui poistumisesta","tip":"Näytä oikeaa vilkkua hyvissä ajoin ennen siirtymistä.","section":"48 §","area":"Muiden huomioiminen","severity":"virhe"},
-    "yield":{"title":"Moottoritiellä ajava joutui jarruttamaan","tip":"Anna rinnalla ajavan edetä ja sovita nopeutesi vapaaseen väliin.","section":"59 §","area":"Muiden huomioiminen","severity":"vakava virhe"},
+    "mergeSignal":{"title":"Vasen suuntamerkki puuttui liittymisestä","tip":"Näytä vasenta vilkkua ennen siirtymistä ja pidä se päällä kaistanvaihdon ajan.","section":"48 § 1 mom. 3 kohta ja 2 mom.","area":"Muiden huomioiminen","severity":"virhe"},
+    "exitSignal":{"title":"Oikea suuntamerkki puuttui poistumisesta","tip":"Näytä oikeaa vilkkua hyvissä ajoin ennen siirtymistä ja pidä se päällä kaistanvaihdon ajan.","section":"48 § 1 mom. 3 kohta ja 2 mom.","area":"Muiden huomioiminen","severity":"virhe"},
+    "yield":{"title":"Moottoritiellä ajava joutui jarruttamaan","tip":"Anna rinnalla ajavan edetä ja sovita nopeutesi vapaaseen väliin.","section":"59 § 2 mom.","area":"Muiden huomioiminen","severity":"vakava virhe"},
     "gap":{"title":"Turvaväli jäi lyhyeksi","tip":"Varaa tilaa edellä ajavan jarrutukselle.","section":"20 § ja harjoituksen turvavälitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
     "contact":{"title":"Törmäys moottoritiellä","tip":"Seuraa liikennettä peileistä ja tarkista vapaa väli ennen siirtymistä.","section":"20 ja 35 §","area":"Muiden huomioiminen","severity":"vaaratilanne"},
     "route":{"title":"Auto poistui ajettavalta reitiltä","tip":"Pysy kaistalla ja seuraa Koivulan opasteita.","section":"Harjoituksen ajoreitti","area":"Ajoneuvon käsittely","severity":"vakava virhe"},
-    "missedExit":{"title":"Koivulan liittymä jäi väliin","tip":"Jos ohitat liittymän, jatka seuraavaan liittymään. Suunnittele poistuminen opasteen kohdalla.","section":"59 ja 60 §","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "missedExit":{"title":"Koivulan liittymä jäi väliin","tip":"Harjoituksen määränpää on Koivula. Siirry hidastuskaistalle mahdollisimman aikaisin. Jos ajat liittymän ohi, jatka seuraavaan liittymään. Älä peruuta.","section":"59 ja 60 § sekä harjoituksen reitti","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
     "speed":{"title":"Nopeusrajoitus ylittyi","tip":"Tarkista rajoitus tienvarsimerkistä. Hidasta ennen alemman rajoituksen alkamista myös rampille ajaessasi.","section":"8 § ja liite 3.3, C32","area":"Ajoneuvon käsittely","severity":"virhe"},
     "reverse":{"title":"Peruutit moottoritiellä","tip":"Jatka ajosuunnassa seuraavaan liittymään.","section":"60 §","area":"Ajoneuvon käsittely","severity":"vaaratilanne"}
   }

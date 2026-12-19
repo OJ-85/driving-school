@@ -28,5 +28,5 @@
       "traffic":[],"goals":{"Oman toiminnan hallinta":"Seurasit kiertotieopasteita takaisin Järvitielle.","Ajoneuvon käsittely":"Pysyit omalla kaistalla ja sovitit vauhdin käännöksiin."}}
   },
   "closedRule":{"title":"Ajoit kiertotien sulkuaitaan","tip":"Tarkista keltaisen Koskela-opasteen nuoli ennen liittymää. Järvitien suljetulle osuudelle ei saa ajaa.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"Tieliikennelaki 3 ja 8 §"},
-  "source":"Tieliikennelaki 729/2018, 8 ja 48 § sekä liite 3.6 (tilapäinen viitoitus)","url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  "source":"Tieliikennelaki 729/2018, 3, 8, 19 ja 48 § sekä liitteet 3.3 (C32) ja 3.6 (tilapäinen viitoitus)","url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
 }

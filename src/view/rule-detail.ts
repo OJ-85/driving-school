@@ -10,7 +10,8 @@ export function ruleDetail(event:RatedEvent, language: LessonLanguage = 'fi', ti
   tip.lang = tipLanguage
   tip.textContent = event.tip
   detail.append(copy.severity[event.severity]+' · '+copy.areas[event.area]+'. ', tip, ' ')
-  const section = event.section === assessmentText.fi.goal ? copy.goal : sectionLabel(event.section, language)
+  const reference = event.lawCheckedOn ? event.section.replace(/^Tieliikennelaki /,'') : event.section
+  const section = reference === assessmentText.fi.goal ? copy.goal : sectionLabel(reference, language)
   if (event.lawCheckedOn) {
     const act = trafficActEditions[language]
     const link=document.createElement('a'), date=document.createElement('time')

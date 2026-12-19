@@ -219,7 +219,7 @@ describe('practice assessment', () => {
         expect(event).toMatchObject(facts)
         expect(event.title).not.toBe(title)
         expect(event.tip).not.toBe(tip)
-        if (!['B5','K3'].includes(event.section) && !(language === 'sv' && /^\d+ §$/.test(event.section))) {
+        if (!['B5','K3'].includes(event.section) && !(language === 'sv' && /^\d+ §(?: \d+ mom\.)?$/.test(event.section))) {
           expect(sectionLabel(event.section,language)).not.toBe(event.section)
         }
       }
