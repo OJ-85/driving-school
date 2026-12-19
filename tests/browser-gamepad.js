@@ -9,7 +9,7 @@ async root => {
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
-      const pad = {index: 1, mapping: 'standard', id: 'Testiohjain', connected: true,
+      const pad = {index: 1, mapping: 'standard', id: 'Testiohjain-'+'1234567890'.repeat(5), connected: true,
         axes: [0,0,0,0], buttons: Array.from({length: 17}, () => ({pressed: false, value: 0}))}
       Object.defineProperty(navigator, 'getGamepads', {value: () => [null, pad.connected ? pad : null]})
       window.testPad = pad
@@ -20,15 +20,20 @@ async root => {
     const press = (index, value) => page.evaluate(([n, v]) => {
       window.testPad.buttons[n] = {pressed: v >= 0.5, value: v}
     }, [index, value])
+    await page.setViewportSize({width:320,height:680})
     await button('Asetukset').click()
     await page.locator('#settings-language').selectOption(language)
     await page.getByText(copy.panel, {exact: true}).click()
     await page.getByText(copy.steer, {exact:true}).waitFor()
     await page.locator('#gamepad-status').filter({hasText: copy.active}).waitFor()
+    if(await page.locator('#settings').evaluate(el=>el.scrollWidth>el.clientWidth+1))
+      throw Error('Gamepad name overflows settings')
     await button(copy.close).click()
+    await page.setViewportSize({width:1280,height:900})
     await page.locator('#exercise').selectOption('course-start-stop')
     // A starts the exercise from the drive panel.
     await button(copy.startDrive).waitFor()
+    await page.locator('#primary:enabled').waitFor()
     await press(0, 1)
     await button(copy.pauseDrive).waitFor()
     await press(0, 0)
