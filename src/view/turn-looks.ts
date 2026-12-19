@@ -5,6 +5,7 @@ import type {Session} from '../sim/replay'
 import {turnTiming} from './turn-indicators'
 
 const lastLabel={fi:'Viimeinen tarkistus',sv:'Sista kontrollen',en:'Last check'}
+const missing={fi:'Ei vielä tarkistettu',sv:'Ännu inte kontrollerad',en:'Not checked yet'}
 
 type Look={tick:number,gaze:Gaze,accepted:boolean}
 type LateLabels={lateMirror:string,lateShoulder:string}
@@ -35,21 +36,29 @@ export function turnLooks(frames:readonly Session[],language:LessonLanguage,labe
   }
 
   const timing=turnTiming(language),names=cockpitGaze[language]
+  const side=frames[0]?.world==='left-turn' ? 'left' : 'right'
+  const label=(look:Look)=>names[look.gaze]+timing(look.tick,turn)
   const markers:{key:string,tick:number,label:string}[]=[]
+  const readings:{tick:number,checked:string,absent:string}[]=[]
   for(const kind of ['mirror','shoulder'] as const) {
     const start=first[kind],recent=last[kind]
+    // Compare the last pre-turn check or, if missed, the first late one.
+    const look=recent ?? start
+    const absent=names[`${kind}-${side}`]+' · '+missing[language]
+    readings.push({tick:look?.tick ?? Infinity,checked:look ? label(look) : absent,absent})
     if(!start) continue
     if(!start.accepted) {
       const key=kind==='mirror' ? 'lateMirror' : 'lateShoulder'
-      markers.push({key,tick:start.tick,label:labels[key]})
+      markers.push({key,tick:start.tick,label:labels[key]+timing(start.tick,turn)})
       continue
     }
-    const label=(look:Look)=>names[look.gaze]+timing(look.tick,turn)
     markers.push({key:kind+'Check',tick:start.tick,label:label(start)})
     if(recent && recent!==start) {
       const key=kind==='mirror' ? 'lastMirror' : 'lastShoulder'
       markers.push({key,tick:recent.tick,label:lastLabel[language]+' · '+label(recent)})
     }
   }
-  return markers
+  // Never show a later check as evidence at an earlier incident.
+  const checksAt=(tick:number)=>turn===undefined || tick<turn ? [] : readings.map(r=>tick>=r.tick ? r.checked : r.absent)
+  return {markers,checksAt}
 }

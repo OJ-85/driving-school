@@ -16,6 +16,15 @@ import {turnIndicators} from './turn-indicators'
 
 const road=turnRoads['cycle-turn']
 
+function riderConflict(rule:CycleTurnState['events'][number]['rule']) {
+  return rule==='yield' || rule==='contact' || rule==='nearMiss' ||
+    rule==='scooterYield' || rule==='scooterContact' || rule==='scooterNearMiss'
+}
+
+export function cycleTurnConflictTick(end:CycleTurnState,after=0) {
+  return end.events.find(event=>event.tick>after && riderConflict(event.rule))?.tick
+}
+
 export function riderGap(frame:CycleTurnState) {
   return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind,frame.outcome==='collision')
 }
@@ -28,7 +37,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const rider=copy.rider(scooter), gaze=cockpitGaze[language]
   const labels={...copy.labels,
     crossing:rider+' · '+copy.labels.crossing,across:rider+' · '+copy.labels.across}
-  const timeline=turnLooks(frames,language,copy.labels)
+  const {markers:timeline,checksAt}=turnLooks(frames,language,copy.labels)
   const indicators=turnIndicators(end,language)
   const own:Position[]=[],traffic:Position[]=[]
   let previous:CycleTurnState|undefined
@@ -60,7 +69,8 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     const key=end.events[index].rule
     timeline.push({tick,key,label:title})
     const advice=tips.get(tick) ?? []
-    advice.push(key==='signal' ? indicators.tip(tip) : tip)
+    if(riderConflict(key)) advice.unshift(title+'. '+tip)
+    else advice.push(key==='signal' ? indicators.tip(tip) : tip)
     tips.set(tick,advice)
   })
   timeline.sort((a,b)=>a.tick-b.tick)
@@ -78,7 +88,8 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     const remaining=frame.cyclistZ-length-road.southEdge
     other.push(remaining>0 ? copy.toCrossing+' '+distance(remaining) :
       riderCrossing(frame)==='crossing' ? copy.onCrossing : copy.clear)
-    return {...adviceAt(frame),reading:own.join(' · ')+'\n'+other.join(' · ')}
+    const reading=[own.join(' · '),other.join(' · '),...checksAt(frame.tick)]
+    return {...adviceAt(frame),reading:reading.join('\n')}
   }
 
   function adviceAt(frame:CycleTurnState) {
