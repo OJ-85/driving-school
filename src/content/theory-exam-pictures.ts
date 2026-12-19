@@ -376,7 +376,7 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'Choose a large enough space and park the whole vehicle inside the marked bay.'},
     },
     prompt:'Saako auton jättää kuvassa olevaan merkittyyn pysäköintiruutuun niin, että osa autosta jää ruudun ulkopuolelle?', correct:1,
-    explanation:'Valitse riittävän suuri paikka ja pysäköi ajoneuvo kokonaan merkittyyn ruutuun.', section:'38 §',
+    explanation:'Valitse riittävän suuri paikka ja pysäköi ajoneuvo kokonaan merkittyyn ruutuun.', section:'38 § 6 kohta',
   },
   {
     id:'kuva-koivula-parking-parallel-89', kind:'picture', scene:{scenarioId:'koivula-parking-parallel',description:'Oikealla on kadun suuntainen pysäköintipaikka. Oikeassa peilissä näkyy toinen ajoneuvo.'},

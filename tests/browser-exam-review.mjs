@@ -53,6 +53,9 @@ export default async function examReview(root,base) {
           [19,'kuva-koivula-signals-red-120'],[20,'kuva-koivula-signals-amber-110'],
           [21,'kuva-koivula-protected-left-110'],[22,'kuva-koivula-railway-clear-642'],
           [23,'kuva-koivula-narrow-yield-100'],
+          [24,'kuva-koivula-stop-passenger-130'],[25,'kuva-koivula-park-shopping-260'],
+          [26,'kuva-koivula-parking-crosswalk-399'],[27,'kuva-koivula-parking-junction-323'],
+          [28,'kuva-koivula-parking-angled-306'],[29,'kuva-koivula-parking-disc-330'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -166,19 +169,20 @@ export default async function examReview(root,base) {
       const detourLaw=await field('te-review-law').innerText()
       assert.ok(detourLaw.includes('3.6, F1–F3') && detourLaw.endsWith(sourceDate))
       assert.equal(detourLaw,await link(18).locator('..').locator('a').innerText())
-      // The amber-light scenario is still green in the frame used by the exam.
-      for (const [index,reference] of [
-        [19,{fi:'kohta 1',sv:'punkt 1',en:'point 1'}[language]],
-        [20,{fi:'kohta 2',sv:'punkt 2',en:'point 2'}[language]],
-        [21,{fi:'kohdat 1 ja 4',sv:'punkterna 1 och 4',en:'points 1 and 4'}[language]],
-        [22,'3.1, A29.1'],[23,'3.2, B4'],
-      ]) {
+      async function checkNextReference(index,reference) {
         await click('te-review-next')
         await images.first().waitFor()
         const law=await field('te-review-law').innerText()
         assert.ok(law.includes(reference) && law.endsWith(sourceDate),law)
         assert.equal(law,await link(index).locator('..').locator('a').innerText())
       }
+      // The amber-light scenario is still green in the frame used by the exam.
+      for (const [index,reference] of [
+        [19,{fi:'kohta 1',sv:'punkt 1',en:'point 1'}[language]],
+        [20,{fi:'kohta 2',sv:'punkt 2',en:'point 2'}[language]],
+        [21,{fi:'kohdat 1 ja 4',sv:'punkterna 1 och 4',en:'points 1 and 4'}[language]],
+        [22,'3.1, A29.1'],[23,'3.2, B4'],
+      ]) await checkNextReference(index,reference)
       const sign=images.first()
       assert.ok((await sign.getAttribute('alt')).includes({fi:'punainen nuoli',sv:'röd pil',en:'red arrow'}[language]))
       // Both arrows must be visible inside the red rim, clear of the right edge.
@@ -201,6 +205,14 @@ export default async function examReview(root,base) {
         // The red arrow and rim are separated by yellow.
         return bands.join(',').includes('red,yellow,black,yellow,red,yellow,red')
       }),'Clipped B4 sign in '+language)
+      for (const [index,reference] of [
+        [24,{fi:'C37 ja C38',sv:'C37 och C38',en:'C37 and C38'}[language]],
+        [25,{fi:'C38 ja E2',sv:'C38 och E2',en:'C38 and E2'}[language]],
+        [26,{fi:'37 § 2 mom. 1 kohta',sv:'37 § 2 mom. 1 punkten',en:'section 37, subsection 2, point 1'}[language]],
+        [27,{fi:'37 § 2 mom. 2 kohta',sv:'37 § 2 mom. 2 punkten',en:'section 37, subsection 2, point 2'}[language]],
+        [28,{fi:'38 § 4 ja 6 kohta',sv:'38 § 4 och 6 punkten',en:'section 38, points 4 and 6'}[language]],
+        [29,'3.8, H19'],
+      ]) await checkNextReference(index,reference)
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()
