@@ -1,11 +1,11 @@
 async root=>{
-  const ctx=await root.context().browser().newContext()
+  const ctx=await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await ctx.addInitScript(()=>{
       let time=0,pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
-      window.advanceFrame=()=>{
-        time+=1000/60+.000001
+      window.advanceFrame=(ticks=1)=>{
+        time+=ticks*(1000/60+.000001)
         const work=pending
         pending=[]
         work.forEach(fn=>fn(time))
@@ -16,6 +16,7 @@ async root=>{
     const setLanguage=async language=>{
       await page.locator('#open-settings').evaluate(node=>node.click())
       await page.locator('#settings-language').selectOption(language)
+      await page.locator('#graphics-quality').selectOption('low')
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     }
     const drives=[
@@ -43,8 +44,11 @@ async root=>{
           window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
         }
         let exitSignalled=false
+        const gl=document.querySelector('canvas').getContext('webgl2')
         const change=early ? 0 : 400
-        for(let t=0;t<5000 && el('review').hidden;t++){
+        // Keep the checks and indicator on their exact ticks. Render at 15 fps between actions.
+        const actions=[change+8,change+20,change+26]
+        for(let t=0,frames=0;t<5000 && el('review').hidden;){
           const cue=el('description').textContent
           hold('Digit3',t===change+8)
           hold('KeyE',t===change+20)
@@ -54,8 +58,13 @@ async root=>{
           hold('ArrowUp',Number(el('speed').textContent)<15)
           hold('KeyA',cue.startsWith(left))
           hold('KeyD',cue.startsWith(right))
-          window.advanceFrame()
+          const next=actions.find(at=>at>t)
+          const step=actions.includes(t) || exit ? 1 : Math.min(4,(next??5000)-t)
+          window.advanceFrame(step)
+          t+=step
+          if(++frames%24===0) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
+        if(gl.isContextLost()) throw Error('Roundabout WebGL context lost')
         for(const code of held)hold(code,false)
         if(el('review').hidden) throw Error('Roundabout drive did not end')
         return [el('feedback-title').textContent,el('feedback-body').textContent,el('rule-events').textContent]
@@ -63,6 +72,11 @@ async root=>{
       if(!early && (feedback[0]!=='Roundabout passed safely' || !feedback[1].includes('safe gap in the outer lane')))throw Error(feedback.join(' '))
       if(early && !feedback[2].includes('Föraren i det yttre körfältet måste bromsa'))throw Error(feedback.join(' '))
       await page.locator('#review').evaluate(n=>n.click())
+      if(early) {
+        const row=page.locator('#rule-events li').filter({hasText:'Föraren i det yttre körfältet måste bromsa'})
+        if(await row.locator('a').filter({hasText:'35 §'}).getAttribute('hreflang')!=='sv' ||
+          await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing Swedish lane change source')
+      }
       const select=page.locator('#observations'),change=select.locator('option').filter({hasText:changeLabel})
       const tick=await change.getAttribute('value')
       await select.selectOption(tick)
@@ -76,6 +90,9 @@ async root=>{
     await page.locator('#open-history').evaluate(n=>n.click())
     await page.locator('#history-replay').evaluate(n=>n.click())
     const saved=page.locator('#rule-events').getByRole('button',{name:/The driver in the outer lane had to brake/})
+    const savedRow=page.locator('#rule-events li').filter({hasText:'The driver in the outer lane had to brake'})
+    if(await savedRow.locator('a').filter({hasText:'section 35'}).getAttribute('hreflang')!=='fi' ||
+      await savedRow.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing saved lane change source')
     await saved.evaluate(n=>n.click())
     const eventTick=await page.locator('#timeline').inputValue()
     const start=await page.locator('#observations option').filter({hasText:'Lane change started'}).getAttribute('value')

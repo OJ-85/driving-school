@@ -134,6 +134,30 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "roundabout.outerCheck": ["35"],
+        "roundabout.outerSignal": ["48"],
+        "roundabout.outerGap": ["35"],
+        "roundabout.outerExit": ["35"],
+        "roundabout.yield": ["8", "B5"],
+        "roundabout.contact": ["3"],
+        "roundabout.direction": ["8", "D2"],
+        "roundabout.early": ["48"],
+        "roundabout.signal": ["48"],
+        "narrow-street.yield": ["30"],
+        "narrow-street.oncoming": ["30"],
+        "narrow-street.meetingSpace": ["30"],
+        "narrow-street.parked": ["3", "35"],
+        "narrow-street.outSignal": ["48"],
+        "narrow-street.backSignal": ["48"],
+        "narrow-street.return": ["19"],
+        "narrow-street.signedYield": ["8", "B4"],
+        "narrow-street.blockedPass": ["3", "B3"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "parking.discMissing": ["40", "H19"],
         "parking.discTime": ["40", "H19"],
         "parking.junctionArea": ["37"],

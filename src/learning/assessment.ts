@@ -53,7 +53,7 @@ import { previousRuralFeedback, reviewedRuralRule, ruralRule, ruralStrengths } f
 import { nightRules, riskReview } from '../content/risk-feedback'
 import { wildlifeStrengths } from '../content/night-driving-text'
 import cityLessons from '../content/city-lessons.json'
-import { residentialRule, residentialStrengths } from '../content/residential-feedback'
+import { previousResidentialFeedback, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
 
 import { areas, type Area } from './areas'
@@ -331,14 +331,16 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => {
-      const rule=residentialRule('narrow',e.rule,narrowStreet.rules[e.rule],language)
+      const rule={...residentialRule('narrow',e.rule,narrowStreet.rules[e.rule],language),
+        lawCheckedOn:ruleReviewDates.get(s.world+'.'+e.rule)}
       const n=(e.parkedIndex ?? 0)+1
       const suffix=e.parkedIndex===undefined ? '' : ' · '+(language==='fi' ? n+'. pysäköity auto' : language==='sv' ? 'parkerad bil '+n : 'parked car '+n)
       const row=rated(e.tick,withClearance(rule,e.closePass,language),suffix)
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'roundabout': return s.events.map(e => {
-      const rule = residentialRule('ring',e.rule,roundabout.rules[e.rule],language)
+      const rule={...residentialRule('ring',e.rule,roundabout.rules[e.rule],language),
+        lawCheckedOn:ruleReviewDates.get(s.world+'.'+e.rule)}
       if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}
       if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s,undefined,language).destination})
       if (e.rule === 'early' && roundaboutNavigation(s).exitNumber === 3) {
@@ -627,6 +629,11 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
+      if (end.world==='roundabout' || end.world==='narrow-street') {
+        const previous=previousResidentialFeedback[end.world+'.'+end.events[i].rule]
+        if (previous && previous.section===event.section && (previous.title ?? row.title)===event.title &&
+          (previous.tip ?? row.tip)===event.tip) return true
+      }
       if (end.world==='parking') {
         const previous=previousParkingFeedback[end.events[i].rule]
         if (previous && previous.title===event.title && previous.section===event.section && previous.tip===event.tip) return true

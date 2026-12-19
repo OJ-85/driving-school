@@ -1,6 +1,6 @@
 // Pass each parked car at a different distance, then seek to all three frames from history.
 async root=>{
-  const context=await root.context().browser().newContext()
+  const context=await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(()=>{
       let time=0, callbacks=[]
@@ -17,6 +17,9 @@ async root=>{
     const click=id=>field(id).evaluate(node=>node.click())
     await page.goto(root.url())
     await field('startup').waitFor({state:'hidden'})
+    await click('open-settings')
+    await field('graphics-quality').selectOption('low')
+    await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     await field('solo-mode').click()
     await field('exercise').selectOption('koivula-narrow-priority')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
@@ -30,12 +33,15 @@ async root=>{
         window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
       }
       window.advanceStreet()
+      const gl=document.querySelector('canvas').getContext('webgl2')
       for (let tick=0;tick<650 && document.getElementById('review').hidden;tick++) {
         key('ArrowUp',true)
         key('KeyA',tick<14 || tick>=435 && tick<440)
         key('KeyD',tick>=84 && tick<94 || tick>=340 && tick<358)
         window.advanceStreet()
+        if(tick%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
+      if(gl.isContextLost()) throw Error('Street WebGL context lost')
       for (const code of held) key(code,false)
       if (document.getElementById('review').hidden) throw Error('Narrow-street drive did not finish')
     })
@@ -43,6 +49,7 @@ async root=>{
       for (const [car,tick,cm] of [[1,192,7],[2,246,31],[3,291,55]]) {
         const row=field('rule-events').locator('li').filter({hasText:'Sivuvara jäi pieneksi'}).filter({hasText:car+'. pysäköity auto'})
         if (!(await row.textContent()).includes(cm+' cm')) throw Error('Incorrect gap to parked car '+car)
+        if (await row.locator('a,time').count()) throw Error('Exercise clearance shown as a legal threshold')
         await row.getByRole('button',{name:/Sivuvara jäi pieneksi/}).evaluate(node=>node.click())
         if (Number(await field('timeline').inputValue())!==tick) throw Error('Incorrect closest frame for parked car '+car)
       }
