@@ -65,12 +65,20 @@ async root => {
         open.onsuccess = () => resolve(open.result)
         open.onerror = () => reject(open.error)
       })
-      const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','theory-reviews','theory-review-changes'],'readwrite')
-      tx.objectStore('exam-replays').put({scenarioId:'course-inspection-exam',runs:[]},['local-exam',0])
+      const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','drive-replays','theory-reviews','theory-review-changes'],'readwrite')
       tx.objectStore('passed-tasks').put(true, 'ohitettu/1')
-      tx.objectStore('exam-attempts').put({id:'local-exam', endedAt:1, reason:'Keskeytys',
-        answers:new Map([['Ajoneuvon käsittely',4],['Muiden huomioiminen',null],['Liikennetilanteiden ennakointi ja hallinta',3],['Oman toiminnan hallinta',5]])})
-      tx.objectStore('exam-attempts').put({id:'pending-exam', endedAt:2})
+      const read=tx.objectStore('drive-replays').getAll()
+      read.onsuccess=()=>{
+        const scenarioId='course-inspection-exam'
+        const replay={...read.result[0],scenarioId}
+        const ticks=replay.runs.reduce((total,row)=>total+row.ticks,0)
+        const answers=new Map([['Ajoneuvon käsittely',4],['Muiden huomioiminen',null],['Liikennetilanteiden ennakointi ja hallinta',3],['Oman toiminnan hallinta',5]])
+        const scores=Array.from(answers,([area,grade])=>({area,grade}))
+        tx.objectStore('exam-replays').put([{scenarioId,assessment:{scores,events:[]},sv:[],en:[]}],'local-exam')
+        tx.objectStore('exam-replays').put(replay,['local-exam',0])
+        tx.objectStore('exam-attempts').put({id:'local-exam',endedAt:1,reason:'Keskeytys',scores,ticks,answers})
+        tx.objectStore('exam-attempts').put({id:'pending-exam',endedAt:2,reason:'Keskeytys',scores,ticks})
+      }
       tx.objectStore('theory-reviews').put({id:'test-review',step:0,dueDay:20500})
       tx.objectStore('theory-review-changes').put(1700000000000,'test-review')
       await new Promise((resolve,reject) => { tx.oncomplete = resolve; tx.onabort = () => reject(tx.error) })
@@ -111,7 +119,7 @@ async root => {
     check(!('answers' in data['exam-attempts'][1].value), 'Pending self-assessment turned into a submission')
     check(JSON.stringify(first.theoryExam) === JSON.stringify(theoryExam), 'Theory exam differs from the current attempt')
     check(Object.keys(first.preferences).length === 6 && first.preferences['ajovuoro.learning-mode'] === 'guided' && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
-    check(JSON.stringify(data['exam-replays'][0].key) === JSON.stringify(['local-exam',0]) && data['exam-replays'][0].value.scenarioId === 'course-inspection-exam', 'Missing exam stage recording')
+    check(data['exam-replays'].some(row=>JSON.stringify(row.key) === JSON.stringify(['local-exam',0]) && row.value.scenarioId === 'course-inspection-exam'), 'Missing exam stage recording')
     check(data['theory-review-changes'][0].value === 1700000000000, 'Missing review change timestamp')
     check(first.preferences['ajovuoro.briefing-language'] === language, 'Briefing language missing from export')
 

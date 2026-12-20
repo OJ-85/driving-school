@@ -12,6 +12,7 @@ const exportMigrations: Record<number, (file: ExportFile) => ExportFile> = {}
 
 export class NewerExportError extends Error {}
 export class DriveImportError extends Error {}
+export class ExamImportError extends Error {}
 
 // A blank or partial legacy object is still a pending reflection. Only an
 // explicit null means that the learner chose "unable to assess" for an area.

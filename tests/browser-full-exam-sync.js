@@ -56,6 +56,20 @@ async root => {
       }
     }),[fixture.id,index])
     const expected = await first.evaluate(async () => (await (await fetch('output/playwright/full-exam-replays.json')).json()).stages)
+    // Export the complete generated route and recover the missing rural drive
+    // locally before the first sync. Check every stage against the original.
+    await first.locator('#open-settings').click()
+    await first.locator('#data-panel summary').click()
+    const pending = first.waitForEvent('download')
+    await first.locator('#export-data').click()
+    const file = await (await pending).path()
+    await removeStage(first,2)
+    const choosing = first.waitForEvent('filechooser')
+    await first.locator('#import-data').click()
+    await (await choosing).setFiles(file)
+    await first.locator('#data-status').filter({hasText:'Tiedot tuotiin'}).waitFor()
+    await first.locator('#settings form[method="dialog"] button').click()
+    if (JSON.stringify(await savedStages(first)) !== JSON.stringify(expected)) throw Error('Full exam backup changed stage data')
     await settings(first)
     await first.locator('#sync-create').click()
     await first.locator('#sync-status').filter({hasText:'Account created'}).waitFor()
@@ -157,6 +171,6 @@ async root => {
     } finally { resume() }
     await focused('saved-exam-run-5')
     if (await warning.textContent() || await recover.isVisible()) throw Error('Stale warning after background repair')
-    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,atomicDownload:true,repairedParking:true,repairedInspection:true,backgroundRepair:true}
+    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,localRuralRestore:true,atomicDownload:true,repairedParking:true,repairedInspection:true,backgroundRepair:true}
   } finally { await Promise.all([origin.close(),destination.close()]) }
 }

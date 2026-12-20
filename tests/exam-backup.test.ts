@@ -2,7 +2,8 @@ import { beforeAll, expect, it } from 'vitest'
 import { referenceExam } from '../scripts/reference-exam'
 import { examAttempt, packExamStages, type ExamAttempt, type ExamKind, type ExamReplayArchive } from '../src/learning/exam'
 import { readExamBackup } from '../src/learning/exam-backup'
-import { exportVersion, NewerExportError } from '../src/learning/save-format'
+import { backupExams } from '../src/learning/exam-import'
+import { ExamImportError, exportVersion, NewerExportError } from '../src/learning/save-format'
 
 async function recording(kind:ExamKind) {
   const results = await referenceExam(kind,61)
@@ -32,6 +33,38 @@ it('accepts a complete two-stage export without needing the original self-assess
   expect(readExamBackup(file,{...attempt,answers:new Map()})).toEqual(stages)
 })
 
+it('imports older results, pending reflections and available stages without inventing missing inputs',()=>{
+  const rows = backup(attempt,stages).progress
+  const history = rows['exam-attempts'], recordings = rows['exam-replays']
+  const older = {...attempt,kind:undefined,evidence:undefined,practiceId:undefined}
+  expect(backupExams([{key:attempt.id,value:older}],[]).get(attempt.id)?.attempt).toEqual(older)
+  const pending = {...older,answers:{[older.scores[0].area]:4}}
+  expect(backupExams([{key:attempt.id,value:pending}],[]).get(attempt.id)?.attempt.answers).toBeUndefined()
+  const recovered = backupExams(history,[recordings[2],recordings[0]]).get(attempt.id)!
+  expect(recovered.inputs.size).toBe(1)
+  expect(recovered.inputs.get(1)).toEqual(stages[1].replay)
+  expect(backupExams(history,recordings.reverse()).get(attempt.id)?.inputs.size).toBe(2)
+})
+
+it('rejects invalid results and stages even when the file contains unrelated valid rows',()=>{
+  const rows = backup(attempt,stages).progress
+  const history = rows['exam-attempts'], recordings = rows['exam-replays']
+  for (const change of [{id:'wrong'},{ticks:-1},{reason:undefined},{scores:[]},
+    {scores:attempt.scores.map(score=>({...score,grade:8}))},
+    {scores:attempt.scores.map(score=>({...score,grade:null}))}]) {
+    expect(()=>backupExams([{key:attempt.id,value:{...attempt,...change}}],recordings)).toThrow(ExamImportError)
+  }
+  expect(()=>backupExams([...history,...history],recordings)).toThrow(ExamImportError)
+  for (const row of [{key:'other',value:[]},recordings[0],recordings[1],
+    ...[-1,0.5,2].map(index=>({key:[attempt.id,index],value:stages[0].replay}))]) {
+    expect(()=>backupExams(history,[...recordings,row])).toThrow(ExamImportError)
+  }
+  expect(()=>backupExams(history,recordings.slice(1))).toThrow(ExamImportError)
+  const invalid = structuredClone(stages)
+  invalid[0].summary.sv.push({title:'extra',tip:'extra'})
+  expect(()=>backupExams(history,[backup(attempt,invalid).progress['exam-replays'][0]])).toThrow(ExamImportError)
+})
+
 it('selects by exam identity and duration, never by position or filename',()=>{
   const file = backup(attempt,stages)
   for (const change of [{id:'different'},{endedAt:attempt.endedAt+1},{ticks:attempt.ticks-1},{kind:'full' as const}])
@@ -58,7 +91,11 @@ it('checks the six-stage route and seed of a full test',async()=>{
   const full = await recording('full')
   const file = backup(full.attempt,full.stages)
   expect(readExamBackup(file,full.attempt)).toHaveLength(6)
+  const {progress} = file
+  const restore = () => backupExams(progress['exam-attempts'],progress['exam-replays'])
+  expect(restore().get(full.attempt.id)?.inputs.size).toBe(6)
   expect(readExamBackup(file,{...full.attempt,route:{...full.attempt.route!,seed:62}})).toBeUndefined()
   full.stages[2].replay.seed = 62
   expect(readExamBackup(file,full.attempt)).toBeUndefined()
+  expect(restore).toThrow(ExamImportError)
 },15000)
