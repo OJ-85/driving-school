@@ -646,7 +646,9 @@ Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa 
 
 ## Oppimisen synkronointi laitteiden välillä
 
-Voit siirtää edistymisesi myös ilman synkronointitiliä. Valitse ensin **Asetukset → Omat tiedot → Lataa omat tiedot**. Avaa toisessa selaimessa **Omat tiedot → Tuo tiedot tiedostosta** ja valitse lataamasi JSON-tiedosto. Jos kopio on tehty ennen koeajon itsearviointia, se ei poista samalle kokeelle jo antamiasi vastauksia. Valmiin itsearvioinnin sisältävä tiedosto tuo myös vastaukset.
+Voit siirtää edistymisesi myös ilman synkronointitiliä. Valitse ensin **Asetukset → Omat tiedot → Lataa omat tiedot**. Avaa toisessa selaimessa **Omat tiedot → Tuo tiedot tiedostosta** ja valitse lataamasi JSON-tiedosto.
+
+Jos olet jo lähettänyt koeajon itsearvioinnin tässä selaimessa, vastauksesi säilyvät. Muuten peli tuo valmiin itsearvioinnin tiedostosta. Voit tuoda myös vanhan koetuloksen ilman uusintaa tai täydentää puuttuvan osuuden saman kokeen toisesta varmuuskopiosta. Jo tallennetut osuudet säilyvät. Jos tulokset ovat ristiriidassa tai tallenne ei vastaa koetta, koko tuonti peruuntuu. Valitse silloin toinen varmuuskopio.
 
 Ajohistoriaan voi tuoda myös vanhan palautteen, josta ei enää ole uusintaa. Selaimessa oleva luettava palaute ja tallennettu uusinta säilyvät. Voit palauttaa puuttuvan uusinnan tuomalla tiedoston, jossa sekä palaute että tallenne ovat mukana. Jos tiedoston ajotiedot ovat virheellisiä tai sama tunniste viittaa kahteen eri ajoon, tuonti peruuntuu kokonaan. Valitse silloin toinen varmuuskopio.
 

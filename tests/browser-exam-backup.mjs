@@ -80,9 +80,55 @@ export default async function examBackup(root,base) {
     }
     await checkReport()
     await close(second,'history')
+    await field(second,'open-settings').click()
+    await field(second,'settings-language').selectOption('fi')
+    await close(second,'settings')
     const completed=await download(second)
     const answers=JSON.parse(completed.buffer.toString()).progress['exam-attempts'][0].value.answers
     assert.equal(answers['Muiden huomioiminen'],null)
+    const snapshot=JSON.parse(completed.buffer.toString())
+    const asFile=value=>({...completed,buffer:Buffer.from(JSON.stringify(value))})
+    // A second copy must preserve the learner's submitted ratings and existing recording.
+    const duplicate=structuredClone(snapshot)
+    duplicate.progress['exam-attempts'][0].value.answers['Ajoneuvon käsittely']=1
+    duplicate.progress['exam-replays'].find(row=>row.key===attempt.key).value[0].assessment.suggestion='A different summary'
+    duplicate.progress['exam-replays'].find(row=>Array.isArray(row.key)).value.seed++
+    await restore(second,asFile(duplicate))
+    await close(second,'history')
+    const repeated=JSON.parse((await download(second)).buffer.toString())
+    assert.deepEqual(repeated.progress['exam-attempts'][0].value.answers,answers)
+    assert.deepEqual(repeated.progress,snapshot.progress)
+
+    const invalid=[
+      (exam)=>{exam.reason=null},
+      (exam)=>{exam.scores[0].grade=8},
+      (exam)=>{exam.endedAt++},
+      (_,rows)=>{rows.push(rows[0])},
+      (_,rows)=>{rows.find(row=>Array.isArray(row.key)).value.runs[0].ticks++},
+      (_,rows)=>{rows.find(row=>Array.isArray(row.key)).value.runs[0].input.look=42},
+      (_,rows)=>{rows.find(row=>row.key===attempt.key).value.reverse()},
+    ]
+    for (const change of invalid) {
+      const damaged=structuredClone(snapshot)
+      damaged.progress['passed-tasks'].push({key:'bad-exam',value:true})
+      damaged.preferences['ajovuoro.briefing-language']='en'
+      change(damaged.progress['exam-attempts'][0].value,damaged.progress['exam-replays'])
+      await data(second)
+      const choice=second.waitForEvent('filechooser')
+      await field(second,'import-data').click()
+      await (await choice).setFiles(asFile(damaged))
+      await field(second,'data-status').filter({hasText:'Koehistoriaa ei tuotu'}).waitFor({timeout:5000})
+      if(change===invalid.at(-1)) {
+        for(const [language,notice] of [['sv','Provhistoriken importerades inte'],['en','Driving test history could not be imported'],['fi','Koehistoriaa ei tuotu']]) {
+          await field(second,'settings-language').selectOption(language)
+          await field(second,'data-status').filter({hasText:notice}).waitFor()
+        }
+      }
+      await close(second,'settings')
+      const unchanged=JSON.parse((await download(second)).buffer.toString())
+      assert.deepEqual(unchanged.progress,snapshot.progress)
+      assert.deepEqual(unchanged.preferences,snapshot.preferences)
+    }
     await restore(second,early)
     await field(second,'exam-history-content').waitFor()
     assert.equal(await form.isVisible(),false,'Older backup erased the submitted reflection')
@@ -128,6 +174,17 @@ export default async function examBackup(root,base) {
       await field(second,'open-history').click()
       await restoreButton.waitFor()
     }
+    // Merge complementary backups. Keep the existing inspection and fill only the road.
+    await remove([[attempt.key,1]])
+    await close(second,'history')
+    const roadOnly=structuredClone(duplicate)
+    roadOnly.progress['exam-replays']=roadOnly.progress['exam-replays'].filter(row=>!Array.isArray(row.key)||row.key[1]===1)
+    await restore(second,asFile(roadOnly))
+    await checkReport()
+    await close(second,'history')
+    assert.deepEqual(JSON.parse((await download(second)).buffer.toString()).progress,snapshot.progress)
+    await field(second,'open-history').click()
+    await field(second,'saved-exam-run-1').waitFor()
     await remove([[attempt.key,1]])
     await choose({...early,buffer:Buffer.from('{}')})
     await notice.filter({hasText:'Kokeile toista varmuuskopiota'}).waitFor()
@@ -176,6 +233,6 @@ export default async function examBackup(root,base) {
     await second.reload()
     await field(second,'open-history').click()
     await checkReport()
-    return {profiles:2,stages:stages.length,impact,restoredRatings:4,selective:true,rollback:true,offline}
+    return {profiles:2,stages:stages.length,impact,restoredRatings:4,protectedRatings:true,rejected:invalid.length,languages:3,partialMerge:true,selective:true,rollback:true,offline}
   } finally { await Promise.all([source.close(),target.close()]) }
 }

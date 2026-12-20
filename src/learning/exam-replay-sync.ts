@@ -1,4 +1,4 @@
-import type { ExamReplayArchive } from './exam'
+import type { ExamReplayArchive, ExamReplaySummary } from './exam'
 import { savedReplayTicks, validSavedAssessment } from './drive-sync'
 import { isPlainObject } from '../sim/drive-input'
 
@@ -11,11 +11,15 @@ export function examStageTicks(value: unknown): number | undefined {
   const { summary, replay } = value as unknown as ExamReplayStage
   if (typeof summary.scenarioId !== 'string' || replay.scenarioId !== summary.scenarioId) return
   const ticks = savedReplayTicks(replay)
-  if (ticks === undefined || !validSavedAssessment(summary.assessment,ticks)) return
+  if (ticks !== undefined && validExamSummary(summary,ticks)) return ticks
+}
+
+export function validExamSummary(summary: ExamReplaySummary, ticks: number) {
+  if (!summary || !validSavedAssessment(summary.assessment,ticks)) return false
   for (const events of [summary.en,summary.sv]) {
     if (!Array.isArray(events) || events.length !== summary.assessment.events.length ||
         !events.every(event => event && typeof event.title === 'string' && event.title.length <= 4096 &&
-          typeof event.tip === 'string' && event.tip.length <= 4096)) return
+          typeof event.tip === 'string' && event.tip.length <= 4096)) return false
   }
-  return ticks
+  return true
 }
