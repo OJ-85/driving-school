@@ -95,7 +95,7 @@ import { handlingText, isHandlingPractice, reverseCornerFailure, reverseCornerTe
 import { threePointText, turnFeedback } from '../content/three-point-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
-import { minuteTicks, replayTime, timelineClock } from './replay-time'
+import { minuteTicks, ReplayCursor, replayTime, timelineClock } from './replay-time'
 import { junctionMistakeTick } from './junction-replay'
 import { cycleTurnConflictTick } from './cycle-turn-guide'
 import { leftTurnIncidentTick } from './left-turn-guide'
@@ -710,10 +710,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let playback: ReplayFrames | undefined
   let pitches = new Float32Array()
   const frameAt = (index: number) => playback!.at(index)!
-  const lastIndex = () => playback!.length - 1
   let recording: Recording
   let assessment: ReturnType<typeof assess>
-  let position = 0
+  let cursor = new ReplayCursor(0)
   let eventJump:number|null=null
   const retryStart = el('retry-start')
   let replayLanguage: LessonLanguage = 'fi'
@@ -722,15 +721,21 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
-  let playing = false
   let driver = false
   let clock:ReturnType<typeof timelineClock>
   const seek = el('replay-seek')
   const minute = el('replay-minute') as HTMLSelectElement
   const seekStatus = el('replay-seek-status')
+  const speed = el('replay-speed') as HTMLSelectElement
+  const lead = el('replay-lead') as HTMLButtonElement
   function prepareTimeline(last:number) {
+    cursor = new ReplayCursor(last)
     timeline.max = String(last)
     clock = timelineClock(last,replayLanguage)
+    speed.setAttribute('aria-label',clock.labels.speed)
+    speed.title = clock.labels.speed
+    speed.replaceChildren(...[0.25,0.5,1,2].map(rate =>
+      new Option(rate.toLocaleString(replayLanguage)+'×',String(rate),rate===1,rate===1)))
     seek.hidden = !clock.long
     seekStatus.textContent = ''
     minute.replaceChildren()
@@ -752,9 +757,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   }
   const replayGuide=createReplayGuide((tick,view)=>{
     if(view) driver=view==='driver'
-    position=tick
-    playing=false
-    update()
+    seekTo(tick)
     explainReplayEvent()
   },redraw)
 
@@ -762,7 +765,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const end = playback!.last
     const junctionIncident = end.world === 'street' && (end.turner || end.tram || end.junction==='emergency' ||
       end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
-      end.junction === 'right' && end.events.some(event => event.tick === position))
+      end.junction === 'right' && end.events.some(event => event.tick === cursor.tick))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')
@@ -775,7 +778,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   }
 
   function update(passedHorn = false) {
-    const index = Math.floor(position)
+    const {tick:index,playing,target} = cursor
     timeline.value = String(index)
     const frame = frameAt(index)
     replayGuide.update(frame,driver,replayLanguage)
@@ -790,27 +793,38 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (minute.value !== target) minute.value = target
     }
     const reviewCopy = assessmentText[replayLanguage]
+    lead.disabled = index === 0 && target === undefined
+    const label = target === undefined ? clock.labels.lead :
+      clock.labels.returnTo+' '+replayTime(target,replayLanguage,clock.long)
+    if (lead.textContent !== label) lead.textContent = label
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
     camera.textContent = driver ? reviewCopy.overhead : reviewCopy.cockpit
     redraw()
   }
   function seekTo(tick:number, announce=false) {
-    playing = false
-    position = Math.max(0, Math.min(lastIndex(), tick))
+    cursor.seek(tick)
     update()
-    if (announce) seekStatus.textContent = timeline.getAttribute('aria-valuetext')
+    seekStatus.textContent = announce ? timeline.getAttribute('aria-valuetext') : ''
   }
   timeline.addEventListener('input', () => seekTo(timeline.valueAsNumber))
-  el('replay-back').addEventListener('click', () => seekTo(Math.floor(position)-10*HZ,true))
-  el('replay-forward').addEventListener('click', () => seekTo(Math.floor(position)+10*HZ,true))
+  el('replay-back').addEventListener('click', () => seekTo(cursor.tick-10*HZ,true))
+  el('replay-forward').addEventListener('click', () => seekTo(cursor.tick+10*HZ,true))
   minute.addEventListener('change', () => {
     if (minute.value !== '') seekTo(Number(minute.value),true)
   })
-  play.addEventListener('click', () => {
-    if (position >= lastIndex()) position = 0
-    playing = !playing
-    if (playing) activateAudio()
+  function playbackChanged() {
+    if (cursor.playing) activateAudio()
+    seekStatus.textContent = ''
     update()
+  }
+  play.addEventListener('click', () => {
+    cursor.toggle()
+    playbackChanged()
+  })
+  lead.addEventListener('click', () => {
+    cursor.leadUp()
+    playbackChanged()
+    if (!cursor.playing) seekStatus.textContent = timeline.getAttribute('aria-valuetext')
   })
   camera.addEventListener('click', () => {
     driver = !driver
@@ -819,26 +833,21 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   jump.addEventListener('click', () => {
     const end = playback!.last
     if(end.world==='departure') driver=false
-    position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
-    playing = false
-    update()
+    seekTo((end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0)
     explainReplayEvent()
   })
   el('rut-change').addEventListener('click', () => {
     const end = playback!.last
     const tick = end.world === 'course' ? end.cornerRun?.ruts?.firstChange : null
     if (tick == null) return
-    position = tick
-    playing = false
-    update()
+    seekTo(tick)
   })
   observations.addEventListener('change', () => {
     if (observations.value === '') return
-    position = Number(observations.value)
-    playing = false
+    const position = Number(observations.value)
     driver = !parkingChecks?.overhead.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
-    update()
+    seekTo(position)
     const end=playback!.last
     if (end.world==='school' || end.world==='departure' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
   })
@@ -1065,11 +1074,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const start = retry?.fromTick, history = driveHistoryText[language]
       retryStart.hidden = start === undefined
       retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
-      retryStart.onclick = start === undefined ? null : () => {
-        position = start
-        playing = false
-        update()
-      }
+      retryStart.onclick = start === undefined ? null : () => seekTo(start)
       const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
         : end.world === 'crossing' || end.world === 'roundabout' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick
         : end.world === 'departure' ? departureIncidentTick(end,start)
@@ -1087,41 +1092,39 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
         start === undefined ? copy.seekError : history.seekNew
       jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
-      position = Math.max(0, Math.min(end.tick, atTick ?? start ?? (mistake ?? 0) - 2 * HZ))
+      cursor.seek(atTick ?? start ?? (mistake ?? 0) - 2 * HZ)
       driver = end.world==='course' && end.drill==='inspection'
-      playing = false
       feedback(end, tick => {
-        position = tick
-        playing = false
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
-        update()
+        seekTo(tick)
         explainReplayEvent()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
     },
     reportContext(language: LessonLanguage) {
-      playing = false
+      cursor.pause()
       update()
       const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, playback!.last, language).events
-      return { record: recording, tick: Math.floor(position), events: assessment.events, displayEvents }
+      return { record: recording, tick: cursor.tick, events: assessment.events, displayEvents }
     },
     pause() {
-      if (playing) { playing = false; update() }
+      if (cursor.playing) { cursor.pause(); update() }
     },
     advance(secondsElapsed: number) {
-      if (!playing) return
-      const first = Math.floor(position) + 1
-      position = Math.min(lastIndex(), position + secondsElapsed * HZ)
-      if (position >= lastIndex()) playing = false
+      if (!cursor.playing) return
+      const first = cursor.tick + 1
+      cursor.advance(secondsElapsed, Number(speed.value))
+      if (cursor.playing && cursor.tick < first) return
       let passedHorn = false
-      for (let i = first; i < Math.floor(position); i++) passedHorn ||= !!frameAt(i).horn
+      for (let i = first; i < cursor.tick; i++) passedHorn ||= !!frameAt(i).horn
       update(passedHorn)
+      if (!cursor.playing) seekStatus.textContent = timeline.getAttribute('aria-valuetext')
     },
     frameAt(tick: number) { return playback?.at(tick) },
     get recording() { return recording },
-    get state() { return frameAt(Math.floor(position)) },
-    get pitch() { return pitches[Math.floor(position)] },
-    get head() { return recording.inputs[Math.floor(position) - 1]?.head },
+    get state() { return frameAt(cursor.tick) },
+    get pitch() { return pitches[cursor.tick] },
+    get head() { return recording.inputs[cursor.tick - 1]?.head },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
   }
 }

@@ -80,12 +80,27 @@ export default async function mobileReplay(root,base) {
         return farKerb-overlay.querySelector('#junction-caption').getBoundingClientRect().bottom
       })
       assert.ok(clearance>0,'Caption covers the junction at '+width+' px by '+(-clearance)+' px')
-      if(width>height) assert.ok(await page.evaluate(()=>{
+      if(width>height) await page.evaluate(()=>{
         const header=document.querySelector('header').getBoundingClientRect()
         const credit=document.querySelector('.map-credit').getBoundingClientRect()
-        return header.top>=-1 && credit.bottom<=innerHeight+1
-      }),'Landscape replay should only scroll inside the controls')
+        if (header.top < -1 || credit.bottom > innerHeight+1 || document.documentElement.scrollHeight > innerHeight+1)
+          throw Error('Landscape replay should only scroll inside the controls '+JSON.stringify({
+            width:innerWidth,height:innerHeight,top:header.top,bottom:credit.bottom,scrollY,
+            body:document.body.scrollHeight,page:document.documentElement.scrollHeight,
+          }))
+      })
       if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/mobile-replay-'+width+'.png'})
+      const impact=Number(await by('timeline').inputValue())
+      assert.ok(impact>0 && impact<300)
+      await by('replay-speed').selectOption('0.5')
+      await tap(by('replay-lead'))
+      assert.equal(await by('timeline').inputValue(),'0')
+      await page.evaluate(()=>window.advance(4))
+      assert.equal(await by('timeline').inputValue(),'2')
+      if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/replay-lead-'+width+'.png'})
+      await tap(by('replay-lead'))
+      assert.equal(Number(await by('timeline').inputValue()),impact)
+      assert.equal(await event.getAttribute('aria-current'),'time')
       await by('timeline').focus()
       await visible(by('timeline'))
     }
