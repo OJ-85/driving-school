@@ -185,7 +185,8 @@ async (page, {prepare, completeLessons, language='fi'} = {}) => {
         window.examFrame()
         const replay = document.getElementById('timestamp').textContent
         const decimal = value => value.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
-        const end = decimal(ticks/60)+' s'
+        const tenths = Math.round(ticks/6)
+        const end = Math.floor(tenths/600)+':'+decimal(tenths%600/10).padStart(4,'0')
         if (timeline.value !== timeline.max || replay !== end+' / '+end+' · '+decimal(0)+' km/h')
           throw Error('Unexpected replay end at tick '+ticks+': '+replay)
         return {ticks,replay}

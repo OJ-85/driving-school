@@ -19,6 +19,7 @@ import { advanceSession, hasAdjustableTraffic, startRecording, needsCollisionEng
 import { isJunctionTraffic, type JunctionTraffic } from '../sim/junction-flow'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
+import { minuteTicks, replayTime } from './replay-time'
 import { exerciseChoices } from './exercises'
 import { stoppingDistanceLesson } from '../content/risk-lessons'
 import { riskCueText } from '../content/risk-cue-text'
@@ -32,6 +33,8 @@ import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip
 
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
+const historyTime = (tick:number, language:LessonLanguage) =>
+  tick >= minuteTicks ? replayTime(tick,language) : decimal(tick / HZ,language)+' s'
 
 type PracticeOptions = PracticeSettings & { lesson?: number }
 
@@ -241,7 +244,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const retry = report.retryFromTick === undefined ? [] :
       [copy.resumed(decimal(report.retryFromTick / HZ, language)), copy.newEvents(attemptEvents(report).length)]
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
-      decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length), ...retry].join(' · ')
+      historyTime(report.ticks,language), copy.events(report.assessment.events.length), ...retry].join(' · ')
     const cached = translations.get(report)?.[language]
     if (cached || !available || language === 'fi' || !savedTranslatedTask(report)) {
       renderEvidence(report, cached ?? report.assessment, language)
@@ -311,7 +314,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       title.lang = event.title === original.title ? 'fi' : language
       title.textContent = event.title
       if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append(driveHistoryText[language].inherited + ' · ')
-      jump.append(decimal(event.tick / HZ, language) + ' s · ', title)
+      jump.append(historyTime(event.tick,language) + ' · ', title)
       item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
       return item
     }))

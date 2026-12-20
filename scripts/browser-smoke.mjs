@@ -147,6 +147,7 @@ const smoke = [
   'tests/browser-lesson-brief.mjs',
   'tests/browser-practice-settings.mjs',
   'tests/browser-progress-layout.mjs',
+  'tests/browser-replay-time.mjs',
 ]
 // The default suite can run in batches. Explicit file lists always run in full.
 const {engine,requested,batch,label,launch:options} = smokeOptions(process.argv.slice(2), {

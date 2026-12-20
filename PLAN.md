@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Pitkän uusinnan selaaminen (8.4, 11.5, 16.9 ja 16.10).** Näytä vähintään minuutin mittaisen ajon aikajanalla minuutit ja sekunnit. Anna oppijan valita minuutti, siirtyä kymmenen sekuntia kumpaankin suuntaan ja tarkentaa kohtaa nuolinäppäimillä. Välitä nykyinen aika ja tallenteen kesto ruudunlukijalle suomeksi, ruotsiksi ja englanniksi. Tarkista toiminta koehistoriasta avatulla maantieosuudella sekä lyhyellä lähtötarkastuksella.
+
 **Täysi koeajo julkaisupaketista (11.4–11.7, 11.9, 16.7 ja 16.9).** Aja yksi arvottavissa oleva reitti kolmella kielellä ilman verkkoyhteyttä. Laske vertailuajon näppäinpainallukset pelin nopeudesta riippuvalla ohjausmallilla ja tallenna uusintaan toteutuneet ohjausliikkeet. Tarkista tieajon kesto, nopeusrajoitukset, molemmat suunnistustaulut, pysäköinti etuperin ja peruuttaen sekä neljän osa-alueen palaute. Vertaa kaikkien kuuden osuuden uusintoja koehistoriaan sivun uudelleenlatauksen jälkeen.
 
 **Lyhyen koeajon tulos ilman verkkoyhteyttä (11.1–11.3, 11.8, 16.7 ja 16.9).** Tarkista sama julkaisu suomeksi, ruotsiksi ja englanniksi. Unohtuneesta peilitarkistuksesta pitää päästä lähtötarkastusharjoitukseen sekä palautteesta että koehistoriasta. Tarkista kolmen hyväksytyn ajon jälkeen valmiusmittari ja tallennettu uusinta. Aja sitten keskeytyvä koe ja varmista sivun uudelleenlatauksen jälkeen, että mittari nollautui, keskeytyksen selitys säilyi ja tapahtumapainike avaa törmäyshetken. Tallenna tulokset paketin tiivisteen ja selainversion kanssa.
