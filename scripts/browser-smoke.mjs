@@ -152,6 +152,13 @@ const smoke = [
   'tests/browser-mirrors.js',
   'tests/browser-mouse-look.js',
   'tests/browser-mouse-look.js?layout=compact',
+  'tests/browser-departure.js',
+  ...[
+    'tests/browser-key-settings.js',
+    'tests/browser-gear-changes.js',
+    'tests/browser-gamepad.js',
+    'tests/browser-wheel-calibration.js',
+  ].flatMap(file => [file, file+'?language=sv', file+'?language=en']),
 ]
 // The default suite can run in batches. Explicit file lists always run in full.
 const {engine,requested,batch,label,launch:options} = smokeOptions(process.argv.slice(2), {

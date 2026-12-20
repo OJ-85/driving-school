@@ -1,7 +1,7 @@
 export const inputSettingsText = {
   fi: {
     keys: 'Näppäimet',
-    keyHelp: 'Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään. Toiseksi näppäimeksi voit valita minkä tahansa vapaan näppäimen. Esc keskeyttää aina, ja W ja S toimivat kaasuna ja jarruna, ellei niitä ole valittu muuhun.',
+    keyHelp: 'Jos valitset toisen toiminnon päänäppäimen omaksi päänäppäimeksi, ne vaihtavat paikkaa. Toisen toiminnon lisänäppäin siirtyy valitsemallesi toiminnolle. Esc keskeyttää ajon, W toimii kaasuna ja S jarruna, ellet ole valinnut niitä muuhun.',
     resetKeys: 'Palauta oletusnäppäimet',
     gamepad: 'Peliohjain',
     steering: 'Ohjaus ja polkimet',
@@ -22,7 +22,7 @@ export const inputSettingsText = {
   },
   sv: {
     keys: 'Tangenter',
-    keyHelp: 'Välj en tangent för varje funktion. Om tangenten redan används byter funktionerna tangenter med varandra. Som andra tangent kan du välja vilken ledig tangent som helst. Esc pausar alltid, och W och S fungerar som gas och broms om de inte används till annat.',
+    keyHelp: 'Om du väljer en annan funktions huvudtangent som ny huvudtangent byter de plats. En andra tangent flyttas till den funktion du väljer. Esc pausar körningen, W ger gas och S bromsar om du inte har valt dem för något annat.',
     resetKeys: 'Återställ standardtangenter',
     gamepad: 'Spelkontroll',
     steering: 'Styrning och pedaler',
@@ -43,7 +43,7 @@ export const inputSettingsText = {
   },
   en: {
     keys: 'Keyboard',
-    keyHelp: 'Choose a key for each action. If the key is already assigned, the two actions swap keys. You can also pick any free key as a second key. Esc always pauses, and W and S work as gas and brake unless assigned to something else.',
+    keyHelp: 'Choosing another action’s main key as your main key swaps the two. A second key moves to the action you choose. Esc pauses, W accelerates and S brakes unless you assign them to another action.',
     resetKeys: 'Restore default keys',
     gamepad: 'Gamepad',
     steering: 'Steering and pedals',
