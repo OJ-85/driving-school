@@ -150,6 +150,37 @@ export default async function examBackup(root,base) {
       await field(second,'saved-exam-run-1').waitFor()
     }
 
+    // The only result is unreadable. Recover grades from a pre-reflection file
+    // against local recordings and keep the learner's submitted answers.
+    await close(second,'history')
+    await second.evaluate(id=>new Promise((resolve,reject)=>{
+      const request=indexedDB.open('ajovuoro')
+      request.onerror=()=>reject(request.error)
+      request.onsuccess=()=>{
+        const db=request.result
+        const tx=db.transaction('exam-attempts','readwrite')
+        const store=tx.objectStore('exam-attempts')
+        const row=store.get(id)
+        row.onsuccess=()=>store.put({...row.result,scores:[]})
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>{db.close();reject(tx.error)}
+      }
+    }),attempt.key)
+    await field(second,'open-history').click()
+    const fix=field(second,'history-repair-exams')
+    await fix.waitFor()
+    assert.ok(await field(second,'exam-history-picker').isHidden())
+    const selection=second.waitForEvent('filechooser')
+    await fix.click()
+    await (await selection).setFiles(early)
+    await field(second,'history-repair-status').filter({hasText:'Korjattuja koetuloksia · 1'}).waitFor({timeout:5000})
+    assert.ok(await fix.isHidden())
+    await checkReport()
+    await close(second,'history')
+    assert.deepEqual(JSON.parse((await download(second)).buffer.toString()).progress,snapshot.progress)
+    await field(second,'open-history').click()
+    await field(second,'saved-exam-run-1').waitFor()
+
     // Lose only the road inputs and try an unrelated file before restoring.
     const restoreButton=field(second,'history-exam-restore')
     const notice=field(second,'history-exam-replay-status')
