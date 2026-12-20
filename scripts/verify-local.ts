@@ -5,9 +5,11 @@ import {chromium,firefox,webkit,type BrowserContext,type Page} from 'playwright'
 import {readLocalPackage} from './package-local.ts'
 import {playtestRound} from './playtest.ts'
 import {playtestSheet} from './playtest-sheet.ts'
+import {verifyExercises} from '../tests/browser-mvp.mjs'
 import {measureStartup} from '../tests/browser-startup.mjs'
 
 const [mode,...options]=process.argv.slice(2)
+const mvp=mode==='--mvp'
 const startup=mode==='--startup'
 const guided=mode==='--path'
 const rehearsal=mode==='--playtest'
@@ -16,11 +18,11 @@ const browserOption=options.find(option=>option.startsWith('--browser='))
 const locale=options.find(option=>option.startsWith('--language='))
 const language=locale?.slice('--language='.length) ?? 'fi'
 const browsers=startup ? ['--browser=chrome','--browser=edge','--browser=firefox','--browser=webkit'] : ['--browser=chrome','--browser=edge']
-if ((mode!==undefined && !exam && !startup) ||
+if ((mode!==undefined && !exam && !startup && !mvp) ||
     (browserOption && !browsers.includes(browserOption)) ||
     (locale && (!guided || !['fi','sv','en'].includes(language))) ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam or test:playtest -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam, test:mvp or test:playtest -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -34,14 +36,15 @@ const channel=browserOption==='--browser=chrome' ? 'chrome' : browserOption==='-
 const browser=await (browserOption==='--browser=firefox' ? firefox.launch() :
   browserOption==='--browser=webkit' ? webkit.launch() : chromium.launch({
   executablePath,channel,
-  args:exam ? ['--enable-gpu'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
+  args:exam || mvp ? ['--enable-gpu'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
 }))
 const errors:string[]=[]
 try {
   if(rehearsal) await verifyPlaytest()
   else {
     const base=await listen()
-    if(startup) await verifyStartup(base)
+    if(mvp) await verifyMvp(base)
+    else if(startup) await verifyStartup(base)
     else if(guided) await verifyPath(base)
     else if(exam) await verifyExam(base)
     else await verifyRelease(base)
@@ -85,6 +88,24 @@ async function install(page:Page,base:string,language:'fi'|'en') {
   await stop()
   await page.context().setOffline(true)
   console.log('Offline pack ready. Local server stopped.')
+}
+
+async function verifyMvp(base:string) {
+  const name=browserOption?.slice('--browser='.length) ?? channel ?? 'chromium'
+  const started=new Date().toISOString()
+  const page=await browser.newPage({deviceScaleFactor:0.5})
+  page.on('pageerror',error=>errors.push(error.message))
+  await install(page,base,'fi')
+  assert.equal(server.listening,false)
+  page.setDefaultTimeout(10_000)
+  const samples=await verifyExercises(page,base)
+  assert.equal(new Set(samples.map(sample=>sample.id)).size,12)
+  assert.deepEqual(errors,[])
+  assert.deepEqual([...missing],[])
+  const report={started,checksum,browser:name,version:browser.version(),prefix,samples}
+  const file='output/mvp-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
+  writeFileSync(file,JSON.stringify(report,null,2)+'\n')
+  console.log(file)
 }
 
 async function verifyRelease(base:string) {
