@@ -23,7 +23,7 @@ function drive(scenario:Scenario,{wait,omit,steer}:Maneuver) {
     if(state.world!=='left-turn' && state.world!=='cycle-turn') throw Error('Wrong world')
     const left=state.world==='left-turn',t=state.tick
     const cue=turnCue(state)
-    const input:Input={...neutral,gas:t>=wait,brake:t<wait,
+    const input:Input={...neutral,gas:t>=wait && state.speed*3.6<28.5,brake:t<wait,
       steer:steer?.(t) ?? (cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0)}
     if(t===2 && omit!=='signal') input.signal=left?'left':'right'
     if(t===5 && omit!=='mirror') input.check=left?'mirror-left':'mirror-right'

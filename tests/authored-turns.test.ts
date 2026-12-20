@@ -11,7 +11,7 @@ import { turnCue } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
-async function drive(draft: AuthoredCycleTurn | AuthoredLeftTurn, wait = 0) {
+async function drive(draft: AuthoredCycleTurn | AuthoredLeftTurn, wait = 0, cap = 28.5) {
   const record = authoredRecording(readAuthoredScenario(JSON.parse(JSON.stringify(draft))))
   let state = startRecording(record)
   const left = draft.kind === 'left-turn'
@@ -19,7 +19,7 @@ async function drive(draft: AuthoredCycleTurn | AuthoredLeftTurn, wait = 0) {
     if (state.world !== 'cycle-turn' && state.world !== 'left-turn') throw Error('Wrong turn world')
     if (state.outcome !== 'driving') break
     const cue = turnCue(state)
-    const input: Input = {...neutral, gas:state.tick >= wait, brake:state.tick < wait,
+    const input: Input = {...neutral, gas:state.tick >= wait && state.speed*3.6<cap, brake:state.tick < wait,
       steer:cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0}
     if (state.tick === 2) input.signal = left ? 'left' : 'right'
     if (state.tick === 5) input.check = left ? 'mirror-left' : 'mirror-right'
@@ -35,7 +35,7 @@ async function drive(draft: AuthoredCycleTurn | AuthoredLeftTurn, wait = 0) {
 it.each(['standard','scooter'] as const)('retains the right-turn rider and their edited approach across a replay (%s)', async template => {
   const draft = {...cycleTurnDraft(template),riderKmh:18,riderDistanceM:16}
   expect(startRecording(authoredRecording(draft))).toMatchObject({riderKind:template === 'scooter' ? 'scooter' : 'bicycle',cyclistSpeed:5})
-  const conflict = await drive(draft)
+  const conflict = await drive(draft,0,Infinity)
   expect(conflict.events).toContainEqual(expect.objectContaining({rule:template === 'scooter' ? 'scooterYield' : 'yield'}))
   expect(await drive(draft,330)).toMatchObject({outcome:'finished',events:[]})
 })

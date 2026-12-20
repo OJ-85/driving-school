@@ -388,11 +388,13 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return rated(e.tick,rule)
     })
     case 'left-turn': return s.events.map(e => {
+      if (e.rule==='speed') return speedFinding(e,s.scenarioId,language)
       const rule=cityRule(s.world,e.rule,leftTurn.rules[e.rule],language)
       const suffix=e.actor === undefined ? '' : language === 'fi' ? ' · ' + (e.actor + 1) + '. auto' : ' · ' + junctionFeedback[language].vehicle + ' ' + (e.actor + 1)
       return turnEvent(s,e,rule,language,suffix)
     })
     case 'cycle-turn': return s.events.map(e => {
+      if (e.rule==='speed') return speedFinding(e,s.scenarioId,language)
       const rule = e.rule === 'solidLine' || e.rule === 'laneArrow' ? cityRule('shared',e.rule,cycleTurn.rules[e.rule],language)
         : residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)
       return turnEvent(s,e,rule,language)

@@ -1,7 +1,16 @@
-import { junctionNetwork } from '../content/road-scenarios'
+import { junctionNetwork, turnRoads } from '../content/road-scenarios'
 import type { TurnRoad } from '../content/turn-roads'
-import { pavementContact } from './collisions'
+import { carHalfSize, pavementContact } from './collisions'
 import { bodyPoint, type Pose } from './vehicle'
+
+export const cycleSpeedVersion = 76
+export const leftSpeedVersion = 78
+
+export function turnStreet(world:'cycle-turn'|'left-turn',pose:Pose) {
+  const road = turnRoads[world]
+  const front = bodyPoint(pose,0,-carHalfSize.y)
+  return road.direction*(front.x-road.center.x)>road.entrySide ? road.exit.street : road.approach.street
+}
 
 // Both turns approach from the south. The eastbound exit has positive z and the westbound exit negative z.
 function legacyTurnRoute(pose: Pose, direction: -1 | 1, startZ: number) {
