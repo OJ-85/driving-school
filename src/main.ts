@@ -42,7 +42,7 @@ import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
-import { schoolZone } from './sim/school-zone'
+import { schoolCue } from './view/school-cue'
 import { screenedCrossingText } from './content/screened-crossing-text'
 import { schoolZoneText } from './content/school-zone-text'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
@@ -1573,12 +1573,7 @@ function drivingCue(s: Session, steering: 'keyboard' | 'direct' = 'keyboard') {
   if (s.world === 'free-drive') return freeCue(s,cockpitLanguage())
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks, steering)
-  if (s.world === 'school') {
-    const copy = schoolZoneText[cockpitLanguage()]
-    if (s.z - 2.2 > schoolRoad.signs[1].z) return copy.approach(schoolRoad.signs[1].limit)
-    if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return copy.children(schoolZone.triggers.cautionSpeed)
-    return copy.continueRoad
-  }
+  if (s.world === 'school') return schoolCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage(), !exam && !freeDriving && practiceInstructor.allRemarks)
   if (s.world === 'course') return practiceCue(s)

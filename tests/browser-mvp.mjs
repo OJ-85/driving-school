@@ -56,11 +56,11 @@ const cases=[
 ]
 
 const cues={
-  fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',line:'Keulasta viivaan',van:'pakettiauton etureunaan',
+  fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',line:'Keulasta viivaan',van:'pakettiauton etureunaan',slow:'Jarruta (',
     wait:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',shoulder:'oikean olan yli',exit:'Ensimmäinen liittymä ohitettu',clear:'Autorivi ohitettu'},
-  sv:{left:'Styr åt vänster',right:'Styr åt höger',line:'till linjen',van:'skåpbilens framkant',
+  sv:{left:'Styr åt vänster',right:'Styr åt höger',line:'till linjen',van:'skåpbilens framkant',slow:'Bromsa (',
     wait:'Håll dig på din sida',mirror:'Kontrollera höger spegel',shoulder:'höger axel',exit:'passerat den första avfarten',clear:'Du har passerat bilraden'},
-  en:{left:'Steer left',right:'Steer right',line:'Your front bumper',van:'front of the van',
+  en:{left:'Steer left',right:'Steer right',line:'Your front bumper',van:'front of the van',slow:'Brake (',
     wait:'Stay on your side',mirror:'Check your right mirror',shoulder:'right shoulder',exit:'passed the first exit',clear:'You have cleared the parked cars'},
 }
 
@@ -79,6 +79,7 @@ function drive({task,correct,resume,labels}) {
   const crossing=task==='pedestrian' || task==='stopped-at-crossing'
   const turn=task==='cycle-turn' || task==='left-turn'
   let go=false,braking=false,signalled=false
+  const schoolBrakes=new Set()
   for(let t=0;t<2400 && el('review').hidden;t++) {
     const cue=el('description').textContent
     const speed=Number(el('speed').textContent)
@@ -126,8 +127,11 @@ function drive({task,correct,resume,labels}) {
         key('Digit3',cue.includes(labels.mirror))
         key('KeyE',cue.includes(labels.shoulder))
       } else if(task==='school-zone') {
-        go ||= speed<=17
-        cap=16
+        // Brake separately for the posted limit and the exercise target.
+        braking=cue.startsWith(labels.slow)
+        if(braking) schoolBrakes.add(cue.includes('20 km/h')?'gate':'sign')
+        go=!braking
+        cap=cue.includes('20 km/h')?17:26
       }
       if(task==='roundabout' || task==='narrow-street') {
         const signal=cue.includes(task==='roundabout'?labels.exit:labels.clear)
@@ -144,6 +148,7 @@ function drive({task,correct,resume,labels}) {
   for(const code of held) key(code,false)
   if(gl.isContextLost()) throw Error('WebGL context lost')
   if(el('review').hidden) throw Error('Unfinished drive: '+el('description').textContent)
+  if(correct && task==='school-zone' && schoolBrakes.size!==2) throw Error('Missing a school braking prompt')
 }
 
 export async function verifyExercises(page,base,language='fi') {
