@@ -17,11 +17,11 @@ export default async function signedJunctions(page,base) {
       await page.screenshot({path:'output/signed-'+name+'.png'})
     }
   }
-  async function drive(id,stop=false,again=false) {
+  async function drive(id,stop=false,again=false,brakeAt=45) {
     await by('exercise').selectOption(id)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(({stop,again})=>{
+    await page.evaluate(({stop,again,brakeAt})=>{
       window.advance()
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
       key('ArrowLeft',true)
@@ -29,7 +29,7 @@ export default async function signedJunctions(page,base) {
       for(let i=0;i<180 && document.getElementById('review').hidden;i++) {
         if(i===3) {key('ArrowLeft',false);key('ArrowRight',true)}
         if(i===6) key('ArrowRight',false)
-        if(stop && i===45) key('ArrowDown',true)
+        if(stop && i===brakeAt) key('ArrowDown',true)
         if(again && i===75) key('ArrowLeft',true)
         if(again && i===78) key('ArrowLeft',false)
         if(stop && i===90) key('ArrowDown',false)
@@ -37,7 +37,7 @@ export default async function signedJunctions(page,base) {
         window.advance(8)
       }
       key('ArrowUp',false)
-    },{stop,again})
+    },{stop,again,brakeAt})
     assert.ok(await by('review').isVisible())
     await click('review')
     await page.evaluate(()=>window.advance())
@@ -93,6 +93,7 @@ export default async function signedJunctions(page,base) {
   assert.match(await path('junction-ruler'),/^M.+ V/)
   assert.ok(await path('stop-line'))
   assert.equal(await moment('missedStop').count(),0)
+  assert.equal(await moment('lateStop').count(),0)
   assert.match(await text('junction-phase'),/pysähtyi kokonaan/)
   await screenshot('stop')
   const entry=await jump('entry')
@@ -137,6 +138,29 @@ export default async function signedJunctions(page,base) {
   assert.ok(missed<await jump('entry'))
 
   await reload()
+  await drive('koivula-stop',true,true,48)
+  const crossed=await jump('missedStop')
+  const late=await jump('lateStop')
+  assert.ok(crossed<late)
+  assert.match(await text('shared-reading'),/0 km\/h\s+Past stop line 21 cm/)
+  assert.match(await text('junction-phase'),/21 cm past the line/)
+  assert.equal(await by('stop-line').getAttribute('stroke'),'#ff755a')
+  const ruler=await path('junction-ruler')
+  assert.match(ruler,/^M.+ V/)
+  await screenshot('late')
+  for(const [locale,phrase] of [['fi','21 cm viivan yli'],['sv','21 cm förbi linjen']]) {
+    await reload()
+    await language(locale)
+    await page.setViewportSize({width:320,height:568})
+    await savedReplay()
+    assert.equal(await jump('missedStop'),crossed)
+    assert.equal(await jump('lateStop'),late)
+    assert.equal(await path('junction-ruler'),ruler)
+    assert.ok((await text('junction-phase')).includes(phrase))
+    await visibleExplanation(page)
+  }
+  await reload()
+  await language('en')
   await drive('koivula-snowbank-yield')
   const blocked=await jump('blocked')
   assert.equal(await path('stop-line'),'')
@@ -150,5 +174,5 @@ export default async function signedJunctions(page,base) {
   const visible=await jump('visible')
   assert.match(await text('junction-phase'),/see past/)
   assert.ok(blocked<visible && visible<await jump('entry'))
-  return {impact,brake,fence,opens,stopped,recheck,missed,blocked,visible}
+  return {impact,brake,fence,opens,stopped,recheck,missed,crossed,late,blocked,visible}
 }
