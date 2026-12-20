@@ -63,6 +63,35 @@ export default async function passingMirrors(page,base) {
   assert.deepEqual([approach.limit,gate.limit],[40,30])
   const school=await check(approach,gate)
 
+  // Start cold on Metsätie. Dip the lights for the meeting, then return
+  // to main beam and report the pedestrian after the oncoming car passes.
+  await startDrive('metsatie-night-meeting')
+  const [dipped,clear]=await page.evaluate(()=>{
+    const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+    const press=code=>{
+      key(code,true)
+      window.advance()
+      key(code,false)
+      window.advance()
+    }
+    const beam=()=>document.getElementById('beam').textContent
+    window.advance()
+    key('ArrowUp',true)
+    press('KeyH')
+    for(let i=0;i<5;i++) window.advance(6)
+    const start=structuredClone({...window.mirrorSample(),beam:beam()})
+    for(let i=0;i<95;i++) window.advance(6)
+    press('KeyH')
+    press('KeyF')
+    for(let i=0;i<47;i++) window.advance(6)
+    key('ArrowUp',false)
+    return [start,{...window.mirrorSample(),beam:beam()}]
+  })
+  assert.deepEqual([dipped.beam,clear.beam],['Lähivalot','Kaukovalot'])
+  assert.match(await by('description').textContent(),/Jalankulkija havaittu/)
+  assert.equal(await by('drive-panel').getAttribute('data-mode'),'drive')
+  const night=await check(dipped,clear)
+
   // The seeded oncoming car enters the side mirror near 70 metres.
   await startDrive('koivula-rural-tour')
   async function driveTo(goal) {
@@ -114,5 +143,5 @@ export default async function passingMirrors(page,base) {
   })
   assert.equal(await by('drive-panel').getAttribute('data-mode'),'drive')
   assert.ok(leaving.metres<9)
-  return {school,rural,exam:await check(leaving,passed),metres:passed.metres}
+  return {school,night,rural,exam:await check(leaving,passed),metres:passed.metres}
 }

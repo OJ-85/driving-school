@@ -47,6 +47,29 @@ it('requires the loaded Kamppi district while approaching the first stop line',(
   }
 })
 
+function nightSample(quality:DriveSample['quality']) {
+  const hz=quality==='standard'?20:10
+  return {...sample(quality),exercise:drives.night,minimumKmh:43,metres:null,
+    night:{active:true,street:'Metsätie',dipped:true,mainBeam:true,spotted:true,mirrorLinks:0},
+    frames:780,milliseconds:13000,seconds:Array(13).fill(60),
+    mirrorUpdates:Array(3).fill(13*hz),mirrorSeconds:Array.from({length:3},()=>Array(13).fill(hz))}
+}
+
+it('requires a night meeting, restored main beam and pedestrian sighting without late mirror programs',()=>{
+  const baseline=nightSample('standard')
+  const check=(patch:Partial<DriveSample>)=>checkDrive([{...baseline,...patch},nightSample('low')],drives.night)
+  expect(check({})).toEqual([])
+  for(const change of [{active:false},{street:'Koivukatu'},{dipped:false},{mainBeam:false},
+    {spotted:false},{mirrorLinks:1},{mirrorLinks:NaN}])
+    expect(check({night:{...baseline.night,...change}})).not.toEqual([])
+  expect(check({night:undefined})).not.toEqual([])
+  expect(check({minimumKmh:39})).not.toEqual([])
+  expect(check({milliseconds:12999})).not.toEqual([])
+  const seconds=[...baseline.seconds]
+  seconds[8]=22
+  expect(check({seconds})).not.toEqual([])
+})
+
 function examSample(quality:DriveSample['quality']) {
   const hz=quality==='standard'?20:10
   return {...sample(quality),exercise:drives.exam,minimumKmh:15,metres:88,
@@ -88,6 +111,7 @@ it('requires both qualities on each selected road and progress through its own l
   const samples:DriveSample[]=Object.values(drives).flatMap(exercise=>
     [sample('standard'),sample('low')].map(s=>{
       if(exercise===drives.exam) return examSample(s.quality)
+      if(exercise===drives.night) return nightSample(s.quality)
       if(exercise===drives.free) return freeSample(s.quality)
       if(exercise===drives.kamppi) return kamppiSample(s.quality)
       if(exercise===drives.school) return {...s,exercise,metres:null,schoolLimits:[40,30]}
@@ -100,6 +124,10 @@ it('requires both qualities on each selected road and progress through its own l
     expect(check(samples.filter(other=>other!==s))).toEqual([expect.stringContaining(s.exercise)])
     const changed=(change:Partial<DriveSample>)=>check(samples.map(other=>other===s?{...s,...change}:other))
     expect(changed({minimumKmh:0})).toHaveLength(1)
+    if(s.exercise===drives.night) {
+      expect(changed({night:{...s.night!,mirrorLinks:1}})).toHaveLength(1)
+      continue
+    }
     if(s.exercise===drives.school) {
       for(const schoolLimits of [undefined,[40,40],[30,40],[30,30],[40]])
         expect(changed({metres:20,schoolLimits})).toHaveLength(1)

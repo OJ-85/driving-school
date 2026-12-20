@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Vastaantulijan kohtaaminen pimeällä ilman peilien nykäystä (3.2, 13.2 ja 16.3).** Metsätien esikatselu valmistelee peileihin auton, ajovalot ja tienvarren kohteet yövalaistuksessa. Selaintesti seuraa peilien päivityksiä kohtaamisen ja jalankulkijan havaitsemisen ajan. Paikallinen 1280 × 720 pikselin mittaus tarkistaa 13 sekunnin ajan molemmilla peiliasetuksilla, että jokaisessa sekunnissa piirretään vähintään 30 kuvaa eikä uusia peilien piirto-ohjelmia linkitetä kesken ajon.
+
 **Harjoituksesta takaisin koeajon palautteeseen (10.6, 11.1 ja 11.8).** Yksittäinen suositus ja hylkäyssyyn harjoituspaketti säilyttävät yhteyden alkuperäiseen koeajoon. Paluu avaa sen tuloksen historiasta ja kohdistaa näppäimistön tuloksen otsikkoon. Jos koeajo on poistettu, pelaaja saa ilmoituksen. Selaintesti kattaa kielenvaihdon, paketin seuraavan tehtävän ja uudemmat koeajot.
 
 **Suoritettujen tehtävien kertaus opetuspolulla (9.1, 9.7 ja 16.9).** Oppitunnin tehtävälistasta voi valita aiemman suorituksen tai ensimmäisen keskeneräisen tehtävän. Kertaus ei avaa seuraavia tehtäviä ennenaikaisesti. Selaintesti käy näppäimistöllä läpi osittain suoritetun tunnin, jarrutusten eri lähtönopeudet, kolme kieltä ja paluun ensimmäiseen keskeneräiseen tehtävään sivun lataamisen jälkeen.
