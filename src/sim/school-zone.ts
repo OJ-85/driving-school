@@ -42,8 +42,29 @@ export function childrenAt(tick: number, children: ReadonlyArray<Pick<SchoolChil
   })
 }
 
-export function nearChildren(z: number, children: ReadonlyArray<{ z: number }> = scenarios.standard.traffic, limits: Pick<typeof triggers, 'approachDistance' | 'clearanceDistance'> = triggers) {
-  return children.some(child => z - 2.2 <= child.z + limits.approachDistance && z + 2.2 >= child.z - limits.clearanceDistance)
+type ChildDistances = Pick<typeof triggers, 'approachDistance' | 'clearanceDistance'>
+
+function childRange(z:number, limits:ChildDistances) {
+  return {start:z + limits.approachDistance,finish:z - limits.clearanceDistance}
+}
+
+export function nearChildren(z: number, children: ReadonlyArray<{ z: number }> = scenarios.standard.traffic, limits: ChildDistances = triggers) {
+  return children.some(child => {
+    const {start,finish} = childRange(child.z,limits)
+    return z - 2.2 <= start && z + 2.2 >= finish
+  })
+}
+
+// The front reaches a range first, and the rear must pass its far end.
+// Group children only when there is no car-length gap between their ranges.
+export function schoolChildRanges(children:ReadonlyArray<{z:number}>) {
+  const ranges:{start:number,finish:number}[] = []
+  for (const range of children.map(c=>childRange(c.z,triggers)).sort((a,b)=>b.start-a.start)) {
+    const last = ranges.at(-1)
+    if (last && last.finish - range.start <= 4.4) last.finish = Math.min(last.finish,range.finish)
+    else ranges.push(range)
+  }
+  return ranges
 }
 
 export function startSchool(seed = schoolZone.seed, variant: SchoolVariant = 'standard'): SchoolState {

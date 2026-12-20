@@ -137,6 +137,7 @@ const smoke = [
   'tests/browser-rural-entry.js?ruralLanguage=en',
   'tests/browser-second-oncoming.mjs',
   'tests/browser-school-replay.js',
+  'tests/browser-school-coaching.mjs',
   'tests/browser-school-zone.js',
   'tests/browser-wildlife.js',
   'tests/browser-wildlife-languages.js',
