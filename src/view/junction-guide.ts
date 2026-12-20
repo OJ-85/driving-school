@@ -17,6 +17,7 @@ import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-rep
 import {signalReplay} from './signal-replay'
 import {priorityReplay} from './priority-replay'
 import {turningReplay} from './turning-replay'
+import {priorityVehicleReplay} from './priority-vehicle-replay'
 
 const el=(id:string)=>document.getElementById(id)!
 
@@ -114,7 +115,8 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
   const guide=junctionReplay(frames)
   const end=frames.at(-1)
   const turning=turningReplay(frames,inputs,language)
-  const single=guide ? crossingDetails(guide,language) : turning ?? signalReplay(frames,language)
+  const priorityVehicle=priorityVehicleReplay(frames,language)
+  const single=guide ? crossingDetails(guide,language) : turning ?? priorityVehicle ?? signalReplay(frames,language)
   if(!single && !(end?.world==='street' && end.junction==='priority')) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const details=single ?? priorityReplay(frames,language,measurements.clearance?.tick)!
@@ -129,6 +131,8 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
       measurements.project(frame,bounds,metresPerPixel)
       el('turner-routes').setAttribute('display',turning ? 'inline' : 'none')
       turning?.project(frame)
+      el('priority-vehicle').setAttribute('display',priorityVehicle ? 'inline' : 'none')
+      priorityVehicle?.project(frame)
     },
     describe(frame:State) {
       const description=details.describe(frame)

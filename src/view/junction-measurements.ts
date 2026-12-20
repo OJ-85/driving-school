@@ -4,6 +4,8 @@ import {junctionNetwork} from '../content/road-scenarios'
 import {priorityRoad} from '../content/priority-road'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {carHalfSize} from '../sim/collisions'
+import {ambulanceBody} from '../sim/emergency-vehicle'
+import {tramHalfLength,tramHalfWidth} from '../content/tram-road'
 import {junctions,junctionStreet,lineZ,passedPlayerLane,priorityApproach,stopTolerance,type State} from '../sim/intersection'
 import type {CrossCar} from '../sim/junction-flow'
 import type {Session} from '../sim/replay'
@@ -21,15 +23,21 @@ const labels={
 
 // In these straight junctions the vehicle footprints are perpendicular.
 // Measure between their closest edges, including when one axis overlaps.
-export function junctionGap(frame:State,car:CrossCar) {
+export function crossingSize(car:CrossCar|NonNullable<State['tram']>) {
+  if('dwellTicks' in car) return {x:tramHalfWidth,y:tramHalfLength}
+  return car.ambulance ? ambulanceBody : carHalfSize
+}
+
+export function junctionGap(frame:State,car:CrossCar|NonNullable<State['tram']>) {
+  const body=crossingSize(car)
   const axis=(a:number,b:number,ha:number,hb:number)=>{
     if(a+ha<b-hb) return [a+ha,b-hb]
     if(b+hb<a-ha) return [a-ha,b+hb]
     const mid=(Math.max(a-ha,b-hb)+Math.min(a+ha,b+hb))/2
     return [mid,mid]
   }
-  const [x,u]=axis(frame.x,car.x,carHalfSize.x,carHalfSize.y)
-  const [z,v]=axis(frame.z,car.z,carHalfSize.y,carHalfSize.x)
+  const [x,u]=axis(frame.x,car.x,carHalfSize.x,body.y)
+  const [z,v]=axis(frame.z,car.z,carHalfSize.y,body.x)
   return {distance:Math.hypot(u-x,v-z),path:x===u && z===v?'':'M'+x+' '+z+' L'+u+' '+v}
 }
 
@@ -91,6 +99,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const {x,z,tick,traffic}=frame
     own.push({x,z})
     for(const [index,car] of traffic.entries()) {
+      if(car.ambulance) continue // The dedicated replay follows the entire vehicle until its rear clears.
       // Render slots and array indices are reused in busy traffic. A flow ID
       // follows one car from insertion to removal. Fixed scenarios use indices.
       const id=car.id ?? index
@@ -120,6 +129,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   }
 
   function traffic(frame:State,side:Side) {
+    if(frame.traffic[0]?.ambulance) return
     // Keep original indices for scripted actors and track IDs for continuous traffic.
     const crossing=frame.junction==='priority' ? priorityApproach(frame.z).crossing : undefined
     const cars=crossing ? frame.traffic.filter(car=>priorityRoad.byLane.get(car.laneFrom)===crossing) : frame.traffic

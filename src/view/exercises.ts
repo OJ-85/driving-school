@@ -13,6 +13,9 @@ import { examNetwork, examVariants, type ExamVariant } from '../content/exam-sce
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { beforeJunction, junctions, lineZ, priorityApproach, scenario, type State } from '../sim/intersection'
 import { turnerCleared } from '../sim/unsignaled-turn'
+import { junctionPractice } from '../content/junction-practice-text'
+import { ambulanceCleared } from '../sim/emergency-vehicle'
+import { tramCleared, tramEntering } from '../sim/tram'
 import { fenceSightLine } from '../content/junction-sight'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { approachingCar } from './junction-replay'
@@ -291,6 +294,20 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
     if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
     if (!s.sawLeft) return copy.scanLeft(left)
     if (!s.sawRight) return copy.scanRight(right)
+  }
+  const ambulance = s.traffic.find(actor => actor.ambulance)
+  if (s.tram || ambulance) {
+    if (s.tram && !tramCleared(s.tram,s.x)) {
+      if (s.tram.yielding) return copy.tramBraking
+      return tramEntering(s.tram,s.x) ? copy.tramCrossing : copy.tramApproaching
+    }
+    if (ambulance && !ambulanceCleared(ambulance,s.x)) {
+      if (ambulance.yielding) return copy.ambulanceBraking
+      return ambulance.direction > 0 ? copy.ambulanceLeft : copy.ambulanceRight
+    }
+    const check = coach && beforeJunction(s.z) && missingCheck()
+    if (check) return junctionPractice[language][s.tram ? 'tramPassed' : 'ambulancePassed']+'. '+check
+    return s.tram ? copy.tramClear : copy.ambulanceClear
   }
   if (s.turner) {
     const approaching = s.turner.turnStartedAt === null

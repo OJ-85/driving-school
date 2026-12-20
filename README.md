@@ -168,6 +168,8 @@ Harjoituksessa **Hälytysajoneuvo risteyksessä** ambulanssi lähestyy vasemmalt
 
 Harjoituksessa **Raitiovaunu vasemmalta** ylität Lehmustien kiskot. Tarkista lähestyvän vaunun sijainti ja odota tarvittaessa, että sen perä ohittaa ajolinjasi. Pysäkillä vaunu avaa ovet ja jatkaa hetken kuluttua. Uusinnasta voit tarkistaa, joutuiko vaunu jarruttamaan ylityksesi takia.
 
+Valitse kummankin harjoituksen uusinnassa **Keula ajolinjalla**. Kaksi valkoista katkoviivaa rajaa oman autosi leveyden. Seuraa, milloin ambulanssin tai vaunun keltaisella merkitty perä on ohittanut molemmat viivat. Vertaa tätä hetkeä risteykseen ajoosi. Uusinta näyttää ajoneuvojen välin korista koriin ja erottaa raitiovaunun pysäkkipysähdyksen väistöjarrutuksesta.
+
 Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella takaoikealta lähestyvän lautailijan havaitsemista. Tarkista peili ja katve ja anna lautailijan jatkaa suoraan ennen oikeaa käännöstä. Uusinnasta voit tarkistaa, joutuiko hän jarruttamaan. Oikean käännöksen pyöräilijä- ja sähköpotkulautaharjoituksissa läheltä piti -palaute kertoo auton nopeuden ja lyhimmän välin senttimetreinä. Valitse tapahtuma nähdäksesi auton ja kulkijan sijainnin juuri sillä hetkellä.
 
 Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.

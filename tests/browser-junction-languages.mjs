@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import {visibleExplanation} from './browser-junction-guide.mjs'
+import {resizeOverhead} from './replay-browser.mjs'
 
 export default async function junctionLanguages(page,base) {
   await page.setViewportSize({width:960,height:680})
@@ -163,9 +165,60 @@ export default async function junctionLanguages(page,base) {
   await click('review')
   const ambulance=await marker('Ambulansen passerade din färdlinje')
   assert.ok(ambulance>0)
+  async function vehicleMoment(key,metres,expected) {
+    const button=by('junction-guide').locator('[data-moment="'+key+'"]')
+    await button.evaluate(node=>{node.click();window.advance()})
+    await visibleExplanation(page)
+    assert.equal(await button.getAttribute('aria-current'),'time')
+    assert.match(await text('junction-phase'),expected)
+    assert.equal(await by('priority-vehicle').getAttribute('display'),'inline')
+    assert.equal(Number(await by('priority-vehicle-body').getAttribute('width')),metres)
+    const visible=await page.evaluate(()=>{
+      const el=id=>document.getElementById(id)
+      const box=el('priority-vehicle-body').getBoundingClientRect()
+      const map=el('junction-paths').getBoundingClientRect()
+      // A vertical SVG stroke has no fill width. Project its endpoints to screen pixels.
+      const line=el('priority-vehicle-rear')
+      const point=distance=>line.getPointAtLength(distance).matrixTransform(line.getScreenCTM())
+      const rear=point(0),bottom=point(line.getTotalLength())
+      return box.width>10 && box.left>=map.left && box.right<=map.right && box.bottom<=map.bottom && box.top>=map.top &&
+        Math.abs(rear.x-box.left)<1 && rear.y<=box.top && bottom.y>=box.bottom && document.documentElement.scrollWidth<=innerWidth+1 &&
+        [el('junction-caption'),document.querySelector('.location')].every(node=>{
+          const label=node.getBoundingClientRect()
+          return box.top>=label.bottom || box.bottom<=label.top || box.right<=label.left || box.left>=label.right
+        })
+    })
+    assert.ok(visible,'The entire vehicle and its tail must be visible at '+key)
+    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/vehicle-'+metres+'-'+key+'.png'})
+    return Number(await by('timeline').inputValue())
+  }
+  assert.ok(await vehicleMoment('vehicle-front',5.7,/gulmarkerade/)<ambulance)
+  assert.equal(await vehicleMoment('vehicle-rear',5.7,/Hela fordonet/),ambulance)
+  assert.match(await text('shared-reading'),/Ambulans/)
+  await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
   await page.reload()
   await ready()
   await language('en')
+  await click('open-history')
+  await by('history-replay').waitFor()
+  await click('history-replay')
+  await by('replay-tools').waitFor()
+  await resizeOverhead(page,320,680)
+  assert.equal(await vehicleMoment('vehicle-rear',5.7,/whole vehicle/),ambulance)
+  await page.reload()
+  await ready()
+  await by('exercise').selectOption('koivula-tram-crossing')
+  assert.match(await drive(75),/tram is approaching/)
+  await click('review')
+  await resizeOverhead(page,320,680)
+  const front=await vehicleMoment('vehicle-front',18,/rear marked in yellow/)
+  const rear=await vehicleMoment('vehicle-rear',18,/whole vehicle/)
+  const stop=await vehicleMoment('platform',18,/scheduled stop/)
+  assert.ok(front<rear && rear<stop)
+  assert.equal(await by('junction-guide').locator('[data-moment="forced-brake"]').count(),0)
+  await page.setViewportSize({width:960,height:680})
+  await page.reload()
+  await ready()
   await by('exercise').selectOption('koivula-unsignaled-turn')
   assert.match(await drive(0),/oncoming car is approaching/)
   assert.match(await text('rule-events'),/Collision with a turning car/)
@@ -174,5 +227,5 @@ export default async function junctionLanguages(page,base) {
   const turn=await marker('Oncoming car started turning')
   await by('rule-events').getByRole('button',{name:/Collision with a turning car/}).first().evaluate(node=>node.click())
   assert.ok(turn>0 && Number(await by('timeline').inputValue())>turn)
-  return {passed,stopped,sample:true,density:'busy',ambulance,turn}
+  return {passed,stopped,sample:true,density:'busy',ambulance,front,rear,stop,turn}
 }

@@ -24,8 +24,10 @@ async root => {
         window.advanceFrame()
         for (let t=0;t<1400 && get('review').hidden;t++) {
           const wait = drive === 'safe' && t < 600
+          key('ArrowLeft',t<8)
+          key('ArrowRight',t>=8 && t<16)
           key('ArrowDown', wait)
-          key('ArrowUp', !wait && (drive !== 'contact' || t < 100 || t > 280))
+          key('ArrowUp', !wait && (drive!=='safe' || Number(get('speed').textContent)<28) && (drive !== 'contact' || t < 100 || t > 280))
           window.advanceFrame()
         }
         key('ArrowUp',false)
@@ -46,6 +48,12 @@ async root => {
         await page.locator('#rule-events').getByRole('button',{name:new RegExp(label)}).evaluate(button => button.click())
         const timeline = page.locator('#timeline'), tick = Number(await timeline.inputValue())
         if (!tick || (drive === 'contact') !== (tick === Number(await timeline.getAttribute('max')))) throw Error('Incorrect '+label+' frame')
+        await page.evaluate(()=>window.advanceFrame())
+        const key=drive==='contact'?'impact':'forced-brake'
+        if(await page.locator('#junction-guide [data-moment="'+key+'"]').getAttribute('aria-current')!=='time' ||
+          !(await page.locator('#junction-phase').textContent()).includes(label) ||
+          await page.locator('#priority-vehicle-body').getAttribute('stroke')!=='#ff755a') throw Error('Wrong tram intervention')
+        if(drive==='contact' && !(await page.locator('#shared-reading').textContent()).includes('0 cm')) throw Error('Non-zero impact gap')
         result.push({label,tick})
       }
     }
