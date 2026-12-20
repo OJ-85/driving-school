@@ -692,12 +692,14 @@ function ruralGround() {
     }
   }
   for (const side of [-1,1]) box(ground,0xcac9be,side*(width/2-0.1),0.009,0,0.1,0.015,720)
-  const group = batchWorld(ground)
-  drawSpeedSigns(group,[{...nightRoad.map.sign,limit:nightRoad.map.limit}])
+  const group = new T.Group()
+  const scenery = batchWorld(ground)
+  drawSpeedSigns(scenery,[{...nightRoad.map.sign,limit:nightRoad.map.limit}])
   const walker = pedestrian(0x45454a,0x45454a)
   walker.person.rotation.y = Math.PI
-  group.add(walker.person)
+  scenery.add(walker.person)
   const oncomingLights = new T.Group()
+  const lamps = new T.Group()
   const lens = new T.BoxGeometry(0.42,0.18,0.05)
   const glow = new T.MeshBasicMaterial({color:0xfff5dc,fog:false})
   const halo = document.createElement('canvas')
@@ -718,15 +720,16 @@ function ruralGround() {
     const haloMesh = new T.Mesh(haloShape,haloMaterial)
     haloMesh.position.copy(bulb.position)
     haloMesh.position.z += 0.04
-    oncomingLights.add(bulb,haloMesh)
+    lamps.add(bulb,haloMesh)
   }
   const beam = new T.SpotLight(0xffedd2,620,48,0.34,0.7)
   beam.position.set(0,0.73,2.24)
   beam.target.position.set(0,-0.5,26)
-  oncomingLights.add(beam,beam.target)
-  group.add(oncomingLights)
+  // Compile only the meshes. The scene already supplies the spotlight.
+  oncomingLights.add(lamps,beam,beam.target)
+  group.add(scenery,oncomingLights)
   const wildlife = new Map<Species,ReturnType<typeof wildlifeModel>>()
-  return {group,walker,oncomingLights,wildlife}
+  return {group,scenery,walker,oncomingLights,lamps,wildlife}
 }
 
 function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
@@ -2623,6 +2626,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     cabin.visible = false
     if (view !== 'above') {
       if ((state.world === 'rural-tour' || state.world === 'exam-road') && other.visible) mirrors.prepare(other)
+      if (state.world === 'night-road' && !state.animal && rural) {
+        mirrors.prepare(other, 'night')
+        mirrors.prepare(rural.scenery, 'night')
+        mirrors.prepare(rural.lamps, 'night')
+      }
       // The first street sign and crossing enter the mirrors before the oncoming car.
       if (state.world === 'exam-road' && examRoad) mirrors.prepare(examRoad.group)
       if (state.world === 'school' && school) mirrors.prepare(school.scenery)

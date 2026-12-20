@@ -4,11 +4,12 @@ export const drives={
   free:'koivula-free-drive-v1',
   kamppi:'helsinki-kamppi-v1-station',
   rural:'koivula-rural-tour',
+  night:'metsatie-night-meeting',
   exam:'koivula-exam-route',
 }
 
 export function sampleSeconds(exercise:string) {
-  return exercise===drives.exam ? 20 : 5
+  return exercise===drives.exam ? 20 : exercise===drives.night ? 13 : 5
 }
 
 export interface DriveSample {
@@ -21,6 +22,7 @@ export interface DriveSample {
   minimumKmh:number
   metres:number|null
   schoolLimits?:number[]
+  night?:{active:boolean,street:string,dipped:boolean,mainBeam:boolean,spotted:boolean,mirrorLinks:number}
   free?:{active:boolean,street:string,traffic:string,from:number,to:number}
   kamppi?:{active:boolean,street:string,minimumTiles:number,from:number,to:number}
   exam?:{active:boolean,stage:string,street:string,from:number,to:number}
@@ -59,8 +61,14 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
     if(!s.foreground || s.contextLost) problem('Drive hidden or WebGL context lost')
     if(s.pixels[0]!==1280 || s.pixels[1]!==720) problem('Expected a 1280 × 720 drawing buffer')
     if(!Number.isFinite(s.minimumKmh) || s.minimumKmh<=0) problem('Car stopped during measurement')
+    else if(exercise===drives.night && s.minimumKmh<40) problem('Night drive below 40 km/h')
     if(exercise===drives.school) {
       if(s.schoolLimits?.[0]!==40 || s.schoolLimits[1]!==30) problem('School zone entry missing')
+    } else if(exercise===drives.night) {
+      const night=s.night
+      if(!night?.active || night.street!=='Metsätie' || !night.dipped || !night.mainBeam ||
+        !night.spotted) problem('Incomplete night meeting and pedestrian observation')
+      if(night?.mirrorLinks!==0) problem('Late mirror shader links during the night drive')
     } else if(s.metres===null || !Number.isFinite(s.metres) || s.metres<=0) {
       problem('No recorded movement')
     } else if(exercise===drives.free) {

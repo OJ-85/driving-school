@@ -37,7 +37,8 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   let lastLayout = ''
   let lastTick = -Infinity
   let lastQuality = ''
-  let prepared = new WeakMap<T.Group, boolean>()
+  type Lighting = 'day' | 'night'
+  let prepared = new WeakMap<T.Group, { shadows: boolean, lighting: Lighting }>()
   renderer.domElement.addEventListener('webglcontextrestored', () => { prepared = new WeakMap() })
 
   function hide() {
@@ -48,15 +49,17 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   return {
     hide,
     // Prepare the materials before they enter a mirror. All three mirrors
-    // share the offscreen programs, but enabling shadows changes them.
-    prepare(group: T.Group) {
-      if (prepared.get(group) === renderer.shadowMap.enabled) return
+    // share programs, but shadows and the night car's spotlight change them.
+    prepare(group: T.Group, lighting: Lighting = 'day') {
+      const shadows = renderer.shadowMap.enabled
+      const variant = prepared.get(group)
+      if (variant?.shadows === shadows && variant.lighting === lighting) return
       const { target, camera } = mirrors[0]
       const previous = renderer.getRenderTarget()
       try {
         renderer.setRenderTarget(target)
         renderer.compile(group, camera, scene)
-        prepared.set(group, renderer.shadowMap.enabled)
+        prepared.set(group, { shadows, lighting })
       } finally {
         renderer.setRenderTarget(previous)
       }

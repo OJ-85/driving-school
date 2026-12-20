@@ -1,11 +1,12 @@
 // Playwright CLI against a production preview, with the target browser in the foreground.
-async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5) => {
+async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = exercise === 'metsatie-night-meeting' ? 13 : 5) => {
   const browser = base ? root : root.context().browser()
   const url = base ?? await root.evaluate(() => new URL('.', location.href).href)
   const results = []
   const exam = exercise === 'koivula-exam-route'
   const free = exercise === 'koivula-free-drive-v1'
   const kamppi = exercise === 'helsinki-kamppi-v1-station'
+  const night = exercise === 'metsatie-night-meeting'
   for (const quality of ['standard', 'low']) {
     const context = await browser.newContext({ viewport: { width: 1760, height: 792 }, deviceScaleFactor: 1 })
     try {
@@ -66,6 +67,11 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         await page.keyboard.down('ArrowUp')
         await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 12)
         await page.keyboard.up('ArrowUp')
+      } else if (night) {
+        await page.keyboard.press('KeyH')
+        await page.keyboard.down('ArrowUp')
+        await page.locator('#beam').filter({hasText:'Lähivalot'}).waitFor()
+        await page.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>=42)
       } else if (free || kamppi) {
         await page.waitForFunction(speed => Number(document.querySelector('#speed').textContent) >= speed, free ? 20 : 15)
       } else if (exercise === 'koivula-school-zone') {
@@ -97,6 +103,9 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const street = document.querySelector('#place').textContent
         let active = true
         const school = exercise === 'koivula-school-zone'
+        const night = exercise === 'metsatie-night-meeting'
+        const beam = document.querySelector('#beam')
+        const dipped = night && beam.textContent === 'Lähivalot'
         const kamppi = exercise === 'helsinki-kamppi-v1-station'
         let minimumTiles = Number(canvas.dataset.districtTiles)
         const speed = document.querySelector('#speed')
@@ -104,6 +113,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         // The stopping drill counts down to the bay. Koulukatu has no odometer,
         // so verify progress by the change of speed limit at the school entrance.
         const progress = () => {
+          if (night) return null
           if (free || kamppi) {
             const cue = document.querySelector('#description').textContent
             const match = cue.match(/ · (\d+) m · /)
@@ -133,6 +143,9 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const checkVisibility = () => {
           visibleMirrors = Math.min(visibleMirrors,visible())
           foreground &&= !document.hidden
+          if (night) active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
+            document.querySelector('#exercise').value === exercise && !beam.hidden &&
+            document.querySelector('#place').textContent === street
           if (kamppi) {
             minimumTiles = Math.min(minimumTiles,Number(canvas.dataset.districtTiles))
             active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
@@ -154,7 +167,8 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         checkVisibility()
         document.addEventListener('visibilitychange',checkVisibility)
         const monitor = setInterval(checkVisibility,250)
-        const clear = gl.clear, viewport = gl.viewport, bind = gl.bindFramebuffer
+        const clear = gl.clear, viewport = gl.viewport, bind = gl.bindFramebuffer, link = gl.linkProgram
+        let mirrorLinks = 0
         let target = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
         let [, , width, height] = gl.getParameter(gl.VIEWPORT)
         gl.bindFramebuffer = function(binding, framebuffer) {
@@ -165,6 +179,10 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
           width = w
           height = h
           return viewport.call(this, x, y, w, h)
+        }
+        if (night) gl.linkProgram = function(program) {
+          if (target && width === mirrorWidth && mirrorHeights.includes(height)) mirrorLinks++
+          return link.call(this,program)
         }
         gl.clear = function(mask) {
           if (mask & gl.COLOR_BUFFER_BIT) {
@@ -181,6 +199,17 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         try {
           const initial = progress(), start = performance.now()
           observer?.observe({type:'longtask'})
+          if (night) {
+            // At 43 km/h the meeting occurs about nine seconds from departure.
+            // Restore main beam after the pass and report the pedestrian ahead.
+            const press = code => {
+              for (const type of ['keydown','keyup']) window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}))
+            }
+            await new Promise(resolve=>setTimeout(resolve,9500))
+            press('KeyH')
+            await new Promise(resolve=>setTimeout(resolve,150))
+            press('KeyF')
+          }
           do {
             await new Promise(resolve => setTimeout(resolve, Math.ceil(duration*1000 - (performance.now() - start))))
           } while (performance.now()-start < duration*1000)
@@ -197,10 +226,12 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
           return {
             quality, renderer, pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight], seconds,
             exercise, foreground, contextLost: gl.isContextLost(), minimumKmh,
+            night: night ? {active,street,dipped,mainBeam:beam.textContent==='Kaukovalot',
+              spotted:document.querySelector('#description').textContent.includes('Jalankulkija havaittu'),mirrorLinks} : undefined,
             exam: exam ? {active,stage,street,from:initial,to:progress()} : undefined,
             free: free ? {active,street,traffic:document.querySelector('#free-traffic-density').value,from:-initial,to:-progress()} : undefined,
             kamppi: kamppi ? {active,street,minimumTiles,from:-initial,to:-progress()} : undefined,
-            metres: school ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
+            metres: school || night ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
             frames: times.length, milliseconds: end - start,
             fps: times.length * 1000 / (end - start), slowestSecond: Math.min(...seconds),
             longestFrameMilliseconds: intervals.at(-1),
@@ -216,6 +247,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
           gl.clear = clear
           gl.viewport = viewport
           gl.bindFramebuffer = bind
+          if (night) gl.linkProgram = link
         }
       }, {quality,duration})
       if (errors.length) throw Error(errors.join(' | '))
@@ -224,7 +256,9 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
     } finally { await context.close() }
   }
   if (typeof onMeasurement !== 'function' && results.some(r => r.exercise !== exercise || !(r.minimumKmh > 0) ||
-      (exercise === 'koivula-school-zone' ? r.schoolLimits?.join() !== '40,30' : !(r.metres > 0)) ||
+    (night ? !r.night?.active || r.night.street !== 'Metsätie' || r.minimumKmh < 40 ||
+      !r.night.dipped || !r.night.mainBeam || !r.night.spotted || r.night.mirrorLinks!==0 :
+      exercise === 'koivula-school-zone' ? r.schoolLimits?.join() !== '40,30' : !(r.metres > 0)) ||
       !r.foreground || r.contextLost ||
       r.visibleMirrors !== 3 || r.mirrorUpdates.length !== 3 ||
       r.mirrorUpdates.some(n => n < (r.quality === 'standard' ? 50 : 25)) ||
