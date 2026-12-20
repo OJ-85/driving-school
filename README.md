@@ -666,11 +666,13 @@ Koeajojen aiemmat tulokset ja itsearvioinnit löytyvät synkronoinnin jälkeen E
 
 **Edistyminen → Koehistoria** näyttää valitun kokeen tallenteiden saatavuuden itsearvioinnin jälkeen. Jos osuudella lukee **Ei tallennetta**, voit silti lukea sen tapahtumat ja palautteet sekä katsoa muiden osuuksien uusintoja. Vanhoista kokeista voi olla tallella pelkkä arvio.
 
-Jos sinulla on varmuuskopio samasta koeajosta, valitse **Edistyminen → Koehistoria**, valitse koeajo ja paina **Palauta tallenne tiedostosta**. Valitse Ajovuorosta lataamasi JSON-tiedosto, jossa ovat mukana kokeen kaikki ajetut osuudet. Peli palauttaa vain valitun kokeen puuttuvat tallenteet ja säilyttää arvosanat, muut ajot ja asetukset. Toiminto on käytettävissä itsearvioinnin jälkeen myös ilman verkkoyhteyttä, kun peli on ladattu offline-käyttöön.
+Kun avaat uusinnan, peli tarkistaa osuuden ajosyötteet ja reitin. Uusissa tallenteissa peli vertaa myös osuuden kestoa alkuperäiseen. Jos tallenne on vioittunut, peli säilyttää arvosanasi ja itsearviointisi. Voit palauttaa tallenteen tiedostosta tai avata synkronointiasetukset suoraan koehistoriasta.
+
+Jos sinulla on varmuuskopio samasta koeajosta, valitse **Edistyminen → Koehistoria**, valitse koeajo ja paina **Palauta tallenne tiedostosta**. Valitse Ajovuorosta lataamasi JSON-tiedosto, jossa ovat mukana kokeen kaikki ajetut osuudet. Peli palauttaa vain valitun kokeen puuttuvat tai vioittuneet tallenteet ja säilyttää arvosanat, muut ajot ja asetukset. Toiminto on käytettävissä itsearvioinnin jälkeen myös ilman verkkoyhteyttä, kun peli on ladattu offline-käyttöön.
 
 Jos koeajon tulos näkyy mutta jokin osuus puuttuu selaimesta, valitse **Synkronoi edistyminen** uudelleen. Kun palvelimella on koko uusinta, selain lataa sen ja tarkistaa kaikki osuudet ennen paikallisen tallenteen korvaamista. Keskeytynyt lataus jättää nykyiset osuudet ennalleen. Jos sama osuus puuttuu sekä laitteelta että palvelimelta, synkronoi ensin laite, jolla koko uusinta on tallella.
 
-Valitse puuttuvan tallenteen kohdalta **Avaa synkronointiasetukset**. Tarkista tilikoodi ja valitse **Synkronoi edistyminen**. Pelkkä asetusten avaaminen ei siirrä tietoja. Kun suljet asetukset, palaat valitsemaasi kokeeseen. Voit avata palautuneen osuuden uusinnan Enterillä. Painike on käytettävissä vain synkronointia tukevassa asennuksessa.
+Valitse puuttuvan tai vioittuneen tallenteen kohdalta **Avaa synkronointiasetukset**. Tarkista tilikoodi ja valitse **Synkronoi edistyminen**. Tätä kautta käynnistetty synkronointi tarkistaa valitun kokeen myös silloin, kun selaimessa on tallenne jokaisesta osuudesta. Pelkkä asetusten avaaminen ei siirrä tietoja. Kun suljet asetukset, palaat valitsemaasi kokeeseen. Voit avata palautuneen osuuden uusinnan Enterillä. Painike on käytettävissä vain synkronointia tukevassa asennuksessa.
 
 **Palvelimen käyttöönotto.** Tavallinen julkaisu toimii staattisena ilman synkronointipalvelinta. Valinnainen palvelu käyttää Node.js:ää ja SQLite-tiedostoa. Voit kokeilla synkronointia ajamalla seuraavat komennot kahdessa PowerShell-päätteessä projektin juuresta.
 

@@ -3,6 +3,7 @@ import { referenceExam } from '../scripts/reference-exam'
 import { examAttempt, packExamStages, type ExamAttempt, type ExamKind, type ExamReplayArchive } from '../src/learning/exam'
 import { readExamBackup } from '../src/learning/exam-backup'
 import { backupExams } from '../src/learning/exam-import'
+import { validExamArchive } from '../src/learning/exam-archive'
 import { ExamImportError, exportVersion, NewerExportError } from '../src/learning/save-format'
 
 async function recording(kind:ExamKind) {
@@ -31,6 +32,20 @@ it('accepts a complete two-stage export without needing the original self-assess
   const file = JSON.parse(JSON.stringify(backup(attempt,stages)))
   file.progress['exam-replays'].reverse()
   expect(readExamBackup(file,{...attempt,answers:new Map()})).toEqual(stages)
+})
+
+it('checks one stage before playback, retaining older summaries without a duration',()=>{
+  const summaries=stages.map(stage=>stage.summary)
+  const legacy=summaries.map(({ticks: _ticks,...summary})=>summary)
+  const replay=structuredClone(stages[1].replay)
+  const inputs=new Map([[1,replay]])
+  expect(validExamArchive({attempt,summaries:legacy,inputs})).toBe(true)
+  expect(validExamArchive({attempt,summaries,inputs})).toBe(true)
+  replay.runs[0].ticks++
+  expect(validExamArchive({attempt,summaries,inputs})).toBe(false)
+  replay.runs[0].ticks=Number.MAX_SAFE_INTEGER
+  expect(validExamArchive({attempt,summaries:legacy,inputs})).toBe(false)
+  expect(validExamArchive({attempt,summaries:[{...summaries[0],ticks:-1},summaries[1]],inputs:new Map()})).toBe(false)
 })
 
 it('imports older results, pending reflections and available stages without inventing missing inputs',()=>{

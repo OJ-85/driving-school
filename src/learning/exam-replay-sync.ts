@@ -11,11 +11,14 @@ export function examStageTicks(value: unknown): number | undefined {
   const { summary, replay } = value as unknown as ExamReplayStage
   if (typeof summary.scenarioId !== 'string' || replay.scenarioId !== summary.scenarioId) return
   const ticks = savedReplayTicks(replay)
-  if (ticks !== undefined && validExamSummary(summary,ticks)) return ticks
+  if (ticks !== undefined && (summary.ticks === undefined || summary.ticks === ticks) &&
+      validExamSummary(summary,ticks)) return ticks
 }
 
-export function validExamSummary(summary: ExamReplaySummary, ticks: number) {
-  if (!summary || !validSavedAssessment(summary.assessment,ticks)) return false
+export function validExamSummary(summary: ExamReplaySummary, limit: number) {
+  if (!summary) return false
+  const ticks = summary.ticks === undefined ? limit : summary.ticks
+  if (!Number.isSafeInteger(ticks) || ticks < 0 || ticks > limit || !validSavedAssessment(summary.assessment,ticks)) return false
   for (const events of [summary.en,summary.sv]) {
     if (!Array.isArray(events) || events.length !== summary.assessment.events.length ||
         !events.every(event => event && typeof event.title === 'string' && event.title.length <= 4096 &&

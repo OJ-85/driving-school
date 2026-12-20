@@ -171,6 +171,31 @@ async root => {
     } finally { resume() }
     await focused('saved-exam-run-5')
     if (await warning.textContent() || await recover.isVisible()) throw Error('Stale warning after background repair')
-    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,localRuralRestore:true,atomicDownload:true,repairedParking:true,repairedInspection:true,backgroundRepair:true}
+    // Same scenario ID, different generated road. All six keys are still
+    // present, so recovery needs to validate this exam before skipping it.
+    await second.unroute(endpoint)
+    const wrong = {...expected[2].replay,seed:(expected[2].replay.seed+1)>>>0}
+    await second.evaluate(([id,replay])=>new Promise((resolve,reject)=>{
+      const request = indexedDB.open('ajovuoro')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('exam-replays','readwrite')
+        tx.objectStore('exam-replays').put(replay,[id,2])
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }),[fixture.id,wrong])
+    await second.locator('#saved-exam-run-2').click()
+    await warning.filter({hasText:'recording is damaged'}).waitFor()
+    await focused('history-exam-replay-status')
+    if (await second.locator('#saved-exam-run-2').count()) throw Error('Wrong generated route remained playable')
+    await recover.click()
+    await sync(second,done)
+    if (JSON.stringify(await savedStages()) !== JSON.stringify(expected)) throw Error('The original generated route was not restored')
+    await second.keyboard.press('Escape')
+    await focused('saved-exam-run-2')
+    if (await recover.isVisible()) throw Error('Stale warning after route repair')
+    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,localRuralRestore:true,atomicDownload:true,repairedParking:true,repairedInspection:true,backgroundRepair:true,repairedRoute:true}
   } finally { await Promise.all([origin.close(),destination.close()]) }
 }

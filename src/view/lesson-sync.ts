@@ -12,7 +12,7 @@ import { syncDrives } from './sync-drives'
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed' |
   'linkReady' | 'revoked' | 'linkUnsupported' | 'copied' | 'manualCopy'
 
-async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean, withPractice:boolean, withReplays:boolean) {
+async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean, withPractice:boolean, withReplays:boolean, verifyId?:string) {
   async function request(body: {attempts:SharedExam[]} | {after:string | null}) {
     const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',{...body,...(withPractice && {withPractice:true}),...(withReplays && 'after' in body && {withReplays:true})})
     if (!response.ok) throw Error()
@@ -41,7 +41,7 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
       if (!page.replays || typeof page.replays !== 'object' || Array.isArray(page.replays)) throw Error('Missing replay list')
       for (const attempt of history) {
         const status = Object.hasOwn(page.replays,attempt.id) ? page.replays[attempt.id] : undefined
-        const result = await syncExamReplay(send,attempt,replayStages.get(attempt.id),status)
+        const result = await syncExamReplay(send,attempt,replayStages.get(attempt.id),status,attempt.id === verifyId)
         if (result === 'shared') shared++
         if (result === 'skipped') skipped++
       }
@@ -147,8 +147,10 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   })
   document.getElementById('settings')!.addEventListener('close', () => { code.type = 'password'; controls() })
 
+  let recoveryId: string | undefined
   async function run(action: 'create' | 'merge' | 'delete' | 'share' | 'revoke') {
     if (busy) return
+    const verifyId = recoveryId
     const token = code.value.trim()
     if (action !== 'create' && !/^[A-Za-z0-9_-]{32}$/.test(token)) { notice = 'invalid'; render(); return }
     if (action === 'delete' && !window.confirm(lessonSyncText[language()].confirm)) return
@@ -209,7 +211,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         clipCount = result.clips === undefined ? undefined : clips.length
         exams = undefined
         if (result.examHistory === true) {
-          try { exams = await syncExams(send,acceptExams,result.examEvidence === true,result.examEvidence === true && result.examPractice === true,result.examEvidence === true && result.examReplays === true) }
+          try { exams = await syncExams(send,acceptExams,result.examEvidence === true,result.examEvidence === true && result.examPractice === true,result.examEvidence === true && result.examReplays === true,verifyId) }
           catch { notice = 'examFailed'; return }
         }
         drives = undefined
@@ -232,8 +234,10 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   remove.addEventListener('click', () => void run('delete'))
   return {
     render,
-    openRecovery(back:()=>void, refreshed:()=>void) {
+    openRecovery(id:string, back:()=>void, refreshed:()=>void) {
+      recoveryId = id
       document.getElementById('settings')!.addEventListener('close',() => {
+        recoveryId = undefined
         back()
         void merging?.then(refreshed)
       },{once:true})

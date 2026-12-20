@@ -1,4 +1,5 @@
 import { examReadiness, packExamStages, type ExamAttempt, type ExamReplayArchive, type ExamReplaySummary } from '../learning/exam'
+import { validExamArchive } from '../learning/exam-archive'
 import { needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { examResultText } from '../content/exam-result-text'
@@ -25,6 +26,9 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
   let recover: OpenSync | undefined
   const pending = new Map<string, ExamAttempt>()
   const recordings = new Map<string,{stages:ExamReplayArchive, writing?:Promise<void>}>()
+  // Recheck failed stages when returning from another replay or sync. The
+  // normal history list still reads only summaries and input keys.
+  const damaged = new Map<string,Set<number>>()
   let displayed = new Map<string, ExamAttempt>()
   let unfinished: ExamAttempt | undefined
   // Partial ratings belong only to this dialog. Never save them as submitted answers.
@@ -156,21 +160,29 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
           ? {summaries:pendingStages.map(stage => stage.summary),available:undefined}
           : await readExamReplayIndex(attempt.id)
         if (!dialog.open || request !== generation) return
-        if (!stages?.length) {
-          missing(copy.noRecording,0)
+        if (!stages || !validExamArchive({attempt,summaries:stages,inputs:new Map()})) {
+          missing(stages === undefined ? copy.noRecording : copy.damagedRecording,0)
           if (focusId) replayStatus.focus()
           return
         }
         if (available) {
+          const suspect = damaged.get(attempt.id)
+          for (const i of suspect ?? []) {
+            const replay = await readExamReplay(attempt.id,i)
+            if (!dialog.open || request !== generation) return
+            if (replay !== undefined && !validExamArchive({attempt,summaries:stages,inputs:new Map([[i,replay]])}))
+              available.delete(i)
+            else suspect?.delete(i)
+          }
           const index = stages.findIndex((_,i) => !available.has(i))
-          if (index >= 0) missing(available.size ? copy.partialRecording : copy.noRecording,index)
+          if (index >= 0) missing(suspect?.size ? copy.damagedRecording : available.size ? copy.partialRecording : copy.noRecording,index)
         }
         section.querySelector('h4')!.textContent = copy.tasks
         showExamStages(list,'saved-exam-run',stages.map((summary,index) => {
           const original = summary.assessment.events
           const events = language === 'fi' ? original : original.map((event,i) => ({...event,...summary[language][i]}))
           return {scenarioId:summary.scenarioId,original,events,available:available?.has(index) ?? true}
-        }),language,(index,origin,tick) => void openReplay(attempt.id,index,origin,stages[index],language,tick))
+        }),language,(index,origin,tick) => void openReplay(attempt,index,origin,stages,language,tick))
         section.hidden = false
         if (restored && restore.hidden) {
           replayStatus.classList.add('restored')
@@ -183,17 +195,22 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     }
   }
 
-  async function openReplay(id:string,index:number,origin:string,summary:ExamReplaySummary,language:LessonLanguage,tick?:number) {
+  async function openReplay(attempt:ExamAttempt,index:number,origin:string,summaries:ExamReplaySummary[],language:LessonLanguage,tick?:number) {
     const request = ++generation
+    const {id} = attempt
     try {
       const saved = recordings.get(id)?.stages[index]?.replay ?? await readExamReplay(id,index)
       if (!dialog.open || request !== generation) return
       // Another tab can remove a recording after the history list opened.
-      if (!saved) return select(replayStatus.id)
-      if (saved.scenarioId !== summary.scenarioId) throw Error('Unexpected stage recording')
+      if (saved === undefined) return select(replayStatus.id)
+      if (!validExamArchive({attempt,summaries,inputs:new Map([[index,saved]])})) {
+        const suspect = damaged.get(id) ?? new Set<number>()
+        damaged.set(id,suspect.add(index))
+        return select(replayStatus.id)
+      }
       if (needsCollisionEngine(saved.version)) await prepareCollisions()
       if (!dialog.open || request !== generation) return
-      play(id,origin,unpackReplay(saved),summary,language,tick)
+      play(id,origin,unpackReplay(saved),summaries[index],language,tick)
       dialog.close()
       el('play').focus()
     } catch {
