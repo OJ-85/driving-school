@@ -1475,6 +1475,7 @@ new ResizeObserver(([entry]) => {
     return
   }
   root.style.setProperty('--playback-height', Math.ceil(entry.contentRect.height) + 'px')
+  clips.keepReviewVisible()
   const active = document.activeElement
   if (active?.matches('#theory-question, #te-title, #theory-verdict') &&
       matchMedia('(max-width:760px) and (min-height:480px)').matches) {

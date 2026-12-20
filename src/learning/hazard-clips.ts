@@ -1,6 +1,7 @@
 import type { HazardClip } from './hazard-catalog'
 import { reconstruct, supportedReplayVersion, type Recording } from '../sim/replay'
 import { checkedInput } from '../sim/drive-input'
+import { HZ } from '../sim/vehicle'
 
 export { hazardClips, clipPassKey, type HazardClip } from './hazard-catalog'
 
@@ -26,4 +27,13 @@ export function clipTiming(clip: HazardClip, frame: number | null) {
   if (frame < onset) return {onset,deadline,result:'early' as const,offset:onset-frame}
   if (frame > deadline) return {onset,deadline,result:'late' as const,offset:frame-deadline}
   return {onset,deadline,result:'timely' as const,offset:frame-onset}
+}
+
+// Keep a second of context around both the scoring window and the learner's response.
+export function clipReviewRange(clip: HazardClip, response: number | null, lastFrame: number) {
+  const {onset,deadline}=clipTiming(clip,response)
+  return {
+    start: Math.max(0, Math.min(onset,response ?? onset)-HZ),
+    end: Math.min(lastFrame, Math.max(deadline,response ?? deadline)+HZ),
+  }
 }

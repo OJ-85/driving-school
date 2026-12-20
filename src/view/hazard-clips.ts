@@ -1,4 +1,4 @@
-import { clipFrames, clipPassKey, clipTiming, hazardClips } from '../learning/hazard-clips'
+import { clipFrames, clipPassKey, clipReviewRange, clipTiming, hazardClips } from '../learning/hazard-clips'
 import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -22,6 +22,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const panel = el('clip-panel')
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
+  const reviewButton = el('clip-review')
   const start = el('clip-start') as HTMLButtonElement
   const next = el('clip-next') as HTMLButtonElement
   const react = el('clip-react') as HTMLButtonElement
@@ -34,6 +35,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   let phase: 'loading'|'unavailable'|'ready'|'playing'|'paused'|'result' = 'ready'
   let position = 0, generation = 0
   let response: number | null = null
+  let review: {end:number,paused:boolean} | undefined
   let destination: {from:'progress'|'theory', resume:()=>void} | undefined
   const leaveLabel = () => destination?.from === 'theory' ? copy().backToTheory : destination ? copy().back : copy().leave
 
@@ -75,6 +77,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     showNext()
   }
   async function load() {
+    stopReview()
     const request = ++generation
     selected = hazardClips[select.selectedIndex]
     const translated = translation(selected.id), cue = document.createElement('span')
@@ -128,6 +131,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   el('open-clips').addEventListener('click',() => open())
   el('clip-leave').addEventListener('click',() => {
+    stopReview()
     generation++
     audio.siren()
     panel.hidden = true
@@ -140,12 +144,49 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (onReturn) onReturn.resume()
     else el('open-clips').focus()
   })
-  function move(frame: number) {
-    position = frame
-    seek.value = String(Math.floor(frame))
+  function showPosition() {
+    const frame = Math.floor(position)
+    seek.value = String(frame)
     seek.setAttribute('aria-valuetext',seconds(frame))
     el('clip-time').textContent = seconds(frame) + ' / ' + seconds(frames.length-1)
     redraw()
+  }
+  function stopReview() {
+    review = undefined
+    reviewButton.textContent = copy().review
+  }
+  function move(frame: number) {
+    stopReview()
+    position = frame
+    showPosition()
+  }
+  function pauseReview() {
+    if (!review) return
+    review.paused = true
+    reviewButton.textContent = copy().resumeReview
+  }
+  reviewButton.addEventListener('click', () => {
+    if (phase !== 'result' || panel.hidden) return
+    if (review && !review.paused) return pauseReview()
+    if (review) review.paused = false
+    else {
+      const {start,end} = clipReviewRange(selected,response,frames.length-1)
+      position = start
+      review = {end,paused:false}
+      showPosition()
+    }
+    reviewButton.textContent = copy().pauseReview
+    keepReviewVisible()
+  })
+  // The instruments may wrap after the first frame of the reviewed interval is drawn.
+  function keepReviewVisible() {
+    if (review && matchMedia('(max-width:760px) and (min-height:480px)').matches) {
+      const top = el('clip-track').getBoundingClientRect().top
+      const gap = el('viewport').getBoundingClientRect().bottom + 12 - top
+      const bottom = reviewButton.getBoundingClientRect().bottom
+      if (gap > 0 && bottom > 0 && bottom + gap <= innerHeight)
+        window.scrollBy({top:-gap,behavior:'instant'})
+    }
   }
   function finish() {
     phase = 'result'
@@ -208,6 +249,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   react.addEventListener('click',mark)
   function pausePlayback() {
+    if (review) return pauseReview()
     if (panel.hidden || phase !== 'playing') return
     phase = 'paused'
     audio.siren()
@@ -236,6 +278,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-title').textContent = open.textContent = copy().title
     select.labels![0].textContent = copy().select
     seek.labels![0].textContent = copy().seek
+    reviewButton.textContent = copy().review
     el('clip-response').textContent = copy().showResponse
     el('clip-deadline').textContent = copy().showDeadline
     el('clip-storage').textContent = copy().storage
@@ -244,7 +287,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   setLanguage()
   return {
-    setLanguage, acceptSyncedClips, open,
+    setLanguage, acceptSyncedClips, open, keepReviewVisible,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get frame() { return frames[Math.floor(position)] },
@@ -252,6 +295,13 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     get version() { return selected.version },
     mark, toggle,
     advance(elapsed: number) {
+      if (phase === 'result' && review && !review.paused) {
+        const previous = Math.floor(position)
+        position = Math.min(review.end, position + elapsed*HZ/2)
+        if (previous !== Math.floor(position)) showPosition()
+        if (position === review.end) stopReview()
+        return
+      }
       if (phase !== 'playing') return
       const next = position + elapsed*HZ
       if (next >= frames.length-1) finish()
