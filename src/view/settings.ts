@@ -10,7 +10,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   const list = document.getElementById('key-list')!
   const status = document.getElementById('key-status')!
   let language: LessonLanguage = 'fi'
-  let notice: 'changed' | 'reset' | 'pending' | 'taken' | { action: Action, key: string } | undefined
+  let notice: 'changed' | 'reset' | 'pending' | 'taken' | { action: Action, moved?: string } | undefined
   let sessionOnly = false
   let bindings: Bindings
   let alternates: Alternates
@@ -27,7 +27,12 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     const copy = keyMessages[language]
     let text = ''
     if (notice) {
-      text = typeof notice === 'string' ? copy[notice] : copy.swapped(keyActions[language][notice.action], keyName(notice.key, language))
+      if (typeof notice === 'string') text = copy[notice]
+      else {
+        const action = keyActions[language][notice.action]
+        const primary = keyName(bindings[notice.action], language)
+        text = notice.moved ? copy.moved(keyName(notice.moved,language), action, primary) : copy.swapped(action, primary)
+      }
       if (sessionOnly) text += ' ' + copy.session
     }
     status.textContent = text
@@ -83,6 +88,13 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     })
     select.addEventListener('blur', () => { if (pending) commit(); browsing = false })
   }
+  // Inspect the previous owner before refresh rebuilds the lookup. Only
+  // primary-to-primary conflicts swap keys. An alternate simply moves.
+  function changeNotice(action: Action, code: string): NonNullable<typeof notice> {
+    const owner = lookup.get(code)
+    if (!owner || owner === action) return 'changed'
+    return {action:owner, moved:alternates[owner] === code ? code : undefined}
+  }
   for (const action of actions) {
     const row = document.createElement('div')
     const label = document.createElement('label')
@@ -92,11 +104,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     select.replaceChildren(...availableKeys.map(code => new Option(code, code)))
     selectors.set(action, select)
     bindChoice(select, () => bindings[action], () => {
-      const other = lookup.get(select.value)
-      const message = other && other !== action
-        ? { action: other, key: bindings[action] }
-        : 'changed'
-      apply(assignKey(bindings, action, select.value), message)
+      apply(assignKey(bindings, action, select.value), changeNotice(action, select.value))
     })
     const second = document.createElement('select')
     second.id = 'binding-' + action + '-2'
@@ -110,7 +118,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
         renderNotice()
         return
       }
-      apply(bindings, 'changed', next)
+      apply(bindings, changeNotice(action, second.value), next)
     })
     const keys = document.createElement('div')
     keys.className = 'key-pair'

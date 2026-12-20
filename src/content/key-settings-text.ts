@@ -140,15 +140,18 @@ export const keyMessages = {
     changed: 'Näppäin vaihdettu.', pending: 'Vahvista valinta Enterillä tai siirtymällä pois valikosta. Esc peruu.', reset: 'Oletusnäppäimet palautettu.', session: 'Muutokset ovat käytössä tämän sivun sulkemiseen asti.',
     taken: 'Näppäin on jo toisen toiminnon päänäppäin. Vaihda se ensin.', none: 'Ei mitään', secondKey: (action: string) => action + ': toinen näppäin',
     swapped: (action: string, key: string) => action + ' käyttää nyt näppäintä ' + key + '.',
+    moved: (key:string, action:string, primary:string) => key + ' siirtyi toiseen käyttöön. ' + action + ' toimii edelleen näppäimellä ' + primary + '.',
   },
   sv: {
     changed: 'Tangenten har ändrats.', pending: 'Bekräfta valet med Enter eller genom att lämna listan. Esc ångrar.', reset: 'Standardtangenterna har återställts.', session: 'Ändringarna gäller tills du stänger sidan.',
     taken: 'Tangenten är redan huvudtangent för en annan funktion. Byt den först.', none: 'Ingen', secondKey: (action: string) => action + ': andra tangent',
     swapped: (action: string, key: string) => action + ' använder nu tangenten ' + key + '.',
+    moved: (key:string, action:string, primary:string) => key + ' har flyttats. ' + action + ' fungerar fortfarande med ' + primary + '.',
   },
   en: {
     changed: 'Key changed.', pending: 'Press Enter or leave the list to confirm. Esc cancels.', reset: 'Default keys restored.', session: 'These changes apply until you close this page.',
     taken: 'That key is already another action’s main key. Change that first.', none: 'None', secondKey: (action: string) => action + ': second key',
     swapped: (action: string, key: string) => action + ' now uses the ' + key + ' key.',
+    moved: (key:string, action:string, primary:string) => key + ' was reassigned. ' + action + ' still uses ' + primary + '.',
   },
 }
