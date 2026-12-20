@@ -166,6 +166,8 @@ Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun
 
 Hylätyn koeajon palautteesta voit avata hylkäyssyyhyn liittyvän harjoituspaketin. Esimerkiksi suojatien vaaratilanteen jälkeen harjoittelet jalankulkijan, näkemäesteen ja tielle juoksevan lapsen kohtaamista. Harjoituksen palautteesta voit jatkaa paketin seuraavaan ajoon. Löydät paketit myös skenaarioiden **Harjoitusvalikoimasta** ja suosituksen uudelleen **Oma edistyminen → Koehistoria** -kohdasta.
 
+Valitse **Palaa koeajon palautteeseen**, kun haluat tarkastella harjoitusta suositelleen koeajon tulosta. Painike avaa saman koeajon historiasta myös silloin, kun siellä on uudempi koeajo. Kun suljet edistymisnäkymän, voit jatkaa valitussa harjoituksessa. Paluupainike säilyy paketin tehtävien välillä ja poistuu, kun vaihdat harjoitusvalikoimaa tai lataat sivun uudelleen.
+
 Valitse **Skenaariot → Harjoitusvalikoima → Koivulan 12 perusharjoitusta**. Aloitat tien reunasta ja etenet risteysten, suojateiden ja kohtaamistilanteiden kautta koulun kohdalle. Neljännessä harjoituksessa ylität vilkkaan kadun kärkikolmion takaa. Muissa tehtävissä käytetään harjoituksen oletusliikennettä. Voit rajata listaa aiheen ja arviointialueen mukaan. Jos haluat säätää liikennetiheyttä itse, valitse **Kaikki harjoitukset**.
 
 Avaa **Oma edistyminen → Koivulan 12 perusharjoitusta** nähdäksesi suoritustesi määrän ja jatkaaksesi ensimmäisestä puuttuvasta tehtävästä. Myös aiempi ajo samoilla liikenneasetuksilla kelpaa. Jos vanhasta ajosta puuttuu liikennetiheys, se tulkitaan oletusliikenteeksi. Kummassakin paketissa suoritus edellyttää, että ajat alusta loppuun ilman kirjattuja virheitä. Uusinnan keskeltä jatkaminen on harjoittelua.

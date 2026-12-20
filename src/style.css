@@ -424,6 +424,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
   #lesson-goal:not([hidden]),#lesson-goal:not([hidden]) + .lead{font-size:1rem;line-height:1.35}
 }
 #exercise-picker label{font-size:.875rem;font-weight:650}
+#return-exam-feedback{width:100%;margin-top:.5rem;white-space:normal}
 #exercise-filters{margin-bottom:.8rem}
 #tools-menu{margin-top:.6rem}
 #tools-menu[open] summary{margin-bottom:.4rem}

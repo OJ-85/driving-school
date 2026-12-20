@@ -530,6 +530,7 @@
         </div>
         <p id="filter-count" role="status"></p>
         <button id="next-pack-exercise" type="button" class="secondary" hidden></button>
+        <button id="return-exam-feedback" type="button" class="secondary" aria-haspopup="dialog" aria-controls="history" hidden></button>
         <details id="tools-menu">
           <summary id="tools-summary">Teoria ja työkalut</summary>
           <button id="open-daily" type="button" class="secondary">Päivän haaste</button>
@@ -1265,7 +1266,7 @@
     </details>
     <section aria-labelledby="exam-history-title">
       <h3 id="exam-history-title">Koehistoria</h3>
-      <p id="exam-history-status" role="status"></p>
+      <p id="exam-history-status" role="status" tabindex="-1"></p>
       <div id="exam-history-content" hidden>
         <p id="exam-readiness"></p>
         <progress id="exam-streak" max="3" value="0" aria-labelledby="exam-readiness"></progress>

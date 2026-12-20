@@ -35,9 +35,17 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   const clear = document.getElementById('clear-filters')!
   const count = document.getElementById('filter-count')!
   const next = document.getElementById('next-pack-exercise') as HTMLButtonElement
+  const back = document.getElementById('return-exam-feedback') as HTMLButtonElement
+  let examPractice: { exercise: string, pack?: FailurePackId } | undefined
   let afterPractice = false
   let afterCleanRun = false
   let preferred: LessonLanguage = 'fi'
+
+  function clearExamReturn() {
+    examPractice = undefined
+    back.hidden = true
+    back.onclick = null
+  }
 
   // A failure pack always offers its next exercise; any other list offers it after a clean run.
   function showNext(show: boolean, clean = afterCleanRun) {
@@ -52,6 +60,9 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     }
   }
   function showSelection() {
+    if (examPractice && (examPractice.pack ? pack.value !== examPractice.pack : exercise.value !== examPractice.exercise)) {
+      clearExamReturn()
+    }
     // Keep the learner's custom setting when switching out of the core pack.
     traffic.disabled = pack.value === 'koivula'
     if (traffic.disabled) {
@@ -87,6 +98,8 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     const inFinland = pack.value === 'finland'
     const language = preferred
     const copy = pickerText[language]
+    back.lang = language
+    back.textContent = examResultText[language].back
     pack.labels![0].lang = pack.lang = preferred
     pack.labels![0].textContent = pickerText[preferred].pack
     pack.options[0].text = pickerText[preferred].all
@@ -168,6 +181,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   }
   topic.addEventListener('change', applyFilters)
   pack.addEventListener('change', () => {
+    clearExamReturn()
     topic.value = area.value = ''
     render(pack.value === 'koivula' ? koivulaIds[0] : exercise.value)
     changeExercise()
@@ -196,6 +210,12 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
 
   return {
     showNext,
+    clearExamReturn,
+    linkExam(open: () => void, pack?: FailurePackId) {
+      examPractice = {exercise: exercise.value, pack}
+      back.onclick = open
+      back.hidden = false
+    },
 
     setLanguage(language: LessonLanguage) {
       preferred = language
