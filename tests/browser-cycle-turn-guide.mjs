@@ -32,7 +32,7 @@ export default async function cycleTurnGuide(page,base) {
     await by('exercise').selectOption(scooter ? 'koivula-scooter-turn' : 'koivula-cycle-turn')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(({wait,late})=>{
+    const prompts=await page.evaluate(({wait,late})=>{
       const el=id=>document.getElementById(id)
       const held=new Set()
       function key(code,on) {
@@ -42,8 +42,17 @@ export default async function cycleTurnGuide(page,base) {
         window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
       }
       window.advance()
+      let entering,cleared,steered
       for(let t=0;t<1300 && el('review').hidden;) {
         const cue=el('description').textContent
+        if(!wait && t===174 && (!cue.includes('The e-scooter rider is approaching') ||
+          !cue.includes('Wait') || cue.includes('Steer right')))
+          throw Error('Expected warning before deliberate early turn: '+cue)
+        if(wait) {
+          if(cue.includes('The cyclist is crossing')) entering ??= t
+          if(cue.includes('The cyclist has crossed')) cleared ??= t
+          if(cue.startsWith('Steer right')) steered ??= t
+        }
         key('Digit3',late ? t===204 : t===0 || wait>0 && t>=wait+48 && t<wait+56)
         key('KeyE',late ? t===214 : t===8 || wait>0 && t===wait+60)
         key('KeyZ',wait===0 && t===16)
@@ -52,12 +61,14 @@ export default async function cycleTurnGuide(page,base) {
         // A held steering key has less lock at speed. Slow down for the tight bend.
         key('ArrowUp',t>=wait && Number(el('speed').textContent)<(wait ? 14 : 18))
         key('KeyA',cue.startsWith('Steer left'))
-        key('KeyD',cue.startsWith('Steer right'))
+        // Repeat the original early turn even though the instructor warns us.
+        key('KeyD',wait ? cue.startsWith('Steer right') : t>=174)
         const step=t<wait ? 8 : 2
         window.advance(step)
         t+=step
       }
       for(const code of held) key(code,false)
+      return {entering,cleared,steered}
     },{wait,late})
     assert.ok(await by('review').isVisible(),await text('description'))
     await click('review')
@@ -66,6 +77,7 @@ export default async function cycleTurnGuide(page,base) {
     assert.equal(await by('roundabout-routes').getAttribute('display'),'none')
     assert.equal(await by('recorded-routes').getAttribute('display'),'inline')
     assert.equal(await by('own-path').getAttribute('d'),'')
+    return prompts
   }
   await page.goto(base+'?seed=fixed')
   await ready()
@@ -128,7 +140,7 @@ export default async function cycleTurnGuide(page,base) {
 
   await reload()
   await language('en')
-  await drive(false,336)
+  const prompts=await drive(false,336)
   assert.match(await text('junction-guide-title'),/cyclist/)
   const entry=await jump('crossing')
   await checkView(1320,840,true)
@@ -137,6 +149,9 @@ export default async function cycleTurnGuide(page,base) {
   const y=Number(await by('rider-position').getAttribute('cy'))
   assert.ok(await by('trace-traffic-future').getAttribute('d'))
   const clear=await jump('across')
+  assert.ok(prompts.entering>=entry && prompts.entering<entry+8,JSON.stringify(prompts))
+  assert.ok(prompts.cleared>=clear && prompts.cleared<clear+8,JSON.stringify(prompts))
+  assert.ok(prompts.steered>prompts.cleared)
   await checkView(1320,840,false)
   assert.match(await text('shared-reading'),/Clear of cycle crossing/)
   assert.doesNotMatch(await text('shared-reading'),/Gap|Braking|Waiting/)
@@ -207,5 +222,5 @@ export default async function cycleTurnGuide(page,base) {
   await visibleExplanation(page)
   assert.equal(await text('shared-reading'),timing)
   assert.ok(await by('shared-reading').evaluate(node=>node.getBoundingClientRect().bottom<=innerHeight))
-  return {mirror,shoulder,turn,contact,entry,clear}
+  return {mirror,shoulder,turn,contact,entry,clear,prompts}
 }

@@ -7,7 +7,7 @@ import { cycleTurn, type CycleTurnState } from '../src/sim/cycle-turn'
 import { playRecording } from '../src/sim/headless'
 import { advanceSession, authoredRecording, newRecording, reconstruct, startRecording, type Recording } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { turnCue } from '../src/view/exercises'
+import { turnSteering } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
@@ -15,9 +15,8 @@ function drive(record:Recording,delay:number) {
   let state=startRecording(record)
   if (state.world!=='cycle-turn') throw Error('Expected a right turn')
   while (state.outcome==='driving') {
-    const cue=turnCue(state)
     const input:Input={...neutral,gas:state.tick>=delay,brake:state.tick<delay,
-      steer:cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0}
+      steer:turnSteering(state)}
     record.inputs.push(input)
     state=advanceSession(state,input,record.version) as CycleTurnState
   }

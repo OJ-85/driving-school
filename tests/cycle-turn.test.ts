@@ -3,14 +3,9 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { cycleTurn, startCycleTurn, stepCycleTurn, type CycleTurnState } from '../src/sim/cycle-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { turnCue } from '../src/view/exercises'
+import { turnSteering } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
-
-function steering(s: CycleTurnState) {
-  const cue = turnCue(s)
-  return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
-}
 
 function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 = 7, variant = cycleTurn.scenarios.standard) {
   let s = startCycleTurn(85, variant)
@@ -19,7 +14,8 @@ function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 =
   record.version = version
   while (s.outcome === 'driving') {
     const wait = s.tick < waitTicks
-    const input: Input = { ...neutral, gas: !wait, brake: wait, steer: steering(s) }
+    // Deliberate conflicts follow the original path regardless of live warnings.
+    const input: Input = { ...neutral, gas: !wait, brake: wait, steer: turnSteering(s) }
     if (prepare && s.tick === 2) input.signal = 'right'
     if (prepare && s.tick === 5) input.check = 'mirror-right'
     if (prepare && s.tick === 10) input.check = 'shoulder-right'

@@ -558,6 +558,8 @@ Valitse Koivukadun suojatien uusinnassa jarrutuksen alku. Vertaa sitä hetkeen, 
 
 **Oikea käännös pyörätien jatkeen yli** alkaa Koivukadulta D-vaihteella. Tarkista oikea sivupeili (3) ja oikea katve (E), näytä oikeaa vilkkua (X) ja sovita vauhti takaoikealta lähestyvään pyöräilijään. Ohjaa itse D- ja A-näppäimillä Lehmustien oikealle kaistalle. Uusinnan yläkuvassa keltainen viiva näyttää autosi ajolinjan ja sininen pyöräilijän tai sähköpotkulautailijan reitin. Valitse aikajanalta peilin tai katveen tarkistus ja vertaa sitä käännöksen alkuun. Voit myös siirtyä hetkeen, jolloin kulkija saapui pyörätien jatkeelle tai pääsi sen yli.
 
+Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet seuraavan puuttuvan tarkistuksen ja siihen määrittämäsi näppäimen. Peli kehottaa odottamaan, kun pyöräilijä tai sähköpotkulautailija on tulossa ajolinjallesi. Odotus jatkuu, kunnes myös pyörän tai laudan takareuna on ylittänyt kadun. Tarkista muu liikenne ennen kääntymistä. Jos vähennät huomautuksia tai poistat ne käytöstä, näet kääntymissuunnan ja kohdekadun.
+
 Molemmissa kuvakulmissa näkyvät ajonopeudet ja kulkijan matka pyörätien jatkeelle. Kun väli on enintään kymmenen metriä, näet myös lyhimmän etäisyyden kulkijaan. Yläkuvassa valkoinen viiva näyttää mittauskohdat. Vertaa käännöksen alkua hetkeen, jolloin kulkija joutui jarruttamaan.
 
 Kun käännyt Koivukadulta oikealle tai vasemmalle, seuraa mittarin vieressä näkyvää rajoitusta. Koivukadun 30 km/h vaihtuu Lehmustien 40 km/h:iin, kun auton keula siirtyy Lehmustielle. Uusinnassa voit valita ensimmäisen ylityksen, tarkistaa kadun ja rajoituksen sekä kokeilla käännöstä uudelleen rauhallisemmalla kaasulla.

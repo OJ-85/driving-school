@@ -27,7 +27,7 @@ import type { RoundaboutState } from '../sim/roundabout'
 import { behindOncomingLine, leftTurnLineDistance, oncomingClearedZ, oncomingDistance, type LeftTurnState } from '../sim/left-turn'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
-import { riderCrossing, type CycleTurnState } from '../sim/cycle-turn'
+import { riderCrossing, riderCrossingDistance, type CycleTurnState } from '../sim/cycle-turn'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, crossingEdge, crossingPosition, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
 import { isTurnWorld } from '../content/turn-roads'
@@ -444,8 +444,10 @@ export function turnLightCaption(s: LeftTurnState, language: LessonLanguage = 'f
   return copy.arrow + ' · ' + copy.lights[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
 }
 
-export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
-  const cue = turnSteeringCue(s, action => key(action, language), language, coach)
+export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi',
+  coach = true, steering: 'keyboard' | 'direct' = 'keyboard') {
+  const delay = steering === 'keyboard' ? keyboardSteeringDelay(s.speed) : 0
+  const cue = turnSteeringCue(s, action => key(action, language), language, coach, delay)
   const caption = s.world === 'left-turn' && turnLightCaption(s, language)
   return caption ? cue + ' ' + caption + '.' : cue
 }
@@ -503,25 +505,43 @@ function leftApproach(s:LeftTurnState, key:KeyLabel, language:LessonLanguage) {
   if (car) return copy.leftGap(key('steerLeft'))
 }
 
-function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage, coach: boolean) {
+function rightApproach(s:CycleTurnState, key:KeyLabel, language:LessonLanguage, delay:number) {
+  const copy = residentialCueText[language]
+  // Allow for steering buildup on restart, capped to avoid cutting the
+  // inside corner when the car has already reached its practice speed.
+  const lead = Math.min(0.45,delay * Math.max(0,s.speed))
+  const distance = distanceToTurn(s) - lead
+  let check = ''
+  if (!s.mirrorChecked) check = copy.rightMirror(key('mirror-right'))
+  else if (!s.shoulderChecked) check = copy.rightShoulder(key('shoulder-right'))
+  else if (s.hazardsSince != null) check = cityCueText[language].hazards(key('hazardLights'))
+  else if (s.signal !== 'right') check = copy.signalRight + ' (' + key('signalRight') + ').'
+
+  const position = riderCrossing(s)
+  // Keep the warning zone fixed as the car brakes. At the practice pace
+  // allow time to reach the turn and cross the track, including a restart.
+  // A distant rider in an edited exercise need not arrive during the turn.
+  const nearTurn = s.z <= turnRoads['cycle-turn'].southEdge + 10
+  const seconds = Math.max(0,distance) / 4 + 3 + Math.max(0,4 - s.speed) * 0.45
+  const closing = position === 'approaching' && nearTurn && riderCrossingDistance(s) <= s.cruise * seconds
+  const wait = closing || position === 'crossing'
+  if (!wait && !check && distance <= 0) return copy.cycleTurn(key('steerRight'))
+
+  const rider = wait || (s.mirrorChecked && s.shoulderChecked)
+    ? copy.rider(s.riderKind === 'scooter') + ' ' + copy[closing ? 'waitForRider' : position] : ''
+  const location = distance > 0 ? copy.turnDistance(Math.ceil(distance)) : ''
+  return [rider,check,location].filter(Boolean).join(' ')
+}
+
+function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage, coach: boolean, delay:number) {
   const copy = residentialCueText[language]
   const city = cityCueText[language]
   const right = s.world === 'cycle-turn'
   const road = turnRoads[s.world]
-  if (!right && !coach) return city.leftTask
-  if (!s.turning && !right) {
-    const prompt = leftApproach(s,key,language)
+  if (!coach) return right ? copy.rightTask : city.leftTask
+  if (!s.turning) {
+    const prompt = right ? rightApproach(s,key,language,delay) : leftApproach(s,key,language)
     if (prompt) return prompt
-  }
-  if (right && !s.turning && distanceToTurn(s) > 0) {
-    const prompts = []
-    if (!s.mirrorChecked) prompts.push(copy.rightMirror(key('mirror-right')))
-    if (!s.shoulderChecked) prompts.push(copy.rightShoulder(key('shoulder-right')))
-    if (s.signal !== 'right') prompts.push(copy.signalRight + ' (' + key('signalRight') + ').')
-    if (coach && s.mirrorChecked && s.shoulderChecked) {
-      prompts.push(copy.rider(s.riderKind === 'scooter') + ' ' + copy[riderCrossing(s)])
-    }
-    return [...prompts, copy.turnDistance(Math.ceil(distanceToTurn(s)))].join(' ')
   }
   const steer = turnSteering(s)
   if (steer > 0) return right ? copy.cycleTurn(key('steerRight')) : city.straightenRight(key('steerRight'))

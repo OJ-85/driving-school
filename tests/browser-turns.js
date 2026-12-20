@@ -37,7 +37,7 @@ async page => {
       await hold('ArrowDown',t<wait)
       await hold('ArrowUp',t>=wait && speed<cap)
       await hold('a',left && !wait ? t>=172 : cue.startsWith('Ohjaa vasemmalle'))
-      await hold('d',cue.startsWith('Ohjaa oikealle'))
+      await hold('d',!left && !wait ? t>=174 : cue.startsWith('Ohjaa oikealle'))
       if(wait) {
         await hold(left?'z':'x',t===2)
         await hold(left?'1':'3',t===6)

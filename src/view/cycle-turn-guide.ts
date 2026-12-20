@@ -6,8 +6,7 @@ import {turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {turnStreet} from '../sim/turn-route'
 import {eventsFor} from '../learning/assessment'
-import {riderFootprints} from '../sim/collisions'
-import {riderCrossing,type CycleTurnState} from '../sim/cycle-turn'
+import {riderCrossing,riderCrossingDistance,type CycleTurnState} from '../sim/cycle-turn'
 import type {Session} from '../sim/replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
@@ -33,7 +32,7 @@ export function riderGap(frame:CycleTurnState) {
 export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='cycle-turn') return
-  const scooter=end.riderKind==='scooter', length=riderFootprints[end.riderKind].y
+  const scooter=end.riderKind==='scooter'
   const copy=cycleTurnReplayText[language],review=residentialReview[language]
   const rider=copy.rider(scooter), gaze=cockpitGaze[language]
   const labels={...copy.labels,
@@ -87,7 +86,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     const other=[rider,speed(frame.cyclistSpeed)]
     if(frame.yielding) other.push(frame.cyclistSpeed>0 ? copy.braking : copy.waiting)
     // Use the same leading and trailing edges as the two timeline markers.
-    const remaining=frame.cyclistZ-length-road.southEdge
+    const remaining=riderCrossingDistance(frame)
     other.push(remaining>0 ? copy.toCrossing+' '+distance(remaining) :
       riderCrossing(frame)==='crossing' ? copy.onCrossing : copy.clear)
     const reading=[own.join(' · '),other.join(' · '),...checksAt(frame.tick)]

@@ -22,18 +22,18 @@ async root => {
     if (downloads) throw new Error('Physics loaded before a turning exercise was selected')
     const results = []
     for (const [scenario, delay, limit, tick, title, steerAt] of [
-      ['koivula-cycle-turn', 12, 18, 246, 'Pyöräilijän sivuutus läheltä'],
-      ['koivula-cycle-turn', 0, 18, 235, 'Osuma pyöräilijään'],
-      ['koivula-scooter-turn', 0, 23, 183, 'Sähköpotkulautailija joutui jarruttamaan',120],
-      ['koivula-scooter-turn', 0, 18, 236, 'Osuma sähköpotkulautailijaan'],
-      ['koivula-roundabout', 4, 20, 229, 'Kiertotilassa ajavan auton sivuutus läheltä'],
       // Reuse the recorded steering times while ignoring the instructor's warnings.
+      ['koivula-cycle-turn', 12, 18, 246, 'Pyöräilijän sivuutus läheltä',188],
+      ['koivula-cycle-turn', 0, 18, 235, 'Osuma pyöräilijään',172],
+      ['koivula-scooter-turn', 0, 23, 183, 'Sähköpotkulautailija joutui jarruttamaan',120],
+      ['koivula-scooter-turn', 0, 18, 236, 'Osuma sähköpotkulautailijaan',172],
+      ['koivula-roundabout', 4, 20, 229, 'Kiertotilassa ajavan auton sivuutus läheltä'],
       ['koivula-left-turn', 0, 22, 234, 'Vastaantulevan auton sivuutus läheltä · 1. auto',188],
       ['koivula-left-turn', 256, 18, 592, 'Vastaantulevan auton sivuutus läheltä · 2. auto',544],
       ['koivula-left-turn', 0, 25, 223, 'Osuma vastaantulevaan autoon · 1. auto',172],
       ['koivula-left-turn', 188, 18, 548, 'Osuma vastaantulevaan autoon · 2. auto',476],
-      ['koivula-cycle-turn', 8, 18, 255, 'Käännös poistui ajoreitiltä'],
-      ['koivula-scooter-turn', 8, 18, 247, 'Sähköpotkulautailijan sivuutus läheltä'],
+      ['koivula-cycle-turn', 8, 18, 255, 'Käännös poistui ajoreitiltä',184],
+      ['koivula-scooter-turn', 8, 18, 247, 'Sähköpotkulautailijan sivuutus läheltä',184],
     ]) {
       await page.getByLabel('Valitse harjoitus').selectOption(scenario)
       await page.waitForFunction(() => !document.getElementById('primary').disabled, null, { polling: 25 })
