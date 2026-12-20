@@ -29,7 +29,7 @@ async page => {
         const el=id=>document.getElementById(id)
         const tip=el('bend-speed')
         return {cue:el('description').textContent,speed:Number(el('speed').textContent),
-          target:tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])}
+          target:tip.hidden ? Number(el('speed-limit').textContent)-2 : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])}
       })
       if (wait && !(target>0)) throw Error('Missing practice speed')
       if (wait && accelerating !== (speed < target)) {

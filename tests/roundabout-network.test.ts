@@ -63,7 +63,7 @@ it('coaches the full second exit on the edited road', () => {
   let s = startRoundabout()
   while (s.outcome === 'driving') {
     const signal = s.phase === 'past-first' ? 'right' as const : undefined
-    s = stepRoundabout(s,{...neutral,gas:s.tick>=230,brake:s.tick<230,steer:roundaboutSteering(s),signal})
+    s = stepRoundabout(s,{...neutral,gas:s.tick>=230 && s.speed*3.6<27,brake:s.tick<230,steer:roundaboutSteering(s),signal})
   }
   expect(s).toMatchObject({outcome:'finished',phase:'exit',events:[]})
   expect(roundaboutCue(s)).toContain('Testitie')

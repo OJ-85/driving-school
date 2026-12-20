@@ -2,7 +2,8 @@ import type { FileVariant } from '../content/road-scenarios'
 import { circulatingApproachM, type AuthoredRoundabout } from '../content/authored-scenario'
 import { trackClosePass, type PassSample } from './close-pass'
 import type { Recording } from './replay'
-import { roadUserContact } from './collisions'
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
+import { carHalfSize, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { stepTwoLaneRoundabout, startTwoLaneDrive, type TwoLaneDrive } from './two-lane-roundabout'
 import { circularPose, dualStartAngle, circulatingPose, innerBodyRadius, onRoundaboutRoad, roundaboutNetworkFor, roundabout, roundaboutRoute } from './roundabout-road'
@@ -18,7 +19,7 @@ export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
   trafficSpeed: number
   braking: boolean
   pendingPass?: PassSample
-  events: { tick: number, rule: keyof typeof roundabout.rules, closePass?:PassSample['closePass'] }[]
+  events: (({ tick: number, rule: keyof typeof roundabout.rules } | SpeedEvent) & {closePass?:PassSample['closePass']})[]
 }
 export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typeof roundabout> = roundabout.scenarios.standard, draft?: AuthoredRoundabout): RoundaboutState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
@@ -55,7 +56,13 @@ function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpe
   return false
 }
 
-export function stepRoundabout(prev: RoundaboutState, input: Input, version: Recording['version'] = 38): RoundaboutState {
+export const roundaboutSpeedVersion = 74
+
+export function roundaboutStreet(frame:Pose & {scenarioId:string}) {
+  return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-carHalfSize.y))
+}
+
+export function stepRoundabout(prev: RoundaboutState, input: Input, version: Recording['version'] = roundaboutSpeedVersion): RoundaboutState {
   if (prev.outcome !== 'driving') return prev
   const collisionVersion = version===1 ? 1 : 2
   const next = prev.dual ? stepTwoLaneRoundabout(prev,input,collisionVersion,version>=38)
@@ -69,8 +76,12 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: Rec
   if (pass.completed) {
     const event = {tick:pass.completed.tick,rule:'nearMiss' as const,closePass:pass.completed.closePass}
     next.events = [...next.events,event].sort((a,b)=>a.tick-b.tick)
-    next.eventTick = next.events[0].tick
   }
+  if (version>=roundaboutSpeedVersion) {
+    const speed = firstSpeedEvent(next.events,next.tick,Math.abs(next.speed),roundaboutStreet(next).limit)
+    if (speed) next.events = [...next.events,speed]
+  }
+  next.eventTick = next.events[0]?.tick ?? null
   return next
 }
 

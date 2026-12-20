@@ -31,18 +31,18 @@ async function verifyPass(s:RoundaboutState,record:Recording,tick:number,cm:numb
   }
   expect((await playRecording(saved)).state).toEqual(s)
   const legacy=reconstruct({...record,version:record.authored ? 17 : 2}).at(-1) as RoundaboutState
-  expect(legacy.events).toEqual(s.events.filter(e=>!e.closePass))
+  expect(legacy.events).toEqual(s.events.filter(e=>!e.closePass && e.rule!=='speed'))
   expect(legacy.trafficDistance).toBe(s.trafficDistance)
 }
 
 describe('authored roundabout exercises', () => {
-  function run(template: RoundaboutTemplate, entryGapM: number) {
+  function run(template: RoundaboutTemplate, entryGapM: number, cruiseKmh=27) {
     const draft = {...roundaboutDraft(template), entryGapM, circulatingKmh:21.6}
     const record = authoredRecording(readAuthoredScenario(JSON.parse(JSON.stringify(draft))))
     let s = startRecording(record) as RoundaboutState
     while (s.outcome === 'driving') {
       const signalPhase = template === 'first' ? 'approach' : template === 'third' ? 'past-second' : 'past-first'
-      const input: Input = {...neutral, gas:true, steer:roundaboutSteering(s)}
+      const input: Input = {...neutral, gas:s.speed*3.6<cruiseKmh, steer:roundaboutSteering(s)}
       if (s.phase === signalPhase && s.signal === 'off') input.signal = 'right'
       record.inputs.push(input)
       s = stepRoundabout(s,input)
@@ -61,8 +61,8 @@ describe('authored roundabout exercises', () => {
     expect((await playRecording(JSON.parse(JSON.stringify(packReplay(record))))).state).toEqual(s)
   })
   it('replays the measured pass in an edited third-exit drive',async()=>{
-    const {s,record}=run('third',19)
-    expect(record.version).toBe(39)
+    const {s,record}=run('third',19,Infinity)
+    expect(record.version).toBe(75)
     await verifyPass(s,record,203,35)
   })
   it('uses the edited speeds, isolates the draft and rejects incompatible replay metadata', () => {
@@ -77,15 +77,15 @@ describe('authored roundabout exercises', () => {
   })
 })
 
-function drive(wait: number, signal: 'early' | 'timely' | 'none', version: Recording['version'] = 38) {
+function drive(wait: number, signal: 'early' | 'timely' | 'none', version: Recording['version'] = 74, cruiseKmh=27) {
   const record = newRecording(85, roundabout.scenarios.standard.id)
-  expect(record.version).toBe(38)
+  expect(record.version).toBe(74)
   record.version = version
   let s = startRoundabout(record.seed)
   let startedSignal = false
   const phases = new Set([s.phase])
   while (s.outcome === 'driving') {
-    const input: Input = { ...neutral, gas: s.tick >= wait, brake: s.tick < wait, steer: roundaboutSteering(s) }
+    const input: Input = { ...neutral, gas: s.tick >= wait && s.speed*3.6<cruiseKmh, brake: s.tick < wait, steer: roundaboutSteering(s) }
     if (!startedSignal && ((signal === 'timely' && s.phase === 'past-first') || signal === 'early')) {
       input.signal = 'right'
       startedSignal = true
@@ -98,7 +98,7 @@ function drive(wait: number, signal: 'early' | 'timely' | 'none', version: Recor
 }
 describe('single-lane roundabout, second exit', () => {
   it('opens the near miss on the closest approach to the circulating car',async()=>{
-    const {s,record}=drive(24,'timely')
+    const {s,record}=drive(24,'timely',74,Infinity)
     await verifyPass(s,record,309,23)
     expect(()=>startRecording({...record,scenarioId:'koivula-left-turn'})).toThrow()
     expect(()=>startRecording({...record,version:39})).toThrow()
@@ -113,7 +113,7 @@ describe('single-lane roundabout, second exit', () => {
     expect(reconstruct(record).at(-1)).toEqual(s)
   })
   it.each([1, 2] as const)('replays a forced brake and the circulating car contact in version %i', version => {
-    const { s, record } = drive(0, 'timely', version)
+    const { s, record } = drive(0, 'timely', version, Infinity)
     expect(s).toMatchObject({ outcome: 'collision', tick: 193 })
     expect(s.events).toContainEqual({ rule: 'contact', tick: 193 })
     expect(s.events.some(event=>event.closePass)).toBe(false)
@@ -147,7 +147,7 @@ describe('single-lane roundabout, second exit', () => {
     let lowestSpeed = s.speed
     while (s.outcome === 'driving') {
       const advance = s.z < 17 || s.phase !== 'approach'
-      const input: Input = { ...neutral, gas: advance, steer: roundaboutSteering(s) }
+      const input: Input = { ...neutral, gas: advance && s.speed*3.6<27, steer: roundaboutSteering(s) }
       if (s.phase === 'past-first' && s.signal === 'off') input.signal = 'right'
       s = stepRoundabout(s, input)
       lowestSpeed = Math.min(lowestSpeed, s.speed)

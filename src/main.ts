@@ -5,7 +5,7 @@ import { lazyTheoryPractice } from './view/lazy-theory'
 import { signImages } from './view/traffic-sign'
 import { motorwayLimit } from './sim/motorway'
 import { motorway, winterMotorway } from './content/motorway-road'
-import { roundaboutNetworkFor } from './sim/roundabout-road'
+import { roundaboutStreet } from './sim/roundabout'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { ruralTourText } from './content/rural-tour-text'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
@@ -1640,7 +1640,7 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {
     case 'kamppi': return {name:stationText[language][frame.along<stationFork ? 'street' : 'station'],limit:30}
     case 'kallio': return {name:frame.route ? streetName(routePosition(recordedKallioRoute(frame),frame).segment.road,language) : kallioText[language].street,limit:frame.speedLimit ?? kallioBlock.limit}
-    case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
+    case 'roundabout': return roundaboutStreet(frame)
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
@@ -1736,7 +1736,7 @@ function instruments(frame: Session) {
   }
   const limit = el('speed-limit')
   const street = streetAtCar(frame,language)
-  const over = (frame.world==='street' || frame.world==='crossing') && street && frame.speed>street.limit/3.6
+  const over = (frame.world==='street' || frame.world==='crossing' || frame.world==='roundabout') && street && frame.speed>street.limit/3.6
   const rounded = Math.round(Math.abs(frame.speed)*3.6)
   speed.textContent = over && rounded===street?.limit ? '>'+rounded : String(rounded)
   speed.classList.toggle('over-limit',over)

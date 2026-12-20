@@ -37,7 +37,7 @@ it.each(routes)('navigates, assesses and replays exit $exit', ({variant,exit,sig
       expect(guidance.instruction).toContain(voice[guidance.voice])
       spoken.add(guidance.voice)
     }
-    const input: Input = {...neutral,gas:state.tick>=230,brake:state.tick<230,steer:roundaboutSteering(state)}
+    const input: Input = {...neutral,gas:state.tick>=230 && state.speed*3.6<27,brake:state.tick<230,steer:roundaboutSteering(state)}
     if (!signalled && state.phase === signalPhase) {
       input.signal = 'right'
       signalled = true
@@ -63,7 +63,7 @@ it.each(routes)('identifies taking a different exit from $exit and names the int
   let state = startRoundabout(85,variant)
   const other = routes[exit%routes.length].variant.id
   while (state.outcome === 'driving') {
-    state = stepRoundabout(state,{...neutral,gas:state.tick>=230,brake:state.tick<230,
+    state = stepRoundabout(state,{...neutral,gas:state.tick>=230 && state.speed*3.6<27,brake:state.tick<230,
       steer:roundaboutSteering({...state,scenarioId:other})})
   }
   expect(state.outcome).toBe('off-route')
@@ -81,7 +81,7 @@ it('explains an early signal for the third exit even after the first exit has pa
   let state = startRoundabout(85,roundabout.scenarios.third)
   let signalled = false
   while (state.outcome === 'driving') {
-    const input: Input = {...neutral,gas:state.tick>=230,brake:state.tick<230,steer:roundaboutSteering(state)}
+    const input: Input = {...neutral,gas:state.tick>=230 && state.speed*3.6<27,brake:state.tick<230,steer:roundaboutSteering(state)}
     if (!signalled && state.phase === 'past-first') {
       input.signal = 'right'
       signalled = true

@@ -31,7 +31,8 @@ function drive(variant:keyof typeof roundabout.scenarios,delay:number,mode:'norm
       if(s.tick===delay+26 || (s.dual.outerAt!==null && angle>1.65 && angle<2.35 && s.signal!=='right')) input.signal='right'
     } else {
       input.brake=s.tick<delay
-      input.gas=!input.brake
+      // Preserve the full-throttle contact and close-pass trajectories.
+      input.gas=!input.brake && (delay===0 || delay===24 || s.speed*3.6<27)
       if(s.tick<12) input.look=-1
       if(!signalled && mode!=='skip' && (mode==='early' || s.phase===prompt)) {
         input.signal='right'
@@ -172,7 +173,7 @@ it('keeps the forced brake before entry and stops both traces at contact',()=>{
   expect(describe(frames[168]).reading).not.toContain('give-way line')
   expect(describe(end).reading).toContain('Gap 0 cm')
   expect(roundaboutGap(end)?.path).toBe('')
-  expect(roundaboutReplay(reconstruct({...record,version:2}))!.timeline).toEqual(replay.timeline)
+  expect(roundaboutReplay(reconstruct({...record,version:2}))!.timeline).toEqual(replay.timeline.filter(m=>m.key!=='speed'))
 })
 
 it('seeks to the closest approach before the simulation confirms the pass',()=>{
