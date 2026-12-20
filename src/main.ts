@@ -1558,7 +1558,7 @@ function practiceCue(s: PracticeState) {
   if (s.cabin.technical) return inspectionText[language].cue
   return handlingCue(s, language, controls.label)
 }
-function drivingCue(s: Session) {
+function drivingCue(s: Session, steering: 'keyboard' | 'direct' = 'keyboard') {
   if (s.world==='kallio') return kallioDrivingHint(s,cockpitLanguage())
   if (s.world==='kamppi') return stationHint(s,cockpitLanguage())
   if (s.tick < live.rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
@@ -1572,7 +1572,7 @@ function drivingCue(s: Session) {
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
   if (s.world === 'free-drive') return freeCue(s,cockpitLanguage())
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
-  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks)
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks, steering)
   if (s.world === 'school') {
     const copy = schoolZoneText[cockpitLanguage()]
     if (s.z - 2.2 > schoolRoad.signs[1].z) return copy.approach(schoolRoad.signs[1].limit)
@@ -1931,7 +1931,7 @@ function drawFrame(time: number) {
     }
     let drivingHint: string | undefined
     if (!exam || state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted') {
-      drivingHint = drivingCue(freePreview ?? state)
+      drivingHint = drivingCue(freePreview ?? state, pad.connected && !keyboardSteering ? 'direct' : 'keyboard')
       const description = el('description')
       if (description.textContent !== drivingHint) description.textContent = drivingHint
     }

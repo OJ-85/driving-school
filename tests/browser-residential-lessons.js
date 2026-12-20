@@ -137,7 +137,7 @@ async (root, {returningLearner,language:requested} = {}) => {
           const cue = get('description').textContent
           if (get('description').lang !== language) throw Error('Wrong live cue language for '+task)
           for (const name of required) if (cue.includes(copy[name])) seen.add(name)
-          if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('('+indicator+')')) throw Error('Wrong turn signal')
+          if (task === 'turn' && cue.includes(copy.turn) && cue.includes('('+indicator+')')) throw Error('Signal requested before mirror check')
           if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('('+indicator+')')) throw Error('Wrong exit signal')
           const waiting = !seen.has(resume)
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) braking = true
@@ -167,6 +167,7 @@ async (root, {returningLearner,language:requested} = {}) => {
           window.advanceFrame()
         }
         for (const code of keys) hold(code,false)
+        if (task === 'turn' && !signalled) throw Error('Missing turn signal prompt for '+indicator)
         if (!tip.hidden || bend && !cleared) throw Error('Practice speed did not clear on exit from '+task)
         if (seen.size !== required.length || get('review').hidden || get('continue-lesson').hidden)
           throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent+' '+get('rule-events').textContent)

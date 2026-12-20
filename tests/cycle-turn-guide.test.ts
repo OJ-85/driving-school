@@ -7,7 +7,7 @@ import {cycleTurn,startCycleTurn,stepCycleTurn} from '../src/sim/cycle-turn'
 import {newRecording,reconstruct,type Recording} from '../src/sim/replay'
 import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
 import {cycleTurnConflictTick,cycleTurnGuide,riderGap} from '../src/view/cycle-turn-guide'
-import {turnCue} from '../src/view/exercises'
+import {turnCue,turnSteering} from '../src/view/exercises'
 import {cycleTurnFraming} from '../src/view/world-views'
 import {recordedTrace} from '../src/view/recorded-trace'
 
@@ -19,9 +19,8 @@ function drive(scooter:boolean,wait:number,prepare=true,version:Recording['versi
   record.version=version
   let s=startCycleTurn(record.seed,variant)
   while(s.outcome==='driving') {
-    const cue=turnCue(s),t=s.tick
-    const input:Input={...neutral,gas:t>=wait,brake:t<wait,
-      steer:cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0}
+    const t=s.tick
+    const input:Input={...neutral,gas:t>=wait,brake:t<wait,steer:turnSteering(s)}
     if(prepare) {
       if(t===2) input.signal='right'
       if(t===5) input.check='mirror-right'
@@ -59,7 +58,8 @@ it.each([false,true])('shows checks and crossing edges on a clean turn (scooter 
   expect(tick('turn')).toBe(frames.findIndex(f=>f.turning))
   const prompt=(i:number)=>turnCue(frames[i],undefined,'en')
   const rider=scooter ? 'The e-scooter rider' : 'The cyclist'
-  expect(prompt(0)).toContain('Signal right')
+  expect(prompt(0)).toContain('right mirror')
+  expect(prompt(0)).not.toContain('Signal right')
   expect(prompt(3)).not.toContain('Signal right')
   expect(prompt(6)).not.toContain('right mirror')
   expect(prompt(6)).toContain('right shoulder')
@@ -86,9 +86,12 @@ it('restores a cancelled or incorrect indicator prompt and keeps the remaining c
   const mapped=(action:string)=>'key-'+action
   for(const signal of ['left','off'] as const) {
     const cue=turnCue({...s,shoulderChecked:true,signal},mapped,'en')
-    expect(cue).toContain('(key-signalRight)')
+    expect(cue).not.toContain('(key-signalRight)')
     expect(cue).toContain('(key-mirror-right)')
     expect(cue).not.toContain('key-shoulder-right')
+    const ready=turnCue({...s,mirrorChecked:true,shoulderChecked:true,signal},mapped,'en')
+    expect(ready).toContain('(key-signalRight)')
+    expect(ready).not.toContain('key-mirror-right')
   }
 })
 

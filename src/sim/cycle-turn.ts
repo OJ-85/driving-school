@@ -46,10 +46,14 @@ export function alignedAfterCycleTurn(car: Pick<Vehicle,'x'|'heading'>) {
   return car.x > cycleTurn.map.trackX && Math.abs(car.heading - Math.PI / 2) < 0.17
 }
 
+export function riderCrossingDistance(s: CycleTurnState) {
+  return s.cyclistZ - riderFootprints[s.riderKind].y - road.southEdge
+}
+
 // Contact with either edge still counts as occupying the crossing.
 export function riderCrossing(s: CycleTurnState) {
   const half = riderFootprints[s.riderKind].y
-  if (s.cyclistZ - half > road.southEdge) return 'approaching'
+  if (riderCrossingDistance(s) > 0) return 'approaching'
   if (s.cyclistZ + half < road.northEdge) return 'across'
   return 'crossing'
 }

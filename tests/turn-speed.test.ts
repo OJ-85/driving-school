@@ -29,7 +29,8 @@ function finish(record:Recording,initial:Turn,correct=false) {
   let s=initial
   const side=s.world==='left-turn'?'left':'right'
   while(s.outcome==='driving') {
-    const cue=turnCue(s),wait=s.tick<400
+    // This driver applies full steering directly without the keyboard ramp.
+    const cue=turnCue(s,undefined,'fi',true,'direct'),wait=s.tick<400
     const input:Input={...neutral,brake:wait,
       gas:!wait && (!correct || s.speed*3.6<turnStreet(s.world,s).limit-2),
       steer:cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0}

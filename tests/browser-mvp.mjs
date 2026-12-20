@@ -85,7 +85,7 @@ function drive({task,correct,resume,labels}) {
     if(correct || turn) {
       // Reproduce the original collision even when the instructor warns us to wait.
       key('KeyA',!correct && task==='left-turn' ? t>=171 : cue.startsWith(labels.left))
-      key('KeyD',cue.startsWith(labels.right))
+      key('KeyD',!correct && task==='cycle-turn' ? t>=174 : cue.startsWith(labels.right))
     }
     if(!correct) {
       // Stay in the lane through turns to reach the actual conflict.
