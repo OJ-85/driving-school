@@ -62,7 +62,7 @@ import cityLessons from '../content/city-lessons.json'
 import { previousResidentialFeedback, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
 
-import { areas, type Area } from './areas'
+import { areas, failingExamGrade, type Area } from './areas'
 import type { FailurePackId } from '../content/failure-packs'
 export { areas, type Area }
 const [handling, others, anticipation, self] = areas
@@ -790,7 +790,6 @@ export function examFailure(grades: readonly (Grade | null)[], danger: boolean, 
   const copy = assessmentText[language]
   if (interruptedByExaminer) return copy.interruption
   if (danger) return copy.danger
-  if (grades.includes(1)) return copy.gradeOne
-  if (grades.filter(grade => grade === 2).length > 1) return copy.gradeTwos
-  return null
+  const failure = failingExamGrade(grades)
+  return failure ? copy[failure] : null
 }

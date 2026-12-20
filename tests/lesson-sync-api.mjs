@@ -100,7 +100,8 @@ test('two devices merge lesson progress, including concurrent and retried reques
   newest.endedAt = 2
   newest.reason = 'Keskeytys'
   assert.equal((await history(code,{attempts:[pending,...batch]})).status,400)
-  for (const bad of [{...rated,answers:[0,1,1,1]},{...rated,scores:[]},{...rated,route:{seed:-1,description:'x'}},{...rated,inputs:[]}]) {
+  for (const bad of [{...rated,answers:[0,1,1,1]},{...rated,scores:[]},{...rated,route:{seed:-1,description:'x'}},{...rated,inputs:[]},
+    {...rated,reason:' '},{...rated,endedAt:9e15},{...rated,scores:areas.map(area=>({area,grade:2}))}]) {
     assert.equal((await history(code,{attempts:[pending,bad]})).status,400)
   }
   assert.deepEqual(await (await history(code,{after:null})).json(),{attempts:[],next:null})

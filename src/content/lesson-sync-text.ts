@@ -1,5 +1,6 @@
 export const lessonSyncText = {
   fi:{
+    examPartial:'Osaa tämän selaimen koeajoista ei voitu lukea. Koeajoja ei lähetetty. Jos toisella laitteella on ehjä kopio, synkronoi se ensin ja yritä uudelleen.',
     manageLink:'Hallitse päivittyvää lukulinkkiä…', instructorHeading:'Opettajan lukuoikeus', instructorHelp:'Linkin saaja näkee synkronoitujen harjoitusajojen määrän, viimeisimmät osa-aluearviot ja toistuvat havainnot. Viidestä viimeisimmästä ajosta näkyvät myös ajankohta, harjoitus, mahdollinen tuntinumero, tulos ja havaintojen määrä. Saaja näkee myös suoritettujen oppituntien ja koeajojen määrät sekä viimeisimmän koeajon ajankohdan, tyypin ja itsearvioinnin jälkeen tuloksen. Tiedot päivittyvät synkronoinnin yhteydessä. Päivätyn linkin valinnat eivät koske tätä linkkiä. Voit perua lukuoikeuden millä tahansa laitteella tilikoodillasi.',
     share:'Luo tai näytä opettajan linkki', revoke:'Peru opettajan lukuoikeus…', linkLabel:'Päivittyvä lukulinkki', copyLink:'Kopioi lukulinkki', preview:'Avaa opettajan näkymä',
     linkReady:'Opettajan lukulinkki on valmis jaettavaksi.', revoked:'Opettajan lukuoikeus on peruttu.', confirmRevoke:'Poistetaanko käytöstä tämän tilin opettajan lukulinkki kaikilta sen saaneilta?',
@@ -18,6 +19,7 @@ export const lessonSyncText = {
     invalid:'Tarkista tilikoodi. Tiliä ei löytynyt.', failed:'Synkronointi epäonnistui. Tarkista yhteys ja yritä uudelleen.', local:'Palvelin vastaanotti merkinnät, mutta tallennus tälle laitteelle epäonnistui. Yritä synkronointia uudelleen.',
   },
   sv:{
+    examPartial:'Vissa körprov i webbläsaren kunde inte läsas. Inga körprov skickades. Om det finns en oskadad kopia på en annan enhet, synkronisera den först och försök igen.',
     manageLink:'Hantera läslänken som uppdateras…', instructorHeading:'Lärarens läsbehörighet', instructorHelp:'Den som har länken ser antalet synkroniserade övningskörningar, de senaste vitsorden per delområde och återkommande observationer. För de fem senaste körningarna visas även tidpunkt, övning, eventuellt lektionsnummer, resultat och antal observationer. Mottagaren ser också antalet slutförda lektioner och körprov samt tidpunkt, typ för det senaste körprovet och resultatet efter den egna bedömningen. Uppgifterna uppdateras vid synkronisering. Valen för den daterade länken gäller inte här. Du kan återkalla behörigheten från vilken enhet som helst med din kontokod.',
     share:'Skapa eller visa lärarens länk', revoke:'Återkalla lärarens läsbehörighet…', linkLabel:'Läslänk som uppdateras', copyLink:'Kopiera läslänken', preview:'Öppna lärarvyn',
     linkReady:'Lärarens läslänk är klar att delas.', revoked:'Lärarens läsbehörighet har återkallats.', confirmRevoke:'Vill du inaktivera kontots läslänk för alla som har fått den?',
@@ -36,6 +38,7 @@ export const lessonSyncText = {
     invalid:'Kontrollera kontokoden. Kontot hittades inte.', failed:'Synkroniseringen misslyckades. Kontrollera anslutningen och försök igen.', local:'Servern tog emot markeringarna, men de kunde inte sparas på enheten. Försök synkronisera igen.',
   },
   en:{
+    examPartial:'Some driving tests in this browser could not be read. No driving tests were uploaded. If another device has an intact copy, sync it first and try again.',
     manageLink:'Manage updating instructor link…', instructorHeading:'Instructor access', instructorHelp:'Anyone with the link can see your synced practice-drive count, recent grades for each assessment area, and recurring observations. For your five latest drives, it also shows the time, exercise, lesson number if applicable, outcome and number of observations. It also includes completed lesson and driving test counts, plus the date, time and type of the latest test. The result appears after self-assessment. The report updates when you sync. Choices for dated links do not apply here. You can revoke access from any device with your account code.',
     share:'Create or show instructor link', revoke:'Revoke instructor access…', linkLabel:'Updating read-only link', copyLink:'Copy read-only link', preview:'Open instructor view',
     linkReady:'Your instructor link is ready to share.', revoked:'Instructor access revoked.', confirmRevoke:'Disable this account’s instructor link for everyone who has received it?',

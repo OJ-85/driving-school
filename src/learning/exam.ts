@@ -242,12 +242,15 @@ export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='sh
     ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
 }
 
-export function examReadiness(attempts: readonly ExamAttempt[]) {
+export function examReadiness(attempts: readonly ExamAttempt[], latestDamage?: number) {
   let passed = 0
   for (const attempt of [...attempts].sort(newestFirst)) {
+    // A missing result cannot be counted as either a pass or a failure.
+    // A newer failure or three newer passes settle the count independently.
+    if (latestDamage !== undefined && attempt.endedAt <= latestDamage) return 'damaged'
     if (!readBackupAnswers(attempt.answers)) return null
-    if (attempt.reason !== null) break
-    if (++passed === 3) break
+    if (attempt.reason !== null) return passed
+    if (++passed === 3) return passed
   }
-  return passed
+  return latestDamage === undefined ? passed : 'damaged'
 }

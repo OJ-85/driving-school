@@ -5,7 +5,7 @@ import { prepareCollisions } from '../sim/collisions'
 import { examResultText } from '../content/exam-result-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { newestFirst, unpackReplay } from '../learning/history'
-import { readExamAttempts, saveExamAttempt, readExamReplayIndex, readExamReplay, saveExamReplays } from '../learning/progress'
+import { readExamHistory, saveExamAttempt, readExamReplayIndex, readExamReplay, saveExamReplays } from '../learning/progress'
 import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
 
@@ -236,21 +236,22 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
       ...[...pending.values()].map(persist),
     ])
     el('exam-save-status').hidden = !pending.size && !recordings.size
-    let stored: ExamAttempt[] = []
+    let history: Awaited<ReturnType<typeof readExamHistory>> | undefined
     let readFailed = false
-    try { stored = await readExamAttempts() } catch { readFailed = true }
+    try { history = await readExamHistory() } catch { readFailed = true }
     if (!dialog.open || request !== generation) return
-    displayed = new Map(stored.map(attempt => [attempt.id, attempt]))
+    displayed = new Map(history?.attempts.map(attempt => [attempt.id, attempt]))
     for (const [id, attempt] of pending) {
       if (!displayed.get(id)?.answers) displayed.set(id, attempt)
     }
     const rows = [...displayed.values()].sort(newestFirst)
-    const streak = readFailed ? null : examReadiness(rows)
-    meter.hidden = streak === null
-    meter.value = streak ?? 0
-    el('exam-readiness').textContent = readFailed ? copy.unavailable : streak === null ? copy.needAnswers
+    const streak = readFailed ? null : examReadiness(rows,history?.latestDamage)
+    meter.hidden = typeof streak !== 'number'
+    meter.value = typeof streak === 'number' ? streak : 0
+    el('exam-readiness').textContent = readFailed ? copy.unavailable : streak === 'damaged' ? copy.unknownStreak : streak === null ? copy.needAnswers
       : copy.streak+' · '+streak+'/3'+(streak === 3 ? ' · '+copy.reached : '')
     status.textContent = readFailed || pending.size || recordings.size ? copy.storageError
+      : history?.latestDamage !== undefined ? copy.partialHistory
       : rows.length ? copy.count+' · '+rows.length : copy.empty
     el('exam-history-content').hidden = false
     el('exam-history-picker').hidden = !rows.length

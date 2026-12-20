@@ -3,8 +3,8 @@ import { lessonSyncText } from '../content/lesson-sync-text'
 import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
-import { examPageSize, examUploads, unpackExam, validExamId, validSharedExam, type SharedExam } from '../learning/exam-sync'
-import { mergeExamHistory, readExamAttempts, savedExamReplayStages } from '../learning/progress'
+import { examPageSize, examUploads, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
+import { mergeExamHistory, readExamHistory, savedExamReplayStages } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
 import { syncExamReplay } from './sync-exam-replays'
 import { syncDrives } from './sync-drives'
@@ -18,38 +18,52 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
     if (!response.ok) throw Error()
     return response.json()
   }
-  const local = await readExamAttempts()
+  let local = await readExamHistory()
   const replayStages = withReplays ? await savedExamReplayStages() : undefined
   let shared = 0, skipped = 0
-  for (const attempts of examUploads(local,evidence,withPractice)) await request({attempts})
-  let after: string | null = null, count = 0
-  do {
-    const page = await request({after})
-    const listed: unknown = page.attempts
-    if (!Array.isArray(listed) || listed.length > examPageSize || !listed.every(attempt => validExamId(attempt?.id))) throw Error()
-    for (const attempt of listed) {
-      if (after !== null && attempt.id <= after) throw Error()
-      after = attempt.id
-    }
-    if (page.next !== null && (listed.length !== examPageSize || page.next !== after)) throw Error()
-    // An attempt this build cannot read, such as one from a newer version, is skipped instead of failing the sync.
-    const attempts: SharedExam[] = listed.filter(validSharedExam)
-    const history = attempts.map(unpackExam)
-    await mergeExamHistory(history)
-    accept(history)
-    if (replayStages) {
-      if (!page.replays || typeof page.replays !== 'object' || Array.isArray(page.replays)) throw Error('Missing replay list')
-      for (const attempt of history) {
-        const status = Object.hasOwn(page.replays,attempt.id) ? page.replays[attempt.id] : undefined
-        const result = await syncExamReplay(send,attempt,replayStages.get(attempt.id),status,attempt.id === verifyId)
-        if (result === 'shared') shared++
-        if (result === 'skipped') skipped++
+  // Pages arrive in ID order, not finish order. Validate the entire sequence
+  // before making any of it count toward consecutive passes on this device.
+  async function download() {
+    const history: ExamAttempt[] = []
+    const recordings = new Map<string,Parameters<typeof syncExamReplay>[3]>()
+    let after: string | null = null
+    do {
+      const page = await request({after})
+      const listed: unknown = page.attempts
+      if (!Array.isArray(listed) || listed.length > examPageSize || !listed.every(validSharedExam)) throw Error()
+      if (replayStages && (!page.replays || typeof page.replays !== 'object' || Array.isArray(page.replays))) throw Error('Missing replay list')
+      for (const attempt of listed) {
+        if (after !== null && attempt.id <= after) throw Error()
+        after = attempt.id
+        history.push(unpackExam(attempt))
+        if (replayStages && Object.hasOwn(page.replays,attempt.id)) recordings.set(attempt.id,page.replays[attempt.id])
       }
+      if (page.next !== null && (listed.length !== examPageSize || page.next !== after)) throw Error()
+      after = page.next
+    } while (after !== null)
+    if (history.length) {
+      await mergeExamHistory(history)
+      accept(history)
     }
-    count += attempts.length
-    after = page.next
-  } while (after !== null)
-  return {count,shared:withReplays ? shared : undefined,skipped}
+    return {history,recordings}
+  }
+  // Try the account's intact copies first. Uploading only the readable rows
+  // would turn a gap in the sequence into an apparent streak elsewhere.
+  if (local.latestDamage !== undefined) {
+    await download()
+    local = await readExamHistory()
+    if (local.latestDamage !== undefined) return {partial:true as const}
+  }
+  for (const attempts of examUploads(local.attempts,evidence,withPractice)) await request({attempts})
+  const {history,recordings} = await download()
+  if (replayStages) {
+    for (const attempt of history) {
+      const result = await syncExamReplay(send,attempt,replayStages.get(attempt.id),recordings.get(attempt.id),attempt.id === verifyId)
+      if (result === 'shared') shared++
+      if (result === 'skipped') skipped++
+    }
+  }
+  return {partial:false as const,count:history.length,shared:withReplays ? shared : undefined,skipped}
 }
 
 function knownMarks(marks: unknown, allowed: ReadonlySet<string>): string[] {
@@ -115,8 +129,8 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       : notice ? copy[notice] : ''
     if (notice === 'done' && clipCount !== undefined) {
       status.textContent += ' ' + (theoryCount === undefined ? copy.noTheory : copy.theoryDone(theoryCount))
-      status.textContent += ' ' + (exams === undefined ? copy.noExams : copy.examsDone(exams.count))
-      if (exams) status.textContent += ' ' + (exams.shared === undefined ? copy.noExamReplays : copy.examReplaysDone(exams.shared))
+      status.textContent += ' ' + (exams === undefined ? copy.noExams : exams.partial ? copy.examPartial : copy.examsDone(exams.count))
+      if (exams && !exams.partial) status.textContent += ' ' + (exams.shared === undefined ? copy.noExamReplays : copy.examReplaysDone(exams.shared))
       if (exams?.skipped) status.textContent += ' ' + copy.examReplaysSkipped(exams.skipped)
       status.textContent += ' ' + (drives ? copy.drivesDone(drives.shared) : copy.noDrives)
       if (drives?.skipped) status.textContent += ' ' + copy.drivesSkipped(drives.skipped)

@@ -1,6 +1,7 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import { validDriveReport, validSharedDrive } from './drive-sync'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
+import { readableExamHistory, validEvidence, validExamId } from './exam-sync'
 import { DriveImportError, ExamImportError, readBackupAnswers, withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, validTheorySchedule, type TheoryCard, type TheoryReview } from './theory-review'
 import { mergeTheoryCards, passedTasks as store, theoryChanges, theoryReviews, theoryStores } from './theory-storage'
@@ -265,11 +266,9 @@ async function readHistory<T>(name: string, query: (store: IDBObjectStore) => ID
   } finally { db.close() }
 }
 
-export async function readExamAttempts(): Promise<ExamAttempt[]> {
-  const rows = await readHistory<ExamAttempt[]>(exams, store => store.getAll())
-  // Legacy saves can contain a plain object or only some answers. Preserve
-  // the raw export but expose only completed self-assessments to the UI.
-  return rows.map(row=>({...row,answers:readBackupAnswers(row.answers)}))
+export async function readExamHistory() {
+  const rows = await readHistory<unknown[]>(exams, store => store.getAll())
+  return readableExamHistory(rows)
 }
 
 export async function saveExamReplays(id:string, stages:ExamReplayArchive) {
@@ -357,9 +356,12 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
 function mergeExamRow(store:IDBObjectStore,attempt:ExamAttempt) {
   const prior = store.get(attempt.id)
   prior.onsuccess = () => {
-    const answers = attempt.answers ?? prior.result?.answers
-    const evidence = attempt.evidence ?? prior.result?.evidence
-    const practiceId = attempt.practiceId ?? prior.result?.practiceId
+    // Older servers omit evidence and exercise links. Keep local additions
+    // only when they are readable, or the repaired row would still be hidden.
+    const local = prior.result
+    const answers = attempt.answers ?? local?.answers
+    const evidence = attempt.evidence ?? (validEvidence(local?.evidence) ? local.evidence : undefined)
+    const practiceId = attempt.practiceId ?? (validExamId(local?.practiceId) ? local.practiceId : undefined)
     try {
       store.put({...attempt,...(answers && {answers}),...(evidence && {evidence}),...(practiceId && {practiceId})})
     } catch { store.transaction.abort() }

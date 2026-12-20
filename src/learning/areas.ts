@@ -1,6 +1,12 @@
 export const areas = ['Ajoneuvon käsittely', 'Muiden huomioiminen', 'Liikennetilanteiden ennakointi ja hallinta', 'Oman toiminnan hallinta'] as const
 export type Area = typeof areas[number]
 
+// Saved results and live assessments must use the same grade thresholds.
+export function failingExamGrade(grades: readonly (number | null)[]) {
+  if (grades.includes(1)) return 'gradeOne'
+  if (grades.filter(grade => grade === 2).length > 1) return 'gradeTwos'
+}
+
 export const areaLabels = {
   fi: {
     'Ajoneuvon käsittely': 'Ajoneuvon käsittely',
