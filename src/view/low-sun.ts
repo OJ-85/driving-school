@@ -43,10 +43,10 @@ export function createLowSun(scene: T.Scene) {
 
   return {
     sun,
-    drawGlare(renderer: Pick<T.WebGLRenderer,'autoClear' | 'render'>, camera: T.PerspectiveCamera, street: T.Group, walker: T.Group) {
+    drawGlare(renderer: Pick<T.WebGLRenderer,'autoClear' | 'render'>, camera: T.PerspectiveCamera, street: T.Group, walker: T.Group, still = false) {
       // The street and walker have current world matrices after the main scene pass.
       const now = performance.now()
-      const step = Math.min(1, (now - lastDraw) / 200)
+      const step = still ? 1 : Math.min(1, (now - lastDraw) / 200)
       lastDraw = now
       let visible = camera.getWorldDirection(forward).dot(lowSunDirection) > 0
       if (visible) {

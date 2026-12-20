@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Pysäytetyn uusinnan katse ja vastavalo (3.3, 3.5, 8.4 ja 12.8).** Näytä valittu katse ja valon peittyminen heti pysäytyskuvassa. Säilytä katseen pehmeä kääntyminen ja häikäisyn asteittainen muutos ajon ja toiston aikana. Tarkista sama näkymä suojatiellä ajossa, uusinnassa ja tallennetussa uusinnassa sekä siirry aikajanalla molempiin suuntiin.
+
 **Oma pysähtymismatka ja vertailun reaktioaika (9.2, 13.1, 13.4 ja 16.9–16.10).** Näytä mitattu matka ennen jarrutusta ja sen jälkeen samalla asteikolla kuin neljän tienpinnan laskennalliset matkat. Anna pelaajan vaihtaa vertailun reaktioaikaa sekä nopeutta. Säilytä omat mittaukset ja tarkista asteikko myös silloin, kun oma pysähtymismatka ylittää kaikki vertailumatkat.
 
 **Riskiklipin hidastus (13.3 ja 16.9–16.10).** Näytä vasta yrityksen jälkeen puolella nopeudella, miten vaara kehittyi suhteessa omaan havaintoon. Sisällytä myös liian aikainen tai myöhäinen havainto. Keskeytä hidastus käyttäjän vaihtaessa ikkunaa ja päätä se käyttäjän siirtäessä aikajanaa. Varmista 50 klipin rajat, uusintayrityksen normaali nopeus ja tuloksen säilyminen. Pidä nopeus ja sen yksikkö yhdessä kapealla näytöllä.

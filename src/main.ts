@@ -1980,19 +1980,19 @@ function drawFrame(time: number) {
         const language = path.preferredLanguage(), canvas = document.querySelector('canvas')!
         canvas.lang = language
         canvas.setAttribute('aria-label',theory.active ? hazardPlayerText[language].theoryCanvas : hazardPlayerText[language].canvas)
-        render(playback.frame,'driver',true,playback.version,undefined,language,playback.pitch)
+        render(playback.frame,'driver',playback.playing ? 'playing' : 'paused',playback.version,undefined,language,playback.pitch)
       }
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       const current=review.state
       instruments(current)
-      const above=developerView?.visible ? undefined : render(current, review.camera, true, review.recording.version, review.head, instrumentLanguage(), review.pitch)
+      const above=developerView?.visible ? undefined : render(current, review.camera, review.playing ? 'playing' : 'paused', review.recording.version, review.head, instrumentLanguage(), review.pitch)
       review.replayGuide.project(current,above)
       developerView?.draw(current, review.recording, review.frameAt)
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
-        false, recording.version, recording.inputs.at(-1)?.head, instrumentLanguage(), live.pitch)
+        'live', recording.version, recording.inputs.at(-1)?.head, instrumentLanguage(), live.pitch)
       developerView?.draw(state, recording)
     }
     live.dirty = false
