@@ -26,7 +26,7 @@ import { assessmentText, handlingStrengths, reverseFinding } from '../content/as
 import { steeringFinding } from '../content/steering-feedback'
 import { stoppingContact } from '../content/stopping-feedback'
 import { junctionFeedback } from '../content/junction-feedback'
-import { emptyScanSummary } from '../content/junction-replay-text'
+import { emptyScanSummary, winterScanSummary } from '../content/junction-replay-text'
 import { junctionPractice } from '../content/junction-practice-text'
 import { startedBraking } from './replay-brake'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
@@ -426,6 +426,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     }
     if (clean && junctions[final.junction].control === 'signals') {
       el('feedback-body').textContent = city.signalClear
+    }
+    if (final.junction==='winterYield' && final.outcome==='finished' && final.events.length===1 &&
+      (final.events[0].rule==='snowbank' || final.events[0].rule==='scan')) {
+      el('feedback-body').textContent = winterScanSummary(language,final)
     }
     if (clean && junctionWinter(final.junction)) {
       el('feedback-body').textContent = risk.winterClear

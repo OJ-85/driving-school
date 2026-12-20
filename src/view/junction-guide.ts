@@ -1,7 +1,7 @@
 import {cockpitGaze,speedLimitLabel} from '../content/cockpit-language'
 import {speedReading} from '../content/speed-feedback'
 import {junctionFeedback} from '../content/junction-feedback'
-import {junctionReplayText} from '../content/junction-replay-text'
+import {junctionReplayText,winterScanSummary} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'
 import {priorityRoad} from '../content/priority-road'
 import {signUrl} from '../content/traffic-signs'
@@ -95,7 +95,10 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
       const label=frame.gaze==='left' && phase==='blocked' ? (guide.fence ? copy.fence.caption : copy.blockedCaption) :
         frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
       const missedCheck=phase==='entry' && frame.events.some(event=>event.rule==='scan')
-      if(phase==='entry' && frame.events.some(event=>event.rule==='snowbank')) return {label,message:copy.phase.missedView}
+      if(guide.junction==='winterYield' && (phase==='entry' || phase==='missedView' || phase==='signedClear') &&
+        frame.events.some(event=>event.rule==='snowbank' || event.rule==='scan')) {
+        return {label,message:winterScanSummary(language,frame)}
+      }
       if(guide.fence) {
         const fence=copy.fence
         if(phase==='blocked') return {label,message:fence.blocked}

@@ -142,6 +142,7 @@ const smoke = [
   'tests/browser-drive-backup.mjs',
   'tests/browser-scenario-conditions.mjs',
   'tests/browser-junction-practice.mjs',
+  'tests/browser-winter-junction.js',
   'tests/browser-free-itinerary.mjs',
   'tests/browser-free-reroute.mjs',
   'tests/browser-free-destination.mjs',
