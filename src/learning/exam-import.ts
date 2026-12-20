@@ -1,13 +1,12 @@
 import { isPlainObject } from '../sim/drive-input'
 import { examFailure } from './assessment'
-import { examStagesFor, matchesExamStage, type ExamAttempt, type ExamReplaySummary } from './exam'
-import { examStageTicks, validExamSummary } from './exam-replay-sync'
+import type { ExamAttempt } from './exam'
+import { validExamArchive, type ExamArchive } from './exam-archive'
 import { validSharedExam } from './exam-sync'
 import type { SavedReplay } from './history'
 import { ExamImportError, readBackupAnswers } from './save-format'
 
 type Row = {key: IDBValidKey, value: unknown}
-type BackupExam = {attempt: ExamAttempt, summaries?: ExamReplaySummary[], inputs: Map<number,SavedReplay>}
 
 function sameExam(value:unknown,attempt:ExamAttempt) {
   return isPlainObject(value) && value.id === attempt.id && value.endedAt === attempt.endedAt &&
@@ -15,38 +14,8 @@ function sameExam(value:unknown,attempt:ExamAttempt) {
     (isPlainObject(value.route) ? value.route.seed : undefined) === attempt.route?.seed
 }
 
-// A backup can predate recording support or lack individual inputs. Never
-// interpret a missing stage as a zero-length drive or let an extra one slip in.
-function validArchive({attempt,summaries,inputs}: BackupExam) {
-  if (summaries === undefined) return !inputs.size
-  const plan = examStagesFor(attempt.kind ?? 'short',attempt.route?.seed)
-  if (!Array.isArray(summaries) || !summaries.length || summaries.length > plan.length ||
-      (!attempt.reason && summaries.length !== plan.length)) return false
-  let duration = 0, present = 0
-  for (const [index,summary] of summaries.entries()) {
-    if (summary?.scenarioId !== plan[index].id) return false
-    if (!inputs.has(index)) {
-      if (!validExamSummary(summary,attempt.ticks)) return false
-      continue
-    }
-    const replay = inputs.get(index)!
-    const ticks = examStageTicks({summary,replay})
-    if (ticks === undefined || !matchesExamStage(replay,summary.scenarioId,attempt.route?.seed)) return false
-    duration += ticks
-    present++
-  }
-  if (present !== inputs.size || duration > attempt.ticks || (present === summaries.length && duration !== attempt.ticks)) return false
-  if (!attempt.reason && summaries.some(s=>s.assessment.events.some(event=>event.severity === 'vaaratilanne'))) return false
-  // The result records the lowest observed grade for each area, across all stages.
-  return attempt.scores.every(({area,grade}) => {
-    const grades = summaries.map(s => s.assessment.scores.find(score => score.area === area)?.grade)
-      .filter(n => n != null)
-    return grade === (grades.length ? Math.min(...grades) : null)
-  })
-}
-
 export function backupExams(attempts: Row[], recordings: Row[]) {
-  const exams = new Map<string,BackupExam>()
+  const exams = new Map<string,ExamArchive>()
   for (const {key,value} of attempts) {
     if (!isPlainObject(value)) throw new ExamImportError()
     const row = {...value,answers:undefined}
@@ -69,26 +38,41 @@ export function backupExams(attempts: Row[], recordings: Row[]) {
       exam.summaries = value
     }
   }
-  for (const exam of exams.values()) if (!validArchive(exam)) throw new ExamImportError()
+  for (const exam of exams.values()) if (!validExamArchive(exam)) throw new ExamImportError()
   return exams
 }
 
 // The file may only supply some stages. Check the combined duration and
 // grades against the actual locally stored summaries before filling gaps.
-export function mergeExamRecordings(saved: IDBObjectStore, exam: BackupExam, conflict: () => void) {
+export function mergeExamRecordings(saved: IDBObjectStore, exam: ExamArchive, conflict: () => void, repair = false) {
   const {attempt,summaries,inputs} = exam
   if (!summaries) return
   const id = attempt.id
   const header = saved.get(id)
   const stages = summaries.map((_,i)=>saved.get([id,i]))
   stages[stages.length-1].onsuccess = () => {
+    // Only an explicit restore from a complete, matching file can replace
+    // damaged data. A general import must still roll back on a conflict.
+    const replaceIndex = repair && header.result !== undefined &&
+      !validExamArchive({attempt,summaries:header.result,inputs:new Map()})
+    const index = replaceIndex || header.result === undefined ? summaries : header.result
+    if (index?.length !== summaries.length) return conflict()
     const combined = new Map(inputs)
-    stages.forEach((stage,i)=>{ if (stage.result !== undefined) combined.set(i,stage.result) })
-    if (header.result !== undefined && header.result?.length !== summaries.length) return conflict()
-    if (!validArchive({attempt,summaries:header.result ?? summaries,inputs:combined})) return conflict()
+    const writes = new Map(inputs)
+    stages.forEach((stage,i)=>{
+      if (stage.result === undefined) return
+      if (repair && !validExamArchive({attempt,summaries:index,inputs:new Map([[i,stage.result]])})) return
+      combined.set(i,stage.result)
+      writes.delete(i)
+    })
+    if (!validExamArchive({attempt,summaries:index,inputs:combined})) return conflict()
     try {
       if (header.result === undefined) saved.add(summaries,id)
-      for (const [i,replay] of inputs) if (stages[i].result === undefined) saved.add(replay,[id,i])
+      else if (replaceIndex) saved.put(summaries,id)
+      for (const [i,replay] of writes) {
+        if (stages[i].result === undefined) saved.add(replay,[id,i])
+        else saved.put(replay,[id,i])
+      }
     } catch { saved.transaction.abort() }
   }
 }

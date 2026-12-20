@@ -40,7 +40,7 @@ export async function restoreExamRecordings(attempt:ExamAttempt,stages:ExamRepla
         attempt,
         summaries:stages.map(stage=>stage.summary),
         inputs:new Map(stages.map(({replay},i)=>[i,replay])),
-      },()=>tx.abort())
+      },()=>tx.abort(),true)
     })
   } finally { db.close() }
 }

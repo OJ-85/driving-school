@@ -352,7 +352,7 @@ const lessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureCo
     }
   },updateDailyProgress) : undefined
 if (lessonSync) examHistory.enableRecovery((id,focusId) =>
-  lessonSync.openRecovery(() => { void history.open(undefined,id,focusId) },
+  lessonSync.openRecovery(id,() => { void history.open(undefined,id,focusId) },
     () => examHistory.refreshRecovery(id,focusId)))
 const settingsLanguage = el('settings-language') as HTMLSelectElement
 const lessonLanguage = el('lesson-language') as HTMLSelectElement

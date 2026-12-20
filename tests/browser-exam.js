@@ -251,6 +251,23 @@ async root => {
     if (await warning.textContent() || await restore.isVisible()) throw Error('Warning carried over to a complete exam')
     await page.locator('#history-exam').selectOption(savedId)
     await warning.filter({hasText:missing}).waitFor()
+    // Keep the remaining key, but damage the packed inputs after the list opens.
+    await page.evaluate(async id => {
+      const db = await new Promise(resolve => { const r = indexedDB.open('ajovuoro'); r.onsuccess = () => resolve(r.result) })
+      const tx = db.transaction('exam-replays','readwrite')
+      const store = tx.objectStore('exam-replays')
+      const stage = store.get([id,0])
+      stage.onsuccess = () => {
+        stage.result.runs[0].ticks = Number.MAX_SAFE_INTEGER
+        store.put(stage.result,[id,0])
+      }
+      await new Promise((resolve,reject) => { tx.oncomplete = resolve; tx.onabort = () => reject(tx.error) })
+      db.close()
+    },savedId)
+    await page.locator('#saved-exam-run-0').press('Enter')
+    await warning.filter({hasText:{fi:'tallenne on vioittunut',sv:'är skadad',en:'recording is damaged'}[language]}).waitFor()
+    if (await page.locator('#history-exam-runs button').count() || !await restore.isVisible() ||
+        await page.locator('#exam-readiness').textContent() !== readiness) throw Error('Damaged stage changed readiness or remained playable')
     if (await page.locator('#history').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('History overflows at 390px')
     return 'Exam reports, reflection recovery and localized stage and event replays after reload verified'
   } finally { await context.close() }

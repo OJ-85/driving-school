@@ -83,13 +83,15 @@ export function packExamStages(stages: readonly ReturnType<typeof finishExamStag
   return stages.map(({record,end,assessment}) => {
     const eventText = (language: 'sv' | 'en') => translateSavedAssessment(assessment,end,language).events.map(({title,tip}) => ({title,tip}))
     return {
-      summary:{scenarioId:record.scenarioId,assessment,sv:eventText('sv'),en:eventText('en')},
+      summary:{scenarioId:record.scenarioId,ticks:record.inputs.length,assessment,sv:eventText('sv'),en:eventText('en')},
       replay:packReplay(record),
     }
   })
 }
-export type ExamReplayArchive = ReturnType<typeof packExamStages>
-export type ExamReplaySummary = ExamReplayArchive[number]['summary']
+type PackedStage = ReturnType<typeof packExamStages>[number]
+// Older summaries predate per-stage durations.
+export type ExamReplaySummary = Omit<PackedStage['summary'],'ticks'> & {ticks?:number}
+export type ExamReplayArchive = {summary:ExamReplaySummary,replay:PackedStage['replay']}[]
 
 export function matchesExamStage(record:Pick<Recording,'scenarioId'|'seed'>,id:string,seed?:number) {
   return record.scenarioId === id &&

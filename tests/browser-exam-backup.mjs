@@ -233,6 +233,50 @@ export default async function examBackup(root,base) {
     await second.reload()
     await field(second,'open-history').click()
     await checkReport()
-    return {profiles:2,stages:stages.length,impact,restoredRatings:4,protectedRatings:true,rejected:invalid.length,languages:3,partialMerge:true,selective:true,rollback:true,offline}
+
+    // Another tab can damage an input without deleting its key. A plausible
+    // extra tick must not play against the original event timeline.
+    const change=async (key,value)=>second.evaluate(([key,value])=>new Promise((resolve,reject)=>{
+      const request=indexedDB.open('ajovuoro')
+      request.onerror=()=>reject(request.error)
+      request.onsuccess=()=>{
+        const db=request.result
+        const tx=db.transaction('exam-replays','readwrite')
+        tx.objectStore('exam-replays').put(value,key)
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>{db.close();reject(tx.error)}
+      }
+    }),[key,value])
+    const road=structuredClone(progress['exam-replays'].find(row=>row.key[1]===1).value)
+    road.runs.at(-1).ticks++
+    await change([attempt.key,1],road)
+    await second.locator('#history-exam-runs ul button').filter({hasText:'Osuma jalankulkijaan'}).click()
+    await second.locator('#history-exam-restore:visible, #timeline:visible').waitFor()
+    assert.ok(await restoreButton.isVisible(),'An altered recording opened instead of offering repair')
+    await second.waitForFunction(()=>document.activeElement?.id==='history-exam-replay-status')
+    assert.match(await notice.textContent(),/vioittunut/)
+    assert.equal(await field(second,'saved-exam-run-1').count(),0)
+    assert.match(await field(second,'history-exam-runs').textContent(),/Osuma jalankulkijaan/)
+    await field(second,'saved-exam-run-0').click()
+    await field(second,'timeline').waitFor()
+    await field(second,'primary').click()
+    await restoreButton.waitFor()
+    await choose(selective)
+    await notice.filter({hasText:'tallenteet ovat käytettävissä'}).waitFor()
+    await checkReport()
+    await close(second,'history')
+    assert.deepEqual(JSON.parse((await download(second)).buffer.toString()).progress,snapshot.progress)
+
+    // Never render events from a different stage. A matching backup can
+    // restore the damaged index without touching the result or reflection.
+    await change(attempt.key,[...stages].reverse())
+    await field(second,'open-history').click()
+    await restoreButton.waitFor()
+    assert.equal(await field(second,'history-exam-stages').isVisible(),false)
+    assert.ok(await field(second,'history-exam-grades').isVisible())
+    await choose(early)
+    await notice.filter({hasText:'tallenteet ovat käytettävissä'}).waitFor()
+    await checkReport()
+    return {profiles:2,stages:stages.length,impact,restoredRatings:4,protectedRatings:true,rejected:invalid.length,languages:3,partialMerge:true,selective:true,rollback:true,damagedStage:true,damagedIndex:true,offline}
   } finally { await Promise.all([source.close(),target.close()]) }
 }

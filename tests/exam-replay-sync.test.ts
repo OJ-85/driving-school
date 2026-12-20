@@ -50,3 +50,27 @@ it('leaves complete archives alone and rejects invalid server counts before tran
   expect(readExamReplay).not.toHaveBeenCalled()
   expect(saveExamReplays).not.toHaveBeenCalled()
 })
+
+it('checks the route even if the transfer has a plausible total duration',async()=>{
+  const reversed=[...stages].reverse()
+  const send=vi.fn(async(_resource:string,body:unknown)=>Response.json(reversed[(body as {index:number}).index]))
+  expect(await syncExamReplay(send,attempt,undefined,complete)).toBe('skipped')
+  expect(saveExamReplays).not.toHaveBeenCalled()
+  send.mockClear()
+  vi.mocked(readExamReplaySummaries).mockResolvedValue(reversed.map(stage=>stage.summary))
+  vi.mocked(readExamReplay).mockImplementation(async(_,i)=>reversed[i].replay)
+  expect(await syncExamReplay(send,attempt,new Set([0,1]))).toBe('skipped')
+  expect(send).not.toHaveBeenCalled()
+})
+
+it('repairs unreadable stages on request without downloading valid copies again',async()=>{
+  const send=vi.fn(async(_resource:string,body:unknown)=>Response.json(stages[(body as {index:number}).index]))
+  const local=new Set([0,1])
+  expect(await syncExamReplay(send,attempt,local,complete,true)).toBe('shared')
+  expect(send).not.toHaveBeenCalled()
+  const broken=structuredClone(stages[0].replay)
+  broken.runs[0].ticks=Number.MAX_SAFE_INTEGER
+  vi.mocked(readExamReplay).mockResolvedValueOnce(broken)
+  expect(await syncExamReplay(send,attempt,local,complete,true)).toBe('shared')
+  expect(saveExamReplays).toHaveBeenCalledExactlyOnceWith(attempt.id,stages)
+})
