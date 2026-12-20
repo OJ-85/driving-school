@@ -59,6 +59,7 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
   const toggle = dialog.querySelector<HTMLButtonElement>('#kamppi-view')!
   let view3d: ReturnType<typeof import('./kamppi-3d').createKamppi3d> | undefined
   let showing3d = false
+  let viewRequest = 0
   function focus3d(map: KamppiMap) {
     const nodes = map.roads.filter(r => r.name === select.value).flatMap(r => r.nodes).map(id => map.nodes[id])
     view3d?.focus(nodes.length ? nodes : [[0, 0]])
@@ -137,6 +138,7 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
 
   open.addEventListener('click',async () => {
     failed = false
+    show3d(false)
     dialog.showModal()
     render()
     if (data) return
@@ -152,6 +154,8 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
   select.addEventListener('change',() => { if (data) { draw(data); focus3d(data) } })
   toggle.addEventListener('click',async () => {
     if (!data) return
+    const request = ++viewRequest
+    const current = () => dialog.open && showing3d && request === viewRequest
     if (showing3d) { show3d(false); return }
     show3d(true)
     if (!view3d) {
@@ -161,9 +165,11 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
         const [{createKamppi3d},landscape,details,parts,{withDetails,withParts}] = await Promise.all([import('./kamppi-3d'),
           import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),
           import('../../data/osm/kamppi-parts-v1.json'),import('../content/city-tiles')])
+        if (!current()) return
         // Building parts (towers, setbacks, the station clock tower) replace the outlines they cover.
         view3d = createKamppi3d(canvas,withParts(withDetails({...data,...landscape.default} as Parameters<typeof createKamppi3d>[1],details.default),parts.default))
       } catch {
+        if (!current()) return
         // Offline without the optional Helsinki 3D maps (B-83): stay on the street map and say why.
         show3d(false)
         info.textContent = copy[language()].error3d
@@ -174,6 +180,11 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
     canvas.focus()
   })
   // WebGL contexts are scarce: free the 3D view when the dialog closes.
-  dialog.addEventListener('close',() => { view3d?.dispose(); view3d = undefined; show3d(false) })
+  dialog.addEventListener('close',() => {
+    if (dialog.open) return
+    view3d?.dispose()
+    view3d = undefined
+    show3d(false)
+  })
   return render
 }

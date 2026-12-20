@@ -33,6 +33,7 @@ const smoke = [
   'tests/browser-kamppi-change.mjs',
   'tests/browser-kamppi-clearance.mjs',
   'tests/browser-kamppi-3d.mjs',
+  'tests/browser-map-lifetime.mjs',
   'tests/browser-kamppi-perf.mjs',
   'tests/browser-kallio-drive.js',
   'tests/browser-kallio-planned.mjs',

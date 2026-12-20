@@ -28,10 +28,13 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
   scene.add(district.group)
   const camera = new T.PerspectiveCamera(45, 1, 2, 2000)
   const target = new T.Vector3()
+  const controls = new AbortController()
+  const {signal} = controls
   let yaw = -0.6, pitch = 0.62, distance = 260, frame = 0
 
   function draw() {
     frame = 0
+    if (canvas.hidden || signal.aborted) return
     const width = Math.max(canvas.clientWidth, 1), height = Math.max(canvas.clientHeight, 1)
     renderer.setSize(width, height, false)
     camera.aspect = width / height
@@ -48,7 +51,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     canvas.dataset.calls = String(renderer.info.render.calls)
     canvas.dataset.triangles = String(renderer.info.render.triangles)
   }
-  const request = () => { if (!frame) frame = requestAnimationFrame(draw) }
+  const request = () => { if (!frame && !signal.aborted) frame = requestAnimationFrame(draw) }
 
   let drag: {x: number, y: number} | undefined
   const pointers = new Map<number, {x: number, y: number}>()
@@ -57,7 +60,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     canvas.setPointerCapture(event.pointerId)
     pointers.set(event.pointerId, {x: event.clientX, y: event.clientY})
     drag = {x: event.clientX, y: event.clientY}
-  })
+  }, {signal})
   canvas.addEventListener('pointermove', event => {
     if (!pointers.has(event.pointerId)) return
     pointers.set(event.pointerId, {x: event.clientX, y: event.clientY})
@@ -71,15 +74,15 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
       drag = {x: event.clientX, y: event.clientY}
     }
     request()
-  })
+  }, {signal})
   const release = (event: PointerEvent) => { pointers.delete(event.pointerId); pinch = 0; if (!pointers.size) drag = undefined }
-  canvas.addEventListener('pointerup', release)
-  canvas.addEventListener('pointercancel', release)
+  canvas.addEventListener('pointerup', release, {signal})
+  canvas.addEventListener('pointercancel', release, {signal})
   canvas.addEventListener('wheel', event => {
     event.preventDefault()
     distance = Math.min(700, Math.max(60, distance * Math.exp(event.deltaY * 0.001)))
     request()
-  }, {passive: false})
+  }, {passive: false, signal})
   // Arrow keys turn and tilt the view, + and - zoom, for keyboard users.
   canvas.addEventListener('keydown', event => {
     const step: Record<string, () => void> = {
@@ -91,8 +94,9 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     event.preventDefault()
     step[event.key]()
     request()
-  })
-  new ResizeObserver(request).observe(canvas)
+  }, {signal})
+  const resize = new ResizeObserver(request)
+  resize.observe(canvas)
 
   return {
     /** Centres the view on these map points (metres, X east and Z south). */
@@ -103,9 +107,17 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     },
     draw: request,
     dispose() {
+      controls.abort()
+      resize.disconnect()
       if (frame) cancelAnimationFrame(frame)
       district.dispose()
+      ground.geometry.dispose()
+      ground.material.dispose()
+      sun.shadow.dispose()
       renderer.dispose()
+      delete canvas.dataset.tiles
+      delete canvas.dataset.calls
+      delete canvas.dataset.triangles
     },
   }
 }
