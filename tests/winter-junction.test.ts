@@ -2,8 +2,9 @@ import { beforeAll, expect, it } from 'vitest'
 import { junctionFile, readRoadScenarios } from '../src/content/road-scenarios'
 import { junctionWinter, leftViewBlocked } from '../src/content/winter-junction'
 import { packReplay, unpackReplay } from '../src/learning/history'
+import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { prepareCollisions } from '../src/sim/collisions'
-import { beforeJunction, HZ, neutral, start, step, type State } from '../src/sim/intersection'
+import { beforeJunction, HZ, junctionRules, neutral, start, step, type State } from '../src/sim/intersection'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { debugNetwork } from '../src/view/debug-network'
 import { junctionCue } from '../src/view/exercises'
@@ -82,6 +83,34 @@ it.each([false,true])('scores the second look only after the left approach is vi
   const frames = reconstruct(unpackReplay(packReplay(record)))
   expect(frames.at(-1)).toEqual(s)
   if (!again) expect(frames[s.eventTick!]).toMatchObject({tick:936,sawLeft:false,sawRight:true})
+})
+
+it.each([[false,true],[true,false],[false,false]])('reports only unchecked streets after the bank (left %s, right %s)', (left,right) => {
+  const record=newRecording(85,'koivula-snowbank-yield')
+  for(let t=0;t<1181;t++) record.inputs.push({...neutral,brake:t>=350 && t<840,gas:t>=840 && t<1040,
+    look:t<20 || left && t>=540 && t<560 ? -1 : right && t>=500 && t<520 ? 1 : 0})
+  const end=reconstruct(unpackReplay(packReplay(record))).at(-1)!
+  const rule=left ? 'scan' : 'snowbank'
+  expect(end).toMatchObject({outcome:'finished',sawLeft:left,sawRight:right,events:[{tick:936,rule}]})
+  const saved=assess(end)
+  const previous={...saved,events:[{...saved.events[0],tip:junctionRules[rule].tip}]}
+  const markers={
+    fi:['lumivallin ohi','Oikea sivukatu jäi'],
+    sv:['förbi snövallen','utan att kontrollera sidogatan till höger'],
+    en:['past the snowbank','without checking the right side street']
+  }
+  for(const language of ['fi','sv','en'] as const) {
+    const report=assess(end,language)
+    const translated=translateSavedAssessment(saved,end,language)
+    expect(translated.events).toEqual(report.events)
+    const [blocked,missedRight]=markers[language]
+    const {tip}=report.events[0]
+    expect(tip.includes(blocked)).toBe(!left)
+    expect(tip.includes(missedRight)).toBe(!right)
+    const old=translateSavedAssessment(previous,end,language).events[0]
+    expect(tip.endsWith(' '+old.tip)).toBe(true)
+    expect(old).toEqual({...report.events[0],tip:old.tip})
+  }
 })
 
 it('changes player braking distance and AI cruising and braking on snow', () => {

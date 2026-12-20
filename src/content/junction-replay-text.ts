@@ -171,6 +171,12 @@ export const junctionReplayText = {
   },
 }
 
+export function winterScanSummary(language:LessonLanguage,checks:{sawLeft:boolean,sawRight:boolean}) {
+  if(checks.sawLeft) return emptyScanSummary(language,checks)
+  const copy=junctionReplayText[language]
+  return checks.sawRight ? copy.phase.missedView : copy.phase.missedView+' '+copy.scan.right
+}
+
 export function emptyScanSummary(language:LessonLanguage,{sawLeft,sawRight}:{sawLeft:boolean,sawRight:boolean}) {
   const text=junctionReplayText[language].scan
   if(sawLeft && sawRight) return text.complete

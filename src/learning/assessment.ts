@@ -45,7 +45,7 @@ import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { schoolSpeedLabel, schoolZoneText } from '../content/school-zone-text'
-import { emptyScanSummary, junctionReplayText } from '../content/junction-replay-text'
+import { emptyScanSummary, junctionReplayText, winterScanSummary } from '../content/junction-replay-text'
 import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
@@ -365,6 +365,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           return rated(e.tick,rule,' · '+e.scan.street)
         }
         if (s.junction==='empty' && e.rule==='scan') rule.tip=emptyScanSummary(language,s)+' '+rule.tip
+        if (s.junction==='winterYield' && (e.rule==='snowbank' || e.rule==='scan')) {
+          rule.tip=winterScanSummary(language,s)+' '+rule.tip
+        }
         if (s.fenceScan && e.rule==='scan' && !s.sawLeft) rule.tip=junctionReplayText[language].fence.missed
         return rated(e.tick,rule,
           (e.side ? ' · ' + copy[e.side] : '') + (s.flow && e.actor !== undefined ? ' · ' + copy.vehicle + ' ' + (e.actor+1) : ''))
@@ -751,6 +754,13 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }
       if (row.section !== event.section) return false
+      if (end.world==='street' && end.junction==='winterYield' && row.title===event.title) {
+        const key=end.events[i].rule
+        if ((key==='scan' || key==='snowbank') && event.tip===reviewedJunction(key).tip) {
+          archivedTip=reviewedJunction(key,undefined,undefined,language).tip
+          return true
+        }
+      }
       if (end.world==='course' && end.contact && row.tick===end.tick && row.title===event.title &&
           event.tip===fi.contactTip && stoppingContact(end,'fi')) {
         archivedTip=assessmentText[language].contactTip
