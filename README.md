@@ -712,6 +712,18 @@ npm run verify:local
 
 Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion sekä tarkistaa ZIP-paketin käynnistymisen ja offline-käytön. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
 
+Pitkän selaintestisarjan voi jakaa eriin samalla koneella. Aja esimerkiksi seuraavat komennot järjestyksessä. Ensimmäinen tekee kaikki alkutarkistukset ja rakentaa pelin. Seuraavat käyttävät samaa käännöstä. Pidä lähdekoodi, selain ja erien määrä samoina, kunnes kaikki erät on ajettu.
+
+```sh
+npm run verify:local -- --shard=1/3
+npm run test:smoke -- --shard=2/3
+npm run test:smoke -- --shard=3/3
+```
+
+Jokainen oletussarjan testi kuuluu yhteen erään. Jos toinen erä keskeytyy, voit uusia sen komennolla `npm run test:smoke -- --shard=2/3`. Komentorivin `--shard` ohittaa ympäristömuuttujan `SMOKE_SHARD`. Jos olet asettanut muuttujan, poista se ennen koko sarjan ajoa.
+
+Selaintesti näyttää järjestysnumeron ja lopuksi läpäisseiden määrän, kokonaisajan ja epäonnistuneiden testien nimet. Voit antaa nämä nimet komennolle `npm run test:smoke --` ilman erävalintaa. Säilytä myös mahdollinen kysymysmerkillä alkava osa ja laita koko nimi lainausmerkkeihin.
+
 Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
 
 Komento `npm run test:exam` tarkistaa ensin unohtuneesta peilitarkistuksesta annetun harjoitussuosituksen tuloksesta ja koehistoriasta. Sitten se asentaa pelin uuteen testiprofiiliin, sulkee paikallisen palvelimen ja ajaa ilman verkkoa kolme hyväksyttyä koeajoa ja yhden keskeytyvän kokeen. Testi tarkistaa myös reittiohjeiden äänitiedostot, arvioinnin, uusinnan ja valmiusmittarin. Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.

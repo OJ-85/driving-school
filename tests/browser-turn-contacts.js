@@ -1,7 +1,9 @@
 // Sample the driving cues every four ticks. Held keys have limited lock at speed,
 // so release the accelerator at the indicated speed on each approach.
 async root => {
-  const context = await root.context().browser().newContext()
+  // Eleven drives share one physics download. Keep the software renderer caught up
+  // with the four-tick clock before navigating away from the last drive.
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(() => {
       let pending = [], time = 0
@@ -39,6 +41,7 @@ async root => {
         const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
         get('primary').click()
         window.advanceTurnFrame()
+        const gl = document.querySelector('canvas').getContext('webgl2')
         for (let i = 0; i < 1000 && get('review').hidden; i+=4) {
           const cue = get('description').textContent
           key('ArrowDown', i < delay)
@@ -48,6 +51,9 @@ async root => {
           window.advanceTurnFrame(4)
         }
         if (get('review').hidden) throw new Error('Drive did not reach feedback')
+        // Finish queued GPU work before starting the next drive or reloading.
+        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+        if (gl.isContextLost()) throw Error('WebGL context lost during the turn')
         get('review').click()
       }, {delay, limit, steerAt})
       const event = page.locator('#rule-events').getByRole('button', { name: new RegExp(title) })
@@ -80,12 +86,14 @@ async root => {
     await page.locator('#settings-language').selectOption('sv')
     await page.locator('#settings form[method="dialog"] button').evaluate(button=>button.click())
     await page.locator('#rule-events').filter({hasText:'Nära kollision med en elsparkcyklist'}).waitFor()
-    await page.reload()
+    await page.locator('#history-save-status').waitFor({state:'hidden'})
+    await page.reload({waitUntil:'domcontentloaded'})
     await page.locator('#startup').waitFor({state:'hidden'})
     await page.locator('#open-settings').evaluate(button=>button.click())
     await page.locator('#settings-language').selectOption('en')
     await page.locator('#settings form[method="dialog"] button').evaluate(button=>button.click())
     await page.locator('#open-history').evaluate(button=>button.click())
+    await page.locator('#history-replay').waitFor()
     await page.locator('#history-replay').evaluate(button=>button.click())
     const saved=page.locator('#rule-events').getByRole('button',{name:/Near miss with the e-scooter rider/})
     await saved.evaluate(button=>button.click())

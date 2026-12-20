@@ -17,22 +17,22 @@ async page => {
 
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-right')
   await button('Aloita harjoitus').click()
+  // Follow the instructor and speedometer instead of timing a slow renderer by wall clock.
+  const cue = text => page.locator('#description').filter({ hasText: text }).waitFor({ state: 'attached' })
   await page.keyboard.down('ArrowDown')
-  await page.waitForTimeout(4500)
-  // Every junction grades the left-right scan, so look both ways while waiting.
-  for (const side of ['ArrowLeft', 'ArrowRight']) {
-    await page.keyboard.down(side)
-    await page.waitForTimeout(700)
-    await page.keyboard.up(side)
-  }
-  await page.waitForTimeout(600)
+  await page.keyboard.down('ArrowLeft')
+  await cue('Tarkista oikea sivukatu')
+  await page.keyboard.up('ArrowLeft')
+  await page.keyboard.down('ArrowRight')
+  await cue('Viimeinen auto ohitti ajolinjasi')
+  await page.keyboard.up('ArrowRight')
   await page.keyboard.up('ArrowDown')
   await page.keyboard.down('ArrowUp')
-  await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>=25)
+  await page.waitForFunction(() => Number(document.getElementById('speed').textContent) >= 22)
   await page.keyboard.up('ArrowUp')
   await button('Katso esimerkkivirhe').waitFor()
   const own = await grades()
-  check(own.join(',') === '–,5/5,–,–', 'Clean crossing grades')
+  check(own.join(',') === '–,5/5,–,–', 'Clean crossing grades: ' + own.join(',') + ' ' + await page.locator('#rule-events').innerText())
   check(await page.locator('#area-grades').getByText(/Vahvuus/).count() === 1, 'Missing strength')
   await button('Katso esimerkkivirhe').click()
   await page.locator('#assessment summary').click()
