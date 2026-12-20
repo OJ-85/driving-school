@@ -57,12 +57,25 @@ async root => {
         window.advanceFrame()
         const wait = waitTicks ?? (ambulance && clean ? 195 : clean ? 300 : 2)
         let mirror = false, indicator = false, settled = false
+        // The near miss and collision deliberately depart despite the warning.
+        let forceLeft = left && !straight && (!clean || waitTicks===93)
         if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         const gl=document.querySelector('canvas').getContext('webgl2')
         const actions=[110,wait-30,wait-15,Math.max(0,wait-42),wait,90]
         let frames=0
         for (let t=0; t<1800 && get('review').hidden;) {
           const cue = get('description').textContent
+          if (guidedLesson) {
+            const mirrorKey = left ? '(1)' : '(3)', shoulderKey = left ? '(Q)' : '(E)'
+            if (t===wait-41 && (!cue.includes(mirrorKey) || cue.startsWith(left ? copy.left : copy.right)))
+              throw Error('Signalling hid the missing mirror check: '+cue)
+            if (t===wait-29 && (!cue.includes(shoulderKey) || cue.includes(mirrorKey)))
+              throw Error('Mirror check did not advance to the blind spot: '+cue)
+            if (t===wait-14 && (cue.includes(shoulderKey) || cue.startsWith(left ? copy.left : copy.right)))
+              throw Error('Steering cue before the signal lead time: '+cue)
+            if (t===wait && !cue.startsWith(left ? copy.left : copy.right))
+              throw Error('Missing steering cue after preparation: '+cue)
+          }
           mirror ||= cue.includes(copy.mirror[left ? 0 : 1])
           indicator ||= !get('indicator').hidden && get('indicator').textContent.includes(copy.indicator[left ? 0 : 1])
           settled ||= cue.includes(copy.settled)
@@ -71,7 +84,9 @@ async root => {
           hold(left?'KeyQ':'KeyE',clean && t===wait-15)
           hold(left?'KeyZ':'KeyX',!straight && t===Math.max(0,wait-42))
           hold('ArrowUp',t>=wait && (!zipper || Number(get('speed').textContent) < 24))
-          hold('KeyA',!straight && t>=wait && cue.startsWith(copy.left))
+          if (t===wait && forceLeft && cue.startsWith(copy.left)) throw Error('Told to steer into adjacent traffic')
+          if (cue.startsWith(copy.left) || cue.startsWith(copy.right)) forceLeft=false
+          hold('KeyA',!straight && t>=wait && (forceLeft || cue.startsWith(copy.left)))
           const unsafeRight = ambulance && !clean && !straight && t<90
           hold('KeyD',!straight && t>=wait && (unsafeRight || cue.startsWith(copy.right)))
           // Land on each input change. Keep single-tick steering for the
