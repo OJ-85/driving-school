@@ -559,7 +559,7 @@ const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
       assistAbs.checked = assists.abs
       assistEsc.checked = assists.esc
     }
-    // Hazard clips use the scenario's own traffic, even after a custom junction exercise.
+    // Picture and clip links use their own traffic, even after a custom junction exercise.
     if (seed !== undefined && hasAdjustableTraffic(id)) picker.setTraffic('')
     path.openStandalone(id,undefined,seed)
   },sound,path.preferredLanguage,(clip,resume) => clips.open(clip,{from:'theory',resume}),reportQuestion)

@@ -278,7 +278,7 @@ Saat lisäharjoitukseen merkinnän **Suoritettu**, kun aloitat harjoituksen tava
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
-Kun avaat ajon riskikysymyksen palautteesta, aloitat harjoituksen alusta klipin liikenteellä. Esimerkiksi tasoristeyksen juna lähestyy samasta suunnasta kuin kysymyksessä. Voit kokeilla, miten oma ajotapasi vaikuttaa tilanteeseen. Jos vaihdat risteyksen liikennetiheyttä, harjoitus käyttää uutta valintaasi.
+Kun avaat ajon kuva- tai riskikysymyksen palautteesta, aloitat harjoituksen alusta kuvan tai klipin liikenteellä. Aiemman harjoituksen liikennetiheys ei siirry mukaan. Esimerkiksi tasoristeyksen juna lähestyy samasta suunnasta kuin kysymyksessä. Voit kokeilla, miten oma ajotapasi vaikuttaa tilanteeseen. Jos vaihdat risteyksen liikennetiheyttä, harjoitus käyttää uutta valintaasi.
 
 Jos vastasit riskikysymykseen väärin, valitse palautteesta **Harjoittele havaintohetkeä tässä klipissä**. Käynnistä klippi ja napauta **Havaitsin vaaran**, kun huomaat vaaran. **Palaa teoriakysymykseen** palauttaa vastauksesi ja sen perustelun. Klipin suoritus näkyy riskiklippien edistymisessä. Teoriakysymyksen välikertaus säilyy ennallaan.
 

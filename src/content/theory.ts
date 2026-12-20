@@ -69,7 +69,7 @@ interface Scene {
 export type TheoryQuestion = BaseQuestion & (
   {kind:'text', choices: readonly string[], driveId:string, driveGoal:string, inspectionSeed?:number,
     translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, choices:readonly string[], explanation:string, driveGoal:string}>>} |
-  {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed, inspectionSeed?:number}, comparison?:{
+  {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed, inspectionSeed?:number, sourceClip?:string}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
   }, translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, PictureTranslation>>} |
   {kind:'risk', scene:Scene, choices: readonly string[],
