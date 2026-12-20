@@ -13,13 +13,18 @@ function normalise(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 }
 const searchIndex = (Object.keys(names) as SignId[]).map(id => ({
-  id, words: normalise([id, names[id], translations[id].sv, translations[id].en].join(' ')),
+  id, code: id.toLowerCase().split('_')[0],
+  words: normalise([id, names[id], translations[id].sv, translations[id].en].join(' ')),
   numbers: new Set(names[id].match(/\d+/g)),
 }))
 export function findSigns(group: string, query: string) {
   const tokens = normalise(query.trim()).replace(/\b([a-i])\s+(?=\d)/g, '$1').split(/\s+/).filter(Boolean)
-  return searchIndex.filter(({id, words, numbers}) => id.startsWith(group) &&
-    tokens.every(token => /^\d+$/.test(token) ? numbers.has(token) : words.includes(token))).map(entry => entry.id)
+  return searchIndex.filter(({id, code, words, numbers}) => id.startsWith(group) &&
+    tokens.every(token => {
+      // H12 includes H12.1 and H12.10, but H12.1 is a single sign.
+      if (/^[a-i]\d+(?:\.\d+)?$/.test(token)) return code === token || code.startsWith(token+'.')
+      return /^\d+$/.test(token) ? numbers.has(token) : words.includes(token)
+    })).map(entry => entry.id)
 }
 export const signGroups = {
   A:'Varoitusmerkit', B:'Etuajo-oikeus- ja väistämismerkit', C:'Kielto- ja rajoitusmerkit',

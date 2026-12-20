@@ -26,6 +26,21 @@ it('finds every catalog entry by each display name and combines names, sign code
   expect(findSigns('A', 'obligatoriskt att stanna')).toEqual([])
 })
 
+it('limits each displayed code to its own signs and keeps grouped variants searchable', () => {
+  const ids = Object.keys(signNames)
+  const codes = new Set(ids.map(id => id.split('_')[0]))
+  for (const code of codes) {
+    const expected = ids.filter(id => id.split('_')[0] === code)
+    expect(findSigns('',code),code).toEqual(expected)
+  }
+  expect(findSigns('A','a 1')).toEqual(['A1.1','A1.2'])
+  expect(findSigns('H','h 12.1')).toEqual(['H12.1'])
+  expect(findSigns('H','H12')).toHaveLength(14)
+  expect(findSigns('C','C32')).toHaveLength(9)
+  expect(findSigns('C','C3 30')).toEqual([])
+  expect(findSigns('E','E1 suojatie')).toEqual(['E1'])
+})
+
 it('assigns the signed number to each supplied C32 speed-limit picture', () => {
   for (const [limit,id] of Object.entries(speedSigns)) {
     expect(signNames[id!]).toBe('Nopeusrajoitus '+limit+' km/h')
