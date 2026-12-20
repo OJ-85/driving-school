@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
+import { smokeOptions } from './smoke-options.mjs'
 
 const smoke = [
   'tests/browser-flow.js',
@@ -148,14 +149,9 @@ const smoke = [
   'tests/browser-progress-layout.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
-const args = process.argv.slice(2)
-const browserFlags = args.filter(arg => arg.startsWith('--browser='))
-const engine = browserFlags[0]?.slice('--browser='.length) ?? 'chromium'
-const requested = args.filter(arg => !arg.startsWith('--browser='))
-if (browserFlags.length > 1 || requested.some(arg => arg.startsWith('-')) ||
-  (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit')) {
-  throw Error('Choose one of --browser=chromium, --browser=firefox or --browser=webkit')
-}
+const {engine,requested,label,launch:options} = smokeOptions(process.argv.slice(2), {
+  fallbackToEdge: process.platform === 'win32' && !existsSync(chromium.executablePath()),
+})
 let files = requested.length ? requested : smoke
 if (!requested.length && process.env.SMOKE_SHARD) {
   const [shard, count] = process.env.SMOKE_SHARD.split('/').map(Number)
@@ -168,22 +164,27 @@ if (!requested.length && process.env.SMOKE_SHARD) {
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
-// A Windows checkout can run the complete local verification with the
-// installed Edge, even before downloading Playwright's Chromium.
-const executablePath = process.env.PLAYWRIGHT_CHROMIUM || undefined
-const useEdge = !executablePath && process.platform === 'win32' && !existsSync(chromium.executablePath())
-const launch = engine === 'chromium' ? chromium.launch({
-  executablePath, channel: useEdge ? 'msedge' : undefined,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-}) : engine === 'firefox' ? firefox.launch() : webkit.launch()
+const launch = engine === 'firefox' ? firefox.launch() : engine === 'webkit' ? webkit.launch() : chromium.launch(options)
 const browser = await launch.catch(error => {
   server.httpServer.close()
   throw error
 })
-console.log(`Testing ${engine === 'chromium' && useEdge ? 'Edge' : browser.browserType().name()} ${browser.version()} · ${files.length} script${files.length === 1 ? '' : 's'}`)
+console.log(`Testing ${label} ${browser.version()} · ${files.length} script${files.length === 1 ? '' : 's'}`)
 let failed = 0
 try {
+  if (engine === 'edge' || engine === 'chrome') {
+    const probe = await browser.newPage()
+    const renderer = await probe.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      if (!gl) return 'WebGL 2 unavailable'
+      const debug = gl.getExtension('WEBGL_debug_renderer_info')
+      return String(gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    })
+    console.log('Renderer:',renderer)
+    await probe.close()
+  }
   for (const file of files) {
+    console.log('Running',file)
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()
     /** @type {string[]} */
