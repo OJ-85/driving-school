@@ -1,8 +1,60 @@
 import { isPlainObject } from '../sim/drive-input'
 import { advanceSession, startRecording } from '../sim/replay'
-import { matchesDriveSettings, validSharedDrive } from './drive-sync'
+import { matchesDriveSettings, savedReplayTicks, validDriveReport, validSharedDrive } from './drive-sync'
 import type { DriveReport, SavedReplay } from './history'
-import { migrateExport } from './save-format'
+import { DriveImportError, migrateExport } from './save-format'
+
+function sameDrive(report: DriveReport, local: DriveReport) {
+  return report.id === local.id && report.endedAt === local.endedAt && report.scenarioId === local.scenarioId &&
+    report.ticks === local.ticks && report.outcome === local.outcome && report.retryFromTick === local.retryFromTick &&
+    report.lesson === local.lesson && report.dailyDay === local.dailyDay
+}
+
+type Row = {key: IDBValidKey, value: unknown}
+type BackupDrive = {report: DriveReport, replay?: SavedReplay}
+
+// Reports outlive their recordings. For a full import, validate compressed
+// inputs without expanding or simulating hundreds of saved drives.
+export function backupDrives(reports: Row[], replays: Row[]) {
+  const drives = new Map<string, BackupDrive>()
+  for (const {key,value} of reports) {
+    if (!validDriveReport(value) || key !== value.id || drives.has(key)) throw new DriveImportError()
+    drives.set(key,{report:value})
+  }
+  for (const {key,value} of replays) {
+    const drive = typeof key === 'string' && drives.get(key)
+    const replay = value as SavedReplay
+    if (!drive || drive.replay || replay?.scenarioId !== drive.report.scenarioId ||
+        !matchesDriveSettings(drive.report,replay) || savedReplayTicks(replay) !== drive.report.ticks)
+      throw new DriveImportError()
+    drive.replay = replay
+  }
+  return drives
+}
+
+// Validate the file before opening IndexedDB. Read the local keys inside
+// the import transaction so a drive saved in another tab cannot be replaced.
+export function prepareDriveImport(reports: Row[], replays: Row[]) {
+  const drives = backupDrives(reports,replays)
+  return (history: IDBObjectStore, recordings: IDBObjectStore, conflict: () => void) => {
+    const keys = recordings.getAllKeys()
+    keys.onsuccess = () => {
+      const saved = new Set(keys.result)
+      for (const [id,{report,replay}] of drives) {
+        const prior: IDBRequest<DriveReport | undefined> = history.get(id)
+        prior.onsuccess = () => {
+          const local = prior.result
+          if (local && (!sameDrive(report,local) || (replay && !matchesDriveSettings(local,replay)))) {
+            conflict()
+            return
+          }
+          if (!local) history.add(report)
+          if (replay && !saved.has(id)) recordings.add(replay,id)
+        }
+      }
+    }
+  }
+}
 
 function uniqueValue(rows: unknown, id: string): unknown {
   if (!Array.isArray(rows)) return
@@ -21,9 +73,7 @@ export function readDriveBackup(file: unknown, local: DriveReport): SavedReplay 
   if (!validSharedDrive(pair)) return
   const { report, replay } = pair
   if (!matchesDriveSettings(local, replay)) return
-  if (report.id !== local.id || report.endedAt !== local.endedAt || report.scenarioId !== local.scenarioId ||
-      report.ticks !== local.ticks || report.outcome !== local.outcome || report.retryFromTick !== local.retryFromTick ||
-      report.lesson !== local.lesson || report.dailyDay !== local.dailyDay) return
+  if (!sameDrive(report,local)) return
 
   // Check that the bounded input stream actually reaches this outcome at this tick.
   let frame = startRecording(replay)

@@ -27,7 +27,8 @@ function validEvent(row: RatedEvent, ticks: number) {
     (row.practicePack === undefined || (typeof row.practicePack === 'string' && isFailurePack(row.practicePack)))
 }
 
-function validReport(row: DriveReport) {
+export function validDriveReport(value: unknown): value is DriveReport {
+  const row = value as DriveReport
   if (!row || !validDriveId(row.id) || !integer(row.endedAt,0,8.64e15) ||
       !text(row.title) || !text(row.scenarioId) || !integer(row.ticks,0,3600*HZ) ||
       (row.retryFromTick !== undefined && !integer(row.retryFromTick,0,row.ticks-1)) ||
@@ -37,7 +38,7 @@ function validReport(row: DriveReport) {
   const stop = row.braking
   if (stop !== undefined && (!stop || !isBrakingSurface(stop.surface) || !isEntrySpeed(stop.entryKmh) ||
       ![stop.beforeBrake,stop.afterBrake].every(n => Number.isFinite(n) && n >= 0))) return false
-  return validSavedAssessment(row.assessment,row.ticks)
+  return validReportSettings(row) && validSavedAssessment(row.assessment,row.ticks)
 }
 
 export function validSavedAssessment(a: DriveReport['assessment'], ticks: number) {
@@ -51,13 +52,20 @@ export function validSavedAssessment(a: DriveReport['assessment'], ticks: number
     (a.weakest === undefined || validScore(a.weakest))
 }
 
-export function matchesDriveSettings(report: DriveReport, replay: SavedReplay) {
-  if (report.junctionTraffic !== undefined && !(hasAdjustableTraffic(report.scenarioId) &&
-      isJunctionTraffic(report.junctionTraffic) && report.junctionTraffic === (replay.trafficDensity ?? 'scripted'))) return false
+function validReportSettings(report: DriveReport) {
+  if (report.junctionTraffic !== undefined && (!hasAdjustableTraffic(report.scenarioId) ||
+      !isJunctionTraffic(report.junctionTraffic))) return false
   if (report.brakingEntryKmh !== undefined && (report.braking || report.outcome === 'finished' ||
-      roadScenarios.courseById.get(report.scenarioId)?.task !== 'braking' || !isEntrySpeed(report.brakingEntryKmh) ||
-      report.brakingEntryKmh !== (replay.entryKmh ?? 30))) return false
-  if (report.assists !== undefined && !(validAssists(report.assists) && validAssists(replay.assists) &&
+      roadScenarios.courseById.get(report.scenarioId)?.task !== 'braking' || !isEntrySpeed(report.brakingEntryKmh))) return false
+  return report.assists === undefined || validAssists(report.assists)
+}
+
+export function matchesDriveSettings(report: DriveReport, replay: SavedReplay) {
+  if (!validReportSettings(report)) return false
+  if (report.junctionTraffic !== undefined && report.junctionTraffic !== (replay.trafficDensity ?? 'scripted')) return false
+  const speed = report.braking?.entryKmh ?? report.brakingEntryKmh
+  if (speed !== undefined && speed !== (replay.entryKmh ?? 30)) return false
+  if (report.assists !== undefined && !(validAssists(replay.assists) &&
       report.assists.abs === replay.assists.abs && report.assists.esc === replay.assists.esc)) return false
   return true
 }
@@ -65,7 +73,7 @@ export function matchesDriveSettings(report: DriveReport, replay: SavedReplay) {
 export function validSharedDrive(value: unknown): value is SharedDrive {
   if (!isPlainObject(value) || Object.keys(value).length !== 2) return false
   const report = value.report as DriveReport, replay = value.replay as SavedReplay
-  return validReport(report) && replay?.scenarioId === report.scenarioId &&
+  return validDriveReport(report) && replay?.scenarioId === report.scenarioId &&
     matchesDriveSettings(report, replay) && savedReplayTicks(replay) === report.ticks
 }
 
