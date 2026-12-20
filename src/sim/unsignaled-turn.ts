@@ -1,4 +1,12 @@
 import { junctionNetwork } from '../content/road-scenarios'
+import { carHalfSize } from './collisions'
+import type { Pose } from './vehicle'
+
+// The last corner of the rotating car must clear the full width of the learner's path.
+export function turnerCleared(car:Pose,playerX:number) {
+  const halfSpan=carHalfSize.x*Math.abs(Math.cos(car.heading))+carHalfSize.y*Math.abs(Math.sin(car.heading))
+  return car.x-halfSpan>playerX+carHalfSize.x
+}
 
 const incoming = junctionNetwork.incoming.get(junctionNetwork.through.to.id)!
 const exits = junctionNetwork.outgoing.get(junctionNetwork.player.to.id)!

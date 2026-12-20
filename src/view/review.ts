@@ -28,6 +28,7 @@ import { stoppingContact } from '../content/stopping-feedback'
 import { junctionFeedback } from '../content/junction-feedback'
 import { emptyScanSummary } from '../content/junction-replay-text'
 import { junctionPractice } from '../content/junction-practice-text'
+import { startedBraking } from './replay-brake'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import {cycleTurnReplayText} from '../content/cycle-turn-replay-text'
 import {leftTurnReplayText} from '../content/left-turn-replay-text'
@@ -732,7 +733,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function explainReplayEvent() {
     const end = playback!.last
-    const junctionIncident = end.world === 'street' && (end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
+    const junctionIncident = end.world === 'street' && (end.turner || end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
       end.junction === 'right' && end.events.some(event => event.tick === position))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
@@ -804,7 +805,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     replayGuide,
     focusSavedEvent() {
       const end=playback!.last
-      if (end.world==='departure' || (end.world==='street' && (end.junction==='empty' || end.junction==='priority' || junctions[end.junction].control==='B5'))) explainReplayEvent()
+      if (end.world==='departure' || (end.world==='street' && (end.turner || end.junction==='empty' || end.junction==='priority' || junctions[end.junction].control==='B5'))) explainReplayEvent()
       else play.focus()
     },
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
@@ -934,7 +935,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         const text = junctionPractice[language]
         observations.labels![0].textContent = text.turnEvents
         checks.push({tick:end.turner.turnStartedAt,label:text.turnStarted})
-        const brake = frames.find(frame => frame.world === 'street' && frame.brake > 0)
+        const brake = frames.find(frame => startedBraking(record.inputs,frame.tick))
         if (brake) checks.push({tick:brake.tick,label:text.brake})
         checks.sort((a,b) => a.tick-b.tick)
       }

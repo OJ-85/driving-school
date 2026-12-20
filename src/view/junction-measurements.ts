@@ -110,7 +110,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
       track.points.push({x:car.x,z:car.z})
     }
     const remaining=z-carHalfSize.y-edge(z)
-    if(!braked && startedBraking(inputs,tick)) {
+    if(!frame.turner && !braked && startedBraking(inputs,tick)) {
       braked=true
       moments.push({key:'own-brake',tick,label:text.brake+' · '+speed(previous?.speed ?? frame.speed)})
     }

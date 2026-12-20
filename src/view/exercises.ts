@@ -12,6 +12,7 @@ import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { beforeJunction, junctions, lineZ, priorityApproach, scenario, type State } from '../sim/intersection'
+import { turnerCleared } from '../sim/unsignaled-turn'
 import { fenceSightLine } from '../content/junction-sight'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { approachingCar } from './junction-replay'
@@ -290,6 +291,13 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
     if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
     if (!s.sawLeft) return copy.scanLeft(left)
     if (!s.sawRight) return copy.scanRight(right)
+  }
+  if (s.turner) {
+    const approaching = s.turner.turnStartedAt === null
+    if (!approaching && !turnerCleared(s.turner,s.x)) return copy.turnCrossing
+    const check = coach && beforeJunction(s.z) && missingCheck()
+    if (!approaching) return check || copy.turnClear
+    return check ? copy.turnApproaching+' '+check : copy.turnApproaching
   }
   if (control === 'priority-road') {
     const {crossing,beforeEntry,beforeSign} = priorityApproach(s.z)

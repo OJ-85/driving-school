@@ -172,6 +172,8 @@ Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella
 
 Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.
 
+Valitse uusinnassa **Vastaantulija aloitti käännöksen**. Sininen viiva seuraa vastaantulijaa ja keltainen omaa autoasi. Vertaa autojen väliä käännöksen alussa ja pienimmän välin tai törmäyksen hetkellä. Tapahtumapainike kertoo ajan ajon alusta. Mittaus näyttää erikseen ajan käännöksen alusta jarrun painamiseen tai kertoo, oliko jarru jo painettuna. Aiempi, jo päättynyt jarrutus näkyy havaintoluettelossa. Se ei vaikuta tähän aikamittaukseen.
+
 Peltotien, Rantaväylän ja Koulukadun uusinnassa näet punaisen viivan oman auton takana, kun painoit jarrua. Voit valita aikajanalta jokaisen painalluksen erikseen. Peltotien äkkijarrutuksessa näet, piditkö jo poljinta painettuna vai kuinka pian painoit sitä jarruvalojen syttymisen jälkeen.
 
 Peltotien uusinnassa **Pienin väli jarrutuksessa** vie hetkeen, jolloin puskurit olivat lähimpänä toisiaan edellä ajavan jarruvalojen palaessa. Vertaa reaktioaikaa ja ajonopeuksia. Puhelin- ja matkustajaharjoituksissa keltainen viiva näyttää, kuinka pitkän matkan ajoit lukiessasi. Väsymysharjoituksessa tarkista, milloin koko auto oli levähdyspaikalla, milloin se pysähtyi ja milloin valitsit P-vaihteen.
