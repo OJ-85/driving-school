@@ -11,7 +11,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
-import { beforeJunction, junctions, lineZ, scenario, type State } from '../sim/intersection'
+import { beforeJunction, junctions, lineZ, priorityApproach, scenario, type State } from '../sim/intersection'
 import { fenceSightLine } from '../content/junction-sight'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { approachingCar } from './junction-replay'
@@ -286,6 +286,20 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
   const copy = residentialCueText[language]
   const control = junctions[s.junction].control
   const left = key('lookLeft', language), right = key('lookRight', language)
+  function missingCheck() {
+    if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
+    if (!s.sawLeft) return copy.scanLeft(left)
+    if (!s.sawRight) return copy.scanRight(right)
+  }
+  if (control === 'priority-road') {
+    const {crossing,beforeEntry,beforeSign} = priorityApproach(s.z)
+    const first = crossing.code === 'B1'
+    if (!beforeEntry) return first ? copy.priorityNext : copy.straight
+    const sign = first ? (beforeSign ? copy.prioritySigns : copy.priorityRoad) :
+      (beforeSign ? copy.priorityNext : copy.priorityEnd)
+    const check = coach && missingCheck()
+    return check ? sign + ' ' + check : sign
+  }
   const winter = junctionWinter(s.junction)
   if (winter) {
     const snow = riskCueText[language]
@@ -313,9 +327,8 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
     s.stoppedAtLine ? copy.stopConfirmed : control === 'B5' ? copy.yieldSign : ''
   function prompt() {
     if (s.rain && !s.rain.wipers) return copy.startWipers(key('wipers'))
-    if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
-    if (!s.sawLeft) return copy.scanLeft(left)
-    if (!s.sawRight) return copy.scanRight(right)
+    const check = missingCheck()
+    if (check) return check
     if (s.junction === 'empty') return copy.checked
     const fromLeft = approachingCar(s, 'left'), fromRight = approachingCar(s, 'right')
     // A gap in a generated stream can be followed by cars from either side.

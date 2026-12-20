@@ -87,7 +87,7 @@ describe('side-street scan grading', () => {
   it('grades the scan in every unsignalled junction from replay version 44 and keeps older replays unchanged', () => {
     for (const key of ['right', 'yield', 'stop', 'priority'] as const) {
       const record = newRecording(85, junctions[key].id)
-      expect(record.version).toBe(70)
+      expect(record.version).toBe(key==='priority' ? 81 : 70)
       record.inputs = Array.from({ length: 200 }, () => ({ ...neutral, gas: true }))
       const graded = reconstruct(record).at(-1)!
       const legacy = reconstruct({ ...record, version: 10 }).at(-1)!

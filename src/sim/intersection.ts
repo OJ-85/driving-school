@@ -22,7 +22,10 @@ export const scenario = junctions.right
 export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
-export type JunctionEvent = { side?: 'left' | 'right', actor?: number, closePass?: ClosePass } & (
+export type JunctionEvent = {
+  side?: 'left' | 'right', actor?: number, closePass?: ClosePass
+  scan?: {street:string, sawLeft:boolean, sawRight:boolean}
+} & (
   {tick:number,rule: keyof typeof rules} | SpeedEvent
 )
 export function lightsAt(junction: Junction, tick: number) {
@@ -44,6 +47,15 @@ const dryTrafficDeceleration = 5
 // Replay uses the same front bumper and crossing-car footprint as the simulation.
 export function beforeJunction(z: number) {
   return z - halfLength >= junctionNetwork.entryZ
+}
+
+// Begin the next observation task once the rear clears the first cross street.
+export function priorityApproach(z:number) {
+  const [first,second] = priorityRoad.approaches
+  const exitZ = 2 * first.player.to.z - first.entryZ
+  const crossing = z + halfLength < exitZ ? second : first
+  const front = z - halfLength
+  return {crossing, beforeEntry:front >= crossing.entryZ, beforeSign:front > crossing.signZ}
 }
 
 export function passedPlayerLane(car: CrossCar, playerX:number) {
@@ -103,7 +115,7 @@ function clearance(dx: number, dz: number, halfX: number, halfZ: number) {
 }
 
 // From replay version 44 every unsignalled junction grades the side-street scan, not only the ones marked in content.
-export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier, scanEveryJunction = false, gradeSpeed = false): State {
+export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier, scanEveryJunction = false, gradeSpeed = false, splitPriorityChecks = scanEveryJunction): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const winter = junctionWinter(previous.junction)
@@ -114,11 +126,13 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
-  const approaching = beforeJunction(previous.z)
+  const approach = splitPriorityChecks && definition.control==='priority-road' ? priorityApproach(z) : undefined
+  const approaching = approach ? previous.z - halfLength >= approach.crossing.entryZ : beforeJunction(previous.z)
+  const reset = approach && approach.crossing !== priorityApproach(previous.z).crossing
   const blocked = previous.fenceScan ? fenceSightLine(previous.x,z).blocked : winter && leftViewBlocked(previous.x, z, winter)
-  const canCheck = winter || previous.fenceScan ? frontZ >= junctionNetwork.entryZ : approaching
-  const sawLeft = previous.sawLeft || (canCheck && !blocked && gaze === 'left')
-  const sawRight = previous.sawRight || (canCheck && gaze === 'right')
+  const canCheck = approach ? approach.beforeEntry : winter || previous.fenceScan ? frontZ >= junctionNetwork.entryZ : approaching
+  const sawLeft = (!reset && previous.sawLeft) || (canCheck && !blocked && gaze === 'left')
+  const sawRight = (!reset && previous.sawRight) || (canCheck && gaze === 'right')
   const control = definition.control
   const lights = lightsAt(previous.junction, tick)
   const priorLights = lights && lightsAt(previous.junction, previous.tick)
@@ -137,8 +151,12 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     if (lights?.player === 'amber' && !amberCommitted) record('amberLight')
   }
   const gradeScan = previous.fenceScan || definition.checkBothSides || (scanEveryJunction && control !== 'signals')
-  if (gradeScan && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
-    record(winter && !sawLeft ? 'snowbank' : 'scan')
+  if (gradeScan && approaching && frontZ < (approach?.crossing.entryZ ?? junctionNetwork.entryZ) && !(sawLeft && sawRight)) {
+    if (approach) {
+      // Entry is crossed just once per street. Preserve both results even after the checks reset.
+      const street = approach.crossing.crossTraffic[0].street.name
+      events = [...events,{tick,rule:'scan',scan:{street,sawLeft,sawRight}}]
+    } else record(winter && !sawLeft ? 'snowbank' : 'scan')
   }
 
   const route = control === 'priority-road' ? priorityRoad : undefined

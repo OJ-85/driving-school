@@ -42,7 +42,8 @@ function stopAtLine(until:number) {
 function priority(yieldAfterB2:boolean) {
   return scan(s=>{
     const hold=yieldAfterB2 && s.z < -32 && s.traffic[1].x > -4
-    return {...neutral,brake:hold,gas:!hold && Math.round(s.speed*3.6)<29}
+    const look=s.z < -24 && s.z > -28 ? -1 : s.z <= -28 && s.z > -31 ? 1 : 0
+    return {...neutral,look,brake:hold,gas:!hold && Math.round(s.speed*3.6)<29}
   })
 }
 
