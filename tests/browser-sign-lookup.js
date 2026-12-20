@@ -35,7 +35,7 @@ async root => {
     async function studyCard(groupId, queryText, id, altText, advice) {
       await group.selectOption(groupId)
       await query.fill(queryText)
-      assert(await rows.count() === 1, 'Expected one result for ' + queryText)
+      assert(await rows.count() === 1, 'Expected one result for ' + queryText + ', got ' + await rows.count())
       await rows.locator('summary').click()
       const paragraph = rows.locator('p')
       await paragraph.waitFor()
@@ -66,6 +66,9 @@ async root => {
     await studyCard('H', 'H17.2', 'H17.2', '(8–13)', saturday[language])
     const holiday = {fi:'itsenäisyyspäivää', sv:'självständighetsdagen', en:'Independence Day'}
     await studyCard('H', 'H17.3', 'H17.3', '8–14', holiday[language])
+    const passenger = {fi:'matala henkilöauto',sv:'låg svart personbil',en:'low black car'}
+    const cars = {fi:'henkilöautoja',sv:'personbilar',en:'passenger cars'}
+    await studyCard('H','h 12.1','H12.1',passenger[language],cars[language])
     const emissions = {fi:'alittaa', sv:'lägre än', en:'below that value'}
     await studyCard('H', 'H12.13', 'H12.13', 'CO₂ < xx', emissions[language])
     const radioFrequency = {fi:'98,1 MHz', sv:'98,1 MHz', en:'98.1 MHz'}
