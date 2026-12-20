@@ -49,6 +49,7 @@ export function prepareDriveImport(reports: Row[], replays: Row[]) {
             return
           }
           if (!local) history.add(report)
+          else if (!validDriveReport(local)) history.put(report)
           if (replay && !saved.has(id)) recordings.add(replay,id)
         }
       }

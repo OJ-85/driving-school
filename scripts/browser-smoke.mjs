@@ -155,6 +155,7 @@ const smoke = [
   'tests/browser-exam-result-languages.js',
   'tests/browser-drive-backup.mjs',
   'tests/browser-drive-restore.mjs',
+  'tests/browser-partial-history.mjs',
   'tests/browser-scenario-conditions.mjs',
   'tests/browser-scenario-filters.js',
   'tests/browser-junction-practice.mjs',

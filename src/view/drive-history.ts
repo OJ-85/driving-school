@@ -15,6 +15,7 @@ import { savedTranslatedTask } from './saved-lesson'
 import { savedDriveTitle } from '../learning/saved-drive-title'
 import { attemptEvents, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { keptReplays, readDriveProgress, readReplay, saveDrive } from '../learning/progress'
+import { validSharedDrive } from '../learning/drive-sync'
 import { advanceSession, hasAdjustableTraffic, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
 import { isJunctionTraffic, type JunctionTraffic } from '../sim/junction-flow'
 import { prepareCollisions } from '../sim/collisions'
@@ -141,9 +142,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return temporary?.id === id ? temporary.replay : pending.get(id)?.replay ?? readReplay(id)
   }
 
-  async function loadRecording(id: string) {
-    const saved = await savedRecording(id)
-    if (!saved) throw new Error('Uusintaa ei löydy.')
+  async function loadRecording(report: DriveReport) {
+    const saved = await savedRecording(report.id)
+    // Validate compressed input lengths before allocating frames for playback or translation.
+    if (!saved || !validSharedDrive({report,replay:saved})) throw new Error('Uusintaa ei voitu lukea.')
     if (needsCollisionEngine(saved.version)) await prepareCollisions()
     return unpackReplay(saved)
   }
@@ -192,9 +194,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
     const request = ++generation
     try {
-      const record = await loadRecording(report.id)
+      const record = await loadRecording(report)
       if (!dialog.open || request !== generation) return
-      if (record.scenarioId !== report.scenarioId || record.inputs.length !== report.ticks) throw new Error('Recording does not match the drive')
       const focusEvent=play(record, report, tick, lessonNumber)
       dialog.close()
       // The replay cannot receive focus while the history dialog is modal.
@@ -291,8 +292,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     if (cached) return cached
     if (!canReplay(report.id)) return
     try {
-      const record = await loadRecording(report.id)
-      if (!needed() || record.scenarioId !== report.scenarioId || record.inputs.length !== report.ticks) return
+      const record = await loadRecording(report)
+      if (!needed()) return
       const available = translations.get(report)
       if (available) return available
       let frame = startRecording(record)
@@ -503,17 +504,18 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-content').hidden = true
     await Promise.all([...pending.keys()].map(id => persist(sessionReports.get(id)!)))
     const stored = await readDriveProgress().catch(() => undefined)
-    const readFailed = !stored
+    const partial = !stored || stored.partial
     if (!dialog.open || request !== generation) return
     const rows = [...availableReports(stored?.reports)].sort(newestFirst)
     replayIds = stored?.replayIds ?? new Set()
     for (const id of pending.keys()) replayIds.add(id)
     if (temporary && (replayIds.has(temporary.id) ||
         !rows.some(row => row.id === temporary?.id && row.endedAt === temporary.endedAt))) temporary = undefined
-    status.textContent = readFailed || pending.size ? copy.partial : rows.length ? copy.count + ' · ' + rows.length : copy.empty
+    status.textContent = !stored || pending.size ? copy.partial : stored.partial ? copy.damaged
+      : rows.length ? copy.count + ' · ' + rows.length : copy.empty
     const passed = stored?.passed ?? new Set<string>()
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
-    showAchievements(rows, passed, readFailed, lessonLanguage())
+    showAchievements(rows, passed, partial, lessonLanguage())
     el('achievements').hidden = false
     render(rows, stored?.passed, selectedId)
     el('instructor-plans').hidden = false
@@ -540,7 +542,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     open,
     async daily(day: number) {
       const stored = await readDriveProgress().catch(() => undefined)
-      return { ...dailyProgress(availableReports(stored?.reports), day), partial: !stored }
+      return { ...dailyProgress(availableReports(stored?.reports), day), partial: !stored || stored.partial }
     },
     record(report: DriveReport, record: Recording, passKey?: string) {
       sessionReports.set(report.id, report)

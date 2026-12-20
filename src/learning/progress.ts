@@ -1,4 +1,5 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
+import { validDriveReport, validSharedDrive } from './drive-sync'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
 import { DriveImportError, readBackupAnswers, withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, validTheorySchedule, type TheoryCard, type TheoryReview } from './theory-review'
@@ -384,32 +385,33 @@ export async function mergeExamHistory(attempts: ExamAttempt[]) {
 export async function readDriveProgress() {
   const db = await openProgress()
   try {
-    return await new Promise<{ reports: DriveReport[], passed: Set<string>, replayIds: Set<IDBValidKey> }>((resolve, reject) => {
+    const snapshot = await new Promise<{ reports: unknown[], passed: Set<string>, replayIds: Set<IDBValidKey> }>((resolve, reject) => {
       const tx = db.transaction([reports, store, replays])
       const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
       const keys = tx.objectStore(store).getAllKeys()
       const recordings = tx.objectStore(replays).getAllKeys()
       tx.oncomplete = () => resolve({
         replayIds: new Set(recordings.result),
-        reports: rows.result.map(report => ({ ...report, assessment: withAllAreas(report.assessment) })),
+        reports: rows.result,
         passed: new Set(keys.result.filter((key): key is string => typeof key === 'string')),
       })
       tx.onabort = () => reject(tx.error)
     })
+    // Older imports could store incomplete reports. Keep the originals in the
+    // export, but only use readable assessments for trends and achievements.
+    const readable = snapshot.reports.filter(validDriveReport)
+    return {
+      ...snapshot,
+      partial: readable.length !== snapshot.reports.length,
+      reports: readable.map(report => ({ ...report, assessment: withAllAreas(report.assessment) })),
+    }
   } finally { db.close() }
 }
 
 /** Exercises with at least one saved clean finish, for the done marks on extra practice. */
 export async function readFinishedExercises() {
-  const db = await openProgress()
-  try {
-    return await new Promise<Set<string>>((resolve, reject) => {
-      const tx = db.transaction(reports)
-      const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
-      tx.oncomplete = () => resolve(new Set(rows.result.filter(cleanFinish).map(report => report.scenarioId)))
-      tx.onabort = () => reject(tx.error)
-    })
-  } finally { db.close() }
+  const rows = await readHistory<unknown[]>(reports, store => store.getAll())
+  return new Set(rows.filter(validDriveReport).filter(cleanFinish).map(report => report.scenarioId))
 }
 
 export async function savedDriveIds() {
@@ -430,13 +432,14 @@ export async function savedDriveIds() {
 export async function readSavedDrive(id: string) {
   const db = await openProgress()
   try {
-    return await new Promise<{report:DriveReport,replay:SavedReplay}>((resolve,reject) => {
+    const pair = await new Promise<{report:unknown,replay:unknown}>((resolve,reject) => {
       const tx = db.transaction([reports,replays])
       const report = tx.objectStore(reports).get(id), replay = tx.objectStore(replays).get(id)
-      tx.oncomplete = () => report.result && replay.result
-        ? resolve({report:{...report.result,assessment:withAllAreas(report.result.assessment)},replay:replay.result}) : reject(Error('Ajotallenne puuttuu.'))
+      tx.oncomplete = () => resolve({report:report.result,replay:replay.result})
       tx.onabort = () => reject(tx.error)
     })
+    if (!validSharedDrive(pair)) return
+    return {report:{...pair.report,assessment:withAllAreas(pair.report.assessment)},replay:pair.replay}
   } finally { db.close() }
 }
 
