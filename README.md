@@ -218,7 +218,7 @@ Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistymi
 
 Tuntivalikon kieli koskee myös opettajan suunnitelmaa, harjoituspainikkeita ja toistuvien havaintojen tarkastelua. Suunnitelmasta voi avata itsenäisen harjoituksen ilman, että opetuspolun tunti vaihtuu. Jos aiemman ajon uusinta puuttuu, havainnon voi silti lukea alkuperäisessä muodossaan.
 
-Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrutusmatka märällä asfaltilla**. V kytkee tuulilasinpyyhkimet päälle ja pois. Voit vaihtaa näppäimen asetuksissa. Uusinnan havaintovalikosta voit siirtyä hetkeen, jolloin käytit pyyhkimiä.
+Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrutusmatka märällä asfaltilla**. V kytkee tuulilasinpyyhkimet päälle ja pois. Voit vaihtaa näppäimen asetuksissa. Uusinnan havaintovalikosta voit siirtyä hetkeen, jolloin käytit pyyhkimiä. Kärkikolmion uusinnassa näet kummankin sivukadun kohdalla, olivatko pyyhkimet päällä juuri silloin, kun katsoit siihen suuntaan. Myöhempi kytkimen käyttö ei muuta havaintoon liitettyä tietoa.
 
 Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.
 
@@ -534,7 +534,7 @@ Vertaa yläkuvasta lähtöhetkeä siihen, milloin toinen auto oli rinnalla ja ko
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
 
-Tyhjässä risteyksessä tarkista molemmat sivukadut ennen ylitystä. Uusinnan yläkuvassa katkoviiva osoittaa risteyksen reunan. Kun auton keula ylittää sen, näet kummankin katseen ajoituksen erikseen. Jos katsoit sivukadulle vasta risteyksessä, valitse aikajanalta **Myöhäinen katse** ja vertaa sitä risteykseen ajon hetkeen.
+Suoraan ajettavissa tasa-arvoisissa risteyksissä sekä kärkikolmio- ja STOP-harjoituksissa uusinnan yläkuvan katkoviiva osoittaa risteyksen reunan. Kun auton keula ylittää sen, näet kummankin sivukadun tarkistuksen ajoituksen erikseen. Jos katsoit sivukadulle vasta risteyksessä, valitse aikajanalta **Myöhäinen katse** ja vertaa sitä risteykseen ajon hetkeen. Jos lumivalli tai aita peitti näkymän vasemmalle, näet myös, jäikö suunta tarkistamatta esteen jälkeen.
 
 STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
 

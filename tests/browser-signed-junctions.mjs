@@ -11,9 +11,9 @@ export default async function signedJunctions(page,base) {
     assert.equal(await moment(key).getAttribute('aria-current'),'time')
     return Number(await by('timeline').inputValue())
   }
-  async function screenshot(name) {
+  async function screenshot(name,keepFocus=false) {
     if(process.env.JUNCTION_SCREENSHOTS || process.env.ROUTE_SCREENSHOTS) {
-      await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+      if(!keepFocus) await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
       await page.screenshot({path:'output/signed-'+name+'.png'})
     }
   }
@@ -21,14 +21,16 @@ export default async function signedJunctions(page,base) {
     await by('exercise').selectOption(id)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(({stop,again,brakeAt})=>{
+    await page.evaluate(({stop,again,brakeAt,rain})=>{
       window.advance()
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
       key('ArrowLeft',true)
       key('ArrowUp',!stop)
       for(let i=0;i<180 && document.getElementById('review').hidden;i++) {
-        if(i===3) {key('ArrowLeft',false);key('ArrowRight',true)}
-        if(i===6) key('ArrowRight',false)
+        if(i===3) key('ArrowLeft',false)
+        if(i===(rain?25:3)) key('ArrowRight',true)
+        if(i===(rain?26:6)) key('ArrowRight',false)
+        if(rain && (i===6 || i===26)) {key('KeyV',true);key('KeyV',false)}
         if(stop && i===brakeAt) key('ArrowDown',true)
         if(again && i===75) key('ArrowLeft',true)
         if(again && i===78) key('ArrowLeft',false)
@@ -37,7 +39,7 @@ export default async function signedJunctions(page,base) {
         window.advance(8)
       }
       key('ArrowUp',false)
-    },{stop,again,brakeAt})
+    },{stop,again,brakeAt,rain:id==='koivula-rain-yield'})
     assert.ok(await by('review').isVisible())
     await click('review')
     await page.evaluate(()=>window.advance())
@@ -69,12 +71,35 @@ export default async function signedJunctions(page,base) {
   assert.equal(await jump('collision'),impact)
   await reload()
   await drive('koivula-rain-yield')
+  await jump('left')
+  assert.match(await text('shared-reading'),/Vänster · Torkare av/)
+  const rainEntry=await jump('entry')
+  assert.match(await text('shared-reading'),/före infarten · Torkare av\nHöger · Ingen blick/)
+  assert.equal(await by('junction-entry-edge').getAttribute('stroke'),'#ff755a')
   const brake=await jump('braking')
   assert.match(await moment('braking').textContent(),/från vänster/)
   assert.match(await text('junction-phase'),/Bilen från vänster/)
-  assert.ok(brake<await jump('collision'))
+  const lateRight=await jump('late-right')
+  assert.match(await text('junction-phase'),/Sen blick · Höger/)
+  assert.match(await text('shared-reading'),/Höger · .* efter infarten · Torkare på/)
+  assert.equal(await by('junction-gaze').getAttribute('stroke'),'#ff755a')
+  assert.ok(rainEntry<lateRight && brake<await jump('collision'))
+  assert.match(await text('shared-reading'),/efter infarten · Torkare på/)
+  await click('primary')
+  await language('en')
+  await page.setViewportSize({width:320,height:568})
+  await savedReplay()
+  assert.equal(await jump('late-right'),lateRight)
+  await visibleExplanation(page)
+  assert.match(await text('junction-phase'),/Late look · Right/)
+  assert.match(await text('shared-reading'),/before entry · Wipers off\nRight · .* after entry · Wipers on/)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await screenshot('rain-focus',true)
+  assert.equal(await jump('entry'),rainEntry)
+  assert.match(await text('shared-reading'),/Right · No check/)
 
   await reload()
+  await page.setViewportSize({width:1320,height:840})
   await language('fi')
   await drive('koivula-stop',true)
   const fence=await jump('blocked')
@@ -174,5 +199,5 @@ export default async function signedJunctions(page,base) {
   const visible=await jump('visible')
   assert.match(await text('junction-phase'),/see past/)
   assert.ok(blocked<visible && visible<await jump('entry'))
-  return {impact,brake,fence,opens,stopped,recheck,missed,crossed,late,blocked,visible}
+  return {impact,rainEntry,lateRight,brake,fence,opens,stopped,recheck,missed,crossed,late,blocked,visible}
 }

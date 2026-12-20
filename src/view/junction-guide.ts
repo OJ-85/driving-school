@@ -11,7 +11,7 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {junctions,lineZ,priorityApproach,type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
-import {emptyJunctionGuide} from './empty-junction-guide'
+import {junctionScanGuide} from './junction-scan-guide'
 import {junctionMeasurements} from './junction-measurements'
 import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
 import {signalReplay} from './signal-replay'
@@ -21,20 +21,20 @@ import {priorityVehicleReplay} from './priority-vehicle-replay'
 
 const el=(id:string)=>document.getElementById(id)!
 
-function showSightLine(state:State) {
+function showSightLine(state:State,scan:boolean) {
   const {x,z,gaze}=state
   const winter=junctionWinter(state.junction)
   const path=el('junction-gaze')
   if((winter || state.fenceScan) && gaze==='left') {
     const ray=winter ? leftSightLine(x,z,winter) : fenceSightLine(x,z)
     const tip=ray.blocked ? 'm-.65 -.65 l1.3 1.3 m0 -1.3 l-1.3 1.3' : 'm1.7 -.6 l-1.7 .6 1.2 1.4'
-    path.setAttribute('stroke',ray.blocked ? '#e75939' : '#fff')
+    path.setAttribute('stroke',ray.blocked ? '#e75939' : !state.sawLeft && scan ? '#ff755a' : '#fff')
     path.setAttribute('d',`M${ray.eyeX} ${ray.eyeZ} L${ray.x} ${ray.z} ${tip}`)
     return
   }
   const side=gaze==='left' ? -1 : gaze==='right' ? 1 : 0
   const checked=gaze==='left' ? state.sawLeft : state.sawRight
-  path.setAttribute('stroke',(state.junction==='empty' || state.priorityScan) && side ? (checked ? '#65f4b1' : '#ff755a') : '#fff')
+  path.setAttribute('stroke',scan && side ? (checked ? '#65f4b1' : '#ff755a') : '#fff')
   path.setAttribute('d',side ?
     `M${x+side*1.6} ${z-0.8} l${side*7} -1.8 m${-side*1.6} -0.75 l${side*1.6} 0.75 ${-side*1.1} 1.5` : '')
 }
@@ -58,14 +58,14 @@ function projectJunction(state:State, metresPerPixel:number, guide?:JunctionRepl
     const image=marker.querySelector('image')!,url=signUrl(sign.code)
     if(image.getAttribute('href')!==url) image.setAttribute('href',url)
   }
-  if(state.junction==='empty' || state.junction==='priority') {
+  if(guide || state.junction==='priority') {
     const entry=guide?.moments.entry
     const {entryZ,player}=approach?.crossing ?? junctionNetwork
     const crossed=approach ? state.priorityScan && !approach.beforeEntry : entry!==undefined && state.tick>=entry
     edge.setAttribute('stroke',!crossed ? '#fff' : state.sawLeft && state.sawRight ? '#65f4b1' : '#ff755a')
     edge.setAttribute('d',`M${player.to.x} ${entryZ} h${player.street.width/2}`)
   } else edge.setAttribute('d','')
-  showSightLine(state)
+  showSightLine(state,!!guide || !!state.priorityScan)
 }
 
 function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
@@ -123,9 +123,9 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
   if(!single && !(end?.world==='street' && end.junction==='priority')) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const details=single ?? priorityReplay(frames,language,measurements.clearance?.tick)!
-  const empty=guide?.junction==='empty' ? emptyJunctionGuide(frames,guide,language) : undefined
+  const scan=guide && junctionScanGuide(frames,guide,language)
   const speed=end?.world==='street' && end.events.find(event=>event.rule==='speed')
-  const timeline=[...details.timeline,...measurements.moments,...(empty?.timeline ?? [])]
+  const timeline=[...details.timeline,...measurements.moments,...(scan?.timeline ?? [])]
   if(speed) timeline.push({key:'speed',tick:speed.tick,label:speedLimitLabel[language]+' · '+speed.limit+' km/h'})
   timeline.sort((a,b)=>a.tick-b.tick)
   return {world:'street' as const,title:details.title,timeline,checks:details.checks,
@@ -140,7 +140,7 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
     describe(frame:State) {
       const description=details.describe(frame)
       const reading=measurements.reading(frame)+('line' in description ? '\n'+description.line : '')
-      const current=empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
+      const current=scan ? {...description,...scan.describe(frame,reading,description.message)} : {...description,reading}
       const lateStop=measurements.atLateStop(frame.tick)
       if(lateStop) current.message=lateStop
       if(speed && (frame.tick===speed.tick || frame.tick===end.tick && end.events.length===1 && end.outcome==='finished')) {
