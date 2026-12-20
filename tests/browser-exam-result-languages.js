@@ -124,7 +124,8 @@ async root => {
       req.onsuccess=()=>{
         const original=req.result[0]
         if(!original?.answers) throw Error('Missing completed live test')
-        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined,evidence:undefined,practiceId:undefined}
+        const base={...original,reason:null,scores:original.scores.map(({area})=>({area,grade:4})),
+          practicePacks:[],route:undefined,kind:undefined,evidence:undefined,practiceId:undefined}
         for(let i=1;i<=3;i++) store.put({...base,id:'pass-'+i,endedAt:original.endedAt+i})
         store.put({...base,id:'unanswered',endedAt:original.endedAt+4,answers:undefined})
         store.put({...base,id:'old',endedAt:1,reason:'Vanha arvio',route:{seed:4,description:'Alkuperäinen reitti'}})

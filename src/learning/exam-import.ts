@@ -1,5 +1,4 @@
 import { isPlainObject } from '../sim/drive-input'
-import { examFailure } from './assessment'
 import type { ExamAttempt } from './exam'
 import { validExamArchive, type ExamArchive } from './exam-archive'
 import { validSharedExam } from './exam-sync'
@@ -19,8 +18,7 @@ export function backupExams(attempts: Row[], recordings: Row[]) {
   for (const {key,value} of attempts) {
     if (!isPlainObject(value)) throw new ExamImportError()
     const row = {...value,answers:undefined}
-    if (!validSharedExam(row) || key !== row.id || exams.has(key) || row.reason === '' ||
-        (row.route && row.kind !== 'full') || (row.reason === null && examFailure(row.scores.map(s=>s.grade),false,false)))
+    if (!validSharedExam(row) || key !== row.id || exams.has(key) || (row.route && row.kind !== 'full'))
       throw new ExamImportError()
     exams.set(key,{attempt:{...row,answers:readBackupAnswers(value.answers)},inputs:new Map()})
   }

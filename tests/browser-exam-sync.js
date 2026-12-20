@@ -111,11 +111,71 @@ async root => {
       await page.locator('#history form[method="dialog"] button').click()
       await settings(page)
       await field(page,'sync-code').fill(code)
+      if (page===second) {
+        // A bad result on page two must not make page one's passes count.
+        await page.route(endpoint,async route=>{
+          if (!route.request().postDataJSON().after) return route.continue()
+          const response=await route.fetch()
+          const json=await response.json()
+          json.attempts[0].scores=[]
+          await route.fulfill({response,json})
+        })
+        await sync(second,'Driving test history sync was interrupted')
+        await page.unroute(endpoint)
+        const count=await page.evaluate(()=>new Promise((resolve,reject)=>{
+          const open=indexedDB.open('ajovuoro')
+          open.onerror=()=>reject(open.error)
+          open.onsuccess=()=>{
+            const db=open.result, query=db.transaction('exam-attempts').objectStore('exam-attempts').count()
+            query.onsuccess=()=>{db.close();resolve(query.result)}
+          }
+        }))
+        if (count!==1) throw Error('Part of an invalid exam sequence became visible')
+      }
       await sync(page,'Driving tests in history: 43')
       await close(page)
     }
+    // A missing attempt on the account blocks partial uploads. Once the other
+    // profile supplies the intact result, the same sync restores it locally.
+    async function addTest(page,damaged) {
+      await page.evaluate(damaged=>new Promise((resolve,reject)=>{
+        const open=indexedDB.open('ajovuoro')
+        open.onerror=()=>reject(open.error)
+        open.onsuccess=()=>{
+          const db=open.result, tx=db.transaction('exam-attempts','readwrite')
+          const store=tx.objectStore('exam-attempts'), source=store.get('historical-41')
+          source.onsuccess=()=>store.put({...source.result,id:'interrupted',endedAt:damaged?9e15:1234,
+            ...(damaged && {evidence:[{}],practiceId:42})})
+          tx.oncomplete=()=>{db.close();resolve()}
+          tx.onabort=()=>reject(tx.error)
+        }
+      }),damaged)
+    }
+    await addTest(first,true)
+    await settings(first)
+    await field(first,'sync-code').fill(code)
+    let uploads=0
+    await first.route(endpoint,route=>{
+      if (route.request().postDataJSON().attempts) uploads++
+      return route.continue()
+    })
+    await sync(first,'No driving tests were uploaded')
+    if (uploads) throw Error('Incomplete exam history was uploaded')
+    await addTest(second,false)
+    await settings(second)
+    await field(second,'sync-code').fill(code)
+    await sync(second,'Driving tests in history: 44')
+    await close(second)
+    await sync(first,'Driving tests in history: 44')
+    if (uploads!==2) throw Error('Repaired history did not resume both upload pages')
+    await first.unroute(endpoint)
+    await close(first)
+    await field(first,'open-history').click()
+    await has(first,'exam-history-status','44')
+    await field(first,'history-exam').selectOption('interrupted')
+    await field(first,'history-exam-detail').waitFor()
     await field(second,'open-history').click()
-    await has(second,'exam-history-status','43')
+    await has(second,'exam-history-status','44')
     await field(second,'history-exam').selectOption('historical-41')
     if (!(await field(second,'history-exam').locator('option:checked').innerText()).includes('Short driving test')) throw Error('Legacy test format lost')
     if (await field(second,'history-exam-evidence').isVisible()) throw Error('Legacy exam acquired observations')
@@ -135,6 +195,6 @@ async root => {
     await field(second,'history-exam').selectOption({index:0})
     await field(second,'saved-exam-run-0').waitFor()
     if (await field(second,'history-exam-recover').isVisible()) throw Error('Intact exam offers recovery')
-    return {fullTest:true,eventTick,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:43}
+    return {fullTest:true,eventTick,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:44,partialUploadBlocked:true,damagedDateRepaired:true}
   } finally { await Promise.all([a.close(),b.close()]) }
 }

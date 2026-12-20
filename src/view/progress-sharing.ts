@@ -2,7 +2,7 @@ import { sharingText } from '../content/shared-progress-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { snapshotFragment, type ReportTitles } from '../learning/instructor-snapshot'
 import { examSummary, lessonProgress, sharedObservations, summarizeProgress, type PathProgress } from '../learning/share-progress'
-import { readExamAttempts, readProgress } from '../learning/progress'
+import { readExamHistory, readProgress } from '../learning/progress'
 import type { DriveReport } from '../learning/history'
 
 type TranslatedReports = Partial<Record<'sv' | 'en', DriveReport['assessment']>>
@@ -48,8 +48,17 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
       if (lessons.checked) path.lessons = lessonProgress(await readProgress())
       if (!needed()) return
       if (exam.checked) {
-        const tests = await readExamAttempts()
-        path.exam = examSummary(tests.map(({id,endedAt,kind,reason,answers}) => ({id,endedAt,kind,reason,submitted:!!answers})))
+        const {attempts,latestDamage} = await readExamHistory()
+        // A partial history cannot establish both the total and latest result.
+        if (latestDamage !== undefined) {
+          if (needed()) {
+            clearLink()
+            status.textContent = labels.incompleteExams
+            exam.focus()
+          }
+          return
+        }
+        path.exam = examSummary(attempts.map(({id,endedAt,kind,reason,answers}) => ({id,endedAt,kind,reason,submitted:!!answers})))
       }
     } catch {
       if (needed()) {
