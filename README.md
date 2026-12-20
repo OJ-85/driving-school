@@ -392,7 +392,9 @@ Kun käännyt oikealle pyörätien jatkeen yli, tehty tarkistus poistuu ohjeesta
 
 Koivukadun suojatieharjoituksessa opettaja kertoo, milloin jalankulkija lähestyy suojatietä, ylittää tietä ja pääsee vastakkaiselle jalkakäytävälle. Pysähtyneen pakettiauton rinnalla saat ensin vahvistuksen pysähdyksestä. Jos auto peittää näkyvyyttä, opettaja kehottaa tarkistamaan katvealueen. Kun kaikki huomautukset ovat käytössä, saat tietoa näkyvissä olevan jalankulkijan etenemisestä. Tarkista suojatie vielä itse ennen kuin jatkat.
 
-Tunneilla 5 ja 7 opettaja näyttää, kumpi sivukatu on vielä tarkistamatta. STOP-tehtävässä pysäytä ensin auto viivan kohdalle. Kun olet tarkistanut molemmat suunnat, seuraa myös perässä tulevia autoja. Viimeisen auton ohitettua ajolinjasi tarkista risteys uudelleen. Nämä vihjeet näkyvät, kun valitset kaikki huomautukset ja harjoituksen ennalta määritetyn liikenteen.
+Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet tunneilla 5 ja 7, kumpi sivukatu on vielä tarkistamatta. STOP-tehtävässä pysäytä ensin auto viivan kohdalle. Kun olet tarkistanut molemmat suunnat, seuraa myös perässä tulevia autoja. Viimeisen auton ohitettua ajolinjasi tarkista risteys uudelleen.
+
+Saat samat tarkistusohjeet myös itsenäisissä harjoituksissa, kun valitset rauhallisen tai vilkkaan liikenteen. Vesisateessa opettaja näyttää ensin pyyhkimien näppäimen. Kun olet katsonut molempiin suuntiin, näet, mistä suunnasta autoja lähestyy. Liikenteen tauotessa opettaja muistuttaa tarkistamaan molemmat suunnat uudelleen. Uusia autoja voi saapua kesken odotuksen. Arvioi itse, ehditkö ylittää risteyksen.
 
 Puistoympyrän yksikaistaisissa tehtävissä opettaja näyttää vasemmalle katsomisen näppäimen, kun kaikki huomautukset ovat käytössä. Seuraa, milloin ympyrässä ajava auto tulee liittymäsi kohdalle ja milloin se on ohittanut liittymäsi kokonaan. Tarkista muu liikenne ennen liittymistä. Löydät molemmat hetket myös uusinnan aikajanalta, jos olet vielä tulosuunnassa auton ohittaessa.
 

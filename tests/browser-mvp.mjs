@@ -55,7 +55,7 @@ function drive({task,correct,resume}) {
         // Fixed-seed gaps in continuing cross traffic and the oncoming lane.
         go=t>=30
       }
-      if(crossing || task==='yield') {
+      if(crossing) {
         key('ArrowLeft',t<10)
         key('ArrowRight',t>=10 && t<20)
       } else {

@@ -59,6 +59,30 @@ export default async function junctionLanguages(page,base) {
   await ready()
   await by('exercise').selectOption('koivula-yield')
   await by('traffic-density').selectOption('quiet')
+  await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+  await click('primary')
+  const prompts=await page.evaluate(()=>{
+    const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+    const cues=[]
+    window.advance()
+    key('ArrowDown',true)
+    for(let i=0;i<160;i++) {
+      key('ArrowLeft',i===0)
+      key('ArrowRight',i===1)
+      window.advance()
+      const cue=document.getElementById('description').textContent
+      if(cue!==cues.at(-1)) cues.push(cue)
+    }
+    key('ArrowDown',false)
+    return cues
+  })
+  const gap=prompts.findIndex(cue=>cue.includes('Autoja voi tulla lisää'))
+  assert.ok(gap>0 && prompts.slice(gap+1).some(cue=>cue.includes('Valitse riittävän pitkä väli')),prompts.join('\n'))
+  assert.doesNotMatch(prompts.join('\n'),/Viimeinen auto/)
+  await page.reload()
+  await ready()
+  await by('exercise').selectOption('koivula-yield')
+  await by('traffic-density').selectOption('quiet')
   await by('exercise-condition').selectOption('koivula-snowbank-yield')
   assert.match(await by('exercise-condition').locator('option:checked').textContent(),/lumivalli/)
   await language('sv')

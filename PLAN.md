@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Sivukatujen tarkistus vaihtuvassa liikenteessä (6.5, 7.3, 7.6, 8.5, 9.2 ja 12.2). Kun kaikki huomautukset ovat käytössä, rauhallinen ja vilkas liikenne tukevat katseohjeita oikealta tulevan auton, kärkikolmion ja STOP-merkin harjoituksissa. Sateessa opettaja näyttää ensin pyyhkimien näppäimen. Liikenteen tauotessa ohje muistuttaa tarkistamaan risteyksen uudelleen. Uusien autojen saapuessa ohje palaa seuraamaan tulosuuntia. Testit kattavat näkemäesteen, omat näppäinvalinnat, huomautusten rajaamisen ja kaikki kolme kieltä.
+
 Edellä ajavan jarruvalot (2.5, 6.8 ja 13.3). Takavalojen korkeampi pinta pitää valot näkyvissä myös Peltotien riskiklipin etäisyydeltä. Jarruvalon punainen sävy erottuu takavalosta kirkkaalla tiellä. Testi vertaa näkymää juuri ennen jarrutusta, jarrutuksen alkaessa ja palattaessa edelliseen hetkeen. Korimallien valot tarkistetaan myös viereisiltä kaistoilta.
 
 Ohjaamon kallistus uusinnassa (1.2, 3.1, 8.4 ja 8.9). Kaasua ja jarrua seuraava kallistus lasketaan simulaation jokaisella askeleella. Uusinta, riskiklipit ja virhettä edeltävästä hetkestä aloittaminen säilyttävät saman kallistuksen näyttönopeudesta ja aikajanan siirroista riippumatta. Tallennemuoto säilyy ennallaan. Selaintesti vertaa märän radan tuulilasia samalta hetkeltä ajossa, uusinnassa ja historiasta avatussa tallenteessa. Riskiklipin mittaristo säilyy näkyvissä myös, jos asetusten sulkemistapahtuma saapuu vasta toiston alettua.

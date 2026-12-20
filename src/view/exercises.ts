@@ -293,8 +293,7 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
     }
     return copy.sideStreets(left, right)
   }
-  // A quiet interval in generated traffic is not the end of a scripted exercise.
-  if (!coach || s.flow || !['empty','right','yield','stop'].includes(s.junction)) {
+  if (!coach || !['empty','right','yield','rainYield','stop'].includes(s.junction)) {
     if (control === 'B6' && s.stoppedAtLine) return copy.stopped
     if (control === 'B5') return copy.yield
     return copy.sideStreets(left, right)
@@ -302,15 +301,16 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
   if (!beforeJunction(s.z)) return copy.straight
   const sign = s.stoppedAtLine ? copy.stopConfirmed : control === 'B5' ? copy.yieldSign : ''
   function prompt() {
+    if (s.rain && !s.rain.wipers) return copy.startWipers(key('wipers'))
     if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
     if (!s.sawLeft) return copy.scanLeft(left)
     if (!s.sawRight) return copy.scanRight(right)
     if (s.junction === 'empty') return copy.checked
     const fromLeft = approachingCar(s, 'left'), fromRight = approachingCar(s, 'right')
-    if (fromLeft && fromRight) return copy.watchBoth
-    if (fromLeft) return copy.watchLeft
-    if (fromRight) return copy.watchRight
-    return copy.lanePassed
+    // A gap in a generated stream can be followed by cars from either side.
+    if (!fromLeft && !fromRight) return s.flow ? copy.recheck : copy.lanePassed
+    const watch = fromLeft && fromRight ? copy.watchBoth : fromLeft ? copy.watchLeft : copy.watchRight
+    return s.flow ? watch + ' ' + copy.chooseGap : watch
   }
   return sign ? sign + ' ' + prompt() : prompt()
 }
