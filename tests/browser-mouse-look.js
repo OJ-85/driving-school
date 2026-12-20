@@ -1,5 +1,7 @@
 async root => {
-  const context = await root.context().browser().newContext({viewport:{width:1360,height:820}, deviceScaleFactor:1})
+  const compact = new URL(root.url()).searchParams.get('layout')==='compact'
+  const viewport = compact ? {width:800,height:620} : {width:1360,height:820}
+  const context = await root.context().browser().newContext({viewport, deviceScaleFactor:1})
   try {
     const page = await context.newPage()
     // Keep the first mouse pose on its exact observation tick. Otherwise wind
@@ -35,21 +37,27 @@ async root => {
       await page.mouse.down()
       await page.mouse.move(x + box.width*yaw/360, y - box.height*pitch/120)
     }
-    const scene = async () => {
+    const dimensions = () => canvas.evaluate(node=>{
+      const {width,height}=node.getBoundingClientRect()
+      return [width,height,node.width,node.height].join(' × ')
+    })
+    const scene = async name => {
       const box = await canvas.boundingBox()
-      return page.screenshot({clip:{x:Math.round(box.x + box.width*0.35), y:Math.round(box.y + box.height*0.4), width:200,height:115}})
+      const path=process.env.ROUTE_SCREENSHOTS ? 'output/mouse-'+viewport.width+'-'+name+'.png' : undefined
+      return page.screenshot({path,clip:{x:Math.round(box.x + box.width*0.35), y:Math.round(box.y + box.height*0.4), width:200,height:115}})
     }
     await page.evaluate(()=>{window.holdClock=true})
     await drag(-55, 2)
     await page.evaluate(()=>window.oneTick())
     await gaze('Vasemmalle')
-    const original = await scene()
+    const original = await scene('live')
+    const liveSize = await dimensions()
     await page.mouse.up()
     await page.evaluate(()=>{window.holdClock=false})
     await forward()
     await drag(-85, 7)
     await gaze('Vasemmalle')
-    if ((await scene()).equals(original)) throw Error('Two different mouse poses rendered the same image')
+    if ((await scene('turned')).equals(original)) throw Error('Two different mouse poses rendered the same image')
     await page.keyboard.down('ArrowRight')
     await gaze('Oikealle')
     await page.keyboard.up('ArrowRight')
@@ -67,18 +75,25 @@ async root => {
     await forward()
     await button('Päätä tarkastus').click()
     await button('Katso uusinta').click()
-    const seek = async () => {
+    const seek = async name => {
       const observations = page.getByRole('combobox',{name:'Lähtötarkastuksen vaiheet',exact:true})
       const left = observations.locator('option').filter({hasText:'Vasemmalle'}).first()
       await observations.selectOption(await left.getAttribute('value'))
       await gaze('Vasemmalle')
-      if (!(await scene()).equals(original)) throw Error('Replay failed to reproduce the original cockpit view')
+      const image = await scene(name)
+      const size = await dimensions()
+      if (size!==liveSize) throw Error(name+' changed the cockpit size from '+liveSize+' to '+size)
+      if (!image.equals(original)) throw Error(name+' failed to reproduce the original cockpit view at '+size)
+      const horn=page.locator('#horn-switch')
+      if (!await horn.isDisabled() || await horn.isVisible()!==compact) throw Error('Unexpected replay dashboard controls')
+      if (process.env.ROUTE_SCREENSHOTS && name==='saved') await page.screenshot({path:'output/cockpit-'+viewport.width+'.png'})
     }
-    await seek()
+    await seek('replay')
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden)
     await page.reload()
     await button('Edistyminen').click()
     await button('Katso tallennettu uusinta').click()
-    await seek()
-    return {mirrorChecks:3, continuousCamera:true, liveAndArchivedReplayMatched:true, pauseReset:true, keyboardOverride:true}
+    await seek('saved')
+    return {liveSize,mirrorChecks:3, continuousCamera:true, liveAndArchivedReplayMatched:true, pauseReset:true, keyboardOverride:true}
   } finally { await context.close() }
 }
