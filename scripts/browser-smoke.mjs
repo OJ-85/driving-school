@@ -70,6 +70,7 @@ const smoke = [
   'tests/browser-menu-accessibility.mjs',
   'tests/browser-theory-focus.mjs',
   'tests/browser-exam-resume.mjs',
+  'tests/browser-full-exam-resume.mjs',
   'tests/browser-exam-exit.mjs',
   'tests/browser-crossings.js',
   'tests/browser-demister.js',

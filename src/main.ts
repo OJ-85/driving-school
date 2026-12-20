@@ -129,7 +129,8 @@ import { residentialExamText } from './content/residential-exam-text'
 import { examRoadLesson } from './view/exercises'
 import type { PendingInput } from './controls/pending-input'
 import { keyboardClutch, keyboardSteer, stickSteer } from './controls/steering'
-import { clearExamProgress, examProgress, loadExamProgress, resumeExam, saveExamProgress } from './learning/exam-resume'
+import { clearExamProgress, examProgress, saveExamProgress } from './learning/exam-resume'
+import { setupExamResume } from './view/exam-resume'
 import { examAttempt, examStagesFor, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
@@ -265,6 +266,18 @@ let examKind:ExamKind='short'
 let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
 let exam: (ExamStageResult & { end: Session })[] | undefined
+let examSaveFailed = false
+const renderExamResume = setupExamResume((saved,stages)=>{
+  if (!exam || exam.length || mode !== 'ready') return
+  examKind = saved.kind
+  examFormat.value = saved.kind
+  examSeed = saved.seed
+  exam = stages
+  examSaveFailed = false
+  resetDrive()
+  show('ready')
+  primary.focus()
+})
 let currentAttempt: ExamAttempt | undefined
 let examReplayOrigin: string | undefined
 function openExamPractice(id: string, attemptId: string, pack?: FailurePackId) {
@@ -913,9 +926,13 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
   el('ask-examiner').hidden=!(exam && !externalReplay && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
-  const unfinished=el('exam-itinerary').hidden ? undefined : loadExamProgress()
-  el('resume-exam').hidden=!unfinished
-  if(unfinished) el('resume-exam').textContent=examBriefingText[language].resume(unfinished.stages.length)
+  renderExamResume(el('exam-itinerary').hidden ? undefined : language)
+  const warning = el('exam-save-warning')
+  warning.hidden = !examSaveFailed || !exam?.length || !!externalReplay || next !== 'ready'
+  if (!warning.hidden) {
+    warning.lang = language
+    warning.textContent = examBriefingText[language].saveFailed
+  }
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
   el('free-reroute').hidden = !freeDriving || next!=='paused' || recording.version!==freeDriveVersion
@@ -1137,19 +1154,8 @@ el('change-exam-route').addEventListener('click',()=>{
   if(!exam || exam.length || mode!=='ready' || examKind!=='full') return
   chooseExamRoute();resetDrive();show('ready')
 })
-el('resume-exam').addEventListener('click',()=>{
-  const saved=loadExamProgress()
-  if(!saved || !exam || exam.length || mode!=='ready') return
-  let stages: typeof exam
-  try { stages=resumeExam(saved) } catch { clearExamProgress(); show('ready'); return }
-  examKind=saved.kind
-  examFormat.value=saved.kind
-  examSeed=saved.seed
-  exam=stages
-  resetDrive();show('ready')
-  primary.focus()
-})
 function beginExam() {
+  examSaveFailed = false
   examDirections.value='settings'
   spokenExamDirections=true
   el('exam-briefing').querySelectorAll('details').forEach(question=>{question.open=false})
@@ -1954,7 +1960,7 @@ function drawFrame(time: number) {
           show('self-assessment')
           el('title').focus()
         } else {
-          saveExamProgress(examProgress(examKind,examSeed,exam.map(stage=>stage.record)))
+          examSaveFailed = !saveExamProgress(examProgress(examKind,examSeed,exam.map(stage=>stage.record)))
           resetDrive()
           show('ready')
           primary.focus()

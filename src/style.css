@@ -411,6 +411,10 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-tasks [aria-current=step]{font-weight:650;color:#214c3f}
 #storage-notice{font-size:.84rem;color:#76501a}
 #exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
+#resume-exam{margin-top:.65rem;width:100%;white-space:normal;overflow-wrap:anywhere}
+#exam-resume-status,#exam-save-warning{margin:.5rem 0 0;font-size:.925rem;line-height:1.45;overflow-wrap:anywhere}
+#exam-resume-status{color:#315d4a}
+#exam-resume-status[data-warning],#exam-save-warning{color:#76501a}
 #lesson-picker{margin-bottom:1rem}
 #lesson-goal{margin:0 0 .45rem;font-weight:650;color:#214c3f}
 #drive-panel:has(#lesson-picker:not([hidden])) #learning-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
