@@ -33,7 +33,8 @@ import { crossings, crossingEdge, crossingPosition, vanFront, vanScreensWalker, 
 import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
-import { departureTrafficPosition, type DepartureState } from '../sim/departure'
+import { driveGearCue } from './handling-cues'
+import { besideTrafficPath, departureConflict, departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { secondCarText } from '../content/second-car-text'
 import { overtaking, secondCarId, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
@@ -637,19 +638,31 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
   return [guide, s.phase === 'settled' ? copy.settled : copy.changing, copy.finish(distance)].join(' ')
 }
 
-export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
-  const copy=curbDepartureText[language]
-  if (s.movingSince === null) {
-    const position=departureTrafficPosition(s)
-    let instruction=copy.gap[position]
-    if (!s.mirrorChecked) instruction=copy.mirror(key('mirror-center',language),key('mirror-left',language))
-    else if (!s.shoulderChecked) instruction=copy.shoulder(key('shoulder-left',language))
-    else if (s.hazardsSince!=null) instruction=copy.hazards(key('hazardLights',language))
-    else if (s.signal!=='left') instruction=copy.signal(key('signalLeft',language))
-    return copy.position[position]+'. '+instruction
+export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
+  const copy = curbDepartureText[language]
+  if (!coach) return copy.task
+  const position = departureTrafficPosition(s)
+  const conflict = departureConflict(s)
+  if (besideTrafficPath(s)) {
+    if (s.gear !== 'D') return s.speed === 0 ? driveGearCue(language,key) : copy.stop(key('brake',language))
+    let check = ''
+    if (!s.mirrorChecked && !s.lateChecks?.mirror) check = copy.mirror(key('mirror-center',language),key('mirror-left',language))
+    else if (!s.shoulderChecked && !s.lateChecks?.shoulder) check = copy.shoulder(key('shoulder-left',language))
+    else if (s.hazardsSince != null) check = copy.hazards(key('hazardLights',language))
+    else if (s.signal !== 'left') check = (s.movingSince === null ? copy.signal : copy.signalAgain)(key('signalLeft',language))
+    if (s.speed > 0.05 && (conflict || check))
+      return copy.stop(key('brake',language))+' '+copy.position[position]+'.'
+    if (check) return copy.position[position]+'. '+check
+    if (conflict) return (position === 'behind' ? copy.approach : copy.position[position]+'.')+' '+copy.wait
+    if (s.movingSince === null || s.speed <= 0.05) return copy.position[position]+'. '+copy.checkLane
+  } else if (conflict || s.trafficBraking) {
+    return (s.trafficBraking ? copy.braking : copy.position[position])+'. '+copy.hold
   }
-  const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - s.x) * 0.24))
-  if (s.heading > desired + 0.07) return copy.left(key('steerLeft',language))
-  if (s.heading < desired - 0.07) return copy.right(key('steerRight',language))
+  // Look ahead along the current heading and leave room for steering to
+  // return to centre before calling for a correction in the other direction.
+  const projectedX = s.x + 0.2 * s.speed * Math.sin(s.heading)
+  const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - projectedX) * 0.24))
+  if (s.heading > desired + 0.11) return copy.left(key('steerLeft',language))
+  if (s.heading < desired - 0.11) return copy.right(key('steerRight',language))
   return copy.straight
 }

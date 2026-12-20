@@ -59,6 +59,10 @@ export function rejectedGearCue(language: LessonLanguage) {
   return cues[language].rejected
 }
 
+export function driveGearCue(language:LessonLanguage, key:KeyLabel) {
+  return cues[language].gear(key('brake',language),'D',key('drive',language))
+}
+
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
   const copy = cues[language]
   if (s.drill === 'inspection') return copy.inspection
@@ -90,7 +94,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     if(s.gear==='R' && s.speed<0) return copy.brakeNow+' ('+brake+').'
     if(s.gear==='D') return (margins.side<0 ? copy.line : copy.yellow)+' '+distance
   }
-  if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
+  if (s.phase === 'forward' && s.gear !== 'D') return driveGearCue(language,key)
   if (s.drill === 'steering') {
     const target = steeringTarget(s)
     const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))

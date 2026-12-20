@@ -1,6 +1,8 @@
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { departureCue } from '../src/view/exercises'
+import { keyboardSteer } from '../src/controls/steering'
+import { departureGuide } from '../src/view/departure-guide'
 import { eventsFor } from '../src/learning/assessment'
 import { playRecording } from '../src/sim/headless'
 import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
@@ -47,6 +49,75 @@ describe('departure from the right curb', () => {
     while(state.trafficZ>state.z-5) state=stepDeparture(state,neutral)
     expect(cue()).toContain('Check once more')
     expect(state.events).toEqual([])
+  })
+  it('keeps waiting through the last overlapping tick and distinguishes a slow or distant arrival',()=>{
+    const s=setup.reduce((state,input)=>stepDeparture(state,input),startDeparture())
+    const cue=(state:DepartureState)=>departureCue(state,undefined,'en')
+    const alongside={...s,trafficZ:s.z-4.39}
+    expect(cue(alongside)).toContain('Wait in the bay')
+    expect(cue(stepDeparture(alongside,neutral))).toContain('Check once more')
+    expect(cue({...s,trafficZ:s.z+60})).toContain('Check once more')
+    expect(cue({...s,trafficSpeed:2,trafficCruise:2})).toContain('Check once more')
+    expect(cue({...s,trafficSpeed:0})).toContain('Wait in the bay')
+    expect(cue({...alongside,speed:1,movingSince:1})).toContain('Stop in the bay')
+    expect(cue({...alongside,x:3.3,speed:1,movingSince:1})).toContain('Do not steer closer')
+    expect(cue({...s,x:3.3,trafficBraking:true,movingSince:1})).toContain('Other car braking')
+  })
+  it('requires a stop before shifting back to drive and keeps quiet practice free of prompts',()=>{
+    const reverse:DepartureState={...startDeparture(),speed:-1,gear:'R',movingSince:1}
+    const key=(action:string)=>'key-'+action
+    expect(departureCue(reverse,key,'en')).toBe('Stop in the bay (key-brake).')
+    expect(departureCue({...reverse,speed:0},key,'en')).toContain('select D (key-drive)')
+    for (const language of ['fi','sv','en'] as const) {
+      const task=departureCue(startDeparture(),key,language,false)
+      expect(task).toContain('Koivuka')
+      expect(departureCue(reverse,key,language,false)).toBe(task)
+      expect(departureCue({...reverse,gear:'D',x:2,trafficZ:-5},key,language,false)).toBe(task)
+    }
+  })
+  it('coaches a stop and late checks without erasing any of the original errors',()=>{
+    let s=startDeparture()
+    const record=newRecording(85,s.scenarioId)
+    const apply=(input:Input)=>{
+      record.inputs.push(input)
+      s=stepDeparture(s,input)
+    }
+    const cue=()=>departureCue(s,(action,lang)=>lang+'-'+action,'en')
+    for(let i=0;i<30;i++) apply({...neutral,gas:true})
+    expect(cue()).toContain('Stop in the bay (en-brake)')
+    while(s.speed>0) apply({...neutral,brake:true})
+    expect(cue()).toContain('en-mirror-left')
+    apply({...neutral,check:'mirror-right'})
+    expect(cue()).toContain('en-mirror-left')
+    apply(setup[0])
+    expect(cue()).toContain('en-shoulder-left')
+    apply(setup[1])
+    expect(cue()).toContain('Signal left (en-signalLeft) before entering')
+    apply(setup[2])
+    expect(cue()).toContain('Wait in the bay')
+    expect(s.mirrorChecked || s.shoulderChecked).toBe(false)
+    expect(s.events.map(e=>e.rule)).toEqual(['mirror','shoulder','signal'])
+    const frames=reconstruct(unpackReplay(packReplay(record)))
+    expect(frames.at(-1)).toEqual(s)
+    const guide=departureGuide(frames,'en')!
+    expect(guide.timeline.filter(m=>m.key.startsWith('late-')).map(m=>m.tick)).toEqual([s.tick-2,s.tick-1,s.tick])
+  })
+  it('can follow the visible steering prompts with delayed keyboard or direct input',()=>{
+    for(const analog of [false,true]) for(let delay=0;delay<=20;delay++) {
+      let s=startDeparture(), steering=0
+      const directions:(-1|0|1)[]=[]
+      for(const input of setup) s=stepDeparture(s,input)
+      while(s.tick<300 && !departureCue(s,undefined,'en').includes('Check once more')) s=stepDeparture(s,neutral)
+      expect(s.tick).toBe(228)
+      while(s.tick<600 && s.outcome==='driving') {
+        const prompt=departureCue(s,undefined,'en')
+        directions.push(prompt.startsWith('Steer left')?-1:prompt.startsWith('Steer right')?1:0)
+        const direction=directions[directions.length-1-delay]??0
+        steering=analog?direction:keyboardSteer(steering,direction,s.speed)
+        s=stepDeparture(s,{...neutral,gas:true,analog:analog||undefined,steer:steering})
+      }
+      expect(s,(analog?'direct':'keyboard')+' delay '+delay).toMatchObject({outcome:'finished',events:[]})
+    }
   })
   it('assesses a complete safe merge and reproduces all frames and the automatic cancellation', () => {
     const { state, frames, recording } = drive(setup)

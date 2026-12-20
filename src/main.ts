@@ -1582,7 +1582,7 @@ function drivingCue(s: Session, steering: 'keyboard' | 'direct' = 'keyboard') {
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage(), !exam && !freeDriving && practiceInstructor.allRemarks)
   if (s.world === 'course') return practiceCue(s)
-  if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'rural-tour') return ruralTourCue(s,cockpitLanguage())
   if (s.world === 'signposted') return signedDriveCue(s, cockpitLanguage())
   if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage())

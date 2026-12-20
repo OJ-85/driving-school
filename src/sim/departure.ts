@@ -19,6 +19,8 @@ export interface DepartureState extends DriveFrame, Vehicle, Indicators {
   mirrorChecked: boolean
   shoulderChecked: boolean
   movingSince: number | null
+  // First corrections after rolling are useful for coaching and replay only.
+  lateChecks?: Partial<Record<'mirror' | 'shoulder' | 'signal',number>>
   pendingPass?: PassSample
   events: ReadonlyArray<{ tick: number, rule: DepartureRule, closePass?:PassSample['closePass'] }>
   exit: 'kerb' | 'wrong-lane' | null
@@ -62,6 +64,24 @@ export function departureTrafficPosition(state:DepartureState) {
   return offset > extent ? 'behind' : offset < -extent ? 'ahead' : 'alongside'
 }
 
+// Coaching only. Allow four seconds for a merge at practice pace. A distant
+// or slower car in an edited exercise need not arrive during the manoeuvre.
+export function departureConflict(state:DepartureState) {
+  const position = departureTrafficPosition(state)
+  if (position !== 'behind') return position === 'alongside'
+  const gap = state.trafficZ - state.z - halfLengthAlongRoad(state.heading) - 2.2
+  const closing = state.trafficCruise - state.speed * Math.cos(state.heading)
+  return gap <= closing * 4
+}
+
+function halfWidthAcrossRoad(heading:number) {
+  return 0.9 * Math.abs(Math.cos(heading)) + 2.2 * Math.abs(Math.sin(heading))
+}
+
+export function besideTrafficPath(state:DepartureState) {
+  return state.x - halfWidthAcrossRoad(state.heading) >= state.trafficX + 0.9
+}
+
 export function departureCheck(gaze:DepartureState['gaze']) {
   if(gaze==='mirror-left' || gaze==='mirror-center') return 'mirror'
   if(gaze==='shoulder-left') return 'shoulder'
@@ -72,7 +92,7 @@ export function stepDeparture(prev: DepartureState, input: Input, version: Recor
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const gaze = gazeTarget(input)
-  const halfX = 0.9 * Math.abs(Math.cos(car.heading)) + 2.2 * Math.abs(Math.sin(car.heading))
+  const halfX = halfWidthAcrossRoad(car.heading)
   const halfZ = halfLengthAlongRoad(car.heading)
   const limits = version >= 5 ? bounds : originalBounds
   const inLane = car.x + halfX <= limits.roadEdge && car.x - halfX >= limits.centerX
@@ -111,6 +131,12 @@ export function stepDeparture(prev: DepartureState, input: Input, version: Recor
   const next:DepartureState = {
     ...prev, ...car, ...lights, tick, gaze, mirrorChecked, shoulderChecked, movingSince, events,
     trafficZ, trafficSpeed, trafficBraking: mustBrake, outcome, exit, eventTick: events[0]?.tick ?? (exit ? tick : null),
+  }
+  if (movingSince !== null) {
+    if (check && !(check === 'mirror' ? mirrorChecked : shoulderChecked) && !prev.lateChecks?.[check])
+      next.lateChecks = {...next.lateChecks,[check]:tick}
+    if (lights.signal === 'left' && !prev.lateChecks?.signal && events.some(event=>event.rule === 'signal'))
+      next.lateChecks = {...next.lateChecks,signal:tick}
   }
   if (version>=42 && movingSince!==null) {
     const other={x:prev.trafficX,z:trafficZ,heading:0}
