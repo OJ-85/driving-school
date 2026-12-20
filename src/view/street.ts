@@ -1838,8 +1838,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const cabin = cabinFrame(0xdf9a36)
   cabin.visible = false
   scene.add(cabin)
-  // Body pitch from braking and accelerating, eased like a car's suspension (B-94).
-  let pitch = 0, lastSpeed = 0, lastTick = -1
   const other = car(0x407b9c,trafficBody(0))
   const districtModels=new Map<string,ReturnType<typeof car>>()
   const queueModels:ReturnType<typeof car>[]=[]
@@ -1885,7 +1883,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvasSize.width = Math.max(Math.round(entry.contentRect.width), 1)
     canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
   }).observe(canvas)
-  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
+  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi', bodyPitch = 0) => {
     frameTick = state.tick
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
@@ -2540,18 +2538,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       headTurn = easeTurn(headTurn, turn, now - headTurnAt, !!headPose || comfort.reducedMotion)
       headTurnAt = now
       const yaw = state.heading + Math.PI * headTurn
-      if (state.tick !== lastTick) {
-        const seconds = (state.tick - lastTick) / 60
-        // A seek or rewind is not motion: the body settles level, so a replay looks the same however it was reached.
-        if (lastTick < 0 || !(seconds > 0 && seconds < 0.5)) pitch = 0
-        else {
-          const accel = (state.speed - lastSpeed) / seconds
-          const target = comfort.reducedMotion ? 0 : T.MathUtils.clamp(accel * 0.0035, -0.03, 0.02)
-          pitch += (target - pitch) * Math.min(1, seconds * 6)
-        }
-        lastSpeed = state.speed
-        lastTick = state.tick
-      }
+      const pitch = comfort.reducedMotion ? 0 : bodyPitch
       const rise = (headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07) + pitch
       camera.lookAt(camera.position.x + Math.sin(yaw), camera.position.y + rise + grade * Math.cos(yaw), camera.position.z - Math.cos(yaw))
       // The car's own frame moves with the body, not with the driver's head.

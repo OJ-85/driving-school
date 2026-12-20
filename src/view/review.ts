@@ -1,4 +1,5 @@
 import { peltotieFeedback, peltotieReplay } from './peltotie-review'
+import { pitchTrack } from './body-pitch'
 import { attemptEvents } from '../learning/history'
 import { driveHistoryText } from '../content/drive-history-text'
 import { isRiskCourse, riskCourseText } from '../content/risk-course-text'
@@ -705,6 +706,7 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
 
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
   let playback: ReplayFrames | undefined
+  let pitches = new Float32Array()
   const frameAt = (index: number) => playback!.at(index)!
   const lastIndex = () => playback!.length - 1
   let recording: Recording
@@ -1016,6 +1018,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       observations.disabled = !options.length
       timeline.max = String(frames.length - 1)
       playback = ReplayFrames.fromFrames(record, frames)
+      pitches = pitchTrack(frames)
       const start = retry?.fromTick, history = driveHistoryText[language]
       retryStart.hidden = start === undefined
       retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+seconds(start,language)
@@ -1074,6 +1077,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     frameAt(tick: number) { return playback?.at(tick) },
     get recording() { return recording },
     get state() { return frameAt(Math.floor(position)) },
+    get pitch() { return pitches[Math.floor(position)] },
     get head() { return recording.inputs[Math.floor(position) - 1]?.head },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
   }

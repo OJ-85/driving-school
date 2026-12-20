@@ -62,6 +62,7 @@ export function lazyTheoryPractice(language: () => LessonLanguage, initialize: (
     },
     get active() { return real?.active ?? false },
     get frame() { return real?.frame },
+    get pitch() { return real?.pitch },
     get version() { return real?.version },
     advance(elapsed: number) { real?.advance(elapsed) },
   }

@@ -1,5 +1,6 @@
 import { localizedTheoryQuestion, theoryBank, theoryCitation, theoryExplanation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-picture-assets'
+import { pitchTrack } from './body-pitch'
 import { clipFrames, hazardClips, type HazardClip } from '../learning/hazard-clips'
 import { theoryPracticeText } from '../content/theory-practice-text'
 import { issueReportText } from '../content/issue-report-text'
@@ -50,6 +51,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const open = button('open-theory'), timedClip = button('theory-clip'), examClip = button('te-review-clip')
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
+  let pitches = new Float32Array()
 
   let mediaLanguage: LessonLanguage = 'fi'
   const mediaCopy = () => theoryExamText[mediaLanguage]
@@ -108,6 +110,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       if (needsCollisionEngine(clip.version)) await prepareCollisions()
       if (current !== generation) return
       frames = clipFrames(clip)
+      pitches = pitchTrack(frames)
       position = 0
       if (!frames[position]) throw Error()
       version = clip.version
@@ -404,6 +407,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     restoreExam: exam.restoreAttempt,
     get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
+    get pitch() { return pitches[Math.floor(position)] },
     get version() { return version },
     advance(elapsed: number) {
       if (!playing) return

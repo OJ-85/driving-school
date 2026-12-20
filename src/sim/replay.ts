@@ -392,15 +392,16 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   return startSession(record.scenarioId,record.seed)
 }
 
-export function retryBeforeEvent(source: Recording, eventTick: number, capture?: (frame:Session)=>void) {
+export function retryBeforeEvent(source: Recording, eventTick: number, capture?: (frame:Session,previousSpeed:number)=>void) {
   if (!Number.isInteger(eventTick) || eventTick < 0 || eventTick > source.inputs.length)
     throw Error('Virhehetki on tallenteen ulkopuolella.')
   const tick = Math.max(0,eventTick - 4*HZ)
   const record = {...source, inputs:source.inputs.slice(0,tick)}
   let state:Session = startRecording(record)
   for (const input of record.inputs) {
+    const previousSpeed = state.speed
     state = advanceSession(state,input,record.version)
-    capture?.(state)
+    capture?.(state,previousSpeed)
   }
   return {record,state}
 }

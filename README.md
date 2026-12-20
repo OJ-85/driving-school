@@ -296,6 +296,8 @@ Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa K
 
 Harjoituksessa **Kaarreajo polanneurissa** tien jäiset urat näkyvät ohjaamosta. Näyttö kertoo, kuinka monta rengasta on uran pohjalla. Valitse uusinnassa **Näytä urakosketuksen muutos** ja vertaa ajolinjaa samaan kaarteeseen tasaisella lumipinnalla.
 
+Ohjaamonäkymässä auton keula painuu jarrutuksessa ja nousee kiihdytyksessä. Näet saman kallistuksen myös siirtyessäsi suoraan tiettyyn hetkeen uusinnassa. Liikkeen vähentäminen pitää näkymän vakaana.
+
 Jarrutus-, väistö- ja kaarreharjoitusten uusinnassa voit valita tapahtumavalikosta esimerkiksi jarrutuksen alun, portin läpäisyn tai poistumissuoran alun. Ajoavustinradalla voit siirtyä myös ensimmäiseen pyörien lukkiutumiseen tai ABS:n ja ajonvakautuksen ensimmäisiin säätöihin. Vaihda kieli asetuksista ja avaa sama tallenne uudelleen, jos haluat katsoa tapahtumat ja vertailutaulukon suomeksi, ruotsiksi tai englanniksi.
 
 Harjoituksessa **Kärkikolmio ja lumivalli** lumen peittämät merkinnät ja vasemman sivukadun lumivalli muuttavat risteyksen lähestymistä. Tarkista näkyvyys kuljettajan paikalta ja anna risteävän liikenteen kulkea. Uusinta näyttää, missä kohdassa havainnointi jäi kesken.

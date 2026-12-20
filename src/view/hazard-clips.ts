@@ -5,6 +5,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { clipReviewDates, lawReviewLabel, sectionLabel, trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
 import { prepareCollisions } from '../sim/collisions'
+import { pitchTrack } from './body-pitch'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
 import type { SirenPlayback } from './drive-audio'
 import { HZ } from '../sim/vehicle'
@@ -29,6 +30,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const passed = new Set<string>()
   let selected = hazardClips[0]
   let frames: Session[] = []
+  let pitches = new Float32Array()
   let phase: 'loading'|'unavailable'|'ready'|'playing'|'paused'|'result' = 'ready'
   let position = 0, generation = 0
   let response: number | null = null
@@ -91,6 +93,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       if (supportedReplayVersion(selected.version) && needsCollisionEngine(selected.version)) await prepareCollisions()
       if (request !== generation) return
       frames = clipFrames(selected)
+      pitches = pitchTrack(frames)
       phase = 'ready'
       seek.max = String(frames.length-1)
       status.textContent = copy().duration + ' ' + seconds(frames.length-1)
@@ -245,6 +248,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get frame() { return frames[Math.floor(position)] },
+    get pitch() { return pitches[Math.floor(position)] },
     get version() { return selected.version },
     mark, toggle,
     advance(elapsed: number) {
