@@ -21,11 +21,15 @@ async root => {
     await ready()
     const pick = page.getByLabel('Valitse harjoitus')
     const click = id => page.locator('#'+id).evaluate(b => b.click())
+    // Both E1 sign textures are inside the measured crop. Wait for the renderer's
+    // image loader before comparing a cold scene with an already loaded one.
+    const signsReady = () => page.waitForFunction(()=>document.querySelector('.viewport > canvas').ariaBusy!=='true',null,{polling:25})
     const start = async id => {
       await pick.selectOption(id)
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await page.evaluate(() => window.advance())
+      await signsReady()
     }
     const sample = () => page.evaluate(() => {
       window.advance()
@@ -79,6 +83,8 @@ async root => {
     const verify = async () => {
       if (!(await page.locator('#conditions').innerText()).includes('matala aurinko')) throw Error('Lost sun conditions')
       if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
+      await page.evaluate(()=>window.advance())
+      await signsReady()
       const left = page.locator('#observations option').filter({hasText:'Vasemmalle'})
       const tick = Number(await left.getAttribute('value'))
       await page.locator('#observations').selectOption(String(tick))

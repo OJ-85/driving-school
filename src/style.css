@@ -550,6 +550,17 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .mirror span{top:100%;margin-top:.22rem;left:0}.mirror.right span{left:auto;right:0}
 .mirror.selected{border-color:#f5be5d;width:30%}.mirror.center.selected{width:37%}
 #gaze{bottom:13%;left:50%;transform:translateX(-50%)}
+/* Keep the direction in a stable corner even as driving instructions appear and disappear. */
+.viewport:has(+ #drive-panel[data-mode=drive]) #gaze{
+  inset:1.3rem min(1.3rem,2%) auto auto;transform:none;max-width:27%;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center
+}
+.viewport:has(+ #drive-panel[data-mode=drive]) .location{
+  left:min(1.3rem,2%);max-width:65%;overflow-wrap:anywhere
+}
+@media(max-width:480px){
+  .viewport:has(+ #drive-panel[data-mode=drive]) .location{gap:.3rem;padding-inline:.5rem}
+}
 select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control-border);border-radius:.35rem;background:#fff;color:#203e32;font:inherit;padding:.45rem}
 #replay-tools label[for="observations"]{display:block;margin-top:.85rem}
 @media(max-width:980px){.mirror.center{top:3.9rem}}

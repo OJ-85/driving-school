@@ -86,6 +86,7 @@ const smoke = [
   'tests/browser-risk-course-languages.mjs',
   'tests/browser-braking-course.js',
   'tests/browser-low-sun.js',
+  'tests/browser-gaze-captions.mjs',
   'tests/browser-practice-scenes.mjs',
   'tests/browser-pedestrian-guide.mjs',
   'tests/browser-junction-guide.mjs',
