@@ -21,10 +21,10 @@ const language=locale?.slice('--language='.length) ?? 'fi'
 const browsers=startup ? ['--browser=chrome','--browser=edge','--browser=firefox','--browser=webkit'] : ['--browser=chrome','--browser=edge']
 if ((mode!==undefined && !exam && !startup && !mvp) ||
     (browserOption && !browsers.includes(browserOption)) ||
-    (locale && (!exam || rehearsal)) ||
+    (locale && ((!exam && !mvp) || rehearsal)) ||
     (language!=='fi' && language!=='sv' && language!=='en') ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:mvp or test:playtest -- [--browser=chrome|edge] or test:path, test:exam or test:full-exam -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:playtest -- [--browser=chrome|edge] or test:mvp, test:path, test:exam or test:full-exam -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -45,7 +45,7 @@ try {
   if(rehearsal) await verifyPlaytest()
   else {
     const base=await listen()
-    if(mvp) await verifyMvp(base)
+    if(mvp) await verifyMvp(base,language)
     else if(startup) await verifyStartup(base)
     else if(guided) await verifyPath(base)
     else if(exam) await verifyExam(base,language)
@@ -92,20 +92,20 @@ async function install(page:Page,base:string,language:'fi'|'sv'|'en') {
   console.log('Offline pack ready. Local server stopped.')
 }
 
-async function verifyMvp(base:string) {
+async function verifyMvp(base:string,language:'fi'|'sv'|'en') {
   const name=browserOption?.slice('--browser='.length) ?? channel ?? 'chromium'
   const started=new Date().toISOString()
   const page=await browser.newPage({deviceScaleFactor:0.5})
   page.on('pageerror',error=>errors.push(error.message))
-  await install(page,base,'fi')
+  await install(page,base,language)
   assert.equal(server.listening,false)
   page.setDefaultTimeout(10_000)
-  const samples=await verifyExercises(page,base)
+  const samples=await verifyExercises(page,base,language)
   assert.equal(new Set(samples.map(sample=>sample.id)).size,12)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missing],[])
-  const report={started,checksum,browser:name,version:browser.version(),prefix,samples}
-  const file='output/mvp-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
+  const report={started,checksum,browser:name,version:browser.version(),prefix,language,samples}
+  const file='output/mvp-'+language+'-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
   writeFileSync(file,JSON.stringify(report,null,2)+'\n')
   console.log(file)
 }

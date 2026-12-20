@@ -3,23 +3,69 @@ import {replayBrowser} from './replay-browser.mjs'
 
 // Specification order. Pin one exercise-specific event on the authored seed,
 // so two equally wrong replays cannot pass by agreeing with each other.
+// Each locale pins the event title, clean result and optional cue for resuming.
 const cases=[
-  ['departure','Vasen katve jäi tarkistamatta',10,'Turvallinen liikkeellelähtö','Tarkista vielä, että kaistalla on tilaa'],
-  ['empty','Sivukatujen tarkistus jäi kesken',192,'Risteyksen ylitys onnistui','Molemmat suunnat tarkistettu'],
-  ['right','Risteävä auto joutui jarruttamaan',217,'Tilaa oikealta tulevalle','Viimeinen auto ohitti ajolinjasi'],
-  ['yield','Törmäys risteyksessä',199,'Risteyksen ylitys onnistui'],
-  ['stop','Pysäytysviiva ylittyi pysähtymättä',184,'Risteyksen ylitys onnistui','Viimeinen auto ohitti ajolinjasi'],
-  ['pedestrian','Osuma jalankulkijaan',211,'Turvallinen suojatien ohitus','vastakkaisella jalkakäytävällä'],
-  ['stopped-at-crossing','Pysähtynyt auto ohitettiin pysähtymättä',202,'Turvallinen suojatien ohitus','vastakkaisella jalkakäytävällä'],
-  ['cycle-turn','Osuma pyöräilijään',238,'Turvallinen oikea käännös','Pyöräilijä ylitti'],
-  ['left-turn','Osuma vastaantulevaan autoon',222,'Turvallinen vasen käännös'],
-  ['roundabout','Ympyrässä ajava joutui jarruttamaan',125,'Turvallinen ajo kiertoliittymässä','Auto ohitti liittymäsi'],
-  ['narrow-street','Osuma pysäköityyn autoon',177,'Turvallinen kohtaaminen'],
-  ['school-zone','Vauhti lasten lähellä',225,'Turvallinen koulun ohitus'],
+  {task:'departure',tick:10,
+    fi:['Vasen katve jäi tarkistamatta','Turvallinen liikkeellelähtö','Tarkista vielä, että kaistalla on tilaa'],
+    sv:['Vänster döda vinkel kontrollerades inte','Säker start från vägkanten','Kontrollera en gång till att det finns utrymme'],
+    en:['Left blind spot unchecked','Safe departure from the kerb','Check once more that there is room in the lane']},
+  {task:'empty',tick:192,
+    fi:['Sivukatujen tarkistus jäi kesken','Risteyksen ylitys onnistui','Molemmat suunnat tarkistettu'],
+    sv:['Sidogatorna kontrollerades inte åt båda hållen','Korsningen passerades säkert','Båda hållen kontrollerade'],
+    en:['Side-street checks incomplete','Junction crossed safely','Both sides checked']},
+  {task:'right',tick:217,
+    fi:['Risteävä auto joutui jarruttamaan','Tilaa oikealta tulevalle','Viimeinen auto ohitti ajolinjasi'],
+    sv:['Korsande trafik måste bromsa','Du gav bilen från höger utrymme','Den sista bilen har passerat ditt körfält'],
+    en:['Crossing traffic had to brake','You gave the car from the right room','The last car has passed your lane']},
+  {task:'yield',tick:199,
+    fi:['Törmäys risteyksessä','Risteyksen ylitys onnistui'],
+    sv:['Kollision i korsningen','Korsningen passerades säkert'],
+    en:['Collision in the junction','Junction crossed safely']},
+  {task:'stop',tick:184,
+    fi:['Pysäytysviiva ylittyi pysähtymättä','Risteyksen ylitys onnistui','Viimeinen auto ohitti ajolinjasi'],
+    sv:['Stopplinjen passerades utan stopp','Korsningen passerades säkert','Den sista bilen har passerat ditt körfält'],
+    en:['Stop line crossed without stopping','Junction crossed safely','The last car has passed your lane']},
+  {task:'pedestrian',tick:211,
+    fi:['Osuma jalankulkijaan','Turvallinen suojatien ohitus','vastakkaisella jalkakäytävällä'],
+    sv:['Kollision med fotgängaren','Säker passage av övergångsstället','på gångbanan på andra sidan'],
+    en:['Collision with the pedestrian','Pedestrian crossing passed safely','on the far pavement']},
+  {task:'stopped-at-crossing',tick:202,
+    fi:['Pysähtynyt auto ohitettiin pysähtymättä','Turvallinen suojatien ohitus','vastakkaisella jalkakäytävällä'],
+    sv:['Du körde förbi den stannade bilen utan att stanna','Säker passage av övergångsstället','på gångbanan på andra sidan'],
+    en:['You passed the stopped vehicle without stopping','Pedestrian crossing passed safely','on the far pavement']},
+  {task:'cycle-turn',tick:238,
+    fi:['Osuma pyöräilijään','Turvallinen oikea käännös','Pyöräilijä ylitti'],
+    sv:['Kollision med cyklisten','Säker högersväng','Cyklisten har korsat'],
+    en:['Collision with the cyclist','Safe right turn','The cyclist has crossed']},
+  {task:'left-turn',tick:222,
+    fi:['Osuma vastaantulevaan autoon','Turvallinen vasen käännös'],
+    sv:['Kollision med en mötande bil','Säker vänstersväng'],
+    en:['Collision with an oncoming car','Safe left turn']},
+  {task:'roundabout',tick:125,
+    fi:['Ympyrässä ajava joutui jarruttamaan','Turvallinen ajo kiertoliittymässä','Auto ohitti liittymäsi'],
+    sv:['En bil i cirkulationsplatsen måste bromsa','Säker körning i cirkulationsplatsen','Bilen har passerat din infart'],
+    en:['A driver on the roundabout had to brake','Roundabout passed safely','The car has passed your entrance']},
+  {task:'narrow-street',tick:177,
+    fi:['Osuma pysäköityyn autoon','Turvallinen kohtaaminen'],
+    sv:['Kollision med en parkerad bil','Säkert möte'],
+    en:['Collision with a parked car','Safe meeting on the narrow street']},
+  {task:'school-zone',tick:225,
+    fi:['Vauhti lasten lähellä','Turvallinen koulun ohitus'],
+    sv:['För hög fart nära barnen','Du passerade skolan tryggt'],
+    en:['Too fast near the children','You passed the school safely']},
 ]
 
+const cues={
+  fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',line:'Keulasta viivaan',van:'pakettiauton etureunaan',
+    wait:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',exit:'Ensimmäinen liittymä ohitettu',clear:'Autorivi ohitettu'},
+  sv:{left:'Styr åt vänster',right:'Styr åt höger',line:'till linjen',van:'skåpbilens framkant',
+    wait:'Håll dig på din sida',mirror:'Kontrollera höger spegel',exit:'passerat den första avfarten',clear:'Du har passerat bilraden'},
+  en:{left:'Steer left',right:'Steer right',line:'Your front bumper',van:'front of the van',
+    wait:'Stay on your side',mirror:'Check your right mirror',exit:'passed the first exit',clear:'You have cleared the parked cars'},
+}
+
 // Runs in the page. Only the clock, keyboard and visible dashboard are used.
-function drive({task,correct,resume}) {
+function drive({task,correct,resume,labels}) {
   const el=id=>document.getElementById(id)
   const held=new Set()
   function key(code,on) {
@@ -37,8 +83,8 @@ function drive({task,correct,resume}) {
     const cue=el('description').textContent
     const speed=Number(el('speed').textContent)
     if(correct || turn) {
-      key('KeyA',cue.startsWith('Ohjaa vasemmalle'))
-      key('KeyD',cue.startsWith('Ohjaa oikealle'))
+      key('KeyA',cue.startsWith(labels.left))
+      key('KeyD',cue.startsWith(labels.right))
     }
     if(!correct) {
       // Stay in the lane through turns to reach the actual conflict.
@@ -47,8 +93,8 @@ function drive({task,correct,resume}) {
       const tip=el('bend-speed')
       let cap=tip.hidden ? Number(el('speed-limit').textContent)-2 : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
       if(resume && cue.includes(resume)) go=true
-      if(task==='stop') braking ||= cue.includes('Keulasta viivaan') && /\b2 m\b/.test(cue)
-      else if(task==='stopped-at-crossing') braking ||= cue.includes('pakettiauton etureunaan') && /\b5 m\b/.test(cue)
+      if(task==='stop') braking ||= cue.includes(labels.line) && /\b2 m\b/.test(cue)
+      else if(task==='stopped-at-crossing') braking ||= cue.includes(labels.van) && /\b5 m\b/.test(cue)
       else braking=true
 
       if(task==='yield' || task==='left-turn') {
@@ -71,12 +117,12 @@ function drive({task,correct,resume}) {
         key('KeyE',t===10)
         key('KeyX',t===16)
       } else if(task==='narrow-street') {
-        const clear=!cue.startsWith('Pysy omalla puolellasi')
+        const clear=!cue.startsWith(labels.wait)
         key('Digit1',t===0)
         key('KeyQ',t===1)
         key('KeyZ',clear && !go)
         go=clear
-        const mirror=cue.includes('Tarkista oikea peili')
+        const mirror=cue.includes(labels.mirror)
         key('Digit3',mirror && !returnChecked)
         key('KeyE',mirror && returnChecked)
         returnChecked ||= mirror
@@ -85,7 +131,7 @@ function drive({task,correct,resume}) {
         cap=16
       }
       if(task==='roundabout' || task==='narrow-street') {
-        const signal=cue.includes(task==='roundabout'?'Ensimmäinen liittymä ohitettu':'Autorivi ohitettu')
+        const signal=cue.includes(task==='roundabout'?labels.exit:labels.clear)
         key('KeyX',signal && !signalled)
         signalled ||= signal
       }
@@ -101,17 +147,22 @@ function drive({task,correct,resume}) {
   if(el('review').hidden) throw Error('Unfinished drive: '+el('description').textContent)
 }
 
-export async function verifyExercises(page,base) {
+export async function verifyExercises(page,base,language='fi') {
   const {by,click,text,ready,savedReplay}=await replayBrowser(page)
+  async function checkLocale() {
+    assert.equal(await page.locator('html').getAttribute('lang'),language)
+    assert.equal(await page.evaluate(()=>navigator.onLine),false)
+  }
   async function attempt(task,correct,resume) {
     await page.goto(base+'?seed=fixed')
     await ready()
+    await checkLocale()
     await click('solo-mode')
     await by('exercise').selectOption('koivula-'+task)
     if(task==='yield') await by('traffic-density').selectOption('busy')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(drive,{task,correct,resume})
+    await page.evaluate(drive,{task,correct,resume,labels:cues[language]})
     const title=await text('feedback-title')
     await click('review')
     await page.evaluate(()=>window.advance())
@@ -125,12 +176,15 @@ export async function verifyExercises(page,base) {
     return Number(await by('timeline').inputValue())
   }
   const samples=[],failures=[]
-  for(const [task,mistake,tick,expected,resume] of cases) {
+  for(const scenario of cases) {
+    const {task,tick}=scenario
+    const [mistake,expected,resume]=scenario[language]
     try {
       await attempt(task,false)
       const liveTick=await seekMistake(mistake)
       assert.equal(liveTick,tick)
       await savedReplay()
+      await checkLocale()
       const savedTick=await seekMistake(mistake)
       assert.equal(savedTick,liveTick)
       const result=await attempt(task,true,resume)
