@@ -405,6 +405,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-outline{border-top:1px solid #cdd5cd;margin-top:1.25rem;padding-top:1rem}
 #lesson-tasks{margin:.5rem 0 0;padding-left:1.5rem;color:#465a51;font-size:.94rem}
 #lesson-tasks li{padding:.2rem 0}
+#lesson-tasks button{width:100%;text-align:left;padding:.6rem .75rem;white-space:normal;overflow-wrap:anywhere}
 #lesson-tasks [aria-current=step]{font-weight:650;color:#214c3f}
 #storage-notice{font-size:.84rem;color:#76501a}
 #exercise-picker,#exam-format-picker{margin-bottom:1.4rem}

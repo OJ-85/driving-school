@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { examPreparation, lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
+import { examPreparation, lessonPath, lessons, nextTaskIndex, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
 import { newRecording, startRecording, startSession } from '../src/sim/replay'
 import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
@@ -75,6 +75,14 @@ describe('MVP teaching path', () => {
     expect(resumeIndex(lesson, passed)).toBe(1)
     passed.add(taskKey(lesson, 1))
     expect(resumeIndex(lesson, passed)).toBe(-1)
+  })
+  it('continues a repeat at the first gap, then permits a complete lesson to be repeated in order', () => {
+    const lesson = lessons[5]
+    const passed = new Set([taskKey(lesson, 0), taskKey(lesson, 2)])
+    expect(nextTaskIndex(lesson, 2, passed)).toBe(1)
+    passed.add(taskKey(lesson, 1))
+    expect(nextTaskIndex(lesson, 0, passed)).toBe(1)
+    expect(nextTaskIndex(lesson, 2, passed)).toBeUndefined()
   })
   it('unlocks only the next lesson after a pass or an explicit skip and counts actual task passes', () => {
     const progress = new Set<string>()

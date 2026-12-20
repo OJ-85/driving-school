@@ -1,5 +1,5 @@
 import { preferenceKeys } from '../controls/storage-keys'
-import { examPreparation, lessonPath, lessons, passedDrive, preparationLessons, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
+import { examPreparation, lessonPath, lessons, nextTaskIndex, passedDrive, preparationLessons, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readFinishedExercises, readProgress, savePassedTask } from '../learning/progress'
 import { cleanFinish, type DriveReport } from '../learning/history'
 import { createEasBriefing } from './eas-briefing'
@@ -197,12 +197,16 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   })
   advance.addEventListener('click', () => {
     if (!lesson) return
-    if (index + 1 < lesson.tasks.length) selectTask(lesson, index + 1)
+    const step = nextTaskIndex(lesson, index, passed)
+    if (step !== undefined) selectTask(lesson, step)
     else {
       const series = activeSeries()
       const next = series[series.indexOf(lesson) + 1]
       if (next) openLesson(next)
     }
+    focusTask()
+  })
+  function focusTask() {
     el('title').focus({ preventScroll: true })
     const panel = el('drive-panel')
     const heading = el('lesson-picker')
@@ -210,7 +214,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       // Keep the task and briefing in view without scrolling the page header away.
       panel.scrollTop += heading.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
     } else heading.scrollIntoView({block:'start',behavior:'instant'})
-  })
+  }
 
   function renderPreparation() {
     const language = picker.language()
@@ -281,7 +285,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       return
     }
 
-    skipPanel.hidden = passed.has(skipKey(current)) || resumeIndex(current, passed) < 0
+    const pending = resumeIndex(current, passed)
+    skipPanel.hidden = passed.has(skipKey(current)) || pending < 0
     const outline = el('lesson-outline')
     outline.lang = language
     outline.setAttribute('aria-label', copy.outline)
@@ -291,7 +296,19 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       const item = document.createElement('li')
       if (i === index) item.setAttribute('aria-current', 'step')
       const text = guidedTaskText(exercises.get(id)!, language)
-      item.textContent = text.title + (entryKmh ? ' · ' + entryKmh + ' km/h' : '') + (passed.has(taskKey(current, i)) ? ' · ' + copy.doneItem : '')
+      const completed = passed.has(taskKey(current, i))
+      const label = text.title + (entryKmh ? ' · ' + entryKmh + ' km/h' : '')
+      if (i !== index && (completed || i === pending)) {
+        const choose = document.createElement('button')
+        choose.type = 'button'
+        choose.className = 'secondary'
+        choose.textContent = label + ' · ' + (completed ? copy.repeat : copy.resumeTask + ' ' + (i + 1))
+        choose.onclick = () => {
+          selectTask(current, i)
+          focusTask()
+        }
+        item.append(choose)
+      } else item.textContent = label + (completed ? ' · ' + copy.doneItem : '')
       return item
     }))
     const extras = el('lesson-extras') as HTMLDetailsElement
@@ -325,7 +342,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       return
     }
 
-    const last = index === total - 1
+    const step = nextTaskIndex(current, index, passed)
+    const last = step === undefined
     const series = activeSeries()
     stage.textContent = lessonLabel + ' · ' + overview.title
     title.textContent = clean && last ? lessonLabel + ' ' + copy.done : taskLabel + (clean ? ' ' + copy.done : ' · ' + copy.practise)
@@ -334,7 +352,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     const next = series[series.indexOf(current) + 1]
     advance.hidden = !clean || (last && !next)
     advance.lang = language
-    advance.textContent = last && next ? copy.nextLesson + ' ' + next.number : copy.nextTask
+    advance.textContent = last && next ? copy.nextLesson + ' ' + next.number
+      : step !== undefined && step !== index + 1 ? copy.resumeTask + ' ' + (step + 1) : copy.nextTask
   }
 
   return {
