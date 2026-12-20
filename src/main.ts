@@ -267,12 +267,15 @@ function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:und
 let exam: (ExamStageResult & { end: Session })[] | undefined
 let currentAttempt: ExamAttempt | undefined
 let examReplayOrigin: string | undefined
-function openFailurePack(pack: FailurePackId) {
-  const id = failurePacks[pack].exercises[0]
-  picker.openPack(pack, id)
+function openExamPractice(id: string, attemptId: string, pack?: FailurePackId) {
+  if (pack) picker.openPack(pack, id)
   path.openStandalone(id)
+  picker.linkExam(() => { void history.open(undefined, attemptId, 'history-exam-selection') }, pack)
 }
-const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),id => path.openStandalone(id),
+function openFailurePack(pack: FailurePackId, attemptId: string) {
+  openExamPractice(failurePacks[pack].exercises[0], attemptId, pack)
+}
+const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),openExamPractice,
   (id,origin,record,summary,language,tick) => openSavedReplay(record,summary.assessment,language,
     displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },{tick}))
 const selfAssessment = createSelfAssessment('self-assessment', answers => {
@@ -283,6 +286,7 @@ const selfAssessment = createSelfAssessment('self-assessment', answers => {
   el('title').focus()
 })
 const path = createLessonPath(exerciseChoices, (id, planLesson, practiceSeed) => {
+  picker.clearExamReturn()
   theoryStart = id && practiceSeed !== undefined ? {id,seed:practiceSeed} : undefined
   planPractice = id && planLesson ? { id, lesson: planLesson } : undefined
   daily = undefined
@@ -987,7 +991,8 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     el('feedback').hidden = true
     el('stage').textContent = issueReportText[language].examResult
     primary.textContent = copy.again
-    showExamReport(stages, currentAttempt!, (index,origin,tick) => {
+    const attempt = currentAttempt!
+    showExamReport(stages, attempt, (index,origin,tick) => {
       const { record, assessment } = stages[index]
       examReplayOrigin = origin
       review.open(record,tick,assessment,undefined,language)
@@ -995,7 +1000,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
       el('title').lang = language
       el('title').textContent = displayExamStage(record.scenarioId,language)
       el('play').focus()
-    }, openFailurePack, language,id => path.openStandalone(id))
+    }, pack => openFailurePack(pack, attempt.id), language, id => openExamPractice(id, attempt.id))
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     showExamBriefing(examStages,examKind,examSeed,language)

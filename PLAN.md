@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Harjoituksesta takaisin koeajon palautteeseen (10.6, 11.1 ja 11.8).** Yksittäinen suositus ja hylkäyssyyn harjoituspaketti säilyttävät yhteyden alkuperäiseen koeajoon. Paluu avaa sen tuloksen historiasta ja kohdistaa näppäimistön tuloksen otsikkoon. Jos koeajo on poistettu, pelaaja saa ilmoituksen. Selaintesti kattaa kielenvaihdon, paketin seuraavan tehtävän ja uudemmat koeajot.
+
 **Suoritettujen tehtävien kertaus opetuspolulla (9.1, 9.7 ja 16.9).** Oppitunnin tehtävälistasta voi valita aiemman suorituksen tai ensimmäisen keskeneräisen tehtävän. Kertaus ei avaa seuraavia tehtäviä ennenaikaisesti. Selaintesti käy näppäimistöllä läpi osittain suoritetun tunnin, jarrutusten eri lähtönopeudet, kolme kieltä ja paluun ensimmäiseen keskeneräiseen tehtävään sivun lataamisen jälkeen.
 
 **Teoriapalaute ilman 3D-näkymää (14.5, 14.10, 16.4 ja 16.9).** Jos WebGL ei käynnisty, harjoituksessa ja kokeen tarkastelussa näkyvät ajoharjoituksen nimi, tavoite ja ohje teorian jatkamiseen. Ajoa ja klippiä ei voi tällöin käynnistää. Kosketustesti tarkistaa palautteen kaikilla kolmella kielellä. Paikallinen selaintestisarja käy läpi myös kokonaisen teoriakierroksen ilman 3D-näkymää.

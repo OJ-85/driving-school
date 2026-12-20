@@ -10,7 +10,7 @@ import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
 type OpenSync = (id:string,focusId:string)=>void
-export function createExamHistory(openPack: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string)=>void,
+export function createExamHistory(openPack: (id: FailurePackId, attemptId:string) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string, attemptId:string)=>void,
   play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,tick?:number)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
@@ -143,8 +143,8 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
         recovery.onclick = () => recover?.(attempt.id,'saved-exam-run-'+index)
       }
       showExamSummary(el('history-exam-summary'),attempt,language)
-      showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
-      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
+      showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id,attempt.id) })
+      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id,attempt.id) },language)
       if (focusId === selection.id) {
         selection.focus()
         selection.scrollIntoView({block:'center'})
@@ -240,7 +240,16 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     unfinished = rows.find(attempt => !attempt.answers)
     if (unfinished) resume.textContent = [copy.resumeReflection,copy[unfinished.kind ?? 'short'],date.format(unfinished.endedAt)].join(' · ')
     picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + examLabel(attempt,language), attempt.id)))
-    if (selectedId && displayed.has(selectedId)) picker.value = selectedId
+    if (selectedId) {
+      // Another tab may have removed the result during practice. Never present
+      // the most recent attempt as if it were the one the learner came from.
+      picker.value = selectedId
+      if (!displayed.has(selectedId)) {
+        picker.selectedIndex = -1
+        if (!readFailed) status.textContent = copy.missingTest
+        status.focus()
+      }
+    }
     await select(focusId)
   }
 
