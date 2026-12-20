@@ -95,6 +95,7 @@ import { handlingText, isHandlingPractice, reverseCornerFailure, reverseCornerTe
 import { threePointText, turnFeedback } from '../content/three-point-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
+import { minuteTicks, replayTime, timelineClock } from './replay-time'
 import { junctionMistakeTick } from './junction-replay'
 import { cycleTurnConflictTick } from './cycle-turn-guide'
 import { leftTurnIncidentTick } from './left-turn-guide'
@@ -265,7 +266,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const { tick } = entry
     const item = document.createElement('li')
     const title = document.createElement(seek ? 'button' : 'strong')
-    title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + seconds(tick, language) + ' · ' + entry.title
+    title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + replayTime(tick, language) + ' · ' + entry.title
     if (seek) {
       title.className = 'secondary'
       title.addEventListener('click', () => seek(tick))
@@ -723,6 +724,32 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
   let playing = false
   let driver = false
+  let clock:ReturnType<typeof timelineClock>
+  const seek = el('replay-seek')
+  const minute = el('replay-minute') as HTMLSelectElement
+  const seekStatus = el('replay-seek-status')
+  function prepareTimeline(last:number) {
+    timeline.max = String(last)
+    clock = timelineClock(last,replayLanguage)
+    seek.hidden = !clock.long
+    seekStatus.textContent = ''
+    minute.replaceChildren()
+    if (!clock.long) return
+    const {jump,back,forward} = clock.labels
+    minute.setAttribute('aria-label',clock.labels.minute)
+    minute.title = clock.labels.minute
+    const prompt = new Option(jump,'')
+    prompt.disabled = true
+    minute.add(prompt)
+    for (let tick=0; tick<=last; tick+=minuteTicks) {
+      minute.add(new Option(tick/minuteTicks+':00',String(tick)))
+    }
+    for (const [id,label] of [['replay-back',back],['replay-forward',forward]]) {
+      const button = el(id)
+      button.title = label
+      button.setAttribute('aria-label',label)
+    }
+  }
   const replayGuide=createReplayGuide((tick,view)=>{
     if(view) driver=view==='driver'
     position=tick
@@ -755,16 +782,29 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const parts = captionFor(frame, {index, language: replayLanguage, cityChecks:cityChecks?.labels, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
-    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
+    const time = clock.at(index)
+    el('timestamp').textContent = time.display + parts.map(part => ' · ' + part).join('')
+    if (timeline.getAttribute('aria-valuetext') !== time.accessible) timeline.setAttribute('aria-valuetext',time.accessible)
+    if (clock.long) {
+      const target = index % minuteTicks === 0 ? String(index) : ''
+      if (minute.value !== target) minute.value = target
+    }
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
     camera.textContent = driver ? reviewCopy.overhead : reviewCopy.cockpit
     redraw()
   }
-  timeline.addEventListener('input', () => {
+  function seekTo(tick:number, announce=false) {
     playing = false
-    position = timeline.valueAsNumber
+    position = Math.max(0, Math.min(lastIndex(), tick))
     update()
+    if (announce) seekStatus.textContent = timeline.getAttribute('aria-valuetext')
+  }
+  timeline.addEventListener('input', () => seekTo(timeline.valueAsNumber))
+  el('replay-back').addEventListener('click', () => seekTo(Math.floor(position)-10*HZ,true))
+  el('replay-forward').addEventListener('click', () => seekTo(Math.floor(position)+10*HZ,true))
+  minute.addEventListener('change', () => {
+    if (minute.value !== '') seekTo(Number(minute.value),true)
   })
   play.addEventListener('click', () => {
     if (position >= lastIndex()) position = 0
@@ -1017,14 +1057,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
-      for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
+      for (const {tick,label} of options) observations.add(new Option(replayTime(tick,language) + ' · ' + label,String(tick)))
       observations.disabled = !options.length
-      timeline.max = String(frames.length - 1)
+      prepareTimeline(frames.length - 1)
       playback = ReplayFrames.fromFrames(record, frames)
       pitches = pitchTrack(frames)
       const start = retry?.fromTick, history = driveHistoryText[language]
       retryStart.hidden = start === undefined
-      retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+seconds(start,language)
+      retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
       retryStart.onclick = start === undefined ? null : () => {
         position = start
         playing = false

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {tsImport} from 'tsx/esm/api'
+import {storeExam} from './replay-browser.mjs'
 
 // Populate an isolated profile with the same compressed archives as the
 // driving test. All seeking and projection run in the production browser.
@@ -40,20 +41,7 @@ export default async function examExit(page,base) {
     await page.goto(base)
     await page.waitForFunction(()=>!document.documentElement.dataset.startup &&
       !document.getElementById('guided-mode').hasAttribute('aria-busy'))
-    await page.evaluate(async ({attempt,stages})=>{
-      const db=await new Promise((ok,fail)=>{
-        const open=indexedDB.open('ajovuoro')
-        open.onsuccess=()=>ok(open.result)
-        open.onerror=()=>fail(open.error)
-      })
-      const tx=db.transaction(['exam-attempts','exam-replays'],'readwrite')
-      tx.objectStore('exam-attempts').put(attempt)
-      const replays=tx.objectStore('exam-replays')
-      replays.put(stages.map(stage=>stage.summary),attempt.id)
-      stages.forEach((stage,i)=>replays.put(stage.replay,[attempt.id,i]))
-      await new Promise((ok,fail)=>{tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)})
-      db.close()
-    },{attempt,stages})
+    await storeExam(page,attempt,stages)
     await by('open-history').click()
     await by('history-exam').selectOption(attempt.id)
     const form=by('history-reflection')

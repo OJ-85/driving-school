@@ -32,6 +32,7 @@ import {parkingGuide} from './parking-guide'
 import {kamppiGuide} from './kamppi-guide'
 import {kallioGuide} from './kallio-guide'
 import {HZ,type Input} from '../sim/vehicle'
+import {minuteTicks,replayTime} from './replay-time'
 import {crossingGuide} from './crossing-guide'
 import {junctionGuide} from './junction-guide'
 import {leftTurnGuide} from './left-turn-guide'
@@ -128,7 +129,8 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
       const row=document.createElement(tick===undefined ? 'span' : 'button')
       row.dataset.moment=key
       const time=document.createElement('strong')
-      time.textContent=tick===undefined ? missing ?? '' : (tick/HZ).toLocaleString(language,{maximumFractionDigits:2})+' s'
+      time.textContent=tick===undefined ? missing ?? '' : tick>=minuteTicks ? replayTime(tick,language,true,2)
+        : (tick/HZ).toLocaleString(language,{maximumFractionDigits:2})+' s'
       row.append(label+' ',time)
       if (row instanceof HTMLButtonElement && tick!==undefined) {
         row.type='button'

@@ -689,8 +689,14 @@
       <section id="replay-tools" aria-label="Uusinnan hallinta" hidden>
         <div class="legend"><span><i></i><span id="own-car-label">Oma auto</span></span><span id="other-car"><i></i><span id="other-label" lang="fi"></span></span></div>
         <label for="timeline">Ajon aikajana</label>
-        <output id="timestamp" for="timeline"></output>
+        <output id="timestamp" for="timeline" aria-live="off"></output>
         <input id="timeline" type="range" min="0" step="1" value="0">
+        <div id="replay-seek" hidden>
+          <button type="button" class="secondary" id="replay-back">−10 s</button>
+          <select id="replay-minute"></select>
+          <button type="button" class="secondary" id="replay-forward">+10 s</button>
+          <span id="replay-seek-status" class="sr-only" role="status"></span>
+        </div>
         <div class="replay-buttons">
           <button type="button" class="secondary" id="play">Toista</button>
           <button type="button" class="secondary" id="camera">Vaihda ohjaamoon</button>

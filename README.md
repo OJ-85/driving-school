@@ -82,6 +82,8 @@ Uusinnassa voit valita hetken, jolloin risteävä auto lähestyy. Kulkusuunta, k
 
 Puhelimessa voit selata uusinnan tapahtumia ja katsoa samalla tietä. Napauta aikajanaa tai tapahtumaa, niin näet valitsemasi hetken. Pystyasennossa ohjaimet ovat tienäkymän alla. Vaaka-asennossa ne ovat sen vieressä, jos näytön leveys riittää. Hyvin pienessä ikkunassa voit vierittää koko sivua.
 
+Vähintään minuutin pituisessa uusinnassa aikajana näyttää minuutit ja sekunnit. Valitse minuuttivalikosta esimerkiksi **2:00** ja paina **+10 s**, jos haluat nähdä tilanteen kohdassa **2:10**. Painike **−10 s** vie kymmenen sekuntia takaisin. Siirtyminen pysäyttää toiston ja säilyttää kuvakulman. Kun kohdistus on aikajanalla, voit siirtyä vasemmalla ja oikealla nuolinäppäimellä yhden simulaatioaskeleen eli 1/60 sekuntia kerrallaan. Aikajana välittää ruudunlukijalle kuluneen ajan ja osuuden keston.
+
 Voit tutustua uusintaan kosketusnäytöllä jo ennen ensimmäistä harjoitusajoa. Valitse **Katso esimerkkiajo risteyksessä** ja seuraa keltaista autoa. Voit vaihtaa kuvakulmaa ja hypätä törmäyshetkeen. **Sulje esimerkkiajo** palauttaa sinut aiemmin valitsemaasi harjoitukseen. Esimerkistä ei synny merkintää ajohistoriaan.
 
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.

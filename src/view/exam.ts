@@ -9,6 +9,7 @@ import { isTechnicalInspection } from '../content/technical-checks'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
+import { replayTime } from './replay-time'
 import { ruleDetail } from './rule-detail'
 import { exerciseChoices } from './exercises'
 
@@ -197,8 +198,7 @@ export function showExamStages(list: HTMLElement, prefix: string,
       const title = document.createElement('span')
       title.lang = event.title === original[i].title ? 'fi' : language
       title.textContent = event.title
-      const time = (event.tick / HZ).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
-      button.append(time + ' s · ',title)
+      button.append(replayTime(event.tick,language) + ' · ',title)
       item.append(button,ruleDetail(event,language,event.tip === original[i].tip ? 'fi' : language))
       eventList.append(item)
     }

@@ -1,5 +1,22 @@
 import assert from 'node:assert/strict'
 
+export async function storeExam(page,attempt,stages) {
+  await page.evaluate(async ({attempt,stages})=>{
+    const db=await new Promise((ok,fail)=>{
+      const open=indexedDB.open('ajovuoro')
+      open.onsuccess=()=>ok(open.result)
+      open.onerror=()=>fail(open.error)
+    })
+    const tx=db.transaction(['exam-attempts','exam-replays'],'readwrite')
+    tx.objectStore('exam-attempts').put(attempt)
+    const replays=tx.objectStore('exam-replays')
+    replays.put(stages.map(stage=>stage.summary),attempt.id)
+    stages.forEach((stage,i)=>replays.put(stage.replay,[attempt.id,i]))
+    await new Promise((ok,fail)=>{tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)})
+    db.close()
+  },{attempt,stages})
+}
+
 export async function resizeOverhead(page,width,height) {
   await page.setViewportSize({width,height})
   // Allow the canvas ResizeObserver to update the projection on our manual clock.

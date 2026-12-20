@@ -367,6 +367,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .legend span+span i{background:#407b9c;border-color:#295e77}
 #timestamp{float:right;font-variant-numeric:tabular-nums}
 #timeline{width:100%;margin:.65rem 0 1rem;accent-color:#245e49}
+#replay-seek:not([hidden]){display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:.45rem;margin-bottom:.6rem;font-variant-numeric:tabular-nums}
+#replay-seek :is(button,select){min-width:0;min-height:2.75rem;margin:0;padding:.35rem .25rem;font-size:.95rem}
+#replay-minute{text-align:center}
 #learning-mode{display:flex;flex-wrap:wrap;gap:.2rem;padding:.2rem;margin-bottom:1rem;border-radius:.5rem;background:#e5ebe3}
 #learning-mode button{flex:1 1 4.8rem;background:transparent;color:#365c50;padding:.32rem .5rem;min-height:2.2rem}
 #learning-mode button[aria-pressed=true]{background:#214c3f;color:white}
@@ -452,7 +455,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .stopping-bar {display:flex;height:.55rem;margin:.2rem 0;background:#e6ebe7}
 .stopping-bar span:first-child {background:#cb9240}
 .stopping-bar span:last-child {background:#366c60}
-.replay-buttons button{flex:1}
+.replay-buttons button{flex:1;align-self:stretch}
 #jump{margin-top:.55rem;width:100%}
 #junction-paths{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
 #junction-routes{stroke-width:.45;filter:drop-shadow(0 .08px .16px #132f34)}
