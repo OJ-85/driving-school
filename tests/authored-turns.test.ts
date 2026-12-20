@@ -7,7 +7,7 @@ import { playRecording } from '../src/sim/headless'
 import { authoredRecording, startRecording, reconstruct, advanceSession } from '../src/sim/replay'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { turnCue } from '../src/view/exercises'
+import { turnSteering } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
@@ -18,9 +18,8 @@ async function drive(draft: AuthoredCycleTurn | AuthoredLeftTurn, wait = 0, cap 
   for (;;) {
     if (state.world !== 'cycle-turn' && state.world !== 'left-turn') throw Error('Wrong turn world')
     if (state.outcome !== 'driving') break
-    const cue = turnCue(state)
     const input: Input = {...neutral, gas:state.tick >= wait && state.speed*3.6<cap, brake:state.tick < wait,
-      steer:cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0}
+      steer:turnSteering(state)}
     if (state.tick === 2) input.signal = left ? 'left' : 'right'
     if (state.tick === 5) input.check = left ? 'mirror-left' : 'mirror-right'
     if (state.tick === 10) input.check = left ? 'shoulder-left' : 'shoulder-right'

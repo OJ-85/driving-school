@@ -83,7 +83,8 @@ function drive({task,correct,resume,labels}) {
     const cue=el('description').textContent
     const speed=Number(el('speed').textContent)
     if(correct || turn) {
-      key('KeyA',cue.startsWith(labels.left))
+      // Reproduce the original collision even when the instructor warns us to wait.
+      key('KeyA',!correct && task==='left-turn' ? t>=171 : cue.startsWith(labels.left))
       key('KeyD',cue.startsWith(labels.right))
     }
     if(!correct) {

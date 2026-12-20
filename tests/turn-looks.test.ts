@@ -5,7 +5,7 @@ import {advanceSession,newRecording,reconstruct,startRecording,type Session} fro
 import {neutral,type Input} from '../src/sim/vehicle'
 import {cycleTurnGuide} from '../src/view/cycle-turn-guide'
 import {leftTurnGuide} from '../src/view/left-turn-guide'
-import {turnCue} from '../src/view/exercises'
+import {turnSteering} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
@@ -14,9 +14,9 @@ function drive(left:boolean) {
   let state=startRecording(record)
   while(state.outcome==='driving') {
     if(state.world!=='left-turn' && state.world!=='cycle-turn') throw Error('Expected turn')
-    const cue=turnCue(state),wait=state.tick<(left ? 540 : 330)
+    const wait=state.tick<(left ? 540 : 330)
     const input:Input={...neutral,gas:!wait && state.speed*3.6<28.5,brake:wait,
-      steer:cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0}
+      steer:turnSteering(state)}
     if(state.tick===2) input.signal=left?'left':'right'
     record.inputs.push(input)
     state=advanceSession(state,input,record.version)

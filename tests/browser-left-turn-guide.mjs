@@ -38,7 +38,7 @@ export default async function leftTurnGuide(page,base) {
     await by('exercise').selectOption(arrow ? 'koivula-protected-left' : 'koivula-left-turn')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(wait=>{
+    const prompt=await page.evaluate(wait=>{
       const el=id=>document.getElementById(id)
       const held=new Set()
       function key(code,on) {
@@ -50,9 +50,26 @@ export default async function leftTurnGuide(page,base) {
       window.advance()
       const gl=document.querySelector('canvas').getContext('webgl2')
       const tip=el('bend-speed')
-      let cleared=false
+      let cleared=false,watchSecond,firstClear,green,turn
       for(let t=0,i=0;t<1500 && el('review').hidden;i++) {
         const cue=el('description').textContent
+        if(t===8) {
+          assertPrompt(!cue.includes('mirror') && cue.includes('left shoulder (Q)'))
+        }
+        if(t===16) assertPrompt(cue.includes('Signal left (Z)') && !cue.includes('shoulder'))
+        function assertPrompt(ok) {
+          if(!ok) throw Error('Unexpected guidance at '+t+': '+cue)
+        }
+        if(wait===120) {
+          if(cue.includes('Check car 2')) firstClear ??= t
+          if(cue.includes('Wait for car 2')) watchSecond ??= t
+          if(t===456) assertPrompt(cue.includes('Wait for car 2') && !cue.includes('Steer left'))
+        }
+        if(wait===544) {
+          if(t===480) assertPrompt(cue.includes('Wait for the green arrow') && cue.includes('Red and amber'))
+          if(cue.includes('Left-turn arrow · Green')) green ??= t
+          if(cue.startsWith('Steer left')) turn ??= t
+        }
         key('Digit2',t===0)
         key('Digit1',t===wait+180)
         key('KeyQ',t===8 || t===wait+210)
@@ -68,7 +85,8 @@ export default async function leftTurnGuide(page,base) {
           } else if(cleared || target!==14) throw Error('Incorrect left-turn pace')
         }
         key('ArrowUp',wait===0 || t>=wait && Number(el('speed').textContent)<target)
-        key('KeyA',wait===0 ? t>=128 : cue.startsWith('Steer left'))
+        // Ignore the warning in the two recorded conflict drives.
+        key('KeyA',wait===0 ? t>=128 : wait===120 ? t>=456 : cue.startsWith('Steer left'))
         key('KeyD',cue.startsWith('Steer right'))
         const step=wait===0 ? 2 : t<wait ? 8 : 6
         window.advance(step)
@@ -78,6 +96,7 @@ export default async function leftTurnGuide(page,base) {
       for(const code of held) key(code,false)
       if(wait===544 && !cleared) throw Error('Bend hint remained after straightening')
       if(gl.isContextLost()) throw Error('Left turn WebGL context lost')
+      return {firstClear,watchSecond,green,turn}
     },wait)
     assert.ok(await by('review').isVisible(),await text('description'))
     if(arrow && wait===544) assert.equal(await text('feedback-title'),'Safe left turn')
@@ -87,12 +106,13 @@ export default async function leftTurnGuide(page,base) {
     assert.equal(await by('roundabout-routes').getAttribute('display'),'none')
     assert.equal(await by('cycle-turn-routes').getAttribute('display'),'none')
     assert.equal(await path('own-path'),'')
+    return prompt
   }
   await page.goto(base+'?seed=fixed')
   await ready()
   await language('en')
   await page.setViewportSize({width:1024,height:600})
-  await drive(false)
+  const gapPrompt=await drive(false)
   await by('jump').press('Enter')
   await visibleExplanation(page)
   const firstIncident=Number(await by('timeline').inputValue())
@@ -107,6 +127,8 @@ export default async function leftTurnGuide(page,base) {
   await checkView(568,320,[0,1])
   const shoulder=await jump('shoulderCheck')
   const first=await jump('cleared0')
+  assert.ok(gapPrompt.firstClear>=first && gapPrompt.firstClear<first+6,JSON.stringify(gapPrompt))
+  assert.ok(gapPrompt.watchSecond>first && gapPrompt.watchSecond<456,JSON.stringify(gapPrompt))
   await checkView(390,844,[0,1])
   await shot('phone-gap')
   await checkView(800,620,[0,1])
@@ -191,7 +213,7 @@ export default async function leftTurnGuide(page,base) {
   assert.ok(await jump('contact')>violation)
   assert.match(await text('junction-phase'),/^You collided with car 1/)
   await reload()
-  await drive(true)
+  const arrowPrompt=await drive(true)
   assert.equal(await by('junction-guide').locator('[data-moment="speed"]').count(),0)
   assert.equal(await jump('arrow-red'),0)
   await checkView(1320,840,[0,1])
@@ -218,6 +240,8 @@ export default async function leftTurnGuide(page,base) {
   assert.ok(await jump('indicatorOff')>=complete)
   assert.equal(await by('junction-guide').locator('[data-moment="signal"]').count(),0)
   assert.deepEqual([readyAt,green],[480,540])
+  assert.ok(arrowPrompt.green>=green && arrowPrompt.green<green+8)
+  assert.ok(line<arrowPrompt.turn && arrowPrompt.turn<turn)
   assert.ok(green<line && line<turn && turn<complete)
   assert.equal(await by('observations').locator('option').filter({hasText:'Crossed the stop line'}).getAttribute('value'),String(line))
   await click('show-paths')
@@ -239,5 +263,5 @@ export default async function leftTurnGuide(page,base) {
   await checkView(390,844,[1])
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await shot('mobile')
-  return {first,brake,contact,green,line,turn,complete}
+  return {first,brake,contact,green,line,turn,complete,gapPrompt,arrowPrompt}
 }

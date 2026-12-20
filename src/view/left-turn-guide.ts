@@ -7,8 +7,7 @@ import {junctionNetwork,turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {turnStreet} from '../sim/turn-route'
 import {eventsFor} from '../learning/assessment'
-import {carHalfSize} from '../sim/collisions'
-import {leftTurnLineDistance,type LeftTurnState} from '../sim/left-turn'
+import {behindOncomingLine,leftTurnLineDistance,oncomingClearedZ as clearedZ,oncomingDistance as toJunction,type LeftTurnState} from '../sim/left-turn'
 import type {Session} from '../sim/replay'
 import {protectedTurnLights,type Light} from '../sim/traffic-lights'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
@@ -19,8 +18,6 @@ import {turnLooks} from './turn-looks'
 import {turnIndicators} from './turn-indicators'
 
 const road=turnRoads['left-turn']
-const clearedZ=road.center.z+road.exitSide+carHalfSize.y
-const toJunction=(z:number)=>road.center.z-road.exitSide-(z+carHalfSize.y)
 const el=(id:string)=>document.getElementById(id)!
 const colors:Record<Light,string>={green:'#65f4b1',amber:'#ffcb61',red:'#ff755a','red-amber':'#ff755a'}
 
@@ -68,8 +65,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
       traffic[actor][tick]={x:road.laneX,z:car.z}
       // A red signal alone does not mean that a distant driver is braking.
       // Use the recorded change in speed and distinguish a queue from the light.
-      const atLight=signal && signal!=='green' && !car.amberCommitted &&
-        car.z+carHalfSize.y<=-junctionNetwork.lineZ+1e-6
+      const atLight=signal && signal!=='green' && behindOncomingLine(car)
       const slowing=previous && car.speed<previous.traffic[actor].speed
       const reason=car.speed===0 ? (atLight && !car.brakingForLead ? copy.atLight : copy.stopped) :
         car.brakingForPlayer ? copy.forYou : car.brakingForLead ? copy.forLead :
