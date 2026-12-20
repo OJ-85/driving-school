@@ -216,7 +216,18 @@ export default async function junctionGuide(page,base) {
   await drive('koivula-tram-crossing')
   await click('review')
   await draw()
-  assert.ok(await by('junction-guide').isHidden())
+  assert.ok(await by('junction-guide').isVisible())
+  assert.ok(await by('junction-paths').isVisible())
+  assert.equal(await by('stop-line').getAttribute('d'),'')
+  assert.equal(await moment('line-crossing').count(),0)
+  const tram=await jump('forced-brake')
+  await visibleExplanation(page)
+  assert.match(await text('junction-phase'),/Spårvagnen måste bromsa.*någondera sidogatan/)
+  assert.equal(await by('priority-vehicle-body').getAttribute('width'),'18')
+  await click('camera')
+  await draw()
   assert.ok(await by('junction-paths').isHidden())
-  return {passed,entry,exampleBraking:217,exampleCollision:239,red,amber}
+  assert.equal(await jump('forced-brake'),tram)
+  assert.ok(await by('junction-paths').isVisible())
+  return {passed,entry,exampleBraking:217,exampleCollision:239,red,amber,tram}
 }

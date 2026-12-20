@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Raitiovaunu ja ambulanssi uusinnassa (6.10, 6.11, 7.16 ja 8.6).** Koivukadun uusinta erottaa ajolinjalle saapuvan keulan ja viimeisenä poistuvan perän. Keltaisella merkittyä perää voi verrata oman auton leveyttä osoittaviin katkoviivoihin. Etäisyys lasketaan ajoneuvojen todellisista pelimitoista. Tapahtumalista erottaa normaalin pysäkillä käynnin, väistöjarrutuksen, läheltä piti -tilanteen ja törmäyksen. Opastus näyttää tarvittaessa puuttuvat katseet, kun koko ajoneuvo on ohittanut ajolinjan.
+
 **Vilkuton käännös ja jarrutuksen ajoitus (6.8, 8.4 ja 8.6).** Koivukadun uusinta näyttää vastaantulijan kaarevan ajolinjan, autojen nopeudet, pienimmän korien välisen etäisyyden tai osumahetken sekä ajolinjan vapautumisen. Aikamittaus perustuu tallennettuun poljinsyötteeseen. Se erottaa valmiiksi painetun jarrun, uuden painalluksen ja aiemmasta jarrutuksesta jääneen poljinpaineen. Ajo-ohje ja uusinta käyttävät samaa auton kulmista laskettua vapautumishetkeä. Mittaus ei muuta arvosanaa.
 
 **Etuajo-oikeuden muutos uusinnassa (8.4 ja 8.6).** Koivukadun uusinnassa voi verrata Lehmustien ja Pajukadun tarkistuksia kummankin risteyksen tulohetkeen. Kartan B1- ja B2-merkit kiinnittyvät merkkien paikkoihin. Etäisyys, ajolinjat ja ajoneuvon tunnus seuraavat tarkasteltavaa risteystä myös vilkkaassa liikenteessä. Opaste kertoo, kumpi väistää ja mitä jäi tarkistamatta. Vanhoissa tallenteissa merkit ja liikenne näkyvät ilman erillistä kahden risteyksen katsearviota.

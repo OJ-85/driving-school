@@ -21,8 +21,6 @@ import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { busStopCue, cityCueText } from './content/city-cue-text'
 import { junctionWinter } from './content/winter-junction'
-import { ambulanceCleared } from './sim/emergency-vehicle'
-import { tramCleared, tramEntering } from './sim/tram'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
 import { hazardPlayerText } from './content/hazard-clip-text'
@@ -1582,19 +1580,6 @@ function drivingCue(s: Session) {
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage())
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage(), !exam && practiceInstructor.allRemarks)
   const language = cockpitLanguage()
-  const copy = residentialCueText[language]
-  const ambulance = s.traffic.find(actor => actor.ambulance)
-  if (ambulance) {
-    if (ambulanceCleared(ambulance,s.x)) return copy.ambulanceClear
-    if (ambulance.yielding) return copy.ambulanceBraking
-    return ambulance.direction > 0 ? copy.ambulanceLeft : copy.ambulanceRight
-  }
-  if (s.tram) {
-    if (tramCleared(s.tram,s.x)) return copy.tramClear
-    if (s.tram.yielding) return copy.tramBraking
-    if (tramEntering(s.tram,s.x)) return copy.tramCrossing
-    return copy.tramApproaching
-  }
   const lights = lightsAt(s.junction, s.tick)
   if (lights) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)

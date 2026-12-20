@@ -18,6 +18,10 @@ function isConflict(rule:State['events'][number]['rule']) {
 export function junctionMistakeTick(state:State,after=0) {
   const first=state.events.find(e=>e.tick>after && e.rule!=='speed')?.tick ??
     state.events.find(e=>e.tick>after)?.tick ?? null
+  if(state.tram || state.junction==='emergency') {
+    return state.events.find(e=>e.tick>after && (e.rule==='tramYield' || e.rule==='tramContact' ||
+      e.rule==='emergencyYield' || e.rule==='emergencyContact' || e.rule==='nearMiss'))?.tick ?? first
+  }
   if(state.junction==='right' || junctions[state.junction].control==='B5') {
     return state.events.find(event=>event.tick>after && isConflict(event.rule))?.tick ?? first
   }
