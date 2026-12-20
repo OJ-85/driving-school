@@ -58,7 +58,7 @@ async root => {
           const wait = !rush && (cue.startsWith(copy.wait) || cue.startsWith(copy.unsigned))
           const turn = rush ? prioritySteering[i] : cue.startsWith(copy.left) ? -1 : cue.startsWith(copy.right) ? 1 : 0
           steering.push(turn)
-          key('ArrowDown',wait); key('ArrowUp',!wait)
+          key('ArrowDown',wait); key('ArrowUp',!wait && Number(el('speed').textContent)<28)
           key('KeyA',turn===-1); key('KeyD',turn===1)
           key('Digit1',i===0); key('KeyQ',i===1)
           if (!wait && !released) {tap('KeyZ'); released=true}

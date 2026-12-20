@@ -1734,7 +1734,7 @@ function instruments(frame: Session) {
   const limit = el('speed-limit')
   const street = streetAtCar(frame,language)
   const over = (frame.world==='street' || frame.world==='crossing' || frame.world==='roundabout' ||
-    frame.world==='cycle-turn' || frame.world==='left-turn') && street && Math.abs(frame.speed)>street.limit/3.6
+    frame.world==='cycle-turn' || frame.world==='left-turn' || frame.world==='narrow-street') && street && Math.abs(frame.speed)>street.limit/3.6
   const rounded = Math.round(Math.abs(frame.speed)*3.6)
   speed.textContent = over && rounded===street?.limit ? '>'+rounded : String(rounded)
   speed.classList.toggle('over-limit',over)

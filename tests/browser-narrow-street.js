@@ -33,10 +33,17 @@ async page => {
       await page.waitForFunction(() => document.getElementById('description').textContent.includes('Pidä sivuvaraa'))
       await page.keyboard.up('a')
     }
-    let steering, checked = false, indicated = false
+    let steering, checked = false, indicated = false, accelerating = true
     const deadline = Date.now() + 18000
     while (!(await review.isVisible()) && Date.now() < deadline) {
-      const cue = await description.innerText()
+      const {cue,speed} = await page.evaluate(()=>({
+        cue:document.getElementById('description').textContent,speed:Number(document.getElementById('speed').textContent),
+      }))
+      if (!rush && accelerating !== (speed<26)) {
+        accelerating=speed<26
+        if (accelerating) await page.keyboard.down('ArrowUp')
+        else await page.keyboard.up('ArrowUp')
+      }
       if (!rush && !checked && cue.includes('Tarkista oikea peili')) {
         await check('3', 'Oikea sivupeili')
         await check('e', 'Oikean olan yli')
@@ -65,13 +72,13 @@ async page => {
   await review.waitFor()
   await page.keyboard.up('ArrowUp')
   await review.click()
-  await page.getByRole('button', {name:/Osuma pysäköityyn autoon.*1\. pysäköity/}).click()
+  await page.locator('#rule-events').getByRole('button', {name:/Osuma pysäköityyn autoon.*1\. pysäköity/}).click()
   const parkedTick = Number(await page.locator('#timeline').inputValue())
   await button('Palaa palautteeseen').click()
   await button('Yritä uudelleen').click()
   await passRow(true)
   await review.click()
-  await page.getByRole('button', {name:/Vastaantuleva joutui jarruttamaan/}).click()
+  await page.locator('#rule-events').getByRole('button', {name:/Vastaantuleva joutui jarruttamaan/}).click()
   const yieldTick = Number(await page.locator('#timeline').inputValue())
   if (!parkedTick || !yieldTick) throw new Error('Missing replay event')
   await button('Vaihda ohjaamoon').click()

@@ -25,7 +25,7 @@ function drive(waitForOncoming: boolean, indicate: boolean, observe = true, vari
   let started = false, indicatedReturn = false
   while (s.outcome === 'driving') {
     const wait = waitForOncoming && !started && shouldWaitForOncoming(s)
-    const input: Input = { ...neutral, brake: wait, gas: !wait, steer: wait ? 0 : narrowStreetSteering(s) }
+    const input: Input = { ...neutral, brake: wait, gas: !wait && s.speed*3.6<28, steer: wait ? 0 : narrowStreetSteering(s) }
     if (observe) input.check = checkTraffic(s)
     if (!wait && !started) {
       started = true
@@ -111,7 +111,7 @@ describe('meeting on a narrow residential street', () => {
   })
   it.each([1, 2, 43] as const)('replays the first parked car impact at tick 177 in version %i', version => {
     const record = newRecording(85, narrowStreet.scenarios.standard.id)
-    expect(record.version).toBe(43)
+    expect(record.version).toBe(80)
     record.version = version
     let s = startNarrowStreet(record.seed)
     const input = { ...neutral, gas: true }
@@ -182,7 +182,7 @@ describe('meeting on a narrow residential street', () => {
     expect(shouldWaitForOncoming(s)).toBe(false)
     let indicatedReturn = false, lowest = s.speed
     while (s.outcome === 'driving') {
-      const input: Input = { ...neutral, gas: true, steer: narrowStreetSteering(s), check: checkTraffic(s) }
+      const input: Input = { ...neutral, gas: s.speed*3.6<28, steer: narrowStreetSteering(s), check: checkTraffic(s) }
       if (!s.tick) input.signal = 'left'
       if (!indicatedReturn && behindParkedRow(s)) {
         input.signal = 'right'

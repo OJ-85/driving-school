@@ -1,3 +1,4 @@
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { narrowRoad, type FileVariant } from '../content/road-scenarios'
 import narrowStreet from '../content/narrow-street.json'
 import type { Recording } from './replay'
@@ -6,6 +7,7 @@ import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export { narrowStreet }
+export const narrowSpeedVersion = 80
 type Rule = keyof typeof narrowStreet.rules
 export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
   world: 'narrow-street'
@@ -23,7 +25,7 @@ export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
   backMirror: boolean
   backShoulder: boolean
   clearanceMinima?: Partial<Record<number | 'oncoming', {tick:number, measurement:ClosePass}>>
-  events: { tick: number, rule: Rule, parkedIndex?: number, closePass?:ClosePass }[]
+  events: (({ tick: number, rule: Rule } | SpeedEvent) & { parkedIndex?: number, closePass?:ClosePass })[]
 }
 
 const halfWidth = 0.9, halfLength = 2.2
@@ -79,7 +81,7 @@ export function shouldWaitForOncoming(s: NarrowStreetState) {
   return oncomingTime <= timeToClear
 }
 
-export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version: Recording['version'] = 43): NarrowStreetState {
+export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version: Recording['version'] = narrowSpeedVersion): NarrowStreetState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -172,6 +174,10 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   if (atFinish && !home) record('return')
   const outcome = contact ? 'collision' : edge || (atFinish && !home) ? 'off-route' : atFinish ? 'finished'
     : tick >= HZ * narrowStreet.triggers.timeLimitSeconds ? 'timeout' : 'driving'
+  if (version>=narrowSpeedVersion) {
+    const speed = firstSpeedEvent(events,tick,Math.abs(car.speed),narrowRoad.lane.street.limit)
+    if (speed) events = [...events,speed]
+  }
   // Coach at the first intrusion. Once the drive ends, point each warning to its closest frame.
   if (outcome!=='driving' && minima) {
     const samples=minima
