@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Vasemman käännöksen kaarrevinkki (7.7, 8.5, 9.2 ja 9.5). Kun kaikki huomautukset ovat käytössä, sekä kahden vastaantulijan harjoitus että vasen nuolivalo näyttävät noin 14 km/h:n harjoitusvauhdin. Vinkki poistuu, kun auto on suoristunut Lehmustielle. Se ei muuta nopeusrajoitusta tai arviointia. Näppäimistötestit kattavat kääntymisen autojen välissä, molempien jälkeen ja nuolivalon ohjaamana. Selaintesti seuraa mittarin vinkkiä ja tarkistaa, että se poistuu jo ennen ajon loppua.
+
 Pihlajakadun nopeusrajoitus (7.2, 7.10, 7.11 ja 8.4). Kapean kadun merkitön kohtaaminen sekä B3- ja B4-harjoitukset arvioivat nopeuden saman katuverkon mukaan kuin mittari. Uusinta merkitsee ensimmäisen ylityksen erikseen ja avaa yhä ensisijaisesti kohtaamisen tai pienimmän sivuvaran. Versio 80 säilyttää aiempien tallenteiden arvioinnin erillään. Testit vertaavat täyden kaasun ajoa saman reitin korjattuun ajoon sekä tarkistavat sivuvaran ja kohtaamismerkkien vaikutuksen.
 
 Kääntyminen Koivukadulta Lehmustielle (7.2, 7.6, 7.7, 7.10, 7.11 ja 8.4). Mittari, arviointi ja uusinta vaihtavat rajoituksen 30 kilometristä tunnissa 40 kilometriin tunnissa auton keulan siirtyessä Lehmustielle. Ensimmäinen ylitys saa oman aikamerkin. Pyöräilijän ja sähköpotkulautailijan väistäminen, vastaantulevat autot ja nuolivalot säilyttävät omat palautteensa. Testit kattavat molemmat kääntymissuunnat, neljä valmista ja neljä editorin ajoa, korjauksen virhettä edeltävästä hetkestä ja vanhojen tallenteiden arvioinnin.

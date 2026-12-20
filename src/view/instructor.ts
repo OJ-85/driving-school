@@ -17,7 +17,8 @@ const bendText = {
 
 export function bendSpeed(practice: Session | undefined, level: InstructorLevel) {
   if (level !== 'all' || practice?.outcome !== 'driving') return
-  if (practice.world === 'cycle-turn' && !alignedAfterCycleTurn(practice)) return 14
+  if ((practice.world === 'cycle-turn' && !alignedAfterCycleTurn(practice)) ||
+      (practice.world === 'left-turn' && !practice.turnComplete)) return 14
   if (practice.world === 'roundabout' && !practice.dual && practice.phase !== 'exit') return 18
 }
 
