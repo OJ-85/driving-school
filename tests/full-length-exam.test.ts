@@ -8,7 +8,26 @@ import {signposted,startSignposted,stepSignposted} from '../src/sim/signposted'
 import {neutral} from '../src/sim/vehicle'
 import {examStageTicks} from '../src/learning/exam-replay-sync'
 import driver from '../scripts/full-exam-driver'
+import {keyboardExam} from '../scripts/keyboard-exam'
 beforeAll(prepareCollisions)
+
+it('keeps keyboard commands separate from the wheel positions in the six saved stages',async()=>{
+  const {controls,results}=await keyboardExam()
+  const attempt=examAttempt(results,'full',controls.seed)
+  expect(attempt.reason).toBeNull()
+  expect(attempt.scores.map(score=>score.grade)).toEqual([5,5,5,5])
+  expect(controls.stages).toHaveLength(6)
+  const stages=packExamStages(results)
+  for(const [index,stage] of controls.stages.entries()){
+    expect(stage.runs.every(({input})=>[-1,0,1].includes(input.steer??0))).toBe(true)
+    expect(stage.runs.reduce((ticks,run)=>ticks+run.ticks,0)).toBe(stage.ticks)
+    expect(examStageTicks(JSON.parse(JSON.stringify(stages[index])))).toBe(stage.ticks)
+  }
+  expect(stages[2].replay.runs.some(({input})=>input.steer && Math.abs(input.steer)<1)).toBe(true)
+  expect(results[3].end).toMatchObject({world:'signposted',destination:'Koskela',decisions:[{to:'kylat'},{to:'koskela'}]})
+  expect(results[4].end).toMatchObject({world:'parking',gear:'P',reversedIntoSpace:false})
+  expect(results[5].end).toMatchObject({world:'exam-road',parking:{gear:'P',reverseEntry:true}})
+},30000)
 
 it('drives the full exam through six graded stages in about 45 simulation minutes',()=>{
   const results:ExamStageResult[]=[]

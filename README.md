@@ -737,6 +737,18 @@ Komento `npm run test:exam` tarkistaa ensin unohtuneesta peilitarkistuksesta ann
 
 Onnistuneen testin tiedostossa `output/exam-*.json` näkyvät paketin SHA-256-tiiviste, selainversio, kieli, harjoitussuositus ja koeajojen tulokset. Törmäyksen aikaleimaa voi verrata tallenteen viimeiseen askeleeseen (`collisionTick`, 60 askelta sekunnissa). Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 
+Tarkista myös 45 minuutin koeajo samasta ZIP-paketista. Valitse ensin asennettu selain tai käytä oletusta komennolla `npm run test:full-exam`. Seuraavat komennot ajavat yhden reitin kolmella kielellä.
+
+```sh
+npm run test:full-exam -- --browser=edge
+npm run test:full-exam -- --browser=edge --language=sv
+npm run test:full-exam -- --browser=chrome --language=en
+```
+
+Testi asentaa pelin, pysäyttää paikallisen palvelimen ja katkaisee testiselaimen verkkoyhteyden. Se valitsee reitin uudelleen siten, että reitin siemen on 61. Lähtötarkastusta seuraavat liittyminen vasemmalle, maantieajo, ajo opasteiden mukaan Koskelaan, vinopysäköinti ja Koivulan katuajo peruutuksineen. Testi avaa kaikki kuusi uusintaa palautteesta ja sivun uudelleenlatauksen jälkeen koehistoriasta. Näppäinpainallukset lasketaan testin aikana. Ne eivät sisälly julkaisupakettiin.
+
+Onnistunut testi kirjoittaa tiedoston `output/full-exam-*.json`. Kohdassa `offline` näkyvät reitti, arvosanat ja uusintojen aikaleimat. Vertailuajon `roadTicks` kertoo tiellä ajetun ajan ja `highwayTicks` siitä vähintään 60 km/h rajoituksella ajetun maantieosuuden. Jaa luvut 3 600:lla, niin saat minuutit. Testi vaatii vähintään 45 minuuttia tieajoa, vähintään kolmasosan tästä ajasta maantieosuuden vähintään 60 km/h alueella sekä 80 km/h osuuden. Nopeutettu kello pitää testin keston erillään pelin ajoajasta.
+
 Aja määrittelyn kaikki 12 yksittäistä harjoitusta komennolla `npm run test:mvp -- --browser=edge` tai `npm run test:mvp -- --browser=chrome` paketin rakentamisen jälkeen. Testi asentaa suomenkielisen pelin ZIP-paketista, sulkee palvelimen ja katkaisee testiselaimen verkkoyhteyden. Se tekee kussakin harjoituksessa virheen, avaa sen uusinnassa, lataa sivun uudelleen ja etsii saman hetken ajohistoriasta. Toinen ajo onnistuu ilman arviointimerkintöjä. Kärkikolmion kohdalla käytössä on vilkas liikenne. Testi käyttää ennalta määrättyjä liikennetilanteita ja nopeutettua kelloa. Onnistuneen ajon tiedostossa `output/mvp-*.json` näkyvät paketin SHA-256-tiiviste, selainversio ja kunkin virheen aika simulaation askelina ennen tallennuksen avaamista ja sen jälkeen.
 
 Tarkista koko opetuspolku komennolla `npm run test:path -- --browser=chrome` tai `npm run test:path -- --browser=edge` paketin rakentamisen jälkeen. Testi aloittaa uudessa selainprofiilissa, ajaa tunnit 1–4, lataa pelin uudelleen, ajaa tunnit 5–8 ja siirtyy palautteesta 15 minuutin koeajoon. Lopuksi se tarkistaa itsearvion, tuloksen ja uusinnan keston. Oikeassa käännöksessä testi seuraa peili-, katve- ja vilkkuohjeita ja odottaa, kunnes opettaja kertoo pyöräilijän ylittäneen tien. Testi käyttää pelin ohjaimia ja nopeuttaa simulaation kelloa asuntoalueella ja kokeessa. Se ei mittaa, kuinka oppijat ymmärtävät ohjeet. Sitä varten on [viiden oppijan pelitesti](PELITESTI.md).

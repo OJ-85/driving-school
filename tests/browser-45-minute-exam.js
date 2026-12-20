@@ -1,13 +1,14 @@
 // Generate output/playwright/full-exam-controls.json with scripts/full-exam-fixture.mjs.
-async root=>{
-  const language=await root.evaluate(()=>new URL(location.href).searchParams.get('language') || 'fi')
+async (root,{language:requested,controls,prepare}={})=>{
+  const language=requested ?? await root.evaluate(()=>new URL(location.href).searchParams.get('language') || 'fi')
   const labels={
     fi:{rural:'Harjuntieltä Järvitielle',destination:'Määränpääsi on Koskela.',answer:'Vastaanottajan ajo-ohje',board:'Suunnistustaulu:',pass:'Koeajo hyväksytty',time:'Ajoaika',saved:'Täysi koeajo · Hyväksytty'},
     sv:{rural:'Från Harjuntie till Järvitie',destination:'Ditt mål är Koskela.',answer:'Förarprövarens anvisning',board:'Orienteringstavla:',pass:'Godkänt körprov',time:'Körtid',saved:'Fullständigt körprov · Godkänt'},
     en:{rural:'Harjuntie to Järvitie',destination:'Your destination is Koskela.',answer:'Examiner’s instruction',board:'Direction sign:',pass:'Driving test passed',time:'Driving time',saved:'Full driving test · Passed'},
   }[language]
-  const ctx=await root.context().browser().newContext({viewport:{width:1280,height:720}})
+  const ctx=await root.context().browser().newContext({viewport:{width:1280,height:720},deviceScaleFactor:0.5})
   try {
+    await prepare?.(ctx)
     await ctx.addInitScript(()=>{
       let pending=[],time=100
       window.requestAnimationFrame=fn=>pending.push(fn)
@@ -25,18 +26,20 @@ async root=>{
     })
     await page.goto(root.url())
     await page.locator('#startup').waitFor({state:'hidden'})
-    const fixture=await page.evaluate(async()=>{
-      const res=await fetch('/output/playwright/full-exam-controls.json')
+    // The local release verifier supplies inputs from Node after stopping its server.
+    const fixture=controls ?? await page.evaluate(async()=>{
+      const res=await fetch('output/playwright/full-exam-controls.json')
       if(!res.ok) throw Error('Run scripts/full-exam-fixture.mjs before this check')
-      const {seed,stages}=await res.json()
+      return res.json()
+    })
+    await page.evaluate(({seed,stages})=>{
       window.examFixtures=stages
       window.examRouteSeed=seed
-      return window.examFixtures.map(({title})=>title)
-    })
+    },fixture)
     const click=id=>page.locator('#'+id).evaluate(node=>node.click())
     const ready=()=>page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await ready()
-    if(language!=='fi'){
+    if(!prepare && language!=='fi'){
       await page.locator('#open-settings').click()
       await page.locator('#settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').click()
@@ -56,7 +59,8 @@ async root=>{
     if(original===selected || !selected.includes('Järvitie')) throw Error('Route did not change')
     const itinerary=await page.locator('#exam-streets li').allTextContents()
     const titles=[]
-    for(const [index,finnishTitle] of fixture.entries()){
+    for(const [index,{title:finnishTitle,id,ticks}] of fixture.stages.entries()){
+      if(prepare) console.log('Driving',index+1,id,ticks,'ticks')
       const title=language==='fi' ? finnishTitle : index===2 ? labels.rural : itinerary[index]
       await ready()
       if(index && await page.locator('#title').textContent()!==title) throw Error('Expected '+title+'; got '+await page.locator('#title').textContent())
@@ -97,46 +101,67 @@ async root=>{
           }
         }
         for(const code of held) send(code,false)
+        if(el('drive-panel').dataset.mode==='drive') throw Error('Stage unfinished: '+stage.id+' '+el('description').textContent)
         return {signs:signs.size,next:el('title').textContent}
       },{index,signed,board:labels.board})
       if(signed && result.signs!==2) throw Error('Exam did not display both destination boards')
       titles.push(title)
     }
     await page.locator('#self-assessment').waitFor()
+    if(await page.locator('#exam-report').isVisible()) throw Error('Result visible before self-assessment')
     await page.evaluate(()=>{
       const form=document.getElementById('self-assessment')
       for(const select of form.querySelectorAll('select')) select.value='5'
       form.requestSubmit()
     })
     if(await page.locator('#title').textContent()!==labels.pass) throw Error(await page.locator('#exam-runs').textContent())
+    const grades=await page.locator('#exam-grades tr').evaluateAll(rows=>rows.map(row=>Number(row.cells[2].textContent)))
+    if(grades.length!==4 || grades.some(grade=>grade!==5)) throw Error('Unexpected game grades: '+grades)
     const strengths = page.locator('#exam-evidence li')
     if (await strengths.count() !== 4 || await strengths.locator('span[lang="'+language+'"]').count() !== 4) throw Error('Missing strength for a graded area')
     const evidence = await strengths.allTextContents()
     const duration=await page.locator('#description').textContent()
     if(!duration.includes(selected) || !new RegExp(labels.time+' 4[5-9] min').test(duration)) throw Error(duration)
-    const replays=page.locator('#exam-runs > li > button')
-    if(await replays.count()!==6) throw Error('Missing stage replay')
-    await replays.nth(2).evaluate(node=>node.click())
-    await page.locator('#timeline').evaluate(node=>{node.value=String(Number(node.max)-120);node.dispatchEvent(new Event('input'))})
-    if(Number(await page.locator('#timeline').inputValue())<=100000) throw Error('Rural replay did not seek to the final kilometre')
-    await click('primary')
-    await replays.nth(3).evaluate(node=>node.click())
-    if(await page.locator('#feedback-body button').count()!==2) throw Error('Missing signed junction replay')
+    async function replayStages(list,saved){
+      const buttons=page.locator('#'+list+' > li > button')
+      await buttons.nth(5).waitFor()
+      if(await buttons.count()!==6) throw Error('Missing stage replay')
+      const results=[]
+      for(const [index,{id,ticks}] of fixture.stages.entries()){
+        const button=buttons.nth(index)
+        await button.evaluate(node=>node.click())
+        const timeline=page.locator('#timeline')
+        await timeline.waitFor()
+        const end=Number(await timeline.getAttribute('max'))
+        if(end!==ticks) throw Error(id+' replay ended at '+end+' instead of '+ticks)
+        if(index===3 && await page.locator('#feedback-body button').count()!==2) throw Error('Missing signed junction replay')
+        const seek=index===2 ? end-120 : end
+        if(index===2 && seek<=100000) throw Error('Rural stage ended early')
+        await timeline.evaluate((node,tick)=>{
+          node.value=String(tick)
+          node.dispatchEvent(new Event('input'))
+          window.examStep(1)
+        },seek)
+        if(Number(await timeline.inputValue())!==seek) throw Error('Seek failed for '+id)
+        const timestamp=await page.locator('#timestamp').textContent()
+        results.push({id,end,seek,timestamp})
+        await click('primary')
+        if(saved) await page.waitForFunction(i=>document.activeElement?.id==='saved-exam-run-'+i,index,{polling:25})
+      }
+      return results
+    }
+    const live=await replayStages('exam-runs',false)
+    await page.locator('#exam-save-status').waitFor({state:'hidden'})
     await page.reload()
     await page.locator('#startup').waitFor({state:'hidden'})
     await click('open-history')
     await page.locator('#history-exam option').filter({hasText:labels.saved}).waitFor({state:'attached'})
     if(!(await page.locator('#history-exam-summary').textContent()).includes(selected)) throw Error('Archived route differs from the itinerary')
     if ((await page.locator('#history-exam-evidence li').allTextContents()).join() !== evidence.join()) throw Error('Saved strengths changed after reload')
-    const savedStages=page.locator('#history-exam-runs > li > button')
-    await savedStages.nth(5).waitFor()
-    await savedStages.nth(2).evaluate(node=>node.click())
-    await page.locator('#timeline').waitFor()
-    await page.locator('#timeline').evaluate(node=>{node.value=String(Number(node.max)-120);node.dispatchEvent(new Event('input'))})
-    if(Number(await page.locator('#timeline').inputValue())<=100000) throw Error('Saved rural stage ended early')
-    await click('primary')
-    await page.waitForFunction(()=>document.activeElement?.id==='saved-exam-run-2',null,{polling:25})
+    const saved=await replayStages('history-exam-runs',true)
+    if(JSON.stringify(saved)!==JSON.stringify(live)) throw Error('Replays changed after reload')
     if(audio.size!==3) throw Error('Missing rural navigation audio: '+[...audio].join(', '))
-    return {duration,stages:titles,replays:6,history:true,ruralAudio:[...audio]}
+    const {seed,roadTicks,highwayTicks,used80}=fixture
+    return {duration,seed,roadTicks,highwayTicks,used80,grades,stages:titles,replays:saved,history:true,ruralAudio:[...audio]}
   }finally{await ctx.close()}
 }

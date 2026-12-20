@@ -25,6 +25,7 @@
     "test:release": "node --import tsx scripts/verify-local.ts",
     "test:startup": "node --import tsx scripts/verify-local.ts --startup",
     "test:exam": "node --import tsx scripts/verify-local.ts --exam",
+    "test:full-exam": "node --import tsx scripts/verify-local.ts --full-exam",
     "test:mvp": "node --import tsx scripts/verify-local.ts --mvp",
     "test:path": "node --import tsx scripts/verify-local.ts --path",
     "test:playtest": "node --import tsx scripts/verify-local.ts --playtest",
