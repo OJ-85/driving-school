@@ -13,17 +13,18 @@ const mvp=mode==='--mvp'
 const startup=mode==='--startup'
 const guided=mode==='--path'
 const rehearsal=mode==='--playtest'
-const exam=mode==='--exam' || guided || rehearsal
+const full=mode==='--full-exam'
+const exam=mode==='--exam' || full || guided || rehearsal
 const browserOption=options.find(option=>option.startsWith('--browser='))
 const locale=options.find(option=>option.startsWith('--language='))
 const language=locale?.slice('--language='.length) ?? 'fi'
 const browsers=startup ? ['--browser=chrome','--browser=edge','--browser=firefox','--browser=webkit'] : ['--browser=chrome','--browser=edge']
 if ((mode!==undefined && !exam && !startup && !mvp) ||
     (browserOption && !browsers.includes(browserOption)) ||
-    (locale && !guided && mode!=='--exam') ||
+    (locale && (!exam || rehearsal)) ||
     (language!=='fi' && language!=='sv' && language!=='en') ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:mvp or test:playtest -- [--browser=chrome|edge] or test:path or test:exam -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:mvp or test:playtest -- [--browser=chrome|edge] or test:path, test:exam or test:full-exam -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -175,15 +176,16 @@ async function verifyPath(base:string) {
 async function verifyExam(base:string,language:'fi'|'sv'|'en') {
   // Keep the CLI fixture runnable on its own. Install the offline pack in
   // its isolated learner profile before the test takes over the frame clock.
-  const run=fixture('full-exam')
+  const run=fixture(full?'45-minute-exam':'full-exam')
+  const controls=full ? (await (await import('./keyboard-exam.ts')).keyboardExam()).controls : undefined
   const name=browserOption?.slice('--browser='.length) ?? channel ?? 'chromium'
   const started=new Date().toISOString()
   const page=await browser.newPage()
   page.on('pageerror',error=>errors.push(error.message))
-  console.log('Short driving exam in',language,name,browser.version())
+  console.log(full?'Full driving exam in':'Short driving exam in',language,name,browser.version())
   async function check(offline:boolean) {
     await page.goto(base+(offline ? '?seed=fixed' : '?seed=fixed&recommendation'))
-    const result=await run(page,{language,prepare:async(context:BrowserContext)=>{
+    const result=await run(page,{language,controls,prepare:async(context:BrowserContext)=>{
       context.on('page',learner=>learner.on('pageerror',error=>errors.push(error.message)))
       if(offline) {
         const installer=await context.newPage()
@@ -196,12 +198,12 @@ async function verifyExam(base:string,language:'fi'|'sv'|'en') {
     console.log(offline ? 'Offline exams' : 'Practice recommendation',JSON.stringify(result))
     return result
   }
-  const recommendation=await check(false)
+  const recommendation=full ? undefined : await check(false)
   const offline=await check(true)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missing],[])
   const report={started,checksum,browser:name,version:browser.version(),prefix,language,recommendation,offline}
-  const file='output/exam-'+language+'-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
+  const file='output/'+(full?'full-exam-':'exam-')+language+'-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
   writeFileSync(file,JSON.stringify(report,null,2)+'\n')
   console.log(file)
 }
