@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Keskeytyneen koeajon jatkaminen (1.6, 8.4 ja 11.1–11.5).** Alkukeskustelussa näkyvät tallennetun kokeen tyyppi ja seuraava osuus. Peli tarkistaa reitin, järjestyksen ja syötteet ennen uusintaa ja varmistaa, että jokainen tallennettu osuus päättyi tilanteeseen, josta koetta saa jatkaa. Latausvirheen jälkeen tallenne säilyy uutta yritystä varten. Jos selaimeen ei mahdu uutta tallennetta, pelaaja saa ilmoituksen ja voi jatkaa samassa välilehdessä. Selaintestit käyvät läpi lyhyen kokeen ja täyden kokeen kaikki viisi jatkokohtaa.
+
 **Koehistorian palautus tiedostosta (1.6, 8.4, 11.8 ja 15.3).** Tuonti säilyttää selaimessa jo lähetetyn itsearvioinnin, koetuloksen ja tallennetut osuudet. Puuttuvan osuuden voi täydentää saman kokeen toisesta kopiosta. Peli tarkistaa reitin, arvosanat ja syötteet sekä kokonaisen uusinnan keston ennen tallennusta. Ristiriita peruuttaa koko tuonnin. Selaintestit kattavat lyhyen kokeen, kuusiosaisen kokeen maantieosuuden palautuksen sekä ilmoitukset kolmella kielellä.
 
 **Vioittunut ajopalaute selaimessa (1.6, 8.4 ja 15.3–15.4).** Edistyminen ja harjoitusten suoritusmerkinnät toimivat, vaikka vanhassa selainprofiilissa olisi puutteellinen arviointi. Peli kertoo puuttuvista tiedoista ja jättää lukukelvottoman ajon pois synkronoinnista. Alkuperäinen rivi säilyy omien tietojen viennissä. Saman ajon ehjä varmuuskopio voi korjata palautteen. Uusinnan ja käännöksen syötteet tarkistetaan ennen tallenteen purkamista.

@@ -1,6 +1,7 @@
 import { examResumeKey } from '../controls/storage-keys'
-import { advanceSession, startRecording, type Recording, type Session } from '../sim/replay'
-import { finishExamStage, type ExamKind, type ExamStageResult } from './exam'
+import { advanceSession, startRecording, type Recording } from '../sim/replay'
+import { examStagesFor, examVerdict, finishExamStage, matchesExamStage, type ExamKind } from './exam'
+import { savedReplayTicks } from './drive-sync'
 import { packReplay, unpackReplay, type SavedReplay } from './history'
 
 // A reload in the middle of a 45-minute exam should not throw away the stages already driven.
@@ -16,30 +17,47 @@ export function examProgress(kind: ExamKind, seed: number | undefined, records: 
 export function readExamProgress(raw: string | null, now = Date.now()): ExamProgress | undefined {
   if (!raw) return undefined
   try {
-    const saved = JSON.parse(raw) as Partial<ExamProgress>
+    const saved = JSON.parse(raw) as ExamProgress
     if (saved?.version !== 1 || (saved.kind !== 'short' && saved.kind !== 'full')) return undefined
-    if (typeof saved.savedAt !== 'number' || now - saved.savedAt > maxAge || saved.savedAt > now + 60_000) return undefined
-    if (!Array.isArray(saved.stages) || !saved.stages.length) return undefined
-    if (saved.seed !== undefined && typeof saved.seed !== 'number') return undefined
-    return saved as ExamProgress
+    if (!Number.isSafeInteger(saved.savedAt) || saved.savedAt < 0 || now - saved.savedAt > maxAge || saved.savedAt > now + 60_000) return
+    if (saved.seed !== undefined && (!Number.isInteger(saved.seed) || saved.seed < 0 || saved.seed > 0xffffffff)) return
+    const plan = examStagesFor(saved.kind,saved.seed)
+    if (!Array.isArray(saved.stages) || !saved.stages.length || saved.stages.length >= plan.length) return
+    for (const [index,stage] of saved.stages.entries()) {
+      if (!stage || !matchesExamStage(stage,plan[index].id,saved.seed) || !savedReplayTicks(stage)) return
+    }
+    return saved
   } catch { return undefined }
 }
 
-// Replays each saved stage to its end. Keeps only the latest frame, since a full exam stage is long.
-export function resumeExam(progress: ExamProgress): (ExamStageResult & { end: Session })[] {
-  return progress.stages.map(saved => {
+// A recording can be structurally intact but end mid-drive. Only restore
+// boundaries where the live exam would have offered the following stage.
+export async function resumeExam(progress: ExamProgress, checkpoint?: (stage:number)=>Promise<void>) {
+  const stages: ReturnType<typeof finishExamStage>[] = []
+  for (const saved of progress.stages) {
     const record = unpackReplay(saved)
     let state = startRecording(record)
-    for (const input of record.inputs) state = advanceSession(state, input, record.version)
-    return finishExamStage(state, record)
-  })
+    let lastYield = performance.now()
+    for (const [index,input] of record.inputs.entries()) {
+      if (state.outcome !== 'driving') throw Error('Input after the end of an exam stage')
+      if (checkpoint && (index === 0 || (index % 256 === 0 && performance.now()-lastYield >= 12))) {
+        await checkpoint(stages.length)
+        lastYield = performance.now()
+      }
+      state = advanceSession(state, input, record.version)
+    }
+    if (state.outcome === 'driving') throw Error('Incomplete exam stage')
+    stages.push(finishExamStage(state,record))
+    if (examVerdict(stages,progress.kind,progress.seed).complete) throw Error('Exam already ended')
+  }
+  return stages
 }
 
-export function loadExamProgress(): ExamProgress | undefined {
-  try { return readExamProgress(localStorage.getItem(examResumeKey)) } catch { return undefined }
+export function loadExamProgress() {
+  try { return localStorage.getItem(examResumeKey) } catch { return null }
 }
 export function saveExamProgress(progress: ExamProgress) {
-  try { localStorage.setItem(examResumeKey, JSON.stringify(progress)) } catch { /* Storage full or blocked: the exam still runs. */ }
+  try { localStorage.setItem(examResumeKey, JSON.stringify(progress)); return true } catch { return false }
 }
 export function clearExamProgress() {
   try { localStorage.removeItem(examResumeKey) } catch { /* Nothing to clear. */ }

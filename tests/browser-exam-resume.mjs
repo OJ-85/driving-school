@@ -20,22 +20,56 @@ export default async function examResume(page, base) {
   await page.evaluate(() => localStorage.removeItem('ajovuoro.exam-in-progress')).catch(() => {})
   await openExam()
   assert.ok(await page.locator('#resume-exam').isHidden(), 'No save yet, so no resume button')
-  await button('Aloita koeajo').click()
-  await button('Kierrä auto ja katso renkaat').click()
-  await button('Kohde on kunnossa').click()
-  await page.locator('[data-cabin="finish"]').click()
-  await page.waitForFunction(() => document.getElementById('primary')?.textContent === 'Aloita osuus', null, {polling: 50})
+  const inspect=async()=>{
+    await button('Aloita koeajo').click()
+    await button('Kierrä auto ja katso renkaat').click()
+    await button('Kohde on kunnossa').click()
+    await page.locator('[data-cabin="finish"]').click()
+    await button('Aloita osuus').waitFor()
+  }
+  await inspect()
   const second = await page.locator('#title').textContent()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ajovuoro.exam-in-progress') ?? 'null'))
   assert.equal(saved?.stages?.length, 1, 'The inspection stage was saved')
 
+  // A truncated inspection is not proof the learner finished the first task.
+  const store=progress=>page.evaluate(value=>localStorage.setItem('ajovuoro.exam-in-progress',JSON.stringify(value)),progress)
+  const unfinished=structuredClone(saved)
+  const runs=unfinished.stages[0].runs
+  assert.equal(runs.at(-1).input.cabin,'finish')
+  runs.pop()
+  await store(unfinished)
   await openExam()
   const resume = page.locator('#resume-exam')
+  await resume.click()
+  await page.waitForFunction(()=>document.querySelector('#primary').textContent==='Aloita osuus' ||
+    document.querySelector('#exam-resume-status')?.textContent.includes('ei voitu'))
+  assert.equal(await page.locator('#title').textContent(),'Lyhyt koeajo','An unfinished inspection advanced to the road')
+  await store(saved)
+  await openExam()
   await resume.waitFor()
   assert.equal(await resume.textContent(), 'Jatka keskeytynyttä koeajoa (1 osuus ajettu)')
   await resume.click()
   await page.waitForFunction(() => document.getElementById('primary')?.textContent === 'Aloita osuus', null, {polling: 50})
   assert.equal(await page.locator('#title').textContent(), second)
   assert.ok(await resume.isHidden(), 'The button goes away once the exam has stages')
-  return { saved: saved.stages.length }
+  // A full browser store cannot prevent continuing in this tab or wipe the older save.
+  await openExam()
+  await page.evaluate(()=>{
+    const write=Storage.prototype.setItem
+    Storage.prototype.setItem=function(key,value) {
+      if(key==='ajovuoro.exam-in-progress') {
+        Storage.prototype.setItem=write
+        throw new DOMException('Test quota exceeded','QuotaExceededError')
+      }
+      return write.call(this,key,value)
+    }
+  })
+  await inspect()
+  const warning=page.locator('#exam-save-warning')
+  await warning.filter({hasText:'Viimeisintä osuutta ei voitu tallentaa'}).waitFor()
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ajovuoro.exam-in-progress'))),saved)
+  await button('Aloita osuus').click()
+  assert.ok(await warning.isHidden())
+  return { saved: saved.stages.length,truncatedBlocked:true,quotaWarning:true }
 }

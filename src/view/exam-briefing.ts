@@ -29,6 +29,8 @@ export function showExamBriefing(stages:Stage[], kind:ExamKind, seed:number|unde
   format.labels![0].textContent = copy.format
   format.options[0].text = names.short+' · 15 min'
   format.options[1].text = names.full+' · 45 min'
+  // A browser can restore the previous selection on reload without firing change.
+  format.value = kind
   el('change-exam-route').textContent = copy.redraw
   briefing.setAttribute('aria-label',copy.discussion)
   el('exam-welcome').textContent = copy.welcome

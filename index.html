@@ -566,8 +566,10 @@
         <label for="exam-format">Koeajon pituus</label>
         <select id="exam-format"><option value="short">Lyhyt koeajo · 15 min</option><option value="full">Täysi koeajo · 45 min</option></select>
         <button type="button" id="change-exam-route" hidden>Vaihda reittiä</button>
-        <button type="button" id="resume-exam" hidden>Jatka keskeytynyttä koeajoa</button>
+        <button type="button" id="resume-exam" aria-describedby="exam-resume-status" hidden>Jatka keskeytynyttä koeajoa</button>
+        <p id="exam-resume-status" role="status" hidden></p>
       </div>
+      <p id="exam-save-warning" role="status" hidden></p>
       <details id="exam-itinerary" hidden>
         <summary>Reitti varikolle</summary>
         <ol id="exam-streets"></ol>
