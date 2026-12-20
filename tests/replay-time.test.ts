@@ -1,5 +1,61 @@
 import {expect,it} from 'vitest'
-import {minuteTicks,replayTime,timelineClock} from '../src/view/replay-time'
+import {minuteTicks,ReplayCursor,replayTime,timelineClock} from '../src/view/replay-time'
+
+it('plays the five seconds before the exact frame, including after a pause and speed change',()=>{
+  const cursor=new ReplayCursor(112793)
+  cursor.seek(100037)
+  cursor.leadUp()
+  expect(cursor.tick).toBe(99737)
+  cursor.advance(3/60,0.25)
+  expect(cursor.tick).toBe(99737)
+  cursor.advance(1/60,0.25)
+  expect(cursor.tick).toBe(99738)
+  cursor.pause()
+  cursor.advance(4,1)
+  expect(cursor.tick).toBe(99738)
+  expect(cursor.target).toBe(100037)
+  cursor.toggle()
+  cursor.advance(2,2)
+  expect(cursor.tick).toBe(99978)
+  cursor.advance(0.5,2)
+  expect(cursor.tick).toBe(100037)
+  expect(cursor.playing).toBe(false)
+  expect(cursor.target).toBeUndefined()
+  cursor.toggle()
+  cursor.advance(1,0.5)
+  expect(cursor.tick).toBe(100067)
+})
+
+it('limits the lead-up to the recorded frames and can return immediately',()=>{
+  const cursor=new ReplayCursor(217)
+  cursor.leadUp()
+  expect(cursor.playing).toBe(false)
+  cursor.seek(217)
+  cursor.leadUp()
+  expect(cursor.tick).toBe(0)
+  cursor.advance(1,1)
+  cursor.leadUp()
+  expect(cursor.tick).toBe(217)
+  expect(cursor.playing).toBe(false)
+  cursor.toggle()
+  expect(cursor.tick).toBe(0)
+  cursor.advance(10,1)
+  expect(cursor.tick).toBe(217)
+  expect(cursor.playing).toBe(false)
+})
+
+it('drops the previous stop when seeking to another event',()=>{
+  const cursor=new ReplayCursor(1000)
+  cursor.seek(378)
+  cursor.leadUp()
+  cursor.seek(360)
+  expect(cursor.target).toBeUndefined()
+  expect(cursor.playing).toBe(false)
+  cursor.toggle()
+  cursor.advance(1,1)
+  expect(cursor.tick).toBe(420)
+  expect(cursor.playing).toBe(true)
+})
 
 it('uses seconds for short clips and carries rounded tenths into the next minute',()=>{
   expect(timelineClock(239,'fi').at(217)).toEqual({display:'3,6 s / 4,0 s',accessible:'3,6 sekuntia, kesto 4 sekuntia'})
