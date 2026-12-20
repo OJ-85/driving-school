@@ -189,7 +189,10 @@ const {engine,requested,batch,label,launch:options} = smokeOptions(process.argv.
 })
 const files = requested.length ? requested : smokeBatch(smoke,batch)
 if (batch) console.log('Browser shard',batch)
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const server = await preview({
+  build: { outDir: process.env.AJOVUORO_SMOKE_DIST || 'dist' },
+  preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error',
+})
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
 const launch = engine === 'firefox' ? firefox.launch() : engine === 'webkit' ? webkit.launch() : chromium.launch(options)

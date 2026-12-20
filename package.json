@@ -15,6 +15,7 @@
     "pretest": "npm run test:sync",
     "test": "vitest run",
     "test:sync": "node --experimental-sqlite --import tsx --test tests/lesson-sync-api.mjs tests/practice-statistics-api.mjs",
+    "test:sync-browser": "node --experimental-sqlite --import tsx scripts/sync-browser.mjs",
     "stats:report": "node --experimental-sqlite --import tsx scripts/practice-statistics.mjs",
     "review:theory": "node --import tsx scripts/theory-review.ts",
     "review:assessment": "node --import tsx scripts/assessment-review.ts",
