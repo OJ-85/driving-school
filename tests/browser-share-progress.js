@@ -30,12 +30,38 @@ async page => {
     await button(copy.finish).click()
     await button(copy.retry).click()
     await button(copy.finish).click()
+    // Include a test result in the learner's profile before generating even the default link.
+    const ended = Date.UTC(2026,10,14)
+    await learner.evaluate(ended => new Promise((resolve,reject) => {
+      const open = indexedDB.open('ajovuoro')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const db = open.result, tx = db.transaction(['drive-reports','exam-attempts'],'readwrite')
+        const cursor = tx.objectStore('drive-reports').openCursor()
+        cursor.onsuccess = () => {
+          const scores = cursor.result.value.assessment.scores.map(({area}) => ({area, grade:4}))
+          tx.objectStore('exam-attempts').put({id:'private-test',kind:'short',endedAt:ended,ticks:54000,scores,reason:null})
+        }
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => reject(tx.error)
+      }
+    }), ended)
+    const decode = link => JSON.parse(Buffer.from(new URL(link).hash.slice(1),'base64url').toString('utf8'))
     async function share() {
       await button(copy.progress).click()
       await learner.locator('#share-progress summary').click()
+      const legend = {fi:'Lisätiedot tähän lukulinkkiin',sv:'Ytterligare uppgifter i denna läslänk',en:'Additional details for this link'}
+      await learner.getByRole('group',{name:legend[language]}).waitFor()
+      if (process.env.SHARING_SHOTS) {
+        await learner.setViewportSize({width:390,height:844})
+        await learner.locator('#share-progress').evaluate(n => n.scrollIntoView({block:'start'}))
+        await learner.screenshot({path:'output/share-'+language+'.png'})
+      }
       await button(copy.create).click()
       await learner.locator('#share-url').waitFor()
-      return learner.locator('#share-url').inputValue()
+      const link = await learner.locator('#share-url').inputValue(), snapshot = decode(link)
+      check(snapshot.recent?.length === 2 && !('exam' in snapshot) && !('lessons' in snapshot), 'Unexpected default details')
+      return link
     }
     const url = await share()
     check(url === await learner.locator('#preview-share').getAttribute('href'), 'Preview and shared links differ')
@@ -72,6 +98,31 @@ async page => {
     await teacher.locator('#report-status').filter({hasText:labels.en.count}).waitFor()
     check(!requested.some(path => path.includes('/assets/main-') || path.includes('rapier') || path.includes(url.split('#')[1])), 'Unexpected game or report payload request')
     check(await teacher.evaluate(async () => (await indexedDB.databases()).length === 0), 'Report initialized learner storage')
+    // Change one field at a time and inspect the actual fragment, including when removing consent.
+    const selected = new Set(['recent'])
+    for (const key of ['exam','lessons','exam','recent','exam','lessons','exam']) {
+      await learner.locator('#share-'+key).click()
+      if (!selected.delete(key)) selected.add(key)
+      check(await learner.evaluate(() => document.querySelector('#share-result').hidden &&
+        !document.querySelector('#share-url').value && !document.querySelector('#preview-share').hasAttribute('href')), 'Stale link')
+      await button(copy.create).click()
+      await learner.locator('#share-url').waitFor()
+      const link = await learner.locator('#share-url').inputValue(), snapshot = decode(link)
+      for (const field of ['exam','lessons','recent']) {
+        check((field in snapshot) === selected.has(field), 'Unexpected disclosure for '+field)
+      }
+      if (snapshot.exam) check(snapshot.exam.ended === ended && snapshot.exam.passed && snapshot.exam.attempts === 1 &&
+        Object.keys(snapshot.exam).sort().join() === 'attempts,ended,kind,passed', 'Unexpected test summary')
+      check(snapshot.grades.length === 4 && snapshot.observations.length === 1, 'Lost basic report')
+      await teacher.goto(link)
+      await teacher.waitForFunction(([recent,lessons,exam]) =>
+        !document.querySelector('#report').hidden &&
+        document.querySelector('#report-recent-section').hidden === !recent &&
+        document.querySelector('#report-path-section').hidden === !(lessons || exam) &&
+        document.querySelector('#report-lessons').hidden === !lessons &&
+        /2026/.test(document.querySelector('#report-exam').textContent) === exam,
+        ['recent','lessons','exam'].map(field => selected.has(field)))
+    }
     const legacy = await teacher.evaluate(() => {
       const snapshot = {version:1,created:123,drives:2,grades:[[],[],[],[3,3]],observations:[{area:3,title:'Alkuperäinen havainto',count:2}],
         recent:[{title:'Alkuperäinen ajo',ended:122,outcome:'finished',faults:0}]}
@@ -113,6 +164,6 @@ async page => {
     await selector.selectOption('en')
     await teacher.locator('#report-observations span[lang="fi"]').filter({hasText:labels.fi.note}).waitFor()
     await teacher.locator('#report-status').filter({hasText:labels.en.count}).waitFor()
-    return {language,separateProfiles:true,recurringDrives:2,readOnly:true,mobile:true,manualCopy:true,legacy:true,missingReplay:true}
+    return {language,separateProfiles:true,sharingCombinations:8,recurringDrives:2,readOnly:true,mobile:true,manualCopy:true,legacy:true,missingReplay:true}
   } finally { await profile.close(); await teacherProfile.close() }
 }

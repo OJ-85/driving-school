@@ -12,6 +12,10 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
   const panel = document.getElementById('share-progress') as HTMLDetailsElement
   const dialog = document.getElementById('history') as HTMLDialogElement
   const create = document.getElementById('create-share') as HTMLButtonElement
+  const options = document.getElementById('share-options')!
+  const recent = document.getElementById('share-recent') as HTMLInputElement
+  const lessons = document.getElementById('share-lessons') as HTMLInputElement
+  const exam = document.getElementById('share-exam') as HTMLInputElement
   const copy = document.getElementById('copy-share')!
   const field = document.getElementById('share-url') as HTMLInputElement
   const preview = document.getElementById('preview-share') as HTMLAnchorElement
@@ -20,21 +24,41 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
   let reports: readonly DriveReport[] = [], language: LessonLanguage = 'fi'
   let revision = 0
 
-  create.addEventListener('click', async () => {
-    const observations = sharedObservations(reports)
-    const request = ++revision, labels = sharingText[language]
-    const path: PathProgress = {}
-    try { path.lessons = lessonProgress(await readProgress()) } catch { /* Shared without the lesson count. */ }
-    try { path.exam = examSummary(await readExamAttempts()) } catch { /* Shared without the exam. */ }
-    if (request !== revision) return
-    const snapshot = summarizeProgress(reports, Date.now(), observations, path)
-    if (!snapshot) return
-    const needed = () => request === revision && dialog.open
-    create.disabled = true
-    create.textContent = labels.preparing
+  function clearLink() {
+    revision++
+    create.disabled = false
+    create.textContent = sharingText[language].create
     result.hidden = true
     field.value = ''
     preview.removeAttribute('href')
+    status.textContent = ''
+  }
+  options.addEventListener('change',clearLink)
+  dialog.addEventListener('close',clearLink)
+
+  create.addEventListener('click', async () => {
+    clearLink()
+    const request = revision, labels = sharingText[language]
+    const needed = () => request === revision && dialog.open
+    const observations = sharedObservations(reports)
+    const path: PathProgress = {}
+    create.disabled = true
+    create.textContent = labels.preparing
+    try {
+      if (lessons.checked) path.lessons = lessonProgress(await readProgress())
+      if (!needed()) return
+      if (exam.checked) path.exam = examSummary(await readExamAttempts())
+    } catch {
+      if (needed()) {
+        clearLink()
+        status.textContent = labels.unavailable
+      }
+      return
+    }
+    if (!needed()) return
+    const snapshot = summarizeProgress(reports, Date.now(), observations, path)
+    if (!snapshot) return clearLink()
+    if (!recent.checked) delete snapshot.recent
     const readings = new Map<string, ReturnType<ReadTranslations>>()
     await Promise.all(observations.map(async ({event,reportId}, i) => {
       if (event.titles?.sv && event.titles.en) return
@@ -77,21 +101,20 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
   })
 
   return (rows: readonly DriveReport[], locale: LessonLanguage) => {
-    revision++
     reports = rows
     language = locale
+    clearLink()
     panel.lang = locale
     const labels = sharingText[locale]
     panel.querySelector('summary')!.textContent = labels.heading
     panel.querySelector('p')!.textContent = labels.help
-    create.textContent = labels.create
-    create.disabled = false
+    options.querySelector('legend')!.textContent = labels.options
+    for (const [control,label] of [[recent,labels.recent],[lessons,labels.lessons],[exam,labels.exam]] as const) {
+      control.checked = control.defaultChecked
+      control.labels![0].querySelector('span')!.textContent = label
+    }
     field.labels![0].textContent = labels.label
     copy.textContent = labels.copy
     preview.textContent = labels.preview
-    result.hidden = true
-    field.value = ''
-    preview.removeAttribute('href')
-    status.textContent = ''
   }
 }
