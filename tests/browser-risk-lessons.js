@@ -3,20 +3,29 @@ async root => {
   const locale = await root.evaluate(() => new URL(location.href).searchParams.get('riskLanguage') || 'fi')
   const cues = {
     fi: {snow:['Väistä kartiorivi', 'Palaa omalle ajolinjalle'], corner:['Kaarteeseen', 'Suorista auto'], dusk:['Keulasta suojatiehen', 'myös suojatien kohdalla'],
-      night:['havainto (F)', 'Jalankulkija havaittu'], van:['pakettiauton etureunaan', 'Pysähdys kirjattu'], snowbank:['peittää vasemman', 'Vallin ohi näkee'],
+      night:['havainto (F)', 'Jalankulkija havaittu'], van:['pakettiauton etureunaan', 'Pysähdys kirjattu'],
+      snowbank:{blocked:'peittää vasemman',again:'katso vasemmalle uudelleen',open:'Vallin ohi näkee',
+        left:'vasen sivukatu (←)',traffic:'Seuraa liikennettä',passed:'Viimeinen auto ohitti'},
       brake:['Paina jarru pohjaan', 'Jarrutusmatka'], high:'Kaukovalot', low:'Lähivalot', instructor:'Opettaja · Tunti', speed:'Lähtönopeus', completed:'suoritettu'},
     sv: {snow:['Väj för konraden', 'Återgå till din körlinje'], corner:['till kurvan', 'Räta upp bilen'], dusk:['till övergångsstället', 'vid övergångsstället'],
-      night:['den gående (Y)', 'Du har sett den gående'], van:['skåpbilens framkant', 'Stoppet registrerat'], snowbank:['skymmer sidogatan', 'förbi vallen'],
+      night:['den gående (Y)', 'Du har sett den gående'], van:['skåpbilens framkant', 'Stoppet registrerat'],
+      snowbank:{blocked:'skymmer sidogatan',again:'titta åt vänster igen',open:'Nu kan du se',
+        left:'sidogatan till vänster (←)',traffic:'Håll uppsikt över trafiken',passed:'Den sista bilen har passerat'},
       brake:['Tryck ned bromsen helt', 'Bromssträcka'], high:'Helljus', low:'Halvljus', instructor:'Lärare · Lektion', speed:'Starthastighet', completed:'genomförd'},
     en: {snow:['Avoid the row of cones', 'Return to your original path'], corner:['to the bend', 'Straighten up'], dusk:['bumper to the crossing', 'as you reach the crossing'],
-      night:['see them (Y)', 'Pedestrian spotted'], van:['front of the van', 'Stop recorded'], snowbank:['blocks your view', 'see to the left past'],
+      night:['see them (Y)', 'Pedestrian spotted'], van:['front of the van', 'Stop recorded'],
+      snowbank:{blocked:'blocks your view of the street',again:'look left again',open:'see to the left past',
+        left:'side street on your left (O)',traffic:'Watch traffic from the left and right',passed:'The last car has passed'},
       brake:['Press the brake fully', 'Braking distance'], high:'Main beam', low:'Dipped headlights', instructor:'Instructor · Lesson', speed:'Starting speed', completed:'completed'},
   }[locale]
   const ctx = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await ctx.addInitScript(locale => {
       if (location.protocol === 'about:') return
-      if (locale !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{spotHazard:'KeyY'}}))
+      if (locale !== 'fi') {
+        const keys=locale==='en' ? {spotHazard:'KeyY',lookLeft:'KeyO',lookRight:'KeyP'} : {spotHazard:'KeyY'}
+        localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys}))
+      }
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceFrame = (ticks=1) => {
@@ -48,6 +57,7 @@ async root => {
       await page.evaluate(({task,locale,cues,missPedestrian}) => {
         const get = id => document.getElementById(id)
         const seen = new Set(), beams = new Set()
+        const required = Object.values(cues[task])
         const keys = new Set()
         const hold = (code,on) => {
           if (keys.has(code) === on) return
@@ -62,8 +72,9 @@ async root => {
         const changes={snow:[15,260,286],corner:[326,630],night:[1,2,590,591,592,593],brake:[18]}
         for (let t=0; t<1800 && get('review').hidden;) {
           const message = get('description').textContent
+          const belowLimit = Number(get('speed').textContent)<Number(get('speed-limit').textContent)-3
           if (get('description').lang !== locale) throw Error('Wrong cue language for '+task)
-          for (const fragment of cues[task]) if (message.includes(fragment)) seen.add(fragment)
+          for (const fragment of required) if (message.includes(fragment)) seen.add(fragment)
           if (task === 'night') beams.add(get('beam').textContent)
           switch (task) {
           case 'snow':
@@ -77,7 +88,7 @@ async root => {
             break
           case 'dusk':
             hold('ArrowDown',t<450)
-            hold('ArrowUp',t>=450)
+            hold('ArrowUp',t>=450 && belowLimit)
             break
           case 'night':
             hold('ArrowUp',true)
@@ -85,15 +96,19 @@ async root => {
             hold(locale==='fi' ? 'KeyF' : 'KeyY',!missPedestrian && t===592)
             break
           case 'van':
-            hold('ArrowUp',t<150 || t>=550)
+            hold('ArrowUp',(t<150 || t>=550) && belowLimit)
             hold('ArrowDown',t>=150 && t<550)
             break
-          case 'snowbank':
-            hold('ArrowLeft',t<20 || t>=540 && t<560)
-            hold('ArrowRight',t>=500 && t<520)
-            hold('ArrowDown',t>=350 && t<840)
-            hold('ArrowUp',t>=840)
+          case 'snowbank': {
+            // Look too early once. After the view opens, follow the remaining
+            // look keys and wait for the crossing cars instead of counting ticks.
+            const clear=seen.has(cues.snowbank.passed)
+            hold(locale==='en'?'KeyO':'ArrowLeft',t<20 || message.includes(locale==='en'?'(O)':'(←)'))
+            hold(locale==='en'?'KeyP':'ArrowRight',message.includes(locale==='en'?'P)':'→)'))
+            hold('ArrowDown',seen.has(cues.snowbank.open) && !clear)
+            hold('ArrowUp',clear && belowLimit)
             break
+          }
           case 'brake':
             hold('ArrowDown',t>=18)
             break
@@ -104,7 +119,7 @@ async root => {
           t+=ticks
         }
         for (const code of keys) hold(code,false)
-        if (!missPedestrian && seen.size !== cues[task].length) throw Error('Missing live cue for '+task+': '+cues[task].filter(text => !seen.has(text)))
+        if (!missPedestrian && seen.size !== required.length) throw Error('Missing live cue for '+task+': '+required.filter(text => !seen.has(text)))
         if (task==='night' && (!beams.has(cues.low) || !beams.has(cues.high))) throw Error('Missing beam indicator')
         if (get('review').hidden || (!missPedestrian && !get('title').textContent.includes(cues.completed))) throw Error(task+' — '+get('title').textContent+' '+get('feedback-body').textContent)
       },{task,locale,cues,missPedestrian})
@@ -220,10 +235,19 @@ async root => {
     const fits = await page.locator('#history').evaluate(dialog => {
       const bounds = dialog.getBoundingClientRect()
       const table = dialog.querySelector('#history-stops table').getBoundingClientRect()
+      // Firefox rounds adjoining grid edges independently. Check the actual
+      // labels and measurements, including text that spills outside a cell.
+      const textBox = cell => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return range.getBoundingClientRect()
+      }
       return table.left > bounds.left && table.right < bounds.right && dialog.scrollWidth <= dialog.clientWidth &&
         [...dialog.querySelectorAll('#history-stops tbody tr')].every(row => {
-          const [name, before, braking, total] = [...row.cells].map(cell => cell.getBoundingClientRect())
-          return name.bottom <= before.top && before.right <= braking.left && braking.right <= total.left
+          const boxes = [...row.cells].map(textBox)
+          const [name, before, braking, total] = boxes
+          return boxes.every(box => box.width>0 && box.height>0 && box.left>=table.left && box.right<=table.right) &&
+            name.bottom <= Math.min(before.top, braking.top, total.top) && before.right <= braking.left && braking.right <= total.left
         })
     })
     if (!fits) throw Error('Stopping distances require horizontal scrolling or overlap')

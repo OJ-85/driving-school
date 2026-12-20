@@ -300,7 +300,9 @@ Ohjaamonäkymässä auton keula painuu jarrutuksessa ja nousee kiihdytyksessä. 
 
 Jarrutus-, väistö- ja kaarreharjoitusten uusinnassa voit valita tapahtumavalikosta esimerkiksi jarrutuksen alun, portin läpäisyn tai poistumissuoran alun. Ajoavustinradalla voit siirtyä myös ensimmäiseen pyörien lukkiutumiseen tai ABS:n ja ajonvakautuksen ensimmäisiin säätöihin. Vaihda kieli asetuksista ja avaa sama tallenne uudelleen, jos haluat katsoa tapahtumat ja vertailutaulukon suomeksi, ruotsiksi tai englanniksi.
 
-Harjoituksessa **Kärkikolmio ja lumivalli** lumen peittämät merkinnät ja vasemman sivukadun lumivalli muuttavat risteyksen lähestymistä. Tarkista näkyvyys kuljettajan paikalta ja anna risteävän liikenteen kulkea. Uusinta näyttää, missä kohdassa havainnointi jäi kesken.
+Harjoituksessa **Kärkikolmio ja lumivalli** lumi peittää väistämisviivan ja lumivalli estää näkyvyyden vasemmalle. Lähesty hitaasti. Jos katsot vasemmalle liian aikaisin, tarkista suunta uudelleen, kun näet vallin ohi. Voit myös pitää katseen vasemmalla näkyvyyden avautuessa.
+
+Kun **Kaikki huomautukset** on valittu, opettaja näyttää vielä tarkistamatta olevien suuntien näppäimet. Kun olet katsonut molempiin suuntiin, seuraa risteävää liikennettä ja arvioi itse sopiva väli. Uusinnassa voit verrata ensimmäistä katsettasi hetkeen, jolloin näit vallin ohi.
 
 Valitse **Kaarreharjoitus** ja vertaa samaa oikeaa mutkaa kuivalla asfaltilla, lumella ja jäällä. Palautteessa näet nopeutesi kaarteen alussa. Uusinnassa voit hypätä kaarteen alkuun tai kohtaan, jossa auto osui reunaviivaan.
 
@@ -723,6 +725,12 @@ npm run verify:local -- tests/browser-three-point.mjs tests/browser-reverse-corn
 ```
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
+
+Tarkista riskientunnistustunnit 17–20 kolmella kielellä paikallisen käännöksen jälkeen. Lumivalliharjoituksessa testikuljettaja katsoo ensin liian aikaisin ja seuraa sitten opettajan katseohjeita. Englanninkielinen ajo käyttää vaihdettuja katsenäppäimiä.
+
+```sh
+npm run test:smoke -- --browser=edge tests/browser-risk-lessons.js "tests/browser-risk-lessons.js?riskLanguage=sv" "tests/browser-risk-lessons.js?riskLanguage=en"
+```
 
 Riskiklipit voi tarkistaa tuotantokäännöksen jälkeen kymmenen klipin erissä. Komento `node scripts/browser-smoke.mjs "tests/browser-hazard-catalog-languages.js?checkLanguage=fi&clipBatch=1"` toistaa ensimmäiset kymmenen klippiä ja tarkistaa palautteen, lakiviitteen ja tarkistuspäivän puhelimen levyisessä näkymässä. Erät 1–5 kattavat kaikki 50 klippiä. Kielivalinnat ovat `fi`, `sv` ja `en`.
 

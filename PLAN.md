@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Lumivallin ohi katsominen (7.3, 8.5, 9.2 ja 12.4). Kärkikolmioharjoituksen opettaja kertoo, jos lumivalli vielä peittää näkymän vasemmalle. Näkyvyyden avautuessa näppäinohje seuraa arvioinnin kirjaamia katseita. Risteävän liikenteen tulosuunnat näkyvät vasta molempien tarkistusten jälkeen. Rauhallisen ja vilkkaan liikenteen tauoissa ohje muistuttaa uusista tulijoista. Testit vertaavat opastusta uusinnan aikajanaan ja ajavat riskientunnistustunnit 17–20 suomeksi, ruotsiksi ja englanniksi.
+
 Sivukatujen tarkistus vaihtuvassa liikenteessä (6.5, 7.3, 7.6, 8.5, 9.2 ja 12.2). Kun kaikki huomautukset ovat käytössä, rauhallinen ja vilkas liikenne tukevat katseohjeita oikealta tulevan auton, kärkikolmion ja STOP-merkin harjoituksissa. Sateessa opettaja näyttää ensin pyyhkimien näppäimen. Liikenteen tauotessa ohje muistuttaa tarkistamaan risteyksen uudelleen. Uusien autojen saapuessa ohje palaa seuraamaan tulosuuntia. Testit kattavat näkemäesteen, omat näppäinvalinnat, huomautusten rajaamisen ja kaikki kolme kieltä.
 
 Edellä ajavan jarruvalot (2.5, 6.8 ja 13.3). Takavalojen korkeampi pinta pitää valot näkyvissä myös Peltotien riskiklipin etäisyydeltä. Jarruvalon punainen sävy erottuu takavalosta kirkkaalla tiellä. Testi vertaa näkymää juuri ennen jarrutusta, jarrutuksen alkaessa ja palattaessa edelliseen hetkeen. Korimallien valot tarkistetaan myös viereisiltä kaistoilta.

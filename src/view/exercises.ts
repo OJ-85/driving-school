@@ -13,6 +13,7 @@ import { examNetwork, examVariants, type ExamVariant } from '../content/exam-sce
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { beforeJunction, junctions, lineZ, scenario, type State } from '../sim/intersection'
 import { fenceSightLine } from '../content/junction-sight'
+import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { approachingCar } from './junction-replay'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -285,6 +286,15 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
   const copy = residentialCueText[language]
   const control = junctions[s.junction].control
   const left = key('lookLeft', language), right = key('lookRight', language)
+  const winter = junctionWinter(s.junction)
+  if (winter) {
+    const snow = riskCueText[language]
+    if (!beforeJunction(s.z)) return snow.across
+    // Scoring ignores a left check while the sight line meets the bank.
+    // Keep approaching cars out of the cue until the driver can see them.
+    if (leftViewBlocked(s.x,s.z,winter)) return coach && s.gaze==='left' ? snow.blockedLook : snow.bank
+    if (!coach) return snow.viewOpens+' '+snow.checkAndYield
+  }
   if (control === 'B6' && !s.stoppedAtLine) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
     if (metres > 0) {
@@ -293,13 +303,14 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
     }
     return copy.sideStreets(left, right)
   }
-  if (!coach || !['empty','right','yield','rainYield','stop'].includes(s.junction)) {
+  if (!coach || (!winter && !['empty','right','yield','rainYield','stop'].includes(s.junction))) {
     if (control === 'B6' && s.stoppedAtLine) return copy.stopped
     if (control === 'B5') return copy.yield
     return copy.sideStreets(left, right)
   }
   if (!beforeJunction(s.z)) return copy.straight
-  const sign = s.stoppedAtLine ? copy.stopConfirmed : control === 'B5' ? copy.yieldSign : ''
+  const sign = winter && !(s.sawLeft && s.sawRight) ? riskCueText[language].viewOpens :
+    s.stoppedAtLine ? copy.stopConfirmed : control === 'B5' ? copy.yieldSign : ''
   function prompt() {
     if (s.rain && !s.rain.wipers) return copy.startWipers(key('wipers'))
     if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)

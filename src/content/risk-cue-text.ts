@@ -16,7 +16,9 @@ export const riskCueText = {
     besideVan: (m:number) => `Pysähdy pakettiauton rinnalle. Keulasta pakettiauton etureunaan ${m} m.`,
     pedestrian: (m:number, cue='Anna jalankulkijalle tilaa.') => `${cue} Keulasta suojatiehen ${m} m.`,
     bank: 'Lumivalli peittää vasemman sivukadun. Lähesty hitaasti.',
-    clearView: 'Vallin ohi näkee vasemmalle. Tarkista molemmat suunnat ja väistä risteävää liikennettä.',
+    blockedLook: 'Lumivalli peittää näkymän. Hidasta ja katso vasemmalle uudelleen, kun näet vallin ohi.',
+    viewOpens: 'Vallin ohi näkee vasemmalle.',
+    checkAndYield: 'Tarkista molemmat suunnat ja väistä risteävää liikennettä.',
     across: 'Jatka Koivukatua risteyksen läpi.',
   },
   sv: {
@@ -34,7 +36,9 @@ export const riskCueText = {
     besideVan: (m:number) => `Stanna jämsides med skåpbilen. ${m} m från din bils front till skåpbilens framkant.`,
     pedestrian: (m:number, cue='Ge den gående utrymme.') => `${cue} ${m} m från bilens front till övergångsstället.`,
     bank: 'Snövallen skymmer sidogatan till vänster. Närma dig långsamt.',
-    clearView: 'Nu kan du se åt vänster förbi vallen. Kontrollera båda hållen och väj för korsande trafik.',
+    blockedLook: 'Snövallen skymmer sikten. Sakta ner och titta åt vänster igen när du ser förbi vallen.',
+    viewOpens: 'Nu kan du se åt vänster förbi vallen.',
+    checkAndYield: 'Kontrollera båda hållen och väj för korsande trafik.',
     across: 'Fortsätt genom korsningen på Koivukatu.',
   },
   en: {
@@ -52,7 +56,9 @@ export const riskCueText = {
     besideVan: (m:number) => `Stop alongside the van. ${m} m from your front bumper to the front of the van.`,
     pedestrian: (m:number, cue='Give the pedestrian room.') => `${cue} ${m} m from your front bumper to the crossing.`,
     bank: 'The snowbank blocks your view of the street on the left. Approach slowly.',
-    clearView: 'You can see to the left past the snowbank. Check both ways and give way to crossing traffic.',
+    blockedLook: 'The snowbank blocks your view. Slow down and look left again when you can see past it.',
+    viewOpens: 'You can see to the left past the snowbank.',
+    checkAndYield: 'Check both ways and give way to crossing traffic.',
     across: 'Continue along Koivukatu through the junction.',
   },
 }
