@@ -30,7 +30,7 @@ describe('practice instructor', () => {
       steer = keyboardSteer(steer, roundaboutSteering(s), s.speed)
       const pace = bendSpeed(s, 'all') ?? Infinity
       const input: Input = {...neutral, steer, look:s.tick < 12 ? -1 : 0, brake:s.tick < 230,
-        gas:s.tick >= 230 && Math.round(s.speed*3.6) < pace}
+        gas:s.tick >= 230 && Math.round(s.speed*3.6) < Math.min(pace,28)}
       if (!signalled && s.phase === indicate) { input.signal = 'right'; signalled = true }
       s = stepRoundabout(s, input)
     }

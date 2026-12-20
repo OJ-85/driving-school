@@ -492,7 +492,7 @@ Tyhjässä risteyksessä tarkista molemmat sivukadut ennen ylitystä. Uusinnan y
 
 STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
 
-STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Suojatieharjoituksissa vastaavat versiot ovat 72 ja 73. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Suojatieharjoituksissa vastaavat versiot ovat 72 ja 73 ja kiertoliittymissä 74 ja 75. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
 
 Seuraa nopeusrajoitusta mittarin vierestä. Risteys- ja suojatieharjoituksissa nopeuslukema alleviivataan, kun nopeus ylittää rajoituksen. Merkintä **>30** tarkoittaa, että nopeus ylittää 30 km/h, vaikka pyöristetty lukema olisi 30. Palaute kertoo ensimmäisen ylityksen ajan ja nopeuden. Voit tarkistaa hetken uusinnan yläkuvasta valitsemalla **Nopeusrajoitus**.
 
@@ -527,6 +527,8 @@ Valitse käännöksen uusinnassa vilkun syttyminen tai sammuminen. Aikajana näy
 Yläkuvassa näet molemmat vastaantulijat jo ajon alussa. Valitse ensimmäisen auton poistuminen risteyksestä ja seuraa, miten toinen auto lähestyy risteystä. Kamera tarkentaa risteykseen sitä mukaa kuin autot lähestyvät.
 
 **Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista. Läheltä sivuutettaessa palaute kertoo autojen pienimmän välin ja oman ajonopeutesi. Uusinta näyttää autot lähimmillään myös Asemanaukion kaksikaistaisessa kiertoliittymässä. Voit ajaa kaikki kolme poistumisreittiä ja Asemanaukion kaistanvaihdon suomeksi, ruotsiksi tai englanniksi. Myös ajohistoriasta avatun uusinnan palaute ja kaistanvaihdon aikamerkit seuraavat valittua kieltä.
+
+Puistoympyrässä rajoitus on 30 km/h. Jos poistut Lehmustielle, rajoitus nousee 40 kilometriin tunnissa, kun auton keula saavuttaa merkin. Puistotiellä rajoitus pysyy ennallaan. Uusinnassa näet kadun ja sen rajoituksen oman nopeutesi vieressä. Valitse **Nopeusrajoitus** nähdäksesi ensimmäisen ylityksen. Voit palata sitä edeltävään hetkeen ja kokeilla, milloin kaasu kannattaa vapauttaa.
 
 Puistoympyrän uusinnassa voit valita aikajanalta vilkun syttymisen, suunnan vaihtumisen tai sammumisen. Vertaa muutoksia ohitettuihin liittymiin ja poistumisen alkuun. Jos vilkku esimerkiksi sammui ennen poistumista, **Näytä virhehetki** kertoo, kuinka paljon aiemmin se sammui. Jos ajo päättyi ennen poistumista, näet vain tallennetut tapahtuma-ajat.
 

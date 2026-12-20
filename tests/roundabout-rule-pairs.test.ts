@@ -36,7 +36,7 @@ function single(route:Single,delay=230,indicate:'early'|'skip'|'normal'='normal'
   let signalled=false
   return s=>{
     const steer=roundaboutSteering({...s,scenarioId:roundabout.scenarios[route].id})
-    const input:Input={...neutral,brake:s.tick<delay,gas:s.tick>=delay,steer,look:s.tick<12?-1:0}
+    const input:Input={...neutral,brake:s.tick<delay,gas:s.tick>=delay && s.speed*3.6<28.5,steer,look:s.tick<12?-1:0}
     if(!signalled && indicate!=='skip' && (indicate==='early' || s.phase===prompt[route])) {
       signalled=true
       input.signal='right'
@@ -119,14 +119,14 @@ it.each([['standard',single('standard',20)],['twoLane',dual(100)]] as const)(
   })
 
 it('places the close pass at minimum clearance even though it is confirmed later',()=>{
-  const {at,end,feedback}=pair('standard','nearMiss',single('standard',24))
+  const {at,end,feedback}=pair('standard','nearMiss',single('standard',22))
   expect(at.events).toEqual([])
-  expect(Math.round(end.events[0].closePass!.gap*100)).toBe(23)
-  expect(feedback.tip).toContain('23 cm')
+  expect(Math.round(end.events[0].closePass!.gap*100)).toBe(18)
+  expect(feedback.tip).toContain('18 cm')
 })
 
 it('detects driving straight into the central island',()=>{
-  const {at,before}=pair('standard','route',s=>({...neutral,gas:s.tick>=230,brake:s.tick<230}))
+  const {at,before}=pair('standard','route',s=>({...neutral,gas:s.tick>=230 && s.speed*3.6<28.5,brake:s.tick<230}))
   function frontLeftRadius(s:RoundaboutState) {
     const corner=bodyPoint(s,-0.9,-2.2)
     return Math.hypot(corner.x,corner.z)

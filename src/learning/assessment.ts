@@ -377,6 +377,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'roundabout': return s.events.map(e => {
+      if (e.rule==='speed') return speedFinding(e,s.scenarioId,language)
       const rule={...residentialRule('ring',e.rule,roundabout.rules[e.rule],language),
         lawCheckedOn:ruleReviewDates.get(s.world+'.'+e.rule)}
       if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}

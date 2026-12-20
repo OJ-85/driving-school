@@ -1,4 +1,4 @@
-import {cockpitGaze} from '../content/cockpit-language'
+import {cockpitGaze,speedLimitLabel} from '../content/cockpit-language'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialReview} from '../content/residential-feedback'
 import {residentialCueText} from '../content/residential-cue-text'
@@ -7,7 +7,7 @@ import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {twoLaneRoundabout} from '../content/road-scenarios'
 import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
-import type {RoundaboutState} from '../sim/roundabout'
+import {roundaboutStreet,type RoundaboutState} from '../sim/roundabout'
 import {roundaboutNavigation} from '../sim/roundabout-navigation'
 import {circulatingAtEntry,circulatingPose,roundabout,roundaboutRoute} from '../sim/roundabout-road'
 import {HZ} from '../sim/vehicle'
@@ -25,7 +25,8 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   const {exitNumber,target}=roundaboutRoute(end.scenarioId)
   const street=target.outgoing.street.name
   const copy=roundaboutReplayText[language],review=residentialReview[language]
-  const labels={...copy.labels,change:review.changeStarted,outer:review.inOuterLane,
+  const violation=end.events.find(event=>event.rule==='speed')
+  const labels={...copy.labels,speed:speedLimitLabel[language]+(violation ? ' · '+violation.limit+' km/h' : ''),change:review.changeStarted,outer:review.inOuterLane,
     mirror:cockpitGaze[language]['mirror-right'],shoulder:cockpitGaze[language]['shoulder-right']}
   const title=end.dual ? copy.dualTitle : copy.title
   const destination=end.dual ? copy.outerTarget : copy.target(exitNumber,street)
@@ -69,7 +70,8 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   const {distance,speed}=replayUnits(language)
   const text=sharedStreetReplayText[language]
   function describe(frame:RoundaboutState) {
-    const own=[text.own,speed(Math.abs(frame.speed))]
+    const {name,limit}=roundaboutStreet(frame)
+    const own=[text.own,speed(Math.abs(frame.speed),limit),name+' '+limit+' km/h']
     const last=frame.dual ? undefined : changes.find(m=>m.tick<=frame.tick)
     const showChange=last && (frame.phase==='exit' || frame.tick===last.tick)
     if(!frame.dual && !showChange) own.push(copy.state[frame.signal])
@@ -97,7 +99,7 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
         ? cockpitGaze[language][frame.gaze] : destination
     if(outcome==='timeout') return {label,message:review.ringTimeout}
     if(outcome==='finished') {
-      const lastIssue=frame.events.at(-1)
+      const lastIssue=frame.events.filter(e=>e.rule!=='speed').at(-1) ?? frame.events.at(-1)
       const message=lastIssue ? tips.get(lastIssue.tick)! : dual ? review.dualClear : review.ringClear(exitNumber,street)
       return {label,message}
     }

@@ -390,7 +390,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   const rightIncident = final.world === 'street' && final.junction === 'right' ? rightJunctionIncident(final) : undefined
-  if ((final.world==='street' || final.world==='crossing') && final.outcome==='finished' && final.events.length===1 && final.events[0].rule==='speed') {
+  if ((final.world==='street' || final.world==='crossing' || final.world==='roundabout') && final.outcome==='finished' && final.events.length===1 && final.events[0].rule==='speed') {
     const event=report.events[0]
     el('feedback-title').textContent=event.title
     el('feedback-body').textContent=event.tip
@@ -1024,7 +1024,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         update()
       }
       const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
-        : end.world === 'crossing' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick
+        : end.world === 'crossing' || end.world === 'roundabout' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick
         : end.world === 'departure' ? departureIncidentTick(end,start)
         : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
         : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined

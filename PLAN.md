@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kiertoliittymän nopeusrajoitus (7.2, 7.8, 7.10, 7.11 ja 8.4). Mittari, arviointi ja uusinta käyttävät auton etureunan kohdalla voimassa olevaa rajoitusta. Koivukadulla, Puistoympyrässä ja Puistotiellä rajoitus on 30 km/h. Lehmustielle poistuttaessa se vaihtuu merkin kohdalla 40 kilometriin tunnissa. Uusinta merkitsee ensimmäisen ylityksen ja säilyttää väistämisen, lähimmän ohituksen ja vilkun omat aikamerkit. Testit kattavat kolme poistumissuuntaa, Asemanaukion nopeuskaton, editorin sekä aiempien tallenteiden arvioinnin.
+
 Paikalliset selaintestit (16.3, 16.4 ja 16.7). Asennetun Edgen tai Chromen voi valita suoraan komennossa `npm run test:smoke` ja paikallisen tarkistuksen viimeisessä vaiheessa. Testi kertoo selainversion ja WebGL-piirtäjän. Valinta säilyttää tarkistukset ja mahdollistaa saman testin ajamisen koneen grafiikkasuorittimella, jos ohjelmistopiirto hidastuu.
 
 Suojatien nopeusrajoitus (7.2, 7.4, 7.10, 7.11 ja 8.4). Koivukadun 11 suojatieharjoitusta ja editorin suojatiet käyttävät samaa nopeusrajoitusta mittarissa ja arvioinnissa. Ensimmäinen ylitys saa oman uusintamerkin. Jalankulkijaan ja näkyvyyteen liittyvät virheet voi yhä avata suoraan. Versiot 72 ja 73 erottavat uudet ajot aiemmista. Testit vertaavat kahta saman odotuksen jälkeen tehtyä lähtöä sekä varmistavat, että auton ja jalankulkijan liike säilyy aiemmissa tallenteissa.
