@@ -3,6 +3,7 @@ import { kindNames } from './theory'
 
 export const theoryExamText = {
   fi:{
+    fullSize:'Näytä täysikokoisena', fit:'Sovita kuva', pan:'Selaa kuvaa pyyhkäisemällä tai nuolinäppäimillä.',
     nextOpen:'Seuraava avoin kysymys', openFirst:'Avaa kysymys', remaining:'Vastaamatta',
     reviewQuestion:'Tarkastele kysymystä', backToResult:'Palaa tulokseen', reviewFallback:'Katso tilanteen sanallinen kuvaus.',
     title:'B-luokan teorian harjoituskoe', open:theoryEntryText.fi.exam, resume:'Jatka teorian harjoituskoetta', result:'Teorian harjoituskokeen tulos',
@@ -19,6 +20,7 @@ export const theoryExamText = {
     fallback:'Voit vastata sanallisen kuvauksen avulla.', play:'Toista tilanne', replay:'Toista uudelleen', continueClip:'Jatka toistoa', pause:'Tauko',
   },
   sv:{
+    fullSize:'Visa i full storlek', fit:'Anpassa bilden', pan:'Svep eller använd piltangenterna för att flytta bilden.',
     nextOpen:'Nästa obesvarade fråga', openFirst:'Öppna fråga', remaining:'Obesvarade',
     reviewQuestion:'Granska fråga', backToResult:'Tillbaka till resultatet', reviewFallback:'Läs beskrivningen av situationen.',
     title:'Övningsprov i teori för kategori B', open:theoryEntryText.sv.exam, resume:'Fortsätt övningsprovet i teori', result:'Resultat för övningsprovet i teori',
@@ -35,6 +37,7 @@ export const theoryExamText = {
     fallback:'Du kan svara med hjälp av beskrivningen.', play:'Spela upp situationen', replay:'Spela upp igen', continueClip:'Fortsätt uppspelningen', pause:'Pausa',
   },
   en:{
+    fullSize:'View full size', fit:'Fit image', pan:'Swipe or use the arrow keys to explore the image.',
     nextOpen:'Next unanswered question', openFirst:'Open question', remaining:'Unanswered',
     reviewQuestion:'Review question', backToResult:'Back to results', reviewFallback:'Read the description of the situation.',
     title:'Category B theory practice test', open:theoryEntryText.en.exam, resume:'Resume theory practice test', result:'Theory practice test result',

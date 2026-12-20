@@ -57,6 +57,10 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #theory-counter,#te-counter{color:#466053;font-size:.95rem;margin:0}
 #theory-form,#theory-description,#theory-play{margin:.5rem 0}
 #theory-picture img{display:block;width:100%;height:auto;border-radius:.4rem}
+#theory-picture button{font-size:.9rem;min-height:2.75rem;padding:.45rem .8rem;margin-bottom:.5rem}
+#theory-picture small:not([hidden]){display:block;margin-bottom:.5rem}
+#theory-picture .full-size{overflow:auto;max-height:60dvh;border-radius:.4rem}
+#theory-picture .full-size img{width:auto;max-width:none}
 #theory-picture:has(figure):not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:.75rem}
 #theory-picture figure{margin:0;min-width:0}
 #theory-picture figcaption{font-weight:600;margin-bottom:.3rem}

@@ -1,6 +1,6 @@
 // Exercise language changes during a saved attempt and the localized expiry path.
 async root => {
-  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'})
   try {
     const page=await ctx.newPage(), field=id=>page.locator('#'+id)
     const assert=(ok,message)=>{if(!ok) throw Error(message)}
@@ -44,6 +44,11 @@ async root => {
     assert((await pictures.locator('figcaption').allTextContents()).join('/')==='Bilen står stilla/På väg mot korsningen','Wrong Swedish comparison captions')
     assert((await pictures.locator('img').nth(1).getAttribute('alt')).startsWith('Vita streckade linjer'),'Wrong Swedish reference description')
     await page.getByLabel('Ja',{exact:true}).check()
+    const answered=await saved()
+    await pictures.getByRole('button',{name:'Visa i full storlek · På väg mot korsningen'}).tap()
+    assert(await pictures.locator('img').nth(1).evaluate(img=>img.clientWidth===800),'Could not enlarge the second picture by touch')
+    assert(await page.getByLabel('Ja',{exact:true}).isChecked(),'Zoom changed the selected answer')
+    assert(JSON.stringify(await saved())===JSON.stringify(answered),'Zoom changed the saved exam or deadline')
     await field('te-leave').click()
     const before=await saved()
     await changeLanguage('en')
@@ -124,6 +129,8 @@ async root => {
     await field('theory-drive').click()
     assert(await field('exercise').inputValue()==='koivula-signals-red','Wrong suggested scenario')
     assert(await field('exercise').getAttribute('lang')==='sv' && (await field('title').innerText())==='Rött ljus i korsningen','Missing Swedish drive briefing')
+    // The test can be taken by touch. Switch to a keyboard for the recommended drive.
+    await page.keyboard.press('Tab')
     await page.getByRole('button',{name:'Starta övningen',exact:true}).click()
     await field('description').filter({hasText:'Din trafiksignal'}).waitFor()
     await page.getByRole('button',{name:'Pausa',exact:true}).click()

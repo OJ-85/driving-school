@@ -50,10 +50,36 @@ async root => {
       await click('te-go')
       const img=el('theory-picture').locator('img')
       await img.waitFor()
-      const picture=await img.evaluate(node=>({url:node.currentSrc,width:node.naturalWidth,height:node.naturalHeight,alt:node.alt}))
+      const picture=await img.evaluate(node=>{
+        const bounds=node.getBoundingClientRect()
+        return {url:node.currentSrc,width:node.naturalWidth,height:node.naturalHeight,alt:node.alt,
+          declared:[node.getAttribute('width'),node.getAttribute('height')].join('x'),
+          scaledHeight:bounds.height,scaledWidth:bounds.width}
+      })
       const labelled=name.startsWith('tyres') || name.startsWith('oil')
       assert(picture.url.includes(name+(labelled && language!=='fi'?'-'+language:'')+'-'),name+' file')
       assert(picture.width===900 && picture.height===510,name+' resolution')
+      assert(picture.declared==='900x510',name+' declared as '+picture.declared)
+      assert(picture.scaledWidth>0 && picture.scaledWidth<=390 &&
+        Math.abs(picture.scaledWidth*510/900-picture.scaledHeight)<1,name+' mobile proportions')
+      if(i===0) {
+        const label={fi:'Näytä täysikokoisena',sv:'Visa i full storlek',en:'View full size'}[language]
+        const zoom=el('theory-picture').getByRole('button',{name:label,exact:true})
+        await zoom.press('Enter')
+        const area=el('theory-picture').locator('[role=region]')
+        const left=await area.evaluate(node=>{
+          const box=node.querySelector('img').getBoundingClientRect()
+          if(document.activeElement!==node || box.width!==900 || box.height!==510 ||
+            document.documentElement.scrollWidth>innerWidth) throw Error('Inspection zoom escaped its viewport')
+          return node.scrollLeft
+        })
+        assert(left>0,'Expected a centred close-up')
+        await page.keyboard.press('ArrowRight')
+        await page.waitForFunction(left=>document.activeElement.scrollLeft>left,left,{timeout:3000})
+        await page.keyboard.press('Escape')
+        assert(await zoom.evaluate(node=>document.activeElement===node),'Lost zoom control focus')
+        assert(await img.evaluate(node=>node.clientWidth<390),'Could not fit the close-up again')
+      }
       const desc=el('theory-description').locator('p')
       assert(await desc.getAttribute('lang')===language && await desc.textContent()===picture.alt,name+' alternative text')
       assert(await el('te-title').getAttribute('lang')===language,name+' title')

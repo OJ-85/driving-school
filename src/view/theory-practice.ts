@@ -21,18 +21,63 @@ const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
 async function loadPicture(id:string, description:string, language:LessonLanguage) {
-  const image = new Image(800,600)
+  const image = new Image()
   image.alt = description
   image.src = theoryPictureUrl(id,language)
   await image.decode()
+  // Inspection close-ups use the wider workshop canvas, including in exam review.
+  image.width = image.naturalWidth
+  image.height = image.naturalHeight
   return image
 }
 
-function captionedPicture(image:HTMLImageElement, label:string) {
-  const figure = document.createElement('figure'), caption = document.createElement('figcaption')
-  caption.textContent = label
-  figure.append(caption, image)
-  return figure
+function pictureView(image:HTMLImageElement, language:LessonLanguage, label?:string) {
+  const copy = theoryExamText[language]
+  const frame = document.createElement(label ? 'figure' : 'div')
+  if (label) {
+    const caption = document.createElement('figcaption')
+    caption.textContent = label
+    frame.append(caption)
+  }
+  const viewport = document.createElement('div')
+  viewport.className = 'picture-scroll'
+  viewport.append(image)
+  const toggle = document.createElement('button')
+  toggle.type = 'button'
+  toggle.lang = language
+  toggle.className = 'secondary'
+  const hint = document.createElement('small')
+  hint.lang = language
+  hint.textContent = copy.pan
+  frame.append(toggle,hint,viewport)
+  function resize(full:boolean) {
+    const action = full ? copy.fit : copy.fullSize
+    toggle.textContent = action
+    toggle.setAttribute('aria-label',label ? action+' · '+label : action)
+    hint.hidden = !full
+    viewport.classList.toggle('full-size',full)
+    if (full) {
+      viewport.tabIndex = 0
+      viewport.setAttribute('role','region')
+      viewport.setAttribute('aria-label',copy.pan)
+      viewport.focus()
+      viewport.scrollLeft = (viewport.scrollWidth-viewport.clientWidth)/2
+      viewport.scrollTop = (viewport.scrollHeight-viewport.clientHeight)/2
+    } else {
+      viewport.removeAttribute('tabindex')
+      viewport.removeAttribute('role')
+      viewport.removeAttribute('aria-label')
+    }
+  }
+  toggle.onclick = () => resize(hint.hidden)
+  viewport.onkeydown = event => {
+    if (event.key === 'Escape') {
+      resize(false)
+      toggle.focus()
+    }
+  }
+  resize(false)
+  return frame
 }
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
@@ -98,9 +143,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
         ])
         if (current !== generation) return
         if (comparison && reference) {
-          picture.replaceChildren(captionedPicture(image, comparison.primaryLabel),
-            captionedPicture(reference, comparison.referenceLabel))
-        } else picture.replaceChildren(image)
+          picture.replaceChildren(pictureView(image,mediaLanguage,comparison.primaryLabel),
+            pictureView(reference,mediaLanguage,comparison.referenceLabel))
+        } else picture.replaceChildren(pictureView(image,mediaLanguage))
         picture.hidden = false
         mediaStatus.hidden = true
         return

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Teoriakuvan yksityiskohdat (14.3, 14.5, 16.4 ja 16.9–16.10).** Näytä kuva ensin kysymyksen leveyteen sovitettuna. Anna pelaajan avata kuvat erikseen alkuperäisessä koossa, selata yksityiskohtia ja palata samaan kysymykseen. Tarkista jokainen paketin teoriakuva selaimessa. Mittaa myös kuvaparien ja kuntotarkastuksen lähikuvien mittasuhteet puhelimen näytöllä ja kokeile vastaamista sanallisen kuvauksen avulla latauksen epäonnistuessa.
+
 **Liikennemerkin tunnushaku (5.1, 14.7 ja 16.9).** Rajaa luettelo ja harjoituskierros haettuun tunnukseen. Erota esimerkiksi H12.1 ja H12.10 toisistaan. Säilytä merkkiperheiden ja nopeusrajoitusten haku. Tarkista jokainen luettelon tunnus sekä harjoitteluun siirtyminen ja paluu puhelimen näytöllä kolmella kielellä.
 
 **Jarrutusohje ennen keltaista ruutua (4.3, 8.4 ja 9.2–9.3).** Näytä jarrutusohje aikaisemmin harjoitusradalla. Tarkista täydellä kaasulla lähestyvän auton pysähtymispaikka heti sekä neljännessekunnin ja puolen sekunnin kuluttua aloitetulla jarrutuksella. Aja yhdistelmäharjoitus näkyvien ohjeiden perusteella ja tarkista uusinnasta peilin, olkatarkistuksen ja peruutusvaihteen järjestys.
