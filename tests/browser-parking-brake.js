@@ -68,11 +68,15 @@ async root => {
     const at = label => log.locator('option').filter({hasText:label}).getAttribute('value')
     const on = await at('Seisontajarru kytketty'), off = await at('Seisontajarru vapautettu')
     if (!(Number(off)>Number(on))) throw Error('Missing archived brake times')
+    const replayBrake = page.locator('#parking-brake-switch')
     for (const [tick,active] of [[off,false],[on,true]]) {
       await log.selectOption(tick)
       await frames(1)
-      await pressed(active)
-      if (!await button.isDisabled()) throw Error('Replay dashboard accepted changes')
+      // The replay cockpit hides inactive switches to leave room for the gauges.
+      if (!await page.locator('#cockpit').isVisible()) throw Error('Missing replay cockpit')
+      if (await replayBrake.getAttribute('aria-pressed') !== String(active)) throw Error('Wrong archived parking brake state')
+      if (await button.isVisible() !== active) throw Error('Wrong parking brake visibility during replay')
+      if (!await replayBrake.isDisabled()) throw Error('Replay dashboard accepted changes')
     }
     return {startKmh:before,brakedKmh:slowed,onTick:Number(on),offTick:Number(off),viewport:360}
   } finally { await ctx.close() }

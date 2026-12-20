@@ -72,17 +72,21 @@ export default async function examPreparation(page,base) {
     // Keep every input on its original 60 Hz tick. Give the software renderer
     // time to drain its command queue before navigating away from the drive.
     const gl=document.querySelector('canvas').getContext('webgl2')
+    const speed=document.getElementById('speed')
+    let accelerating=false
     for(let i=0;i<2000 && document.getElementById('review').hidden;i+=5) {
       if(i===15) key('ArrowLeft',false)
       if(i===20) key('ArrowRight',true)
       if(i===40) key('ArrowRight',false)
-      if(i===450) {key('ArrowDown',false);key('ArrowUp',true)}
+      if(i===450) {key('ArrowDown',false);key('ArrowUp',true);accelerating=true}
+      if(accelerating && Number(speed.textContent)>=25) {key('ArrowUp',false);accelerating=false}
       window.advance(5)
       if(i%125===120) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
     }
     key('ArrowUp',false)
     if(gl.isContextLost()) throw Error('Junction WebGL context lost')
   })
+  assert.equal((await text('rule-events')).trim(),'')
   assert.ok(await by('lesson-exam').isVisible(),await text('description'))
   assert.match(await text('lesson-exam'),/Short driving test briefing · 15 min/)
   assert.ok(await by('continue-lesson').isVisible())

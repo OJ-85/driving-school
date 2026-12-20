@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function mobileReplay(root,base) {
   const context=await root.context().browser().newContext({hasTouch:true})
@@ -68,7 +69,10 @@ export default async function mobileReplay(root,base) {
       assert.ok(await by('junction-paths').isVisible())
       await tap(event)
       assert.equal(await event.getAttribute('aria-current'),'time')
-      await visible(event)
+      // tap() checked the target. The collision now moves focus to the explanation.
+      assert.equal(await by('timeline').inputValue(),await by('timeline').getAttribute('max'))
+      await visibleExplanation(page)
+      await visible(by('junction-phase'))
       const clearance=await by('junction-paths').evaluate(overlay=>{
         const svg=overlay.querySelector('svg'),box=svg.viewBox.baseVal
         const rect=svg.getBoundingClientRect()

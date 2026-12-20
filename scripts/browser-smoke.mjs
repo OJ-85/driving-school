@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
-import { smokeOptions } from './smoke-options.mjs'
+import { smokeBatch, smokeOptions } from './smoke-options.mjs'
 
 const smoke = [
   'tests/browser-flow.js',
@@ -148,19 +148,12 @@ const smoke = [
   'tests/browser-practice-settings.mjs',
   'tests/browser-progress-layout.mjs',
 ]
-// CI distributes the default suite across runners. Explicit file lists always run in full.
-const {engine,requested,label,launch:options} = smokeOptions(process.argv.slice(2), {
+// The default suite can run in batches. Explicit file lists always run in full.
+const {engine,requested,batch,label,launch:options} = smokeOptions(process.argv.slice(2), {
   fallbackToEdge: process.platform === 'win32' && !existsSync(chromium.executablePath()),
 })
-let files = requested.length ? requested : smoke
-if (!requested.length && process.env.SMOKE_SHARD) {
-  const [shard, count] = process.env.SMOKE_SHARD.split('/').map(Number)
-  if (!/^\d+\/\d+$/.test(process.env.SMOKE_SHARD) || shard < 1 || shard > count || count > smoke.length) {
-    throw Error('Expected SMOKE_SHARD in the form 1/3')
-  }
-  files = smoke.filter((_, i) => i % count === shard - 1)
-  console.log(`Browser shard ${shard}/${count}`)
-}
+const files = requested.length ? requested : smokeBatch(smoke,batch)
+if (batch) console.log('Browser shard',batch)
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
@@ -170,7 +163,9 @@ const browser = await launch.catch(error => {
   throw error
 })
 console.log(`Testing ${label} ${browser.version()} · ${files.length} script${files.length === 1 ? '' : 's'}`)
-let failed = 0
+/** @type {string[]} */
+const failed = []
+const suiteStart = Date.now()
 try {
   if (engine === 'edge' || engine === 'chrome') {
     const probe = await browser.newPage()
@@ -183,8 +178,8 @@ try {
     console.log('Renderer:',renderer)
     await probe.close()
   }
-  for (const file of files) {
-    console.log('Running',file)
+  for (const [index,file] of files.entries()) {
+    console.log('Running',file,`(${index + 1}/${files.length})`)
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()
     /** @type {string[]} */
@@ -206,7 +201,7 @@ try {
       if (errors.length) throw new Error('page errors: ' + errors.join(' | '))
       console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
     } catch (error) {
-      failed++
+      failed.push(file)
       console.log(`FAIL ${file} (${((Date.now() - started) / 1000).toFixed(1)} s)\n     ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 4).join('\n     ')}`)
     }
     await context.close()
@@ -215,7 +210,10 @@ try {
   await browser.close()
   await new Promise(resolve => server.httpServer.close(resolve))
 }
-if (failed) {
-  console.log(`${failed} of ${files.length} browser scripts failed.`)
+const seconds = ((Date.now() - suiteStart) / 1000).toFixed(1)
+console.log(`${files.length - failed.length} of ${files.length} browser scripts passed in ${seconds} s.`)
+if (failed.length) {
+  console.log(`${failed.length} of ${files.length} browser scripts failed.`)
+  for (const file of failed) console.log('  ' + file)
   process.exitCode = 1
 }

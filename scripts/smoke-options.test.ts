@@ -1,8 +1,32 @@
 import {expect,it} from 'vitest'
-import {smokeOptions} from './smoke-options.mjs'
+import {smokeBatch,smokeOptions} from './smoke-options.mjs'
 
 const files=['tests/browser-pedestrian-guide.mjs','tests/browser-issue-report.js?language=sv']
 const configured={executablePath:'custom-chromium.exe',fallbackToEdge:true}
+
+it('runs every default case once across batches, retaining query strings and existing assignments',()=>{
+  const suite=[...files,'a.js','b.mjs','c.js?language=en','c.js?language=sv','d.js']
+  expect(smokeBatch(suite,undefined)).toEqual(suite)
+  const batches=['1/3','2/3','3/3'].map(batch=>smokeBatch(suite,batch))
+  expect(batches).toEqual([[files[0],'b.mjs','d.js'],[files[1],'c.js?language=en'],['a.js','c.js?language=sv']])
+  expect(batches.flat().sort()).toEqual([...suite].sort())
+})
+
+it('can choose a local batch without changing the environment or filtering explicit files',()=>{
+  const options={...configured,defaultBatch:'1/3'}
+  expect(smokeOptions([],options).batch).toBe('1/3')
+  expect(smokeOptions(['--shard=2/3','--browser=edge'],options)).toMatchObject({batch:'2/3',engine:'edge',requested:[]})
+  expect(smokeOptions(files,options)).toMatchObject({batch:undefined,requested:files})
+  expect(()=>smokeOptions(['--shard=1/3',...files],options)).toThrow('--shard')
+  expect(()=>smokeOptions(['--shard=1/3','--shard=2/3'],options)).toThrow('--shard')
+})
+
+it('rejects invalid batches instead of silently running zero scripts',()=>{
+  for (const value of ['','1','a/2','0/2','2/0','3/2','1/3','1/2/3']) {
+    const {batch}=smokeOptions(['--shard='+value],{defaultBatch:'1/2'})
+    expect(()=>smokeBatch(files,batch)).toThrow('--shard')
+  }
+})
 
 it.each([['edge','msedge','Edge'],['chrome','chrome','Chrome']])('selects installed %s with native graphics even with a custom Chromium path',(engine,channel,label)=>{
   expect(smokeOptions([files[0],'--browser='+engine,files[1]],configured)).toEqual({
