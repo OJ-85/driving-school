@@ -87,7 +87,7 @@ async page => {
     check(JSON.stringify(await own.locator('button').allTextContents()) === '["3","5"]', 'Wrong chronological grades')
     check((await own.locator('td').last().innerText()) === '4', 'Incorrect trend average')
     await own.locator('button').first().click()
-    await learner.getByRole('button', { name: /Lähtötarkastus jäi kesken/ }).click()
+    await learner.locator('#saved-events').getByRole('button', { name: /Lähtötarkastus jäi kesken/ }).click()
     await button('Palaa edistymiseen').waitFor()
     check(Number(await learner.locator('#timeline').inputValue()) === Number(await learner.locator('#timeline').getAttribute('max')), 'Wrong archived replay tick')
     await button('Palaa edistymiseen').click()

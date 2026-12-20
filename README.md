@@ -648,7 +648,9 @@ Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa 
 
 Voit siirtää edistymisesi myös ilman synkronointitiliä. Valitse ensin **Asetukset → Omat tiedot → Lataa omat tiedot**. Avaa toisessa selaimessa **Omat tiedot → Tuo tiedot tiedostosta** ja valitse lataamasi JSON-tiedosto. Jos kopio on tehty ennen koeajon itsearviointia, se ei poista samalle kokeelle jo antamiasi vastauksia. Valmiin itsearvioinnin sisältävä tiedosto tuo myös vastaukset.
 
-Ajohistoriaan voi tuoda myös vanhan palautteen, josta ei enää ole uusintaa. Jos selaimessa on jo saman ajon palaute tai uusinta, se säilyy. Voit palauttaa puuttuvan uusinnan tuomalla tiedoston, jossa sekä palaute että tallenne ovat mukana. Jos ajotiedot ovat virheellisiä tai sama tunniste viittaa kahteen eri ajoon, tuonti peruuntuu kokonaan. Valitse silloin toinen varmuuskopio.
+Ajohistoriaan voi tuoda myös vanhan palautteen, josta ei enää ole uusintaa. Selaimessa oleva luettava palaute ja tallennettu uusinta säilyvät. Voit palauttaa puuttuvan uusinnan tuomalla tiedoston, jossa sekä palaute että tallenne ovat mukana. Jos tiedoston ajotiedot ovat virheellisiä tai sama tunniste viittaa kahteen eri ajoon, tuonti peruuntuu kokonaan. Valitse silloin toinen varmuuskopio.
+
+Jos **Edistyminen** ilmoittaa, ettei osaa palautteista voitu lukea, muut ajot ovat edelleen käytettävissä. Lukukelvoton palaute säilyy selaimessa ja ladattavassa tiedostossa. Voit yrittää korjata sen tuomalla aiemman ehjän kopion samasta ajosta. Jos vain uusinta on vioittunut, avaa kirjallinen palaute ja valitse **Avaa uusinta varmuuskopiosta**. Tämä avaa tallenteen tilapäisesti.
 
 Teoriakysymysten kertausaikataulut yhdistetään kysymys kerrallaan. Viimeisin muutos ratkaisee, vaikka kertaus olisi jo suoritettu loppuun. Jos tiedostosta puuttuvat vanhan version aikaleimat, se ei korvaa selaimessa olevaa aikaleimallista kertausaikataulua. Oikeista vastauksista saadut suoritusmerkinnät säilyvät.
 

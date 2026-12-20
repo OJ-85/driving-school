@@ -92,6 +92,27 @@ async root => {
     await second.locator('#saved-events button').first().click()
     await button(second,'Palaa edistymiseen').waitFor()
     if (Number(await field(second,'timeline').inputValue()) !== original.report.assessment.events[0].tick) throw Error('Wrong replay event position')
-    return {devices:2,pairedDrives:2,atomicRetry:true,oversizeNotice:true,olderServer:true,unchangedReplayTransfers:fullTransfers,archivedEvent:true}
+    // A damaged assessment left by an older import must not hang sync or be uploaded.
+    await first.evaluate(({report,replay})=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('ajovuoro')
+      open.onerror=()=>reject(open.error)
+      open.onsuccess=()=>{
+        const db=open.result, tx=db.transaction(['drive-reports','drive-replays'],'readwrite')
+        report.id='d'.repeat(32)
+        delete report.assessment
+        tx.objectStore('drive-reports').add(report)
+        tx.objectStore('drive-replays').add(replay,report.id)
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>{db.close();reject(tx.error)}
+      }
+    }),original)
+    let uploads=0
+    await first.route(endpoint,route=>{
+      if (route.request().postDataJSON().replay) uploads++
+      return route.continue()
+    })
+    await merge(first,'Koon tai tiedostomuodon vuoksi siirtämättä jäi 1 ajoa.')
+    if (uploads || (await archives(first)).length!==3) throw Error('Damaged drive was uploaded or removed')
+    return {devices:2,pairedDrives:2,atomicRetry:true,oversizeNotice:true,olderServer:true,unchangedReplayTransfers:fullTransfers,archivedEvent:true,damagedSkipped:true}
   } finally { await Promise.all([a.close(),b.close()]) }
 }

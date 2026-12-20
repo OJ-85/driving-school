@@ -33,7 +33,9 @@ export async function syncDrives(send: (resource:string,body:unknown) => Promise
   }
   for (const id of local) {
     if (remote.has(id)) continue
-    const response = await send('drive-history',await readSavedDrive(id))
+    const drive = await readSavedDrive(id)
+    if (!drive) { skipped++; continue }
+    const response = await send('drive-history',drive)
     if (response.status === 400 || response.status === 413) { skipped++; continue }
     if (!response.ok) throw Error()
     shared++
