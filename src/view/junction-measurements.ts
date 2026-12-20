@@ -21,6 +21,12 @@ const labels={
   en:{brake:'Your braking',early:'Stopped short of the practice zone',line:'To stop line',past:'Past stop line',entry:'To junction',car:'Car'},
 }
 
+const lateStopText={
+  fi:{label:'Pysähdys viivan jälkeen',message:(gap:string)=>`Auto pysähtyi vasta, kun keula oli ${gap} viivan yli. Vertaa pysähdystä viivan ylityshetkeen.`},
+  sv:{label:'Stopp efter linjen',message:(gap:string)=>`När bilen stannade var fronten ${gap} förbi linjen. Jämför med ögonblicket då du passerade linjen.`},
+  en:{label:'Stopped past the line',message:(gap:string)=>`Your front bumper was ${gap} past the line when you stopped. Compare this with the moment you crossed the line.`},
+}
+
 // In these straight junctions the vehicle footprints are perpendicular.
 // Measure between their closest edges, including when one axis overlaps.
 export function crossingSize(car:CrossCar|NonNullable<State['tram']>) {
@@ -81,6 +87,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   const moments:{key:string,tick:number,label:string}[]=[]
   const selected={left:new Map<number,number>(),right:new Map<number,number>()}
   let clearance:{tick:number,actor:number}|undefined
+  let lateStop:{tick:number,last:number,message:string}|undefined
   for(const event of end.events) {
     if(event.actor===undefined || !event.side) continue
     const lane=selected[event.side]
@@ -123,8 +130,19 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
       braked=true
       moments.push({key:'own-brake',tick,label:text.brake+' · '+speed(previous?.speed ?? frame.speed)})
     }
-    if(stop && previous && previous.speed>0 && frame.speed===0 && z-carHalfSize.y>lineZ+stopTolerance)
-      moments.push({key:'short-'+tick,tick,label:text.early+' · '+distance(remaining)})
+    if(stop && previous && previous.speed>0 && frame.speed===0 && frame.outcome!=='collision') {
+      if(remaining>stopTolerance) moments.push({key:'short-'+tick,tick,label:text.early+' · '+distance(remaining)})
+      // Only the first full stop after a recorded miss explains the overrun.
+      // A later stop to give way after an accepted stop is a separate action.
+      if(!lateStop && remaining<0 && frame.events.some(event=>event.rule==='stop')) {
+        const late=lateStopText[language], gap=distance(-remaining)
+        lateStop={tick,last:tick,message:late.message(gap)}
+        moments.push({key:'lateStop',tick,label:late.label+' · '+gap})
+      }
+    }
+    // Keep the explanation readable while stationary, until a fresh observation or incident.
+    if(lateStop && previous?.tick===lateStop.last && frame.speed===0 && frame.gaze===previous.gaze &&
+      frame.events.length===previous.events.length && frame.outcome==='driving') lateStop.last=tick
     previous=frame
   }
 
@@ -150,7 +168,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const remaining=frame.z-carHalfSize.y-edge(frame.z)
     const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed,junctionStreet(frame.junction,frame.z).limit)]
     if(remaining>=0) lines.push((hasLine?text.line:text.entry)+' '+distance(remaining))
-    else if(hasLine && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
+    else if(hasLine && (remaining>=-5 || atLateStop(frame.tick))) lines.push(text.past+' '+distance(-remaining))
     const others:string[]=[]
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
@@ -180,5 +198,8 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     set('brake',brakeLine(frame,inputs))
     set('ruler',hasLine && Math.abs(front-lineZ)<=12?'M'+frame.x+' '+front+' V'+lineZ:'')
   }
-  return {reading,project,moments,traffic,clearance}
+  function atLateStop(tick:number) {
+    if(lateStop && tick>=lateStop.tick && tick<=lateStop.last) return lateStop.message
+  }
+  return {reading,project,moments,traffic,clearance,atLateStop}
 }

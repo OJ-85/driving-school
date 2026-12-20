@@ -141,6 +141,8 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
       const description=details.describe(frame)
       const reading=measurements.reading(frame)+('line' in description ? '\n'+description.line : '')
       const current=empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
+      const lateStop=measurements.atLateStop(frame.tick)
+      if(lateStop) current.message=lateStop
       if(speed && (frame.tick===speed.tick || frame.tick===end.tick && end.events.length===1 && end.outcome==='finished')) {
         const evidence=speedReading(speed.speedKmh,speed.limit,language)
         current.message=frame.events.some(e=>e.tick===speed.tick && e.rule!=='speed') ? current.message+' '+evidence : evidence

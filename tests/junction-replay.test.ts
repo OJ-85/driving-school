@@ -394,6 +394,41 @@ it('keeps an early stop distinct from a stop at the line, even with no traffic c
   expect(junctionPhase(guide,guide.endTick)).toBe('missedStop')
 })
 
+it('distinguishes a late stop from crossing the STOP line and measures the bumper in a packed replay',()=>{
+  const record=newRecording(85,'koivula-stop')
+  record.inputs=Array.from({length:820},(_,t)=>({...neutral,brake:t>=384 && t<720,gas:t>=720}))
+  const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+  expect(frames[392].events.find(e=>e.rule==='stop')?.tick).toBe(392)
+  expect(frames[406].speed).toBeGreaterThan(0)
+  expect(frames[407].speed).toBe(0)
+  expect(lineZ+2.2-frames[407].z).toBeCloseTo(.2125,4)
+  for(const [language,label,past] of [
+    ['fi','Pysähdys viivan jälkeen','Viivan yli'],
+    ['sv','Stopp efter linjen','Förbi linjen'],
+    ['en','Stopped past the line','Past stop line'],
+  ] as const) {
+    const guide=junctionGuide(frames,language,record.inputs)!
+    expect(guide.timeline.filter(m=>m.key==='lateStop')).toEqual([{tick:407,key:'lateStop',label:label+' · 21 cm'}])
+    expect(guide.timeline.some(m=>m.key==='stopped')).toBe(false)
+    expect(guide.describe(frames[392]).message).not.toContain('21 cm')
+    expect(guide.describe(frames[407]).message).toContain('21 cm')
+    expect(guide.describe(frames[450]).message).toContain('21 cm')
+    expect(guide.describe(frames[740]).message).not.toContain('21 cm')
+    expect(guide.describe(frames[407]).reading).toContain(past+' 21 cm')
+  }
+})
+
+it('only explains the first stop after a recorded miss, never an impact or a second stop after success',()=>{
+  const s=start(85,'stop')
+  const moving={...s,tick:1,speed:1,z:lineZ+2,events:[{tick:1,rule:'stop' as const}]}
+  const rest={...moving,tick:2,speed:0,z:lineZ+1.9}
+  const stops=(frames:State[])=>junctionMeasurements(frames,[],'en')!.moments.filter(m=>m.key==='lateStop').map(m=>m.tick)
+  expect(stops([moving,rest,{...moving,tick:3,z:lineZ+1.8},{...rest,tick:4,z:lineZ+1.7}])).toEqual([2])
+  expect(stops([moving,{...rest,outcome:'collision'}])).toEqual([])
+  expect(stops([moving,rest].map(frame=>({...frame,stoppedAtLine:true,events:[]})))).toEqual([])
+  expect(stops([moving])).toEqual([])
+})
+
 it('marks the first simulation tick at rest at the STOP line',()=>{
   let state=start(85,'stop')
   const record=newRecording(85,'koivula-stop')
