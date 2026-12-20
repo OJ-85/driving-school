@@ -420,6 +420,8 @@ Ennen koeajoa näet, montako tuntia olet suorittanut tunneista 1–8. Valitse al
 
 **Opetuspolulla** näet valitun tunnin, tehtävän tavoitteen ja ohjeet ennen aloituspainiketta. Painikkeen alapuolelta löydät tehtävälistan, suoritusmerkinnät sekä kielen ja opetusjakson valinnat. Kun siirryt palautteesta seuraavaan tehtävään, kohdistus siirtyy uuden tehtävän otsikkoon.
 
+Valitse tehtävälistasta jo suoritettu tehtävä, kun haluat kerrata sen. Voit palata ensimmäiseen keskeneräiseen tehtävään samasta listasta tai jatkaa siihen onnistuneen kertauksen jälkeen. Suoritusmerkinnät säilyvät. Esimerkiksi pysähtymismatkojen tunnilla voit kerrata kuivan tien jarrutuksen nopeudesta 20 km/h ja jatkaa sitten kesken jääneeseen jääkelin tehtävään.
+
 Kun palaat peliin samalla selainprofiililla, **Opetuspolku** avaa ensimmäisen keskeneräisen tehtävän. Jos ohitat jakson viimeisen tunnin ja kaikki aiemmat tunnit on suoritettu tai ohitettu, palaat jakson ensimmäiselle ohitetulle tunnille. Jos avaat itse jonkin ohitetun tunnin uudelleen, voit jatkaa sitä seuraavalla käynnillä. Kesken jäänyt tehtävä alkaa alusta. Jos valitsit **Skenaariot**, peli avaa harjoitusvalikon.
 
 Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet nopeusmittarin vieressä kaarrevinkin. Koivukadulta Lehmustielle kääntymistä voi harjoitella molempiin suuntiin noin 14 km/h:n vauhdilla. Myös vasemman nuolivalon harjoituksessa vinkki näkyy siihen asti, että olet suoristanut auton Lehmustielle. Yksikaistaisessa kiertoliittymässä harjoitusvauhti on noin 18 km/h. Jos vauhti kasvaa, mittaristoon ilmestyy **Hidasta**. Luvut ovat pelin ohjausmalliin sovitettuja esimerkkejä. Vinkki ei muuta nopeusrajoitusta eikä vaikuta arviointiin.

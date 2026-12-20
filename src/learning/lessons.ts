@@ -31,6 +31,14 @@ export function resumeIndex(lesson: Lesson, passed: ReadonlySet<string>) {
   return lesson.tasks.findIndex((_, i) => !passed.has(taskKey(lesson, i)))
 }
 
+// After a clean repeat, return to the first gap, including in progress imported
+// from an older lesson. A fully completed lesson can be repeated in order.
+export function nextTaskIndex(lesson: Lesson, index: number, passed: ReadonlySet<string>) {
+  const pending = resumeIndex(lesson, passed)
+  if (pending >= 0) return pending
+  return index + 1 < lesson.tasks.length ? index + 1 : undefined
+}
+
 export const skipKey = (lesson: Lesson) => 'ohitettu/' + lesson.number
 
 // The short exam covers the practice course and residential lessons. Skipping

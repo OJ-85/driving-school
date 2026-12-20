@@ -162,6 +162,7 @@ const smoke = [
   'tests/browser-free-scenery.mjs',
   'tests/browser-silent-drive.mjs',
   'tests/browser-exam-preparation.mjs',
+  'tests/browser-lesson-repeat.mjs',
   'tests/browser-bend-speed.mjs',
   'tests/browser-issue-report.js',
   'tests/browser-issue-report.js?language=sv',
