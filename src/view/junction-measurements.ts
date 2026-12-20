@@ -3,7 +3,7 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {junctionNetwork} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {carHalfSize} from '../sim/collisions'
-import {junctions,lineZ,stopTolerance,type State} from '../sim/intersection'
+import {junctions,junctionStreet,lineZ,stopTolerance,type State} from '../sim/intersection'
 import type {CrossCar} from '../sim/junction-flow'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
@@ -121,7 +121,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
 
   function reading(frame:State) {
     const remaining=frame.z-carHalfSize.y-edge
-    const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed)]
+    const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed,junctionStreet(frame.junction,frame.z).limit)]
     if(remaining>=0) lines.push((hasLine?text.line:text.entry)+' '+distance(remaining))
     else if(hasLine && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
     const others:string[]=[]

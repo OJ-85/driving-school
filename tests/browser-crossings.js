@@ -9,10 +9,12 @@ async page => {
     await button('Aloita harjoitus').click()
     await page.getByLabel('Nopeusrajoitus 30 km/h', { exact:true }).waitFor()
   }
-  const finish = async () => {
+  const finish = async (coast=false) => {
     await page.keyboard.down('ArrowUp')
-    await button('Katso uusinta').waitFor()
+    if(coast) await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>=25)
+    else await button('Katso uusinta').waitFor()
     await page.keyboard.up('ArrowUp')
+    await button('Katso uusinta').waitFor()
   }
   const seek = async title => {
     await button('Katso uusinta').click()
@@ -44,7 +46,7 @@ async page => {
   await page.locator('#description').filter({ hasText: 'Pysähdys kirjattu' }).waitFor()
   await page.locator('#description').filter({ hasText: 'vastakkaisella jalkakäytävällä' }).waitFor()
   await page.keyboard.up('ArrowDown')
-  await finish()
+  await finish(true)
   await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()
   await page.reload()
   await choose('koivula-running-child')
@@ -52,7 +54,7 @@ async page => {
   await page.locator('#description').filter({ hasText: 'Lapsi juoksee suojatien yli' }).waitFor()
   await page.locator('#description').filter({ hasText: 'vastakkaisella jalkakäytävällä' }).waitFor()
   await page.keyboard.up('ArrowDown')
-  await finish()
+  await finish(true)
   await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()
   await button('Katso uusinta').click()
   const jump = async label => {

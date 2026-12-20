@@ -33,7 +33,7 @@ async root => {
           for (let i=0;i<1500 && el('review').hidden;i++) {
             const metres = el('description').textContent.match(/(\d+) m\./)
             if (metres && Number(metres[1]) <= (late?12:21)) brake=true
-            hold('ArrowUp',!brake || i>550)
+            hold('ArrowUp',(!brake || i>550) && (late || Number(el('speed').textContent)<28))
             hold('ArrowDown',brake && i<=550)
             window.advanceDrive()
           }

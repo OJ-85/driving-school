@@ -42,7 +42,7 @@ it('keeps contact, a close pass, and a clean crossing distinct in archived drive
   const closest=replay.timeline.find(m=>m.key==='closest')!
   expect(closest.tick).toBe(294)
   const {gap,path}=crossingGap(close.frames[294])
-  expect(gap).toBeCloseTo(close.frames[295].events[0].closePass!.gap,10)
+  expect(gap).toBeCloseTo(close.frames[295].events.find(e=>e.rule==='nearMiss')!.closePass!.gap,10)
   expect(closest.label).toContain(Math.round(gap*100)+' cm')
   const [a,b]=path.split(' L').map(s=>s.replace('M','').split(' ').map(Number))
   expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeCloseTo(gap,10)
@@ -53,7 +53,9 @@ it('keeps contact, a close pass, and a clean crossing distinct in archived drive
   const clean=drive('koivula-pedestrian',120)
   expect(clean.phase(clean.tick('entry')!)).toBe('entryClear')
   expect(clean.phase(clean.tick('entry')!+10)).toBe('entryClear')
-  expect(clean.phase(1099)).toBe('clear')
+  expect(clean.phase(1099)).toBe('speed')
+  const archived=reconstruct({...clean.record,version:9}) as CrossingState[]
+  expect(crossingPhase(crossingReplay(archived)!,archived[1099])).toBe('clear')
   expect(clean.tick('pass')).toBeUndefined()
 })
 
@@ -94,7 +96,7 @@ it('preserves both van observations and the separate look made while the view wa
   expect(replay.describe(frames[347]).reading).toContain('To front of van')
   expect(tick('pass')).toBeUndefined()
   expect(guide.observations.map(m=>m.key)).toEqual(['blocked','visible','stopped','passed','pavement'])
-  expect(phase(1099)).toBe('clear')
+  expect(phase(1099)).toBe('speed')
   const cargo=crossingRoad.screened.van.cargo
   const boundary=(x:number,z:number)=>Math.max(Math.abs(x-cargo.x)*2/cargo.width,Math.abs(z-cargo.z)*2/cargo.length)
   for(const frame of frames.slice(0,200)) {
@@ -186,7 +188,7 @@ it('compares braking with the recorded child movement and keeps both controls in
   expect(phase(269)).toBe('child')
   expect(phase(270)).toBe('run')
   expect(phase(466)).toBe('pavement')
-  expect(phase(1099)).toBe('clear')
+  expect(phase(1099)).toBe('speed')
 })
 
 it('separates moving with misted glass from waiting for the demister',()=>{

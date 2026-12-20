@@ -492,9 +492,11 @@ Tyhjässä risteyksessä tarkista molemmat sivukadut ennen ylitystä. Uusinnan y
 
 STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
 
-STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Suojatieharjoituksissa vastaavat versiot ovat 72 ja 73. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
 
-Seuraa nopeusrajoitusta mittarin vierestä. Risteysharjoituksessa nopeuslukema alleviivataan, kun nopeus ylittää rajoituksen. Merkintä **>30** tarkoittaa, että nopeus ylittää 30 km/h, vaikka pyöristetty lukema olisi 30. Palaute kertoo ensimmäisen ylityksen ajan ja nopeuden. Voit tarkistaa hetken risteyksen yläkuvasta valitsemalla **Nopeusrajoitus**. Väistämisvirhe ja törmäys näkyvät erillisinä tapahtumina.
+Seuraa nopeusrajoitusta mittarin vierestä. Risteys- ja suojatieharjoituksissa nopeuslukema alleviivataan, kun nopeus ylittää rajoituksen. Merkintä **>30** tarkoittaa, että nopeus ylittää 30 km/h, vaikka pyöristetty lukema olisi 30. Palaute kertoo ensimmäisen ylityksen ajan ja nopeuden. Voit tarkistaa hetken uusinnan yläkuvasta valitsemalla **Nopeusrajoitus**.
+
+Suojatiellä **Näytä virhehetki** vie ensimmäiseen muuhun virheeseen, jos ajoon sisältyi myös ylinopeutta. Esimerkiksi jalankulkijan kohtaamisen voit avata suoraan, vaikka nopeus ylitti rajoituksen jo lähestyessäsi. Valitse nopeustapahtuman kohdalta **Harjoittele ennen virhettä**, jos haluat kokeilla kevyempää kiihdytystä samassa tilanteessa.
 
 Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kuljetun reitin ja katkoviiva seuraavat tallennetut sekunnit. Vertaile omaa nopeuttasi ja risteävien autojen etäisyyksiä. STOP-harjoituksessa valkoinen jana näyttää etupuskurin etäisyyden pysäytysviivaan. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
 

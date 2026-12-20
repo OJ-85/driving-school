@@ -14,6 +14,7 @@ beforeAll(prepareCollisions)
 
 const gas = { ...neutral, gas: true }
 const brake = { ...neutral, brake: true }
+const cruise = (s:CrossingState)=>s.speed*3.6<28 ? gas : neutral
 function drive(key: Crossing, control: (state: CrossingState) => Input) {
   let s = startCrossing(key, 85)
   const record = newRecording(85, crossings.scenarios[key].id)
@@ -54,7 +55,7 @@ describe('Koivukadun suojatie', () => {
     expect(() => startRecording({...record,authored:undefined})).toThrow()
   })
   it.each(['dusk','night','lowSun','fog','snowfall'] as const)('preserves the %s crossing and its outcome on replay', key => {
-    const { s, record } = drive(key, frame => frame.walkerX < frame.x - 1.5 ? gas : neutral)
+    const { s, record } = drive(key, frame => frame.walkerX < frame.x - 1.5 ? cruise(frame) : neutral)
     expect(s.outcome).toBe('finished')
     expect(s.events).toEqual([])
     expect(reconstruct(record).at(-1)).toEqual(s)
@@ -90,7 +91,7 @@ describe('Koivukadun suojatie', () => {
 
   it.each(['slush','leaves'] as const)('replays the early stop and the late-braking collision on %s',key => {
     function approach(crossing:Crossing, brakeZ:number) {
-      return drive(crossing,frame => frame.z > brakeZ || frame.walkerX < frame.x-1.6 ? gas : brake)
+      return drive(crossing,frame => frame.z > brakeZ ? gas : frame.walkerX < frame.x-1.6 ? cruise(frame) : brake)
     }
     const clean = approach(key,42)
     expect(clean.s).toMatchObject({outcome:'finished',events:[]})
@@ -104,10 +105,10 @@ describe('Koivukadun suojatie', () => {
     // An otherwise identical pedestrian and drive on unbroken wet asphalt have enough stopping room.
     let wet:CrossingState = {...startCrossing(key,85),season:undefined}
     while (wet.outcome === 'driving') {
-      const input = wet.z > 33 || wet.walkerX < wet.x-1.6 ? gas : brake
+      const input = wet.z > 33 ? gas : wet.walkerX < wet.x-1.6 ? cruise(wet) : brake
       wet = stepCrossing(wet,input)
     }
-    expect(wet).toMatchObject({outcome:'finished',events:[]})
+    expect(wet).toMatchObject({outcome:'finished',events:[{rule:'speed'}]})
   })
 
   it('lets the walker approach from the pavement, cross the lane and finish on the other pavement', () => {
@@ -121,7 +122,7 @@ describe('Koivukadun suojatie', () => {
     let lowest = Infinity
     const { s } = drive('walking', frame => {
       lowest = Math.min(lowest, frame.speed)
-      return frame.walkerX < frame.x - 1.5 ? gas : neutral
+      return frame.walkerX < frame.x - 1.5 ? cruise(frame) : neutral
     })
     expect(lowest).toBeGreaterThan(0)
     expect(s.outcome).toBe('finished')
@@ -147,15 +148,16 @@ describe('Koivukadun suojatie', () => {
   })
   it('records failure to stop beside the van even if the driver passes before impeding the walker', () => {
     const { s, record } = drive('screened', () => gas)
-    expect(s.events.map(e => e.rule)).toEqual(['pass'])
+    expect(s.events.map(e => e.rule)).toEqual(['speed','pass'])
     const frames = reconstruct(record)
-    expect(frames[s.eventTick!].z - 2.2).toBeLessThan(vanFront)
-    expect(frames[s.eventTick! - 1].z - 2.2).toBeGreaterThanOrEqual(vanFront)
+    const pass=s.events[1].tick
+    expect(frames[pass].z - 2.2).toBeLessThan(vanFront)
+    expect(frames[pass - 1].z - 2.2).toBeGreaterThanOrEqual(vanFront)
     expect(frames.at(-1)).toEqual(s)
   })
   it('allows a full stop beside the van and a conflict-free crossing', () => {
     const { s } = drive('screened', frame => {
-      if (frame.stoppedBeside && frame.walkerX < frame.x - 1.6) return gas
+      if (frame.stoppedBeside && frame.walkerX < frame.x - 1.6) return cruise(frame)
       return frame.z - 2.2 < vanFront + 5 ? brake : neutral
     })
     expect(s.stoppedBeside).toBe(true)

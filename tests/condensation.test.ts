@@ -23,7 +23,7 @@ it('assesses driving with obscured windows, including after switching off the bl
   while (viewObscured(ready.glass!)) ready=stepCrossing(ready,{...neutral,demister:true})
   ready=stepCrossing(ready,{...neutral,gas:true})
   expect(ready.events).toEqual([])
-  while (ready.outcome==='driving') ready=stepCrossing(ready,{...neutral,gas:true})
+  while (ready.outcome==='driving') ready=stepCrossing(ready,{...neutral,gas:ready.speed*3.6<28})
   expect(ready).toMatchObject({outcome:'finished',events:[]})
   let remisted = initial
   for (let i=0;i<400;i++) remisted=stepCrossing(remisted,{...neutral,demister:true})

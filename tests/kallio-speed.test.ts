@@ -1,5 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
-import { mappedSpeedLimit, networkSegments, plannedKallioId, plannedRoute, routePoint, speedReading } from '../src/content/kallio-route-drive'
+import { mappedSpeedLimit, networkSegments, plannedKallioId, plannedRoute, routePoint } from '../src/content/kallio-route-drive'
+import { speedReading } from '../src/content/speed-feedback'
 import { assess, eventsFor, translateSavedAssessment } from '../src/learning/assessment'
 import { provisions, reviews } from '../src/content/finlex-reviews.json'
 import { packReplay } from '../src/learning/history'

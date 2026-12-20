@@ -19,7 +19,8 @@ function drive(crossing:Crossing,{release,brakeFrom=0,demist}:Approach,speed?:nu
   if(state.world!=='crossing') throw Error('Expected pedestrian crossing')
   while(state.outcome==='driving') {
     const t=state.tick
-    const input={...neutral,brake:t>=brakeFrom && t<release,gas:t<brakeFrom || t>=release,...(demist && {demister:true})}
+    const brake=t>=brakeFrom && t<release
+    const input={...neutral,brake,gas:!brake && state.speed*3.6<28.5,...(demist && {demister:true})}
     record.inputs.push(input)
     state=advanceSession(state,input,record.version) as CrossingState
   }
@@ -46,7 +47,7 @@ function pair(crossing:Crossing,rule:Rule,clean:Approach,fault:Approach,walkerSp
 // Use the same start and walking speed on both sides of each clearance boundary.
 // The brake is released on different ticks as road grip and pedestrian pace vary.
 const nearMissAt:Record<Exclude<Crossing,'screened'|'coldStart'>,number>={
-  walking:25,dusk:25,night:25,lowSun:25,fog:31,slush:31,leaves:31,snowfall:50,runningChild:47,
+  walking:25,dusk:25,night:25,lowSun:25,fog:31,slush:31,leaves:31,snowfall:50,runningChild:42,
 }
 for(const crossing of Object.keys(nearMissAt) as (keyof typeof nearMissAt)[]) {
   it(crossing+' · distinguishes a close pass from giving the pedestrian room',()=>{
@@ -78,7 +79,7 @@ it('cold start · isolates moving with an obscured view at the same departure ti
 })
 
 it('screened crossing · isolates passing the van without stopping',()=>{
-  const {at,before,cleanFrames}=pair('screened','pass',{brakeFrom:124,release:284},{release:0})
+  const {at,before,cleanFrames}=pair('screened','pass',{brakeFrom:144,release:450},{release:0})
   expect(cleanFrames.at(-1)!.stoppedBeside).toBe(true)
   expect(at.stoppedBeside).toBe(false)
   expect(before.z-2.2).toBeGreaterThanOrEqual(vanFront)
@@ -89,9 +90,9 @@ it('screened crossing · isolates passing the van without stopping',()=>{
 // After stopping beside the van, pulling away early can still obstruct them.
 it.each(['walking','screened'] as const)('%s · records a forced wait separately from contact',crossing=>{
   const screened=crossing==='screened'
-  const brakeFrom=screened ? 124 : 0
+  const brakeFrom=screened ? 144 : 0
   const {before,at,cleanFrames,faultFrames}=pair(crossing,'yield',
-    {brakeFrom,release:720},{brakeFrom,release:screened ? 204 : 0},screened ? 0.8 : 0.75)
+    {brakeFrom,release:720},{brakeFrom,release:screened ? 220 : 0},screened ? 0.8 : 0.65)
   expect(at.waitingForCar).toBe(true)
   expect(at.walkerX).toBe(before.walkerX)
   expect(faultFrames.at(-1)!.walkerX).toBeLessThan(at.walkerX)

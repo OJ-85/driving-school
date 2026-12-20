@@ -6,6 +6,7 @@ import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { driverEye, followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
 const van = crossingRoad.screened.van
@@ -27,7 +28,7 @@ export interface CrossingState extends DriveFrame {
   walkSpeed: number
   waitingForCar: boolean
   stoppedBeside: boolean
-  events: { tick: number, rule: Rule, closePass?: ClosePass }[]
+  events: ({closePass?:ClosePass} & ({tick:number,rule:Rule} | SpeedEvent))[]
 }
 
 const halfLength = 2.2
@@ -115,7 +116,7 @@ export function crossingClosePass(ahead: number, carX: number, previousX: number
   if (gap > 0 && gap <= nearMissClearance && clearance(ahead, walkerX) > gap) return { gap, speedKmh }
 }
 
-export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier): CrossingState {
+export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier, gradeSpeed = true): CrossingState {
   if (previous.outcome !== 'driving') return previous
   const grip = previous.season ? seasonalDeceleration(previous.season,previous.z) : previous.surface && brakingSurfaces[previous.surface].deceleration
   const motion = followLane(previous, input, grip === undefined ? undefined : grip - 0.45)
@@ -148,6 +149,10 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   else if (detectClosePass) {
     const pass = crossingClosePass(ahead, previous.x, previous.walkerX, walkerX, motion.speed)
     if (pass) record('nearMiss', pass)
+  }
+  if (gradeSpeed) {
+    const excess=firstSpeedEvent(events,tick,motion.speed,crossingRoad.lane.street.limit)
+    if (excess) events=[...events,excess]
   }
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
