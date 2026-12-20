@@ -734,7 +734,16 @@ Voit ajaa tarkistukset ja rakentaa julkaisupaketin paikallisesti ilman GitHub Ac
 npm run verify:local
 ```
 
-Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion sekä tarkistaa ZIP-paketin käynnistymisen ja offline-käytön. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
+Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion sekä tarkistaa ZIP-paketin käynnistymisen ja offline-käytön. Lopuksi se ajaa selaintestien oletussarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
+
+Valinnaisen synkronoinnin ja harjoitustilastojen selaintestit voi ajaa erikseen. Komento rakentaa väliaikaisen version, luo koekäyttäjät koneen muistissa toimivaan SQLite-tietokantaan ja sulkee paikallisen palvelimen ajon jälkeen. Komento jättää `dist`-hakemiston, julkaisupaketin ja oman synkronointitilin rauhaan. Palvelinta ei tarvitse käynnistää itse.
+
+```sh
+npm run test:sync-browser
+npm run test:sync-browser -- --browser=edge tests/browser-live-instructor.js
+```
+
+Ensimmäinen komento tarkistaa kuusi työnkulkua. Niihin kuuluvat päivittyvä opettajan linkki, oppitunnit ja teoria, tallennetut ajot, koeajojen palaute, täyden koeajon kuusi uusintaa ja harjoitustilastojen suostumus. Toinen komento ajaa Edgessä vain opettajan linkin tarkistuksen.
 
 Pitkän selaintestisarjan voi jakaa eriin samalla koneella. Aja esimerkiksi seuraavat komennot järjestyksessä. Ensimmäinen tekee kaikki alkutarkistukset ja rakentaa pelin. Seuraavat käyttävät samaa käännöstä. Pidä lähdekoodi, selain ja erien määrä samoina, kunnes kaikki erät on ajettu.
 

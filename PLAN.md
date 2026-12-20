@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Paikallinen synkronoinnin selaintesti (15.3–15.5 ja 16.4).** Komento `npm run test:sync-browser` rakentaa erillisen version ja kokeilee kuutta työnkulkua väliaikaisella palvelimella ilman GitHub Actionsia. Mukana ovat kahden selainprofiilin tiedonsiirto, katkenneen koeajon siirron korjaus, opettajan lukuoikeuden peruminen sekä tilastointisuostumuksen peruuttaminen toisella välilehdellä. Päivätyn linkin rajaus tarkistetaan avaamalla päivittyvä raportti uudelleen.
+
 **Päivän haasteen tunnistaminen uusinnassa (10.8 ja 16.9–16.10).** Tallennetun ajon uusinta näyttää haasteen alkuperäisen päivän tuntikielellä. Suomen keskiyön yli jatkuva ajo säilyttää saman päivän, vaikka seuraava tehtävä on jo vaihtunut. Paikallinen selainkoe tarkistaa kolmella kielellä ajon, jarrutuspalautteen ja paluun samaan historiatietoon toisella aikavyöhykkeellä useita päiviä myöhemmin.
 
 **Päivätyn opettajalinkin sisältö (15.3, 15.5 ja 16.9–16.10).** Oppilas voi jättää viiden viimeisimmän ajon tiedot pois. Suoritettujen oppituntien määrä sekä koeajojen määrä ja viimeisimmän koeajon tiedot vaativat omat valintansa. Muutos tyhjentää vanhan linkin ja esikatselun. Päivittyvän linkin laajempi sisältö kerrotaan erikseen. Selainkoe tarkistaa kaikilla kolmella kielellä kahdeksan valintayhdistelmän osoitteet ja näkymät erillisessä opettajan profiilissa.
