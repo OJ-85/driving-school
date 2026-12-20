@@ -391,7 +391,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   const rightIncident = final.world === 'street' && final.junction === 'right' ? rightJunctionIncident(final) : undefined
   if ((final.world==='street' || final.world==='crossing' || final.world==='roundabout' ||
-    final.world==='left-turn' || final.world==='cycle-turn') && final.outcome==='finished' && final.events.length===1 && final.events[0].rule==='speed') {
+    final.world==='left-turn' || final.world==='cycle-turn' || final.world==='narrow-street') && final.outcome==='finished' && final.events.length===1 && final.events[0].rule==='speed') {
     const event=report.events[0]
     el('feedback-title').textContent=event.title
     el('feedback-body').textContent=event.tip

@@ -2,8 +2,11 @@ import {beforeAll,expect,it} from 'vitest'
 import {narrowRoad} from '../src/content/road-scenarios'
 import {prepareCollisions,roadUserContact} from '../src/sim/collisions'
 import {approachingLastCar,behindParkedRow,narrowStreet,narrowStreetSteering,shouldWaitForOncoming,startNarrowStreet,type NarrowStreetState} from '../src/sim/narrow-street'
-import {advanceSession,newRecording} from '../src/sim/replay'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {advanceSession,newRecording,reconstruct,retryBeforeEvent,startRecording} from '../src/sim/replay'
+import {HZ,neutral,type Input} from '../src/sim/vehicle'
+import {assess,translateSavedAssessment} from '../src/learning/assessment'
+import {packReplay,unpackReplay} from '../src/learning/history'
+import {narrowStreetGuide} from '../src/view/narrow-street-guide'
 import {checkRulePair} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -12,7 +15,7 @@ type Street=keyof typeof narrowStreet.scenarios
 type Rule=keyof typeof narrowStreet.rules
 type Driver=(s:NarrowStreetState,input:Input)=>void
 
-function drive(street:Street,change?:Driver) {
+function drive(street:Street,change?:Driver,cap=28) {
   const scenario=narrowStreet.scenarios[street]
   const record=newRecording(narrowStreet.seed,scenario.id)
   let state=startNarrowStreet(record.seed,scenario)
@@ -28,12 +31,54 @@ function drive(street:Street,change?:Driver) {
       indicatedReturn=true
     }
     change?.(state,input)
+    if(state.speed*3.6>=cap) input.gas=false
     if(input.gas) started=true
     record.inputs.push(input)
     state=advanceSession(state,input,record.version) as NarrowStreetState
   }
   return {state,record}
 }
+
+it.each(['standard','priority','yield'] as const)('scores the first excess once on the %s street and accepts a slower retry',street=>{
+  const {record,state}=drive(street,undefined,Infinity)
+  const frames=reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]
+  expect(frames.at(-1)).toEqual(state)
+  const tick=frames.findIndex(f=>f.speed>30/3.6)
+  expect(frames.filter(f=>f.speed>30/3.6).length).toBeGreaterThan(5*HZ)
+  expect(state).toMatchObject({outcome:'finished',eventTick:tick})
+  expect(state.events).toEqual([{tick,rule:'speed',limit:30,speedKmh:frames[tick].speed*3.6}])
+  const report=assess(state)
+  expect(report.weakest).toMatchObject({grade:3,practiceId:record.scenarioId})
+  expect(report.events[0].lawCheckedOn).toBeTruthy()
+  for(const lang of ['fi','sv','en'] as const) {
+    const guide=narrowStreetGuide(frames,lang)!
+    const event=translateSavedAssessment(report,state,lang).events[0]
+    expect(guide.timeline.filter(m=>m.key==='speed')).toEqual([{key:'speed',tick,label:event.title}])
+    expect(guide.describe(frames[tick]).message).toContain(event.tip)
+    expect(guide.describe(state).message).toContain(event.tip)
+    expect(event.tip).toContain('30 km/h')
+  }
+  const clean=drive(street)
+  expect(clean.state).toMatchObject({outcome:'finished',events:[]})
+  const retry=retryBeforeEvent(record,tick)
+  expect(retry.state).toEqual(frames[retry.state.tick])
+  retry.record.inputs.push(...clean.record.inputs.slice(retry.state.tick))
+  expect(reconstruct(retry.record).at(-1)).toEqual(clean.state)
+  const old=unpackReplay(packReplay({...record,version:43}))
+  expect(reconstruct(old).at(-1)).toEqual({...state,events:[],eventTick:null})
+})
+
+it('accepts the exact limit, exposes small excesses and validates the recording header',()=>{
+  const record=newRecording(85,narrowStreet.scenarios.standard.id)
+  const initial=startRecording(record) as NarrowStreetState
+  const coast=(excess:number)=>advanceSession({...initial,speed:30/3.6+.45/HZ+excess},neutral,record.version) as NarrowStreetState
+  expect(coast(0)).toMatchObject({speed:30/3.6,events:[]})
+  const over=coast(.001)
+  expect(over.events).toEqual([{tick:1,rule:'speed',limit:30,speedKmh:over.speed*3.6}])
+  expect(narrowStreetGuide([initial,over],'en')!.describe(over).reading).toContain('> 30 km/h')
+  for(const change of [{scenarioId:'koivula-left-turn'},{trafficDensity:'busy'},{entryKmh:30},{authored:{}}])
+    expect(()=>startRecording({...record,...change} as typeof record)).toThrow()
+})
 
 function startAt(start:number):Driver {
   return (s,input)=>{
@@ -106,7 +151,7 @@ for(const [rule,move,check,signal] of [
   it('requires '+rule+' before the manoeuvre begins',()=>{
     // These are the two lane shifts in the seed 85 priority drive. Supply
     // the other check independently so that a late mirror is the only fault.
-    const transition=move==='movedOut' ? 98 : 375
+    const transition=move==='movedOut' ? 98 : 412
     const actionAt=(tick:number):Driver=>(s,input)=>{
       if(check) {
         if(move==='movedOut' && !s.movedOut) input.check=check==='mirror-left' ? 'shoulder-left' : 'mirror-left'
@@ -131,13 +176,13 @@ for(const [rule,move,check,signal] of [
 const delayTurn=(ticks:number):Driver=>(s,input)=>{if(s.tick<ticks) input.steer=0}
 
 it('warns at entry into the parked car buffer and grades the closest frame',()=>{
-  const {at,end,feedback}=pair('priority','clearance',4,delayTurn(130),delayTurn(129),182)
+  const {at,end,feedback}=pair('priority','clearance',4,delayTurn(132),delayTurn(131),197)
   expect(end.outcome).toBe('finished')
-  expect(at.tick).toBe(191)
-  expect(at.events[0]).toMatchObject({parkedIndex:0,tick:182})
-  expect(end.events[0].closePass!.gap).toBeCloseTo(0.743,3)
+  expect(at.tick).toBe(199)
+  expect(at.events[0]).toMatchObject({parkedIndex:0,tick:197})
+  expect(end.events[0].closePass!.gap).toBeCloseTo(0.779,3)
   expect(feedback.title).toContain('1. pysäköity auto')
-  expect(feedback.tip).toContain('74 cm')
+  expect(feedback.tip).toContain('78 cm')
 })
 
 for(const [street,start] of [['standard',308],['priority',514],['yield',514]] as const) {
@@ -162,7 +207,7 @@ it('moves the replay marker from the first warning to the closest meeting',()=>{
 })
 
 it('ends at first contact with the first parked car',()=>{
-  const {at,before,end}=pair('priority','parked',1,delayTurn(150),delayTurn(129))
+  const {at,before,end}=pair('priority','parked',1,delayTurn(155),delayTurn(131))
   const {x,z}=narrowRoad.parked[0]
   expect(roadUserContact(before,x,z,'car',2)).toBe(false)
   expect(roadUserContact(at,x,z,'car',2)).toBe(true)

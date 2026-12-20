@@ -369,6 +369,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language,e),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => {
+      if (e.rule==='speed') return speedFinding(e,s.scenarioId,language)
       const rule={...residentialRule('narrow',e.rule,narrowStreet.rules[e.rule],language),
         lawCheckedOn:ruleReviewDates.get(s.world+'.'+e.rule)}
       const n=(e.parkedIndex ?? 0)+1

@@ -31,7 +31,7 @@ import { startLeftTurn, stepLeftTurn, type LeftTurnState } from './left-turn'
 import { roundaboutSpeedVersion, startRoundabout, stepRoundabout, type RoundaboutState } from './roundabout'
 import roundabout from '../content/roundabout.json'
 
-import { startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
+import { narrowSpeedVersion, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
 
 import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
 
@@ -171,7 +171,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -203,6 +203,7 @@ const editedCycleSpeedVersion = 77
 const editedLeftSpeedVersion = 79
 const stockSpeedVersions = new Map<string,Recording['version']>([
   ['roundabout',roundaboutSpeedVersion],['cycle-turn',cycleSpeedVersion],['left-turn',leftSpeedVersion],
+  ['narrow-street',narrowSpeedVersion],
 ])
 
 const steeredVersions = new Set([...clearanceVersions.values(),...stockSpeedVersions.values()])
@@ -277,7 +278,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion || value===cycleSpeedVersion || value===editedCycleSpeedVersion || value===leftSpeedVersion || value===editedLeftSpeedVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion || value===cycleSpeedVersion || value===editedCycleSpeedVersion || value===leftSpeedVersion || value===editedLeftSpeedVersion || value===narrowSpeedVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {

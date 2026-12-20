@@ -61,7 +61,7 @@ export default async function narrowStreetGuide(page,base) {
       let back=0,signalled=false
       for(let t=0;t<650 && el('review').hidden;t+=4) {
         const cue=el('description').textContent
-        key('ArrowUp',true)
+        key('ArrowUp',!priority || Number(el('speed').textContent)<28)
         if(priority) {
           key('Digit1',t===0)
           key('KeyQ',t===4)
@@ -94,6 +94,7 @@ export default async function narrowStreetGuide(page,base) {
   await ready()
   await language('en')
   await drive('priority')
+  assert.equal(await by('junction-guide').locator('[data-moment="speed"]').count(),0)
   assert.equal(await text('meeting-player'),'B3')
   assert.equal(await text('meeting-oncoming'),'B4')
   assert.match(await text('shared-reading'),/To sign 10\.8 m · B3 Priority over oncoming traffic/)
@@ -147,11 +148,17 @@ export default async function narrowStreetGuide(page,base) {
   await reload()
   await language('en')
   await drive('yield')
+  const excess=await jump('speed')
+  assert.match(await text('junction-phase'),/The limit was 30 km\/h/)
+  assert.ok(await by('speed').evaluate(node=>node.classList.contains('over-limit')))
+  await by('jump').press('Enter')
+  assert.equal(Number(await by('timeline').inputValue()),177)
   const impact=await jump('parked0')
   await visibleExplanation(page)
   assert.match(await text('shared-reading'),/Parked car 1 · Gap 0 cm/)
   assert.equal(await text('narrow-parked-distance'),'0 cm')
   assert.equal(await path('narrow-parked-gap'),'')
+  assert.ok(excess<impact)
   assert.equal(impact,177)
   assert.equal(await path('trace-player-future'),'')
   assert.equal(await by('junction-checks').locator('[data-moment]').count(),0)
@@ -159,6 +166,8 @@ export default async function narrowStreetGuide(page,base) {
   await language('fi')
   await savedReplay()
   await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('speed'),excess)
+  assert.match(await text('junction-phase'),/Rajoitus oli 30 km\/h/)
   assert.equal(await jump('parked0'),impact)
   await visibleExplanation(page)
   assert.match(await text('shared-reading'),/1\. pysäköity auto · Väli 0 cm/)

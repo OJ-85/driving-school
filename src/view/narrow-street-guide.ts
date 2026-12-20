@@ -113,7 +113,7 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
   timeline.sort((a,b)=>a.tick-b.tick)
 
   function reading(frame:NarrowStreetState) {
-    const own=[text.own,speed(frame.speed)],other=[text.other,speed(frame.oncomingSpeed)]
+    const own=[text.own,speed(Math.abs(frame.speed),narrowRoad.lane.street.limit)],other=[text.other,speed(frame.oncomingSpeed)]
     if(meeting) {
       // Measure along the road from the foremost bumper corner to the sign's
       // station, using the same vehicle envelope as the simulation.
@@ -141,6 +141,8 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
     const tips=advice.get(frame.tick)
     if(tips) return {label,message:tips.join(' ')}
     if(frame.outcome==='timeout') return {label,message:copy.timeout}
+    if(frame.outcome==='finished' && frame.events.length===1 && frame.events[0].rule==='speed')
+      return {label,message:advice.get(frame.events[0].tick)!.join(' ')}
     if(frame.outcome==='finished') return {label,message:frame.events.length ? copy.review : copy.clean[sign ?? 'unsigned']}
     if(frame.returning) return {label,message:copy.straighten}
     if(behindParkedRow(frame)) return {label,message:text.return}
