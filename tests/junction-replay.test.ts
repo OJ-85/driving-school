@@ -56,6 +56,54 @@ it('keeps following traffic in view after the leading cars pass',()=>{
   expect(cue({...start(85,'yield','busy'),traffic:[]})).not.toContain('last car')
 })
 
+it.each(['right','yield','stop'] as const)('coaches both checks in continuous %s traffic without announcing a last car',junction=>{
+  let state=start(85,junction,'quiet')
+  const cue=(coach=true)=>junctionCue(state,action=>action==='lookLeft'?'L':'R','en',coach)
+  const waiting={...neutral,brake:true}
+  if(junction==='stop') {
+    state=step(state,{...neutral,look:-1})
+    expect(cue()).toContain('fence')
+    while(!state.stoppedAtLine && state.outcome==='driving' && state.tick<500) {
+      state=step(state,{...neutral,brake:state.z-2.2-lineZ<=1.4+state.speed**2/14.4})
+    }
+    expect(cue()).toContain('Stop recorded')
+  }
+  expect(cue()).toContain('(L and R)')
+  state=step(state,{...waiting,look:1})
+  expect(cue()).toContain('on your left (L)')
+  state=step(state,{...waiting,look:-1})
+  expect(cue()).toContain('Choose a gap')
+  expect(cue(false)).not.toContain('Choose a gap')
+  while(state.outcome==='driving' && state.tick<700 && (approachingCar(state,'left') || approachingCar(state,'right'))) state=step(state,waiting)
+  expect(cue()).toContain('More cars may arrive')
+  expect(cue()).not.toContain('last car')
+  expect(cue(false)).not.toContain('More cars')
+  while(state.outcome==='driving' && state.tick<1200 && !approachingCar(state,'right')) state=step(state,waiting)
+  expect(approachingCar(state,'right')).toBeDefined()
+  expect(cue()).toContain('Choose a gap')
+  expect(cue()).not.toContain('More cars')
+})
+
+it.each([['fi','Kytke pyyhkimet päälle','Tarkista sivukadut','Seuraa liikennettä'],
+  ['sv','Slå på vindrutetorkarna','Kontrollera sidogatorna','Håll uppsikt'],
+  ['en','Switch on the wipers','Check both side streets','Watch traffic']] as const)(
+  'uses the current wiper and look bindings before calling out busy cross traffic in %s',(lang,wipers,scan,watch)=>{
+    let state=start(85,'rainYield','busy')
+    const cue=(coach=true)=>junctionCue(state,action=>action==='wipers'?'W':action==='lookLeft'?'L':'R',lang,coach)
+    expect(cue()).toContain(wipers+' (W)')
+    expect(cue(false)).not.toContain(wipers)
+    state=step(state,{...neutral,wipers:true})
+    expect(cue()).toContain(scan+' (L')
+    state=step(state,{...neutral,look:-1})
+    expect(cue()).toContain('(R)')
+    state=step(state,{...neutral,look:1})
+    expect(cue()).toContain(watch)
+    expect(cue(false)).not.toContain(watch)
+    state=step(state,{...neutral,wipers:false})
+    expect(cue()).toContain(wipers)
+    expect(cue()).not.toContain(watch)
+  })
+
 it('locates both checks, entry, forced braking and contact in the example',()=>{
   const record=exampleConflict()
   const guide=junctionReplay(reconstruct(unpackReplay(packReplay(record))))!

@@ -32,7 +32,8 @@ export default async function signedJunctions(page,base) {
         if(stop && i===45) key('ArrowDown',true)
         if(again && i===75) key('ArrowLeft',true)
         if(again && i===78) key('ArrowLeft',false)
-        if(stop && i===90) {key('ArrowDown',false);key('ArrowUp',true)}
+        if(stop && i===90) key('ArrowDown',false)
+        if(stop && i>=90) key('ArrowUp',Number(document.getElementById('speed').textContent)<27)
         window.advance(8)
       }
       key('ArrowUp',false)
@@ -124,6 +125,7 @@ export default async function signedJunctions(page,base) {
   assert.equal(await by('junction-gaze').getAttribute('stroke'),'#fff')
   assert.notEqual(await path('junction-gaze'),fenceRay)
   await visibleExplanation(page)
+  assert.equal(await text('rule-events'),'')
   assert.ok(await by('jump').isHidden())
   await reload()
   await drive('koivula-stop')

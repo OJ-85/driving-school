@@ -44,10 +44,27 @@ async root => {
     await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
     await pick.selectOption('koivula-rain-yield')
     if (!(await page.locator('#conditions').innerText()).includes({fi:'vesisade',sv:'regn',en:'rain'}[language])) throw Error('Dry junction briefing')
+    await page.locator('#traffic-density').selectOption('busy')
     await start()
+    const cue = () => page.locator('#description').innerText()
+    const [wipe,scan,watch] = {
+      fi:['Kytke pyyhkimet päälle (V)','Tarkista sivukadut','Valitse riittävän pitkä väli'],
+      sv:['Slå på vindrutetorkarna (V)','Kontrollera sidogatorna','Välj en tillräckligt stor lucka'],
+      en:['Switch on the wipers (V)','Check both side streets','Choose a gap long enough to cross'],
+    }[language]
+    if (!(await cue()).includes(wipe)) throw Error('Missing wiper prompt: '+await cue())
     await page.keyboard.press('v')
     await frames(2)
     if (await status() !== labels[0] || await page.locator('#wiper-state').getAttribute('lang')!==language) throw Error('Wrong junction wiper state or language')
+    if (!(await cue()).includes(scan)) throw Error('Missing scan prompt: '+await cue())
+    await page.keyboard.down('ArrowLeft')
+    await frames(3)
+    await page.keyboard.up('ArrowLeft')
+    if (!(await cue()).includes('(→)') || (await cue()).includes('←')) throw Error('Expected only the unchecked direction: '+await cue())
+    await page.keyboard.down('ArrowRight')
+    await frames(3)
+    await page.keyboard.up('ArrowRight')
+    if (!(await cue()).includes(watch)) throw Error('Missing moving traffic prompt: '+await cue())
     await page.reload()
     await pick.selectOption('course-braking-wet')
     let baseline, swept
