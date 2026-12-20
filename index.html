@@ -1270,6 +1270,10 @@
       <h3 id="exam-history-title">Koehistoria</h3>
       <p id="exam-history-status" role="status" tabindex="-1"></p>
       <div id="exam-history-content" hidden>
+        <button id="history-repair-exams" type="button" class="secondary" aria-describedby="history-repair-help" hidden></button>
+        <input id="history-results-file" type="file" accept="application/json,.json" hidden>
+        <p id="history-repair-help" hidden></p>
+        <p id="history-repair-status" role="status" tabindex="-1" hidden></p>
         <p id="exam-readiness"></p>
         <progress id="exam-streak" max="3" value="0" aria-labelledby="exam-readiness"></progress>
         <button id="history-resume-reflection" type="button" class="secondary" aria-controls="history-reflection" hidden></button>

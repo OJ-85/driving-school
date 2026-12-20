@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { referenceExam } from '../scripts/reference-exam'
 import { examAttempt, packExamStages, type ExamAttempt, type ExamKind, type ExamReplayArchive } from '../src/learning/exam'
-import { readExamBackup } from '../src/learning/exam-backup'
+import { readExamBackup, readResultBackup, repairResult } from '../src/learning/exam-backup'
 import { backupExams } from '../src/learning/exam-import'
 import { validExamArchive } from '../src/learning/exam-archive'
 import { ExamImportError, exportVersion, NewerExportError } from '../src/learning/save-format'
@@ -32,6 +32,39 @@ it('accepts a complete two-stage export without needing the original self-assess
   const file = JSON.parse(JSON.stringify(backup(attempt,stages)))
   file.progress['exam-replays'].reverse()
   expect(readExamBackup(file,{...attempt,answers:new Map()})).toEqual(stages)
+})
+
+it('isolates requested results, skipping ambiguous IDs even when only one copy is valid',()=>{
+  const file=backup(attempt,stages)
+  const rows=file.progress['exam-attempts']
+  const ids=new Set([attempt.id,'corrupt'])
+  rows.push({key:'corrupt',value:{...attempt,id:'corrupt',ticks:-1}},{key:'new',value:{...attempt,id:'new'}})
+  expect([...readResultBackup(file,ids).keys()]).toEqual([attempt.id])
+  rows.push({key:attempt.id,value:{...attempt,ticks:-1}})
+  expect(readResultBackup(file,ids).size).toBe(0)
+  expect(()=>readResultBackup({...file,version:exportVersion+1},ids)).toThrow(NewerExportError)
+})
+
+it('can recover a legacy date but never substitutes answers, verdict, duration or a healthy row',()=>{
+  const local={...attempt,kind:undefined,endedAt:NaN,practiceId:'local',answers:{partial:4}}
+  expect(repairResult(local,{...attempt,answers:new Map()})).toEqual({...local,endedAt:attempt.endedAt})
+  for (const row of [undefined,attempt,{...local,id:'other'},{...local,ticks:attempt.ticks+1},
+    {...local,reason:'Other reason'},{...local,kind:'full'},{...local,newField:3}])
+    expect(repairResult(row,attempt)).toBeUndefined()
+})
+
+it('requires corroborating local stages for missing grades and protects each intact grade',()=>{
+  const summaries=stages.map(stage=>stage.summary)
+  const missing={...attempt,scores:attempt.scores.slice(1)}
+  expect(repairResult(missing,attempt,summaries)).toEqual(attempt)
+  expect(repairResult(missing,attempt)).toBeUndefined()
+  expect(repairResult(missing,attempt,[])).toBeUndefined()
+  expect(repairResult({...missing,endedAt:attempt.endedAt+1},attempt,summaries)).toBeUndefined()
+  const conflict=structuredClone(attempt)
+  conflict.scores[1].grade=attempt.scores[1].grade===4?5:4
+  expect(repairResult({...missing,scores:conflict.scores.slice(1)},attempt,summaries)).toBeUndefined()
+  expect(repairResult({...missing,scores:[]},conflict,summaries)).toBeUndefined()
+  expect(repairResult({...conflict,endedAt:-1},attempt)).toBeUndefined()
 })
 
 it('checks one stage before playback, retaining older summaries without a duration',()=>{

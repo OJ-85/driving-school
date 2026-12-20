@@ -7,7 +7,7 @@ import { ExamImportError, readBackupAnswers } from './save-format'
 
 type Row = {key: IDBValidKey, value: unknown}
 
-function sameExam(value:unknown,attempt:ExamAttempt) {
+export function sameExam(value:unknown,attempt:ExamAttempt) {
   return isPlainObject(value) && value.id === attempt.id && value.endedAt === attempt.endedAt &&
     value.ticks === attempt.ticks && (value.kind ?? 'short') === (attempt.kind ?? 'short') &&
     (isPlainObject(value.route) ? value.route.seed : undefined) === attempt.route?.seed

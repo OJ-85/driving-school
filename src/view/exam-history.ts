@@ -19,6 +19,9 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
   const resume = el('history-resume-reflection')
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
+  const repair = el('history-repair-exams') as HTMLButtonElement
+  const resultFile = el('history-results-file') as HTMLInputElement
+  const repairStatus = el('history-repair-status')
   const replayStatus = el('history-exam-replay-status')
   const restore = el('history-exam-restore') as HTMLButtonElement
   const file = el('history-exam-file') as HTMLInputElement
@@ -80,8 +83,41 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     return copy[attempt.kind ?? 'short'] + ' · ' + (!attempt.answers ? copy.pending : attempt.reason ? copy.failed : copy.passed)
   }
 
+  repair.onclick = () => resultFile.click()
+  function startRequest() {
+    repair.disabled = false
+    repairStatus.hidden = true
+    return ++generation
+  }
+  async function repairResults(backup:File,ids:ReadonlySet<string>) {
+    const request = generation, selected = picker.value
+    const current = () => dialog.open && request === generation && selected === picker.value
+    const copy = examResultText[preferredLanguage()]
+    repair.disabled = true
+    repairStatus.hidden = false
+    repairStatus.textContent = copy.repairReading
+    let writing = false
+    try {
+      const {readResultBackup,restoreResults} = await import('../learning/exam-backup')
+      const results = readResultBackup(JSON.parse(await backup.text()),ids)
+      if (!current()) return
+      writing = true
+      const count = await restoreResults(results,current)
+      if (!current()) return
+      if (count) return refresh(selected || undefined,undefined,count)
+      repairStatus.textContent = copy.repairInvalid
+    } catch {
+      if (current()) repairStatus.textContent = writing ? copy.repairFailed : copy.repairInvalid
+    } finally {
+      if (current()) {
+        repair.disabled = false
+        repair.focus()
+      }
+    }
+  }
+
   async function restoreBackup(attempt:ExamAttempt,index:number,backup:File) {
-    const request = ++generation
+    const request = startRequest()
     const current = () => dialog.open && request === generation && picker.value === attempt.id
     const copy = examResultText[preferredLanguage()]
     restore.disabled = true
@@ -108,7 +144,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     }
   }
   async function select(focusId?:string,restored=false) {
-    const request = ++generation
+    const request = startRequest()
     const section = el('history-exam-stages'), list = el('history-exam-runs')
     replayStatus.textContent = ''
     replayStatus.classList.remove('restored')
@@ -196,7 +232,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
   }
 
   async function openReplay(attempt:ExamAttempt,index:number,origin:string,summaries:ExamReplaySummary[],language:LessonLanguage,tick?:number) {
-    const request = ++generation
+    const request = startRequest()
     const {id} = attempt
     try {
       const saved = recordings.get(id)?.stages[index]?.replay ?? await readExamReplay(id,index)
@@ -221,8 +257,8 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     }
   }
 
-  async function refresh(selectedId?: string,focusId?:string) {
-    const request = ++generation
+  async function refresh(selectedId?: string,focusId?:string,repaired=0) {
+    const request = startRequest()
     const language = preferredLanguage(), copy = examResultText[language]
     const date = new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'})
     const heading = el('exam-history-title')
@@ -231,6 +267,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     picker.labels![0].textContent = copy.chooseTest
     status.textContent = copy.loading
     el('exam-history-content').hidden = true
+    resultFile.onchange = null
     await Promise.all([
       ...[...recordings.keys()].filter(id => !pending.has(id)).map(persistRecordings),
       ...[...pending.values()].map(persist),
@@ -254,6 +291,17 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
       : history?.latestDamage !== undefined ? copy.partialHistory
       : rows.length ? copy.count+' · '+rows.length : copy.empty
     el('exam-history-content').hidden = false
+    const ids = history?.damagedIds
+    repair.hidden = el('history-repair-help').hidden = !ids?.size
+    if (ids?.size) {
+      repair.textContent = copy.repairResults
+      el('history-repair-help').textContent = copy.repairHelp
+      resultFile.onchange = () => {
+        const chosen = resultFile.files?.[0]
+        resultFile.value = ''
+        if (chosen && dialog.open) void repairResults(chosen,ids)
+      }
+    }
     el('exam-history-picker').hidden = !rows.length
     unfinished = rows.find(attempt => !attempt.answers)
     if (unfinished) resume.textContent = [copy.resumeReflection,copy[unfinished.kind ?? 'short'],date.format(unfinished.endedAt)].join(' · ')
@@ -268,7 +316,13 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
         status.focus()
       }
     }
-    await select(focusId)
+    const selectionReady = select(focusId)
+    if (repaired) {
+      repairStatus.hidden = false
+      repairStatus.textContent = copy.resultsRepaired+' · '+repaired
+      repairStatus.focus()
+    }
+    await selectionReady
   }
 
   picker.addEventListener('change', () => void select())
