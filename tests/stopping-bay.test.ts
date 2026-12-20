@@ -6,7 +6,7 @@ import {prepareCourseCollisions} from '../src/sim/course-collisions'
 import {startPractice,stepPractice,type PracticeState} from '../src/sim/practice'
 import {newRecording} from '../src/sim/replay'
 import {stopMargins,stopPrompt} from '../src/sim/stop-bay'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {HZ,neutral,type Input} from '../src/sim/vehicle'
 import {handlingCue} from '../src/view/handling-cues'
 import {stoppingGuide} from '../src/view/stopping-guide'
 import {replayDrive} from './rule-pair'
@@ -35,6 +35,19 @@ for(const analog of [false,true]) it.each([1.5,2.4,6,9])('stops inside the bay a
     expect(stopMargins(state).inside).toBe(true)
     expect(assess(state).events).toEqual([])
   }
+})
+
+it.each([0,HZ/4,HZ/2])('fits the whole car after braking %s ticks after the first visible cue at full speed',delay=>{
+  let prompt:number|undefined
+  const {state}=drive(s=>{
+    if(prompt===undefined && handlingCue(s,'fi',defaultLabel).startsWith('Jarruta nyt')) prompt=s.tick
+    const brake=prompt!==undefined && s.tick>=prompt+delay
+    return {brake,gas:!brake}
+  })
+  expect(prompt).toBeDefined()
+  expect(stopMargins(state).inside).toBe(true)
+  expect(state).toMatchObject({outcome:'finished',speed:0,gear:'D',contact:null})
+  expect(assess(state).events).toEqual([])
 })
 
 it('measures from the frame before the pedal press and ignores selecting D at rest',()=>{

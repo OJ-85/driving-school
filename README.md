@@ -472,7 +472,7 @@ Voit myös valita tehtäväluettelon alta **Ohita tämä tunti** ja vahvistaa tu
 
 Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 tai 3 tarkistaaksesi vasemman sivupeilin, taustapeilin tai oikean sivupeilin. Q ja E näyttävät näkymän olan yli. Uusinnan katsehavaintovalikko siirtää suoraan tallennettuun tarkistukseen. Peilien kevyt asetus puolittaa kuvien leveyden ja päivitystiheyden.
 
-Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
+Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Kun näet ohjeen **Jarruta nyt**, vapauta kaasu ja jarruta. Pysähdy ensin kokonaan keltaiseen ruutuun. Tee takatilan tarkistukset, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
 
 Kun olet pysähtynyt keltaiseen ruutuun, tarkista peili ja katso olan yli auton ollessa paikallaan. Jos ajat vielä eteenpäin, tee tarkistukset uudelleen ennen peruutusta. Uusinta näyttää, mikä tarkistus puuttui peruutuksen alkaessa. Voit harjoitella sitä erikseen suorassa peruutuksessa.
 
