@@ -274,7 +274,7 @@ function openFailurePack(pack: FailurePackId) {
 }
 const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),id => path.openStandalone(id),
   (id,origin,record,summary,language,tick) => openSavedReplay(record,summary.assessment,language,
-    displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },tick))
+    displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },{tick}))
 const selfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
@@ -465,7 +465,7 @@ const review = createReview(() => { live.dirty = true }, sound.activate, sound.h
 // The replay can belong to a different exercise than the underlying screen.
 let externalReplay: { source:'history' | 'example', previous:'ready' | 'result', language:LessonLanguage, onClose:()=>void } | undefined
 function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
-  onClose:()=>void, tick?:number, retry?:RetryControls) {
+  onClose:()=>void, {tick,retry,dailyDay}:{tick?:number, retry?:RetryControls, dailyDay?:number}) {
   if (mode !== 'ready' && mode !== 'result') return
   const copy = assessmentText[language]
   review.open(record,tick,assessment,retry,language)
@@ -475,7 +475,8 @@ function openSavedReplay(record:Recording, assessment:DriveReport['assessment'],
   title.lang = stage.lang = primary.lang = language
   title.textContent = titleText
   description.lang = language
-  stage.textContent = copy.savedReplay
+  stage.textContent = dailyDay === undefined ? copy.savedReplay
+    : copy.savedReplay + ' · ' + driveHistoryText[language].daily + ' ' + reviewDateLabel(dailyDay,language)
   primary.textContent = copy.toProgress
   el('play').focus()
 }
@@ -483,7 +484,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    () => { void history.open(report.id) },tick,retryControls(record,language,report.retryFromTick))
+    () => { void history.open(report.id) },{tick,retry:retryControls(record,language,report.retryFromTick),dailyDay:report.dailyDay})
   return tick!==undefined ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)

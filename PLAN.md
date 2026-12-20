@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Päivän haasteen tunnistaminen uusinnassa (10.8 ja 16.9–16.10).** Tallennetun ajon uusinta näyttää haasteen alkuperäisen päivän tuntikielellä. Suomen keskiyön yli jatkuva ajo säilyttää saman päivän, vaikka seuraava tehtävä on jo vaihtunut. Paikallinen selainkoe tarkistaa kolmella kielellä ajon, jarrutuspalautteen ja paluun samaan historiatietoon toisella aikavyöhykkeellä useita päiviä myöhemmin.
+
 **Päivätyn opettajalinkin sisältö (15.3, 15.5 ja 16.9–16.10).** Oppilas voi jättää viiden viimeisimmän ajon tiedot pois. Suoritettujen oppituntien määrä sekä koeajojen määrä ja viimeisimmän koeajon tiedot vaativat omat valintansa. Muutos tyhjentää vanhan linkin ja esikatselun. Päivittyvän linkin laajempi sisältö kerrotaan erikseen. Selainkoe tarkistaa kaikilla kolmella kielellä kahdeksan valintayhdistelmän osoitteet ja näkymät erillisessä opettajan profiilissa.
 
 **Katseen suunta ja tekstitys (3.3, 9.2 ja 16.9–16.10).** Pidä ajon aikana katseen suunta näkyvissä tekstityksen, sijainnin, peilien ja mittariston rinnalla. Tarkista molemmat sivut ja katveet sekä kolme peiliä suojatiellä ja harjoitusradalla viidessä ikkunakoossa ja kolmella kielellä.
