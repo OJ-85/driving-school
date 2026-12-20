@@ -229,6 +229,49 @@ it('distinguishes a late look from a side check and leaves the empty crossing em
   expect(replay.describe(frames.at(-1)!).message).toContain('without checking the right')
 })
 
+it('keeps the wiper setting from each look, even if a driver changes it during a conflict',()=>{
+  const record=newRecording(85,'koivula-rain-yield')
+  record.inputs=Array.from({length:400},(_,i)=>({
+    ...neutral,gas:true,look:i===0 || i===211 ? -1 : i===198 || i===210 ? 1 : 0,
+    wipers:i>=12 && i<200,
+  }))
+  const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+  const guide=junctionGuide(frames,'en',record.inputs)!
+  expect(guide.timeline.filter(m=>m.key.startsWith('late-'))).toEqual([
+    {key:'late-right',tick:199,label:'Late look · Right'},
+  ])
+  expect(guide.describe(frames[1]).reading).toContain('Left · Wipers off')
+  expect(guide.describe(frames[191]).reading).toContain('Left · Wipers off')
+  expect(guide.describe(frames[0]).reading).not.toContain('Wipers off')
+  expect(guide.describe(frames[191]).reading).not.toContain('after entry')
+  expect(guide.describe(frames[192]).reading).toContain('Left · 3.18 s before entry · Wipers off\nRight · No check')
+  expect(guide.describe(frames[198]).reading).not.toContain('Wipers on')
+  expect(guide.describe(frames[199]).message).toContain('Late look · Right')
+  expect(guide.describe(frames[199]).message).toContain('from the left')
+  expect(guide.describe(frames.at(-1)!).reading).toContain('Right · 0.12 s after entry · Wipers on')
+  expect(frames.at(-1)!.sawRight).toBe(false)
+  expect(frames.at(-1)!.rain?.wipers).toBe(false)
+})
+
+it.each(['koivula-yield','koivula-right','koivula-stop','koivula-snowbank-yield'])(
+  'uses the simulator verdict for a %s side look on the entry tick',id=>{
+    const record=newRecording(85,id)
+    const entry=junctionReplay(drive(0,id))!.moments.entry!
+    record.inputs=Array.from({length:400},(_,i)=>({
+      ...neutral,gas:true,look:i===0 ? -1 : i>=entry-1 ? 1 : 0,
+    }))
+    const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+    const guide=junctionGuide(frames,'en',record.inputs)!
+    const late=guide.timeline.filter(m=>m.key==='late-right')
+    const obstructed=id==='koivula-stop' || id==='koivula-snowbank-yield'
+    expect(frames[entry].sawRight).toBe(!obstructed)
+    expect(late.map(m=>m.tick)).toEqual(obstructed ? [entry] : [])
+    const reading=guide.describe(frames[entry]).reading
+    expect(reading).toContain(obstructed ? 'Right · Late look · at entry' : 'Right · at entry')
+    if(obstructed) expect(reading).toContain('Left · View blocked')
+    expect(reading).not.toContain('Wipers')
+  })
+
 it('honours the last accepted step and ignores repeat glances after a successful scan',()=>{
   const record=newRecording(85,'koivula-empty')
   record.inputs=Array.from({length:960},(_,i)=>({...neutral,gas:true,look:i===0 || i>191 ? 1 : i===191 ? -1 : 0}))

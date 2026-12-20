@@ -1,0 +1,75 @@
+import {emptyScanSummary,junctionReplayText} from '../content/junction-replay-text'
+import {visibilityText} from '../content/cockpit-language'
+import type {LessonLanguage} from '../content/lesson-translations'
+import {residentialCueText} from '../content/residential-cue-text'
+import type {State} from '../sim/intersection'
+import type {Session} from '../sim/replay'
+import {HZ} from '../sim/vehicle'
+import type {JunctionReplay} from './junction-replay'
+
+const sides=['left','right'] as const
+type Side=typeof sides[number]
+
+export function junctionScanGuide(frames:readonly Session[],{moments,junction}:JunctionReplay,language:LessonLanguage) {
+  const {entry}=moments
+  const copy=junctionReplayText[language]
+  const {scan}=copy
+  const late:Partial<Record<Side,number>>={}
+  const wipers:Partial<Record<Side,string>>={}
+  const timeline:{tick:number,key:string,label:string}[]=[]
+  let previous:State['gaze']|undefined
+  for(const frame of frames) {
+    if(frame.world!=='street') continue
+    const {gaze,tick}=frame
+    const newLook=gaze!==previous
+    previous=gaze
+    if(gaze!=='left' && gaze!=='right') continue
+    // At the entry tick use the simulator's verdict. Holding a blocked
+    // glance past the edge does not constitute a second look.
+    if(moments[gaze]===undefined && late[gaze]===undefined && newLook && entry!==undefined && tick>=entry) {
+      late[gaze]=tick
+      timeline.push({tick,key:'late-'+gaze,label:scan.late+' · '+copy[gaze]})
+    }
+    if(frame.rain && tick===(moments[gaze] ?? late[gaze])) {
+      const text=visibilityText[language]
+      wipers[gaze]=frame.rain.wipers ? text.wipersOn : text.wipersOff
+    }
+  }
+
+  function timing(tick:number,edge:number) {
+    if(tick===edge) return scan.entry
+    const seconds=(Math.abs(tick-edge)/HZ).toLocaleString(language,{maximumFractionDigits:2})
+    return seconds+' s '+(tick<edge ? scan.before : scan.after)
+  }
+
+  // Format the two readings once. While scrubbing, only reveal a look
+  // after its recorded tick and only compare times once the car enters.
+  const checks=sides.map(side=>{
+    const look=moments[side] ?? late[side]
+    const blocked=side==='left' && moments.blocked!==undefined
+    const missing=copy[side]+' · '+(blocked ? copy.obscured : copy.missing)
+    const approach=wipers[side] ? copy[side]+' · '+wipers[side] : undefined
+    const atEdge=look===entry && late[side]===look
+    const result=look===undefined || entry===undefined ? missing :
+      [copy[side],atEdge && scan.late,timing(look,entry),wipers[side]].filter(Boolean).join(' · ')
+    return {look,missing,approach,result}
+  })
+
+  function describe(frame:State,reading:string,message:string) {
+    const {tick,sawLeft,sawRight}=frame
+    if(entry===undefined || tick<entry) {
+      if(junction==='empty') message=sawLeft && sawRight ? residentialCueText[language].checked :
+        sawLeft ? scan.lookRight : sawRight ? scan.lookLeft : copy.phase.emptyApproach
+      for(const {look,approach} of checks) {
+        if(look!==undefined && tick>=look && approach) reading+='\n'+approach
+      }
+      return {message,reading}
+    }
+    const lines=checks.map(({look,missing,result})=>look!==undefined && look<=tick ? result : missing)
+    const marker=timeline.find(event=>event.tick===tick)
+    if(junction==='empty') message=emptyScanSummary(language,frame)
+    if(marker) message+=' '+marker.label
+    return {message,reading:[reading,...lines].join('\n')}
+  }
+  return {timeline,describe}
+}
