@@ -72,6 +72,9 @@ async function render() {
     // A bare page is not an error: it explains how to get a link instead.
     el('report-status').textContent = fragment ? message : ''
     el('report-grades').replaceChildren()
+    el('report-window').replaceChildren()
+    el('report-lessons').replaceChildren()
+    el('report-exam').replaceChildren()
     el('report-observations').replaceChildren()
     el('report-recent').replaceChildren()
     return

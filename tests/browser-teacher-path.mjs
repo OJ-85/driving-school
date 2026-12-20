@@ -10,7 +10,7 @@ export default async function teacherPath(page, base) {
   await page.locator('#report-path-section').waitFor()
   assert.equal(await page.locator('#report-lessons').textContent(), 'Opetuspolun tunteja suoritettu 5/12.')
   assert.match(await page.locator('#report-exam').textContent(), /^Viimeisin täysi koeajo .*: hylätty\. Koeajoja yhteensä 2\.$/)
-  await page.locator('#report-path-section').screenshot({ path: '/tmp/teacher-path.png' })
+  if (process.env.SHARING_SHOTS) await page.locator('#report-path-section').screenshot({ path: 'output/teacher-path.png' })
   await page.goto(new URL('opettaja.html?lang=en#' + encode(core), base).href)
   await page.locator('#report').waitFor()
   assert.ok(await page.locator('#report-path-section').isHidden(), 'Older links have no path section')

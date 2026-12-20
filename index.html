@@ -1304,16 +1304,22 @@
     <div id="history-content" hidden>
       <details id="share-progress">
         <summary>Jaa edistyminen opettajalle</summary>
-        <p>Linkin saaja näkee tallennettujen ajojen määrän, osa-alueiden viimeisimmät arvosanat ja toistuvat havainnot. Viidestä viimeisimmästä ajosta näkyvät myös ajankohta, harjoitus, mahdollinen tuntinumero, tulos ja havaintojen määrä. Linkki näyttää tilanteen luontihetkellä. Myöhemmistä ajoista voit luoda uuden linkin.</p>
+        <p></p>
+        <fieldset id="share-options">
+          <legend></legend>
+          <label><input id="share-recent" type="checkbox" autocomplete="off" checked> <span></span></label>
+          <label><input id="share-lessons" type="checkbox" autocomplete="off"> <span></span></label>
+          <label><input id="share-exam" type="checkbox" autocomplete="off"> <span></span></label>
+        </fieldset>
         <button type="button" class="secondary" id="create-share">Luo lukulinkki</button>
-        <button type="button" class="secondary" id="manage-instructor-link" hidden></button>
         <div id="share-result" hidden>
           <label for="share-url">Opettajan lukulinkki</label>
           <input type="url" readonly id="share-url">
           <button type="button" class="secondary" id="copy-share">Kopioi linkki</button>
           <a id="preview-share" target="_blank" rel="noopener noreferrer">Avaa opettajan näkymä uudessa välilehdessä</a>
-          <p id="share-status" role="status"></p>
         </div>
+        <p id="share-status" role="status"></p>
+        <button type="button" class="secondary" id="manage-instructor-link" hidden></button>
       </details>
       <h3 id="history-trends-title">Osa-alueiden kehitys</h3>
       <p id="history-weakest" hidden></p>
