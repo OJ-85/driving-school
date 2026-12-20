@@ -30,8 +30,20 @@ async root => {
     const captions = await figures.locator('figcaption').allTextContents()
     assert(captions.join('/') === 'Märkä asfaltti/Kuiva asfaltti','Wrong comparison labels')
     const alts = await figures.locator('img').evaluateAll(imgs => imgs.map(img => img.alt))
+    assert(await figures.locator('img').evaluateAll(imgs => imgs.length===2 && imgs.every(img=>{
+      const bounds=img.getBoundingClientRect()
+      return img.getAttribute('width')==='800' && img.getAttribute('height')==='600' &&
+        bounds.width>0 && Math.abs(bounds.height-bounds.width*0.75)<1
+    })),'Wrong dimensions for mobile comparison images')
     assert(alts[0].includes('16 km/h') && alts[1].includes('9 kilometriin tunnissa'),'Wrong wet/dry frames')
     assert(await media.evaluate(el => el.scrollWidth <= el.clientWidth + 1),'Picture pair overflows on mobile')
+    const zoom=media.getByRole('button',{name:'Näytä täysikokoisena · Kuiva asfaltti'})
+    await zoom.click()
+    const widths=await figures.locator('img').evaluateAll(imgs=>imgs.map(img=>img.clientWidth))
+    assert(widths[0]<390 && widths[1]===800,'Zoom should affect just the chosen comparison image')
+    assert(await media.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Zoom changed the page width')
+    await media.getByRole('button',{name:'Sovita kuva · Kuiva asfaltti'}).click()
+    assert(await figures.nth(1).locator('img').evaluate(node=>node.clientWidth<390),'Pair did not fit again')
     await description.locator('summary').click()
     const text = await description.locator('p').innerText()
     assert(alts.every(alt => text.includes(alt)),'Missing description for a frame')
@@ -41,6 +53,7 @@ async root => {
     const fallback = await description.locator('p').innerText()
     assert(fallback.includes('26 km/h') && fallback.includes('23 km/h'),'Incomplete ice/snow fallback')
     assert(await media.locator('img').count() === 0,'Failed comparison left a stale image')
+    assert(await media.locator('#theory-picture button').count()===0,'Failed comparison left a zoom button')
     await page.locator('#te-answers input').nth(1).check()
     await page.locator('#te-next').click()
     await media.locator('img').waitFor()

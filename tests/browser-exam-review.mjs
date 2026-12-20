@@ -153,6 +153,12 @@ export default async function examReview(root,base) {
         assert.equal(await field('theory-picture').locator('figcaption').count(),2)
         assert.equal(await field('theory-picture').getAttribute('lang'),language)
         if(language==='sv') assert.match(await images.nth(1).getAttribute('alt'),/^Vita streckade linjer/)
+        const beforeZoom=await saved()
+        await field('theory-picture').locator('button').first().click()
+        assert.equal(await images.first().evaluate(img=>img.clientWidth),800)
+        assert.equal(await saved(),beforeZoom)
+        await page.keyboard.press('Escape')
+        assert.ok(await images.first().evaluate(img=>img.clientWidth<800))
       }
       assert.equal(await field('te-review-reason').innerText(),await link(15).locator('..').locator('p').last().textContent())
       assert.equal(await field('te-review-law').getAttribute('href'),await link(15).locator('..').locator('a').getAttribute('href'))
