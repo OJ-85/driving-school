@@ -212,6 +212,8 @@ Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrut
 
 Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.
 
+Kun avaat saman ajon uusinnan samankokoisessa työpöytäikkunassa, kartan tekijätieto mahtuu näkyviin ohjaamokuvan korkeutta muuttamatta. Pienessä työpöytäikkunassa mittariston kytkimet pysyvät omalla rivillään myös uusinnassa. Ne näyttävät tallennetun tilan, ja niitä voi käyttää vain ajon aikana.
+
 Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.
 
 Jos selain ei tue Web Audio -rajapintaa, **Asetukset → Ääni** näyttää asiasta ilmoituksen. Voit lukea esimerkkiohjeen ja seurata reittiohjeita ajon aikana tekstityksen avulla. Ajoäänien, opettajan puheen ja vilkun äänen valinnat säilyvät, vaikka niitä ei voi tässä selaimessa muuttaa. Äänenvoimakkuus ja puhutut reittiohjeet vaikuttavat edelleen kartan reittiesikatseluun, jos laitteessa on valitun kielen puheääni.

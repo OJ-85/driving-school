@@ -568,7 +568,10 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
 @media(min-width:761px), (min-width:560px) and (max-height:479px) {
   body:has(#drive-panel[data-mode=replay]){display:grid;grid-template-rows:auto minmax(15rem,1fr) auto;height:100svh}
   main:has(#drive-panel[data-mode=replay]){height:auto;min-height:0;grid-template-rows:minmax(0,1fr)}
-  main:has(#drive-panel[data-mode=replay])+.map-credit{padding-block:.15rem}
+  /* Split the live 4.5rem header allowance with the map credit so the
+     recorded driver view keeps the same projection as the original drive. */
+  header:has(+ main #drive-panel[data-mode=replay]){height:3rem}
+  main:has(#drive-panel[data-mode=replay])+.map-credit{padding-block:0;line-height:1.5rem}
   .viewport:has(+ #drive-panel[data-mode=replay]){height:100%;min-height:0}
 }
 @media(min-width:560px) and (max-width:760px) and (max-height:479px) {
@@ -598,8 +601,14 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 #grip-warning{color:#ffd27a;font-weight:700}
 #road-caption{position:absolute;left:50%;bottom:6.5rem;transform:translateX(-50%);max-width:min(40rem,86%);background:rgba(10,22,18,.86);color:#fff;padding:.45rem .8rem;border-radius:.4rem;font-size:1.05rem;line-height:1.35;z-index:4;pointer-events:none;text-align:center}
 #road-caption .speaker{display:block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffd27a}
-/* Keep active switches visible in a replay, leaving room for the gauges. */
-.viewport:has(+ #drive-panel[data-mode=replay]) .instrument > button:disabled[aria-pressed=false]{display:none}
+/* When the dashboard has its own row, keep even inactive switches in place
+   during replay. Removing them would resize the road mid-recording. */
+@media(min-width:761px) and (max-width:1100px), (min-width:761px) and (max-height:680px){
+  .viewport:has(+ #drive-panel[data-mode=replay]) .instrument > button:disabled[aria-pressed=false]{background:transparent;color:#c0cec8;border-color:#789787}
+}
+@media(max-width:760px), (min-width:1101px) and (min-height:681px){
+  .viewport:has(+ #drive-panel[data-mode=replay]) .instrument > button:disabled[aria-pressed=false]{display:none}
+}
 /* In a compact cockpit the controls wrap. Give them space below the road
    and anchor the mirrors and captions to the same grid cell as the canvas. */
 @media(max-width:1100px),(max-height:680px){
@@ -620,6 +629,9 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 /* Keep the road height steady when an indicator lights up beside the tip. */
 @media(max-width:620px),(min-width:761px) and (max-width:950px){
   .viewport:has(+ #drive-panel[data-mode=drive]) .gauges{flex-basis:100%}
+}
+@media(min-width:761px) and (max-width:950px){
+  .viewport:has(+ #drive-panel[data-mode=replay]) .gauges{flex-basis:100%}
 }
 @media(max-width:480px),(min-width:761px) and (max-width:820px){
   .viewport:has(+ #drive-panel[data-mode=drive]) .mirror:not(.center) span{
