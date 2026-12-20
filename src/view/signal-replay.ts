@@ -3,11 +3,14 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {lightsAt,stopLineGap,type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import {signalStoppingDistance,type Light} from '../sim/traffic-lights'
+import {replayTime} from './replay-time'
 import {replayUnits} from './replay-units'
 
 const text={
   fi:{
     title:'Liikennevalo ja pysäytysviiva',stop:'Auto pysähtyi',cross:'Etupuskuri ylitti viivan',
+    waiting:'Paikallaan',start:'Liikkeellelähtö',
+    ready:'Punainen ja keltainen palavat yhtä aikaa. Tarkista etäisyys pysäytysviivaan.',
     red:'Vertaa etupuskurin paikkaa pysäytysviivaan. Valo on vielä punainen.',
     green:'Katso, onko risteävä liikenne ehtinyt pois ajolinjaltasi.',
     onset:'Juuri ennen keltaista viivalle oli matkaa',estimate:'Pelin arvio pysähtymismatkasta',
@@ -16,6 +19,8 @@ const text={
   },
   sv:{
     title:'Trafiksignalen och stopplinjen',stop:'Bilen stannade',cross:'Främre stötfångaren passerade linjen',
+    waiting:'Stillastående',start:'Start efter stopp',
+    ready:'Rött och gult lyser samtidigt. Kontrollera avståndet till stopplinjen.',
     red:'Jämför stötfångarens läge med stopplinjen. Signalen visar fortfarande rött.',
     green:'Se om den korsande trafiken har hunnit undan.',
     onset:'Avstånd till linjen precis före gult',estimate:'Beräknad stoppsträcka i spelet',
@@ -24,6 +29,8 @@ const text={
   },
   en:{
     title:'Traffic light and stop line',stop:'Car stopped',cross:'Front bumper crossed the line',
+    waiting:'Stationary',start:'Moved off',
+    ready:'Red and amber are lit together. Check the distance to the stop line.',
     red:'Compare the front bumper with the stop line. The light is still red.',
     green:'Check whether crossing traffic has cleared your path.',
     onset:'Distance to the line just before amber',estimate:'Estimated stopping distance in the game',
@@ -50,6 +57,7 @@ export function signalReplay(frames:readonly Session[],language:LessonLanguage) 
   const copy=text[language],cue=cityCueText[language],{distance}=replayUnits(language)
   const timeline:{key:string,tick:number,label:string}[]=[]
   const phases:{tick:number,message:string}[]=[]
+  const stops:{tick:number,departure?:{tick:number,label:string}}[]=[]
   let previous:State|undefined, priorLight:Light|undefined
   for(const frame of frames) {
     if(frame.world!=='street' || frame.tick===previous?.tick) continue
@@ -57,9 +65,16 @@ export function signalReplay(frames:readonly Session[],language:LessonLanguage) 
     const gap=stopLineGap(frame.z)
     if(light!==priorLight) {
       const message=light==='amber' && previous ? amberDecision(language,stopLineGap(previous.z),previous.speed)
-        : light==='green'?copy.green:copy.red
+        : light==='green'?copy.green:light==='red-amber'?copy.ready:copy.red
       phases.push({tick,message})
       timeline.push({tick,key:'signal-'+light,label:cue.signal+' · '+cue.lights[light]})
+    }
+    // Measure actual movement, including a restart on the same step as the crossing.
+    const stop=stops.at(-1)
+    if(stop && !stop.departure && frame.speed>0) {
+      const label=copy.start+' · '+cue.lights[light]
+      stop.departure={tick,label}
+      timeline.push({tick,key:'signal-start',label})
     }
     if(gap<0) {
       const label=copy.cross+' · '+cue.lights[light]
@@ -70,15 +85,23 @@ export function signalReplay(frames:readonly Session[],language:LessonLanguage) 
       // Later signal changes do not affect a crossing already made.
       break
     }
-    if(previous && previous.speed>0 && frame.speed===0)
+    if(previous && previous.speed>0 && frame.speed===0) {
+      stops.push({tick})
       timeline.push({tick,key:'signal-stop',label:copy.stop+' · '+distance(gap)})
+    }
     previous=frame
     priorLight=light
   }
   phases.reverse()
+  stops.reverse()
   return {title:copy.title,timeline,checks:[],describe(frame:State) {
     const light=lightsAt(frame.junction,frame.tick)!.player
     const phase=phases.find(p=>p.tick<=frame.tick)!
-    return {label:cue.signal+' · '+cue.lights[light],message:phase.message}
+    const detail={label:cue.signal+' · '+cue.lights[light],message:phase.message}
+    const stop=stops.find(s=>s.tick<=frame.tick)
+    if(!stop) return detail
+    const moved=stop.departure && stop.departure.tick<=frame.tick ? stop.departure : undefined
+    const duration=replayTime((moved?.tick ?? frame.tick)-stop.tick,language,false,2)
+    return {...detail,line:copy.waiting+' '+duration+(moved ? '\n'+moved.label : '')}
   }}
 }
