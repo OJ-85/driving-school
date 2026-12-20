@@ -17,8 +17,8 @@ const replayText={
   fi:{
     title:'Kohtaaminen kapealla kadulla',out:'Ennen sivuuttamista',back:'Ennen paluuta',
     own:'Oma auto',other:'Vastaantuleva auto',toSign:'Merkille',
-    parked:(n:number)=>n+'. pysäköity auto',remaining:'Perästä autorivin loppuun',past:'Perä ohittanut autorivin',
-    mirror:'Peili',cleared:'Autorivi jäi taakse',passed:'Vastaantuleva ohitti sinut',
+    parked:(n:number)=>n+'. pysäköity auto',past:'Perä ohittanut autorivin',
+    mirror:'Peili',cleared:'Autorivi jäi taakse',
     before:'Tarkista vasen peili ja katve ennen kuin siirryt sivuuttamaan autoriviä.',
     after:'Tarkista oikea peili ja katve. Odota, että myös auton takaosa on ohittanut viimeisen auton.',
     return:'Näytä oikeaa vilkkua ja palaa omalle puolellesi, kun tilaa on riittävästi.',
@@ -26,8 +26,8 @@ const replayText={
   sv:{
     title:'Möte på en smal gata',out:'Före passagen',back:'Före återgången',
     own:'Din bil',other:'Mötande bil',toSign:'Till märket',
-    parked:(n:number)=>'Parkerad bil '+n,remaining:'Kvar tills bakänden passerat bilraden',past:'Bakänden förbi bilraden',
-    mirror:'Spegel',cleared:'Bilraden är bakom dig',passed:'Den mötande bilen passerade dig',
+    parked:(n:number)=>'Parkerad bil '+n,past:'Bakänden förbi bilraden',
+    mirror:'Spegel',cleared:'Bilraden är bakom dig',
     before:'Kontrollera vänster spegel och döda vinkeln innan du styr ut förbi bilraden.',
     after:'Kontrollera höger spegel och döda vinkeln. Vänta tills också bakänden har passerat den sista bilen.',
     return:'Blinka höger och återgå till din sida när det finns tillräckligt med utrymme.',
@@ -35,8 +35,8 @@ const replayText={
   en:{
     title:'Meeting on a narrow street',out:'Before moving out',back:'Before returning',
     own:'Your car',other:'Oncoming car',toSign:'To sign',
-    parked:(n:number)=>'Parked car '+n,remaining:'Distance until rear clears the row',past:'Rear past the row',
-    mirror:'Mirror',cleared:'Rear cleared the parked cars',passed:'Oncoming car passed you',
+    parked:(n:number)=>'Parked car '+n,past:'Rear past the row',
+    mirror:'Mirror',cleared:'Rear cleared the parked cars',
     before:'Check the left mirror and blind spot before moving out to pass the parked cars.',
     after:'Check the right mirror and blind spot. Wait for the rear of your car to clear the last parked car.',
     return:'Signal right and move back to your side when there is enough room.',
@@ -87,7 +87,7 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
       if(frame.movedOut && !previous.movedOut) mark('moved',copy.moved)
       if(frame.returning && !previous.returning) mark('returned',copy.returned)
       if(behindParkedRow(frame) && !behindParkedRow(previous)) mark('cleared',text.cleared)
-      if(oncomingHasPassed(frame) && !oncomingHasPassed(previous)) mark('passed',text.passed)
+      if(oncomingHasPassed(frame) && !oncomingHasPassed(previous)) mark('passed',copy.passed)
       const traffic=narrowTraffic(frame)
       if(traffic!==narrowTraffic(previous)) mark(traffic,copy.traffic[traffic])
     }
@@ -131,7 +131,7 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
     if(parked) rows.push(text.parked(parked.index+1)+' · '+gap+' '+distance(parked.distance))
     const margin=parkedRowMargin(frame)
     if(approachingLastCar(frame) || (frame.returning && margin<=10)) {
-      rows.push((margin>0 ? text.past : text.remaining)+' · '+distance(Math.abs(margin)))
+      rows.push((margin>0 ? text.past : copy.remaining)+' · '+distance(Math.abs(margin)))
     }
     return rows.join('\n')
   }

@@ -20,7 +20,7 @@ import { fenceSightLine } from '../content/junction-sight'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { approachingCar } from './junction-replay'
 import { course, drills, type CourseVariant } from '../sim/practice'
-import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
+import { narrowStreet, narrowStreetSteering, oncomingHasPassed, parkedRowMargin, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
@@ -502,18 +502,40 @@ export function hasTranslatedStreetPractice(world:string | undefined) {
     || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry' || world==='overtaking' || world==='rural-tour'
 }
 
-export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {
+export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi', coach=true) {
   const sign=narrowRoad.meetings.get(s.scenarioId)?.player.code
   const copy=narrowStreetText[language]
+  if (!coach) return copy.task
   if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.map.parkedZ[0] && shouldWaitForOncoming(s))
     return sign==='B4' ? copy.waitB4 : sign==='B3' ? copy.waitB3 : copy.wait
+
+  const approach = oncomingHasPassed(s) ? copy.passed+'.' : sign ? copy.approach[sign] : copy.task
+  const margin = parkedRowMargin(s)
+  const prepareReturn = approachingLastCar(s)
+  if (!s.movedOut || prepareReturn) {
+    const out = !s.movedOut
+    const controls = cityCueText[language]
+    const side = out ? 'left' : 'right'
+    const position = out ? approach : margin > 0 ? copy.rowClear : copy.hold
+    if (!(out ? s.outMirror : s.backMirror))
+      return position+' '+copy.mirror(controls.side[side],key(out?'mirror-left':'mirror-right',language),key('mirror-center',language))
+    if (!(out ? s.outShoulder : s.backShoulder))
+      return position+' '+controls.laneShoulder(out,key(out?'shoulder-left':'shoulder-right',language),false)
+    // The steering model looks several metres ahead. Wait for the actual
+    // rear corner to clear the last car before suggesting the return.
+    if (!out && margin <= 0)
+      return copy.hold+' '+copy.remaining+' '+(margin > -1 ? '<1' : Math.ceil(-margin))+' m.'
+    if (s.hazardsSince != null) return position+' '+controls.hazards(key('hazardLights',language))
+    if (s.signal !== side)
+      return position+' '+controls.laneSignal(controls.side[side],key(out?'signalLeft':'signalRight',language))
+  }
+  if (s.returning && margin <= 0) return copy.hold+' '+copy.passing
   const steer=narrowStreetSteering(s)
   const steering=residentialCueText[language]
   const guide=steer<0 ? steering.steerLeft(key('steerLeft',language)) : steer>0 ? steering.steerRight(key('steerRight',language)) : steering.release
   if (s.returning) return guide+' '+copy.straighten
-  if (behindParkedRow(s)) return guide+' '+copy.rowClear(key('signalRight',language))
-  if (approachingLastCar(s)) return guide+' '+copy.back(key('mirror-right',language),key('shoulder-right',language))
-  if (!s.movedOut) return guide+' '+copy.approach[sign ?? 'unsigned']+' '+copy.out(key('mirror-left',language),key('shoulder-left',language),key('signalLeft',language))
+  if (prepareReturn) return guide+' '+copy.moveBack
+  if (!s.movedOut) return guide+' '+approach
   return guide+' '+copy.passing
 }
 

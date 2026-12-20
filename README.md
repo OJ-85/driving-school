@@ -586,6 +586,8 @@ Puistoympyrän uusinnassa voit valita aikajanalta vilkun syttymisen, suunnan vai
 
 **Kohtaaminen kapealla kadulla** alkaa Pihlajakadulta. Pysäköity autorivi on omalla puolellasi. Anna vastaantulevalle tilaa. Tarkista peili ja katve ja näytä vilkkua sekä lähtiessäsi vasemmalle että palatessasi oikealle. Uusinnasta voit tarkistaa, minkä pysäköidyn auton kohdalla tila kävi vähiin.
 
+Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet seuraavan puuttuvan tarkistuksen ja siihen määritetyt näppäimet. Peli hyväksyy kummassakin siirtymässä myös taustapeilin. Kun olet tarkistanut peilin ja katveen ennen paluuta, näet, paljonko auton takaosalla on vielä matkaa viimeisen auton ohi. Oikean vilkun ohje tulee vasta, kun koko auto on ohittanut rivin. Arvioi itse, milloin tilaa on riittävästi. Muilla huomautustasoilla näet ajotehtävän ilman vaiheittaista ohjausta.
+
 Pihlajakadun nopeusrajoitus on 30 km/h kaikissa kolmessa harjoituksessa. Mittari korostaa ylityksen. Uusinnassa voit valita ensimmäisen ylityksen aikajanalta ja kokeilla, missä kohdassa kaasua kannattaa keventää. Jos samalla ajolla myös esimerkiksi sivuvara jäi liian pieneksi, **Näytä virhehetki** avaa ensin lähimmän ohituksen.
 
 Pihlajakadun uusinnassa voit valita erikseen peili- ja katvehavainnot ennen sivuuttamista ja ennen paluuta. Puuttuva havainto näkyy ilman aikaleimaa. Yläkuvan keltainen viiva näyttää oman ajolinjasi ja sininen vastaantulijan reitin. Vertaa paluun aloitusta hetkeen, jolloin auton takaosa ohitti viimeisen pysäköidyn auton.

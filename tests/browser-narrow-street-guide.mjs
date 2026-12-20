@@ -47,7 +47,7 @@ export default async function narrowStreetGuide(page,base) {
     await by('exercise').selectOption('koivula-narrow-'+variant)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(priority=>{
+    const prompted=await page.evaluate(priority=>{
       const el=id=>document.getElementById(id)
       const held=new Set()
       function key(code,on) {
@@ -58,7 +58,7 @@ export default async function narrowStreetGuide(page,base) {
       }
       window.advance()
       const gl=document.querySelector('canvas').getContext('webgl2')
-      let back=0,signalled=false
+      let back=false,prompted,remaining=false
       for(let t=0;t<650 && el('review').hidden;t+=4) {
         const cue=el('description').textContent
         key('ArrowUp',!priority || Number(el('speed').textContent)<28)
@@ -68,18 +68,31 @@ export default async function narrowStreetGuide(page,base) {
           key('KeyZ',t===8)
           key('KeyA',cue.startsWith('Steer left'))
           key('KeyD',cue.startsWith('Steer right'))
-          if(cue.includes('Check your right mirror')) back++
-          key('Digit3',back===1)
-          key('KeyE',back===2)
-          const right=!signalled && cue.includes('You have cleared')
+          const mirror=cue.includes('Check your right mirror')
+          back ||= mirror
+          if(mirror && !cue.includes('(Space)')) throw Error('Missing remapped mirror key: '+cue)
+          key('Space',mirror)
+          key('KeyE',cue.includes('right shoulder'))
+          if(cue.includes('Distance until rear clears')) {
+            const strip=el('road-caption')
+            if(strip.hidden || strip.querySelector('.caption-text').textContent!==cue) throw Error('Stale clearance caption')
+            remaining ||= cue.includes('<1 m')
+          }
+          const right=prompted===undefined && cue.includes('You have cleared')
+          if (back && prompted===undefined && cue.startsWith('Steer right'))
+            throw Error('Started the return before signalling and clearing the parked row: '+cue)
           key('KeyX',right)
-          signalled ||= right
+          if(right) {
+            if(!remaining || !cue.includes('Signal right (X)')) throw Error('Missing clearance or signal prompt: '+cue)
+            prompted=t
+          }
         }
         window.advance(4)
         if(t%96===92) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
       for(const code of held) key(code,false)
       if(gl.isContextLost()) throw Error('Narrow street WebGL context lost')
+      return prompted
     },priority)
     assert.ok(await by('review').isVisible(),await text('description'))
     const feedback=await text('feedback-title')
@@ -89,11 +102,16 @@ export default async function narrowStreetGuide(page,base) {
     assert.equal(await by('recorded-routes').getAttribute('display'),'inline')
     assert.equal(await by('left-turn-routes').getAttribute('display'),'none')
     assert.equal(await path('own-path'),'')
+    return prompted
   }
   await page.goto(base+'?seed=fixed')
   await ready()
   await language('en')
-  await drive('priority')
+  await click('open-settings')
+  await page.locator('#keyboard-panel summary').evaluate(node=>node.click())
+  await by('binding-mirror-right').selectOption('Space')
+  await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+  const prompted=await drive('priority')
   assert.equal(await by('junction-guide').locator('[data-moment="speed"]').count(),0)
   assert.equal(await text('meeting-player'),'B3')
   assert.equal(await text('meeting-oncoming'),'B4')
@@ -121,6 +139,8 @@ export default async function narrowStreetGuide(page,base) {
   assert.match(await path('narrow-parked-gap'),/^M.+ L/)
   await visibleExplanation(page)
   assert.ok(back<right && right<cleared && cleared<returned)
+  // The driver samples captions every four simulation steps.
+  assert.ok(prompted>=cleared && prompted<cleared+4 && prompted<returned,JSON.stringify({prompted,cleared,returned}))
   await checkStreet('return',800,620)
   await click('camera')
   assert.equal(await jump('moved'),moved)
@@ -183,5 +203,5 @@ export default async function narrowStreetGuide(page,base) {
   assert.ok(await by('meeting-signs').isHidden())
   assert.doesNotMatch(await text('shared-reading'),/B3|B4|Merkille/)
   assert.equal((await text('shared-reading')).match(/km\/h/g)?.length,2)
-  return {mirror,shoulder,moved,wait,back,right,cleared,returned,impact}
+  return {mirror,shoulder,moved,wait,back,right,cleared,prompted,returned,impact}
 }
