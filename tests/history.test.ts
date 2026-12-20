@@ -239,10 +239,16 @@ describe('shared instructor progress', () => {
     const first = lessons[0]
     const passed = new Set(first.tasks.map((_, index) => taskKey(first, index)))
     const path = { lessons: lessonProgress(passed), exam: examSummary([
-      { endedAt: 10, kind: 'full' as const, reason: 'Hylätty' }, { endedAt: 20, reason: null }]) }
+      { id:'first', endedAt: 10, kind: 'full' as const, reason: 'Hylätty', submitted:true },
+      { id:'next', endedAt: 20, reason: null, submitted:true }]) }
     expect(path.lessons).toEqual({ done: 1, total: lessons.length })
     expect(path.exam).toEqual({ ended: 20, kind: 'short', passed: true, attempts: 2 })
     expect(examSummary([])).toBeUndefined()
+    const pending = { id:'b', endedAt:20, reason:'Keskeytys', submitted:false }
+    const earlier = { id:'a', endedAt:20, reason:null, submitted:true }
+    for (const tests of [[earlier,pending],[pending,earlier]]) {
+      expect(examSummary(tests)).toEqual({ended:20,kind:'short',passed:null,attempts:2})
+    }
     const snapshot = summarizeProgress([inspection(1,false)], 123, undefined, path)!
     expect(snapshot).toMatchObject(path)
     expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)

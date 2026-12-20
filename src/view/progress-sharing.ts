@@ -47,7 +47,10 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
     try {
       if (lessons.checked) path.lessons = lessonProgress(await readProgress())
       if (!needed()) return
-      if (exam.checked) path.exam = examSummary(await readExamAttempts())
+      if (exam.checked) {
+        const tests = await readExamAttempts()
+        path.exam = examSummary(tests.map(({id,endedAt,kind,reason,answers}) => ({id,endedAt,kind,reason,submitted:!!answers})))
+      }
     } catch {
       if (needed()) {
         clearLink()

@@ -27,7 +27,10 @@ export default async function examReflection(page,base) {
     const all=store.getAll()
     all.onsuccess=()=>{
       const [attempt]=all.result
-      store.put({...attempt,id:'older',endedAt:attempt.endedAt-60000})
+      // Older profiles can contain an empty object or a partial Map. Neither
+      // is a submitted reflection and both must accept a later submission.
+      store.put({...attempt,answers:new Map([[attempt.scores[0].area,3]])})
+      store.put({...attempt,id:'older',endedAt:attempt.endedAt-60000,answers:{}})
       const answers=new Map(attempt.scores.map(row=>[row.area,4]))
       store.put({id:'later',kind:'short',endedAt:attempt.endedAt+60000,ticks:54000,
         reason:null,answers,scores:attempt.scores.map(row=>({area:row.area,grade:4}))})
@@ -45,7 +48,7 @@ export default async function examReflection(page,base) {
     await by('open-history').click()
     await picker.waitFor()
     assert.equal(await picker.inputValue(),'later')
-    assert.ok(await by('exam-streak').isHidden())
+    assert.ok(await by('exam-streak').isHidden(),'An incomplete self-assessment unlocked the readiness meter')
   }
   const close=async()=>{
     await page.keyboard.press('Escape')
@@ -117,5 +120,12 @@ export default async function examReflection(page,base) {
   assert.equal(await focus(),'history-exam-selection')
   assert.ok(await resume.isHidden())
   assert.match(await by('exam-readiness').textContent(),/1\/3/)
-  return {languages:3,passStreak:1,recorded:true,missingRecording:true}
+  await page.reload()
+  await by('open-history').click()
+  await picker.waitFor()
+  await picker.selectOption(pendingId)
+  await by('saved-exam-run-0').waitFor()
+  assert.deepEqual(await grades.locator('td:first-of-type').allTextContents(),['3','En osaa arvioida','4','2'])
+  assert.ok(await resume.isHidden())
+  return {languages:3,passStreak:1,recorded:true,missingRecording:true,partialRecovered:true}
 }

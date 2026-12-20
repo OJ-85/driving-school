@@ -96,6 +96,9 @@ test('two devices merge lesson progress, including concurrent and retried reques
   const pending = {id:'exam-000',endedAt:1,ticks:60,reason:null,scores:areas.map(area => ({area,grade:4}))}
   const rated = {...pending,answers:[null,2,3,5]}
   const batch = Array.from({length:examPageSize},(_,i) => ({...pending,id:'exam-'+String(i+1).padStart(3,'0')}))
+  const newest = batch.at(-1)
+  newest.endedAt = 2
+  newest.reason = 'Keskeytys'
   assert.equal((await history(code,{attempts:[pending,...batch]})).status,400)
   for (const bad of [{...rated,answers:[0,1,1,1]},{...rated,scores:[]},{...rated,route:{seed:-1,description:'x'}},{...rated,inputs:[]}]) {
     assert.equal((await history(code,{attempts:[pending,bad]})).status,400)
@@ -167,23 +170,29 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal(firstSummary.drives,1)
   assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','exam','grades','lessons','observations','recent','version'])
   assert.equal(firstSummary.lessons.total,lessons.length)
-  assert.ok(firstSummary.exam.attempts > 1)
+  assert.deepEqual(firstSummary.exam,{ended:2,kind:'short',attempts:batch.length+1,passed:null})
   assert.equal(firstSummary.recent.length,1)
   assert.equal(firstSummary.recent[0].titles.en,'Driving position and pre-drive checks')
   // An existing live reader must receive the new projection even without another upload.
   await stop()
   const legacyDb = new DatabaseSync(join(dir,'accounts.sqlite'))
   try {
-    const {lessons: _lessons, exam: _exam, ...older} = firstSummary
-    const old = {...older, recent:firstSummary.recent.map(({titles, ...drive}) => drive)}
+    const {lessons: _lessons, ...older} = firstSummary
+    const old = {...older, exam:{...firstSummary.exam,passed:false}, recent:firstSummary.recent.map(({titles, ...drive}) => drive)}
     legacyDb.prepare('UPDATE instructor_links SET snapshot=? WHERE snapshot IS NOT NULL AND snapshot != ?')
       .run(Buffer.from(JSON.stringify(old)).toString('base64url'),'')
-    legacyDb.exec('PRAGMA user_version=1')
+    legacyDb.exec('PRAGMA user_version=2')
   } finally { legacyDb.close() }
   await start()
   firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.recent[0].titles.sv,'Körställning och kontroll före start')
   assert.equal(firstSummary.lessons.total,lessons.length)
+  assert.equal(firstSummary.exam.passed,null,'An older cached link disclosed an unfinished result')
+  // Submitting the reflection updates the existing link without another drive or lesson.
+  newest.answers = [null,null,null,null]
+  assert.equal((await history(code,{attempts:[newest]})).status,200)
+  const submitted = readSnapshot((await (await read(reader)).json()).snapshot)
+  assert.deepEqual(submitted.exam,{ended:2,kind:'short',attempts:batch.length+1,passed:false})
   assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
   const invalid = 'f'.repeat(32)
   for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},

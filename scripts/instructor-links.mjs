@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { examSummary, lessonProgress, summarizeProgress } from '../src/learning/share-progress.ts'
 import { snapshotFragment } from '../src/learning/instructor-snapshot.ts'
+import { areas } from '../src/learning/areas.ts'
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 const readerCode = (owner,salt) => 'view_'+createHmac('sha256',owner).update('instructor/'+salt).digest('base64url')
@@ -15,10 +16,13 @@ export function instructorLinks(db) {
   CREATE TRIGGER IF NOT EXISTS refresh_instructor_lessons AFTER INSERT ON completions
   BEGIN UPDATE instructor_links SET snapshot=NULL WHERE account=NEW.account; END;
   CREATE TRIGGER IF NOT EXISTS refresh_instructor_exams AFTER INSERT ON exam_history
+  BEGIN UPDATE instructor_links SET snapshot=NULL WHERE account=NEW.account; END;
+  CREATE TRIGGER IF NOT EXISTS refresh_instructor_reflection AFTER UPDATE OF result ON exam_history
+  WHEN json_type(OLD.result,'$.answers') IS NOT json_type(NEW.result,'$.answers')
   BEGIN UPDATE instructor_links SET snapshot=NULL WHERE account=NEW.account; END;`)
-  // Rebuild previously cached summaries on the next read: version 1 added recent drives, 2 lessons and the exam.
-  if (db.prepare('PRAGMA user_version').get().user_version < 2) {
-    db.exec('BEGIN IMMEDIATE; UPDATE instructor_links SET snapshot=NULL; PRAGMA user_version=2; COMMIT;')
+  // Cached summaries from before version 3 could show a pending test's result.
+  if (db.prepare('PRAGMA user_version').get().user_version < 3) {
+    db.exec('BEGIN IMMEDIATE; UPDATE instructor_links SET snapshot=NULL; PRAGMA user_version=3; COMMIT;')
   }
   const getOrCreate = db.prepare(`INSERT INTO instructor_links(account,salt,reader) VALUES (?,?,?)
     ON CONFLICT(account) DO UPDATE SET salt=instructor_links.salt RETURNING salt`)
@@ -27,8 +31,10 @@ export function instructorLinks(db) {
   const reports = db.prepare("SELECT json_extract(archive,'$.report') AS report FROM drive_history WHERE account=?")
   const cache = db.prepare('UPDATE instructor_links SET snapshot=? WHERE reader=?')
   const completed = db.prepare('SELECT task FROM completions WHERE account=?')
-  const exams = db.prepare(`SELECT json_extract(result,'$.endedAt') AS endedAt, json_extract(result,'$.kind') AS kind,
-    json_extract(result,'$.reason') AS reason FROM exam_history WHERE account=?`)
+  // The upload validator checks each rating. Only the submission state is needed here.
+  const exams = db.prepare(`SELECT attempt AS id, json_extract(result,'$.endedAt') AS endedAt,
+    json_extract(result,'$.kind') AS kind, json_extract(result,'$.reason') AS reason,
+    json_array_length(result,'$.answers') AS ratings FROM exam_history WHERE account=?`)
 
   return {
     create(account,owner) {
@@ -49,7 +55,9 @@ export function instructorLinks(db) {
         if (snapshot === null) {
           const rows = Array.from(reports.iterate(link.account),row => JSON.parse(row.report))
           const lessons = lessonProgress(new Set(Array.from(completed.iterate(link.account),row => row.task)))
-          const exam = examSummary(Array.from(exams.iterate(link.account),row => ({endedAt:row.endedAt,kind:row.kind ?? undefined,reason:row.reason})))
+          const exam = examSummary(Array.from(exams.iterate(link.account),row => ({
+            id:row.id,endedAt:row.endedAt,kind:row.kind ?? undefined,reason:row.reason,submitted:row.ratings === areas.length,
+          })))
           const summary = summarizeProgress(rows,Date.now(),undefined,{lessons,exam})
           snapshot = summary ? snapshotFragment(summary) : ''
           cache.run(snapshot,hash)

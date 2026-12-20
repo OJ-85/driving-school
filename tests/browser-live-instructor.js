@@ -61,6 +61,33 @@ async root => {
     await view.setOffline(false)
     await teacher.locator('#refresh-report').click()
     await report('Total saved drives · 2')
+    // The same live link should disclose the verdict only after the learner submits and syncs.
+    await learner.addInitScript(() => {
+      const draw = crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues = values => values instanceof Uint32Array && values.length === 1 ? values.fill(60) : draw(values)
+    })
+    await learner.reload()
+    await field('exam-mode').click()
+    await field('exam-format').selectOption('full')
+    await field('primary').click()
+    for (const action of ['inspect-component','approve-component','finish']) {
+      await learner.locator('[data-cabin="'+action+'"]').click()
+    }
+    const form = field('self-assessment')
+    await form.waitFor()
+    await settings()
+    await field('sync-code').fill(account)
+    await sync(2)
+    await teacher.locator('#refresh-report').click()
+    await teacher.locator('#report-exam').filter({hasText:'self-assessment pending'}).waitFor()
+    await close()
+    for (const [i,value] of ['2','unsure','4','5'].entries()) await form.locator('select').nth(i).selectOption(value)
+    await form.locator('button').click()
+    await field('exam-report').locator('table').waitFor()
+    await settings()
+    await sync(2)
+    await teacher.locator('#refresh-report').click()
+    await teacher.locator('#report-exam').filter({hasText:'failed'}).waitFor()
     await learner.reload()
     await button('Edistyminen').click()
     await learner.locator('#share-progress summary').click()
@@ -96,6 +123,6 @@ async root => {
     await teacher.reload()
     await report('ei ole enää käytettävissä')
     if (requests.some(request => request.includes(account) || request.includes('view_') || request.includes('/assets/main-') || request.includes('rapier'))) throw Error('Unexpected reader request')
-    return {profiles:2,drives:2,readOnly:true,autoRefresh:true,offlineRecovery:true,revocation:true,accountDeletion:true}
+    return {profiles:2,drives:2,readOnly:true,autoRefresh:true,pendingResult:true,offlineRecovery:true,revocation:true,accountDeletion:true}
   } finally { await Promise.all([owner.close(),view.close()]) }
 }
