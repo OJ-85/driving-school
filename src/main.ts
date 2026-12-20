@@ -1595,11 +1595,6 @@ function drivingCue(s: Session) {
     if (tramEntering(s.tram,s.x)) return copy.tramCrossing
     return copy.tramApproaching
   }
-  if (s.turner) {
-    if (s.turner.turnStartedAt === null) return copy.turnApproaching
-    if (s.turner.x < s.x + 3.2) return copy.turnCrossing
-    return copy.turnClear
-  }
   const lights = lightsAt(s.junction, s.tick)
   if (lights) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)

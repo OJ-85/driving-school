@@ -16,6 +16,7 @@ import {junctionMeasurements} from './junction-measurements'
 import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
 import {signalReplay} from './signal-replay'
 import {priorityReplay} from './priority-replay'
+import {turningReplay} from './turning-replay'
 
 const el=(id:string)=>document.getElementById(id)!
 
@@ -112,7 +113,8 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
 export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
   const guide=junctionReplay(frames)
   const end=frames.at(-1)
-  const single=guide ? crossingDetails(guide,language) : signalReplay(frames,language)
+  const turning=turningReplay(frames,inputs,language)
+  const single=guide ? crossingDetails(guide,language) : turning ?? signalReplay(frames,language)
   if(!single && !(end?.world==='street' && end.junction==='priority')) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const details=single ?? priorityReplay(frames,language,measurements.clearance?.tick)!
@@ -125,10 +127,12 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
     project(frame:State,bounds:{left:number,width:number},metresPerPixel:number) {
       projectJunction(frame,metresPerPixel,guide)
       measurements.project(frame,bounds,metresPerPixel)
+      el('turner-routes').setAttribute('display',turning ? 'inline' : 'none')
+      turning?.project(frame)
     },
     describe(frame:State) {
       const description=details.describe(frame)
-      const reading=measurements.reading(frame)
+      const reading=measurements.reading(frame)+('line' in description ? '\n'+description.line : '')
       const current=empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
       if(speed && (frame.tick===speed.tick || frame.tick===end.tick && end.events.length===1 && end.outcome==='finished')) {
         const evidence=speedReading(speed.speedKmh,speed.limit,language)
