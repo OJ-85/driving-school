@@ -35,7 +35,8 @@ export default async function progressLayout(page,base) {
       return title.top>=bounds.top && title.bottom<=bounds.bottom
     }),'Selected drive title must be visible with the focused picker')
   }
-  for (const [locale,name] of [['fi','Jarrutusmatka jäällä'],['sv','Bromssträcka på is'],['en','Braking distance on ice']]){
+  for (const [locale,name,review] of [['fi','Jarrutusmatka jäällä','Tarkastele tapahtumaa'],
+    ['sv','Bromssträcka på is','Granska händelsen'],['en','Braking distance on ice','Review event']]){
     await language(locale)
     await click('open-history')
     await by('history-practice').waitFor()
@@ -72,10 +73,31 @@ export default async function progressLayout(page,base) {
     assert.ok((await text('title')).includes(name))
     await by('primary').press('Enter')
     await checkDetail(selected)
-    await picker.selectOption({index:0})
+    // The selected 50 km/h report is not the source of the recommendation.
+    const source=await samples.last().getAttribute('data-drive')
+    const event=await page.evaluate(id=>new Promise((resolve,reject)=>{
+      const request=indexedDB.open('ajovuoro')
+      request.onerror=()=>reject(request.error)
+      request.onsuccess=()=>{
+        const db=request.result
+        const read=db.transaction('drive-reports').objectStore('drive-reports').get(id)
+        read.onsuccess=()=>resolve(read.result.assessment.weakest.worst)
+        read.onerror=()=>reject(read.error)
+        db.close()
+      }
+    }),source)
+    const evidence=by('history-evidence')
+    assert.ok((await evidence.textContent()).startsWith(review+' · '))
+    assert.equal(await evidence.locator('span').textContent(),locale==='fi'?event.title:event.titles[locale])
+    await evidence.press('Enter')
+    await by('replay-tools').waitFor()
+    assert.equal(Number(await by('timeline').inputValue()),event.tick)
+    await by('primary').press('Enter')
+    await page.locator('#history-drive:focus').waitFor({timeout:3000})
+    assert.equal(await picker.inputValue(),source)
     assert.match(await text('history-drive-title'),/30 km\/h/)
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'hidden'})
   }
-  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], replayReturn:true}
+  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], replayReturn:true, practiceEvidence:true}
 }

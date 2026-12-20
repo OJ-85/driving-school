@@ -37,6 +37,9 @@ export default async function driveBackup(root, base) {
     const report = original.progress['drive-reports'].find(row => row.key === id).value
     const other = original.progress['drive-reports'].find(row => row.key !== id).key
     assert.equal(report.lesson, 1)
+    await field('open-history').click()
+    await field('history-evidence').waitFor()
+    await field('history-drive').selectOption(other)
     await page.evaluate(key => new Promise((resolve, reject) => {
       const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
@@ -47,6 +50,12 @@ export default async function driveBackup(root, base) {
         tx.onabort = () => reject(tx.error)
       }
     }), id)
+    // The recording was pruned while the recommendation was already on screen.
+    await field('history-evidence').click()
+    await page.locator('#saved-events li:focus').filter({hasText:'Pre-drive inspection incomplete'}).waitFor()
+    assert.equal(await field('history-drive').inputValue(),id)
+    await field('history-backup').waitFor()
+    await close('history')
     await page.reload()
     const before = await download()
     assert.deepEqual(before.progress['drive-replays'].map(row => row.key), [other])
@@ -93,6 +102,11 @@ export default async function driveBackup(root, base) {
     assert.equal(await field('history-drive').inputValue(), id)
     await field('history-status').filter({ hasText: '· 2' }).waitFor()
     assert.deepEqual(await page.locator('#saved-grades dt').allTextContents(), grades)
+    await field('history-evidence').click()
+    await field('timeline').waitFor()
+    assert.equal(await field('timeline').inputValue(), String(report.assessment.events[0].tick))
+    await field('primary').click()
+    await event.waitFor()
     await field('history-replay').click()
     await field('timeline').waitFor()
     await field('primary').click()

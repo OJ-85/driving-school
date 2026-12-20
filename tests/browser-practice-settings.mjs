@@ -47,6 +47,8 @@ export default async function practiceSettings(root, base) {
                   reports.put(older)
                 }
               } else {
+                for (const event of saved.assessment.events) delete event.titles
+                for (const score of saved.assessment.scores) if (score.worst) delete score.worst.titles
                 reports.put(saved)
                 tx.objectStore('drive-replays').clear()
               }
@@ -63,6 +65,12 @@ export default async function practiceSettings(root, base) {
         await by('history-practice').waitFor()
         const label=await text('history-practice')
         assert.equal(await by('history-replay').isHidden(),state==='expired')
+        if (state==='expired') {
+          await by('history-evidence').press('Enter')
+          const title=await by('history-evidence').locator('span').textContent()
+          assert.equal(await page.locator('#saved-events li:focus > span > span[lang="fi"]').textContent(),title)
+          assert.equal(await by('history-evidence').locator('span').getAttribute('lang'),'fi')
+        }
         await click('history-practice')
         assert.equal(await by('exercise').inputValue(),id)
         if (speed) {
