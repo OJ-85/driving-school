@@ -1,17 +1,15 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
 import { readBackupAnswers, withAllAreas } from './save-format'
-import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
+import { nextTheoryReview, theoryPassKey, validTheorySchedule, type TheoryCard, type TheoryReview } from './theory-review'
+import { mergeTheoryCards, passedTasks as store, theoryChanges, theoryReviews, theoryStores } from './theory-storage'
 
-const store = 'passed-tasks'
-export { store as passedTasks }
+export { store as passedTasks, theoryReviews, theoryChanges }
 const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
 const examReplays = 'exam-replays'
 export { exams as examAttemptsStore, examReplays as examReplaysStore }
-export const theoryReviews = 'theory-reviews'
-export const theoryChanges = 'theory-review-changes'
 export function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('ajovuoro', 6)
@@ -79,24 +77,57 @@ export function importRows(progress: unknown) {
     if (!Array.isArray(list)) throw new Error('Virheellinen tietovarasto: ' + name)
     rows[name] = list.filter((row): row is ExportRow => !!row && typeof row === 'object' && validKey(row.key) && row.value !== undefined
       && (!inline || (!!row.value && typeof row.value === 'object' && (row.value as { id?: unknown }).id === row.key)))
+    // Dropping a malformed review but keeping its timestamp would mark it complete.
+    if ((name === theoryReviews || name === theoryChanges) && rows[name].length !== list.length)
+      throw new Error('Virheellinen teoriakertaus.')
   }
   return rows
+}
+
+/** A change without a scheduled review means the final interval was completed.
+ * Files from before the change log only contain active reviews. Passed tasks
+ * are restored independently so they survive schedule changes in either direction. */
+export function backupReviewCards(rows: Record<string,ExportRow[]>) {
+  const cards = new Map<string,TheoryCard>()
+  const changes = new Map<string,number>()
+  if (!rows[theoryReviews] && rows[theoryChanges]?.length) throw new Error('Kertausjono puuttuu.')
+  for (const {key,value} of rows[theoryChanges] ?? []) {
+    if (typeof key !== 'string' || !key || changes.has(key) || typeof value !== 'number')
+      throw new Error('Virheellinen kertausaika.')
+    changes.set(key,value)
+  }
+  for (const {key,value} of rows[theoryReviews] ?? []) {
+    const review = value as TheoryReview
+    if (typeof key !== 'string' || !key || cards.has(key) || !Number.isInteger(review.step))
+      throw new Error('Virheellinen teoriakertaus.')
+    cards.set(key,{id:key,passed:false,updated:changes.get(key) ?? 0,step:review.step,dueDay:review.dueDay})
+    changes.delete(key)
+  }
+  for (const [id,updated] of changes) cards.set(id,{id,passed:false,updated,step:null,dueDay:0})
+  const result = [...cards.values()]
+  if (!result.every(validTheorySchedule)) throw new Error('Virheellinen kertausaikataulu.')
+  return result
 }
 
 /** Restore matching rows without losing submitted ratings absent from an older export. */
 export async function importProgress(progress: unknown) {
   const rows = importRows(progress)
+  const cards = backupReviewCards(rows)
   const db = await openProgress()
   try {
     const names = Object.keys(rows).filter(name => db.objectStoreNames.contains(name))
     if (!names.length) return 0
     let count = 0
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(names, 'readwrite')
+      const tx = db.transaction(cards.length ? [...new Set([...names,...theoryStores])] : names, 'readwrite')
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
       try {
         for (const name of names) {
+          if (name === theoryReviews || name === theoryChanges) {
+            count += rows[name].length
+            continue
+          }
           const records = tx.objectStore(name)
           for (const { key, value } of rows[name]) {
             if (name === exams) {
@@ -107,6 +138,7 @@ export async function importProgress(progress: unknown) {
             count++
           }
         }
+        mergeTheoryCards(tx,cards)
       } catch (error) {
         tx.abort()
         reject(error)

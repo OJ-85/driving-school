@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Välikertausten yhdistäminen tiedostosta (1.6, 14.9, 15.3 ja 15.4).** Tiedoston tuonti ja laitteiden synkronointi käyttävät samaa kysymyskohtaista vertailua. Kertauksen viimeisin muutos säilyy, vaikka loppuun suoritettu kysymys olisi jo poistunut jonosta. Virheellinen kertausrivi keskeyttää tuonnin ennen kirjoitusta. Selaintesti kattaa vanhan varmuuskopion, keskeytyneen tallennuksen ja tuodun kertauksen suorittamisen loppuun.
+
 **Katseiden ajoitus risteyksen ylityksessä (3.5, 8.4, 8.6 ja 12.2).** Suoraan ajettavien risteysten uusinta vertaa vasenta ja oikeaa katsetta erikseen hetkeen, jolloin auton keula ylitti risteyksen reunan. Ensimmäinen myöhäinen katse on valittavissa aikajanalta. Sateessa katseen kohdalla näkyy pyyhkimien senhetkinen asetus. Uusinta käyttää simulaation hyväksymiä havaintoja ja säilyttää tiedon näköesteestä, liikenteen reaktiosta sekä alkuperäisestä arvioinnista.
 
 **Harjoitussuosituksesta havaintoon (8.3, 8.4, 15.1 ja 15.2).** Edistymisnäkymässä voi avata suosituksen perustana olevan tapahtuman suoraan uusinnassa. Jos tallenne puuttuu, peli kohdistaa kirjallisen palautteen oikeaan riviin. Uusintayrityksessä huomioidaan pelaajan oman ajo-osuuden havainto. Tarkistukset kattavat kolme kieltä, samanaikaiset tapahtumat, eri lähtönopeudet, vanhan raportin ja varmuuskopiosta avatun uusinnan.

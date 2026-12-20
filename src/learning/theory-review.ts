@@ -24,3 +24,29 @@ export function nextTheoryReview(id: string, previous: TheoryReview | undefined,
   if (step === reviewIntervals.length) return undefined
   return {id,step,dueDay:day+reviewIntervals[step]}
 }
+
+export interface TheoryCard {
+  id: string
+  passed: boolean
+  updated: number
+  step: number | null
+  dueDay: number
+}
+
+export function validTheorySchedule(card: TheoryCard) {
+  return Number.isSafeInteger(card.updated) && card.updated >= 0 && card.updated <= 8.64e15 &&
+    Number.isSafeInteger(card.dueDay) && Math.abs(card.dueDay) <= 1e8 &&
+    (card.step === null ? card.dueDay === 0 : Number.isInteger(card.step) && card.step >= 0 && card.step < reviewIntervals.length)
+}
+
+// Prefer an active, earlier review on a tie. A correct answer earns a permanent mark.
+export function mergeTheoryCard(local: TheoryCard | undefined, incoming: TheoryCard): TheoryCard {
+  if (!local) return incoming
+  // Older profiles only recorded the scheduled day and interval.
+  const legacyOrder = !incoming.updated && !local.updated && incoming.step !== null && local.step !== null
+    ? (incoming.dueDay - reviewIntervals[incoming.step]) - (local.dueDay - reviewIntervals[local.step]) : 0
+  const order = incoming.updated - local.updated || legacyOrder ||
+    Number(incoming.step !== null) - Number(local.step !== null) ||
+    local.dueDay - incoming.dueDay || (local.step ?? 0) - (incoming.step ?? 0)
+  return {...(order > 0 ? incoming : local), passed: local.passed || incoming.passed}
+}
