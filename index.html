@@ -827,8 +827,9 @@
         <p id="theory-schedule" hidden></p>
         <div id="theory-recommendation" hidden>
           <button type="button" class="secondary" id="theory-clip" aria-controls="clip-panel" hidden></button>
+          <p id="theory-drive-unavailable" hidden></p>
           <p id="theory-drive-goal"></p>
-          <button type="button" class="secondary" id="theory-drive"></button>
+          <button type="button" class="secondary" id="theory-drive" aria-describedby="theory-drive-goal"></button>
         </div>
       </section>
       <ul id="theory-scores" hidden></ul>
@@ -888,6 +889,7 @@
         <button id="te-review-issue" class="secondary" type="button" aria-haspopup="dialog"></button>
         <div id="te-review-practice" hidden>
           <button type="button" class="secondary" id="te-review-clip" aria-controls="clip-panel" hidden></button>
+          <p id="te-review-drive-unavailable" hidden></p>
           <p id="te-review-drive-goal"></p>
           <button type="button" class="secondary" id="te-review-drive" aria-describedby="te-review-drive-goal"></button>
         </div>

@@ -44,6 +44,7 @@ const smoke = [
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-theory-loading.js',
+  'tests/browser-theory.js',
   'tests/browser-theory-pictures.js',
   'tests/browser-theory-picture-comparisons.js',
   'tests/browser-theory-drive.mjs',

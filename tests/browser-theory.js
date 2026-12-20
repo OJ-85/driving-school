@@ -2,27 +2,22 @@
 async root => {
   const context = await root.context().browser().newContext({viewport:{width:980,height:760}})
   try {
+    // Pin the draw so answer zero includes both successes and errors.
+    await context.addInitScript(()=>{ Math.random=()=>.81 })
     const page = await context.newPage()
     await page.goto(root.url())
     await page.locator('#exercise-filters summary').click()
     await page.locator('#exercise-topic').selectOption('Kaarreharjoitus')
     const cornerExercises = await page.locator('#exercise option').allTextContents()
     await page.locator('#open-theory').click()
-    const visualAnswers = {'Pitääkö sinun':0,'Saatko tässä':1,'Onko jalankulkijalle':0,
-      'Miksi pidät väliä bussiin':1,'Mitä pysäkillä seisovan bussin':0,'Vaunun etuosa on juuri':2,
-      'Mihin muutokseen':1,'Mikä aiheuttaa':0,'Kuka voi':2,'Miksi kuljettaja aloittaa':0,'Mikä näkyvyyttä rajoittava':1,
-      'Kenen kulku vaarantuisi':2,'Mitä on tarkistettava ensimmäisen':0,'Miksi nopeutta kannattaa sovittaa':0,'Miksi edellä ajavan jarruvalojen':1,'Miten toimit, kun vastaantulija':1}
     const assert = (ok,msg) => { if (!ok) throw Error(msg) }
     const seen = new Set(), kinds = {}, prompt = page.locator('#theory-question')
     const missed = new Map()
     const textPrompts = [], readingTitles = new Set()
     let tookDrive = false
-    async function answer(correctLabel) {
-      const text = await prompt.textContent()
-      const key = Object.keys(visualAnswers).find(prefix => text.startsWith(prefix))
-      const index = key ? (tookDrive ? visualAnswers[key] : (visualAnswers[key]+1)%2) : 0
+    async function answer(correctLabel,graphics=true) {
       const radio = correctLabel ? page.getByRole('radio',{name:correctLabel,exact:true})
-        : page.locator('#theory-answers input[value="'+index+'"]')
+        : page.locator('#theory-answers input[value="0"]')
       assert(await page.locator('#theory-submit').isDisabled(),'Premature submit')
       await radio.check()
       await page.locator('#theory-submit').click()
@@ -32,7 +27,8 @@ async root => {
       const solution = verdict.replace(/^(Oikein\. |Oikea vastaus on: )/,'')
       const selected = await radio.evaluate(node => node.parentElement.textContent)
       assert(wrong === (selected !== solution),'Verdict disagrees with selection')
-      assert(await page.locator('#theory-drive').isVisible() === wrong,'Unexpected exercise recommendation')
+      assert(await page.locator('#theory-drive').isVisible() === (wrong && graphics),'Unexpected driving action')
+      assert(await page.locator('#theory-drive-unavailable').isVisible() === (wrong && !graphics),'Missing text recommendation')
       assert(/§|liite/.test(await page.locator('#theory-law').textContent()),'Missing legal feedback')
       assert((await page.locator('#theory-reason').textContent()).length > 20,'Missing explanation')
       const reading = page.locator('#theory-reading a')
@@ -58,7 +54,7 @@ async root => {
       }
       else {
         if (kind === 'Liikennetilannekuva') {
-          const image = page.locator('#theory-picture img')
+          const image = page.locator('#theory-picture img').first()
           await image.waitFor()
           assert(await image.evaluate(node => node.naturalWidth === 800 && node.naturalHeight === 600 && node.alt.length > 20),'Missing road image')
         } else await page.locator('canvas[aria-label="Teoriakysymyksen liikennetilanne"]').first().waitFor()
@@ -138,11 +134,11 @@ async root => {
     await page.reload()
     await page.locator('#open-theory').click()
     await page.locator('#theory-form').waitFor()
-    let sawPicture = false, sawRisk = false
-    for (let i=0; i<6 && !(sawPicture && sawRisk); i++) {
+    let sawPicture = false, sawRisk = false, recommendations = 0
+    for (let i=0; i<6; i++) {
       const format = (await page.locator('#theory-counter').textContent()).split(' · ')[0]
       if (format === 'Liikennetilannekuva') {
-        await page.locator('#theory-picture img').waitFor()
+        await page.locator('#theory-picture img').first().waitFor()
         sawPicture = true
       }
       if (format === 'Riskientunnistus') {
@@ -150,10 +146,11 @@ async root => {
         assert((await page.locator('#theory-media-status').innerText()).includes('sanallisen kuvauksen'),'Missing fallback')
         sawRisk = true
       }
-      await answer()
+      if (await answer(undefined,false)) recommendations++
       await page.locator('#theory-next').click()
     }
-    assert(sawPicture && sawRisk,'Missing no-WebGL coverage')
-    return {kinds,textPrompts,readingTitles:[...readingTitles],score,retry,saved,accessibleFallback:true}
+    assert(sawPicture && sawRisk && recommendations>0,'Missing no-WebGL coverage')
+    assert(await page.locator('#theory-scores').isVisible(),'Could not finish without WebGL')
+    return {kinds,textPrompts,readingTitles:[...readingTitles],score,retry,saved,accessibleFallback:true,recommendations}
   } finally { await context.close() }
 }

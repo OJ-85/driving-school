@@ -293,9 +293,18 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const suggestion = recommendedTheoryDrive(question,preferredLanguage())
     goal.lang = question.kind === 'text' ? language : preferredLanguage()
     goal.textContent = suggestion.goal
-    const title = document.createElement('span')
+    const unavailable = el(prefix+'-drive-unavailable')
+    const playable = canRender()
+    drive.hidden = !playable
+    unavailable.hidden = playable
+    const title = document.createElement(playable ? 'span' : 'strong')
     title.textContent = driveTitle(suggestion.id,preferredLanguage())
     title.lang = title.textContent === driveTitle(suggestion.id) ? 'fi' : preferredLanguage()
+    if (!playable) {
+      unavailable.replaceChildren(title,' · '+copy().driveUnavailable)
+      drive.onclick = null
+      return
+    }
     drive.replaceChildren(copy().drive + ' · ',title)
     drive.onclick = () => {
       if (practice) practice.leave()
@@ -411,9 +420,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const exam = createTheoryExam((question,contentLanguage = 'fi',practice) => {
     stopMedia()
     if (question && practice) offerReport('te-review-issue',question,contentLanguage)
-    const available = !!practice && canRender()
-    el('te-review-practice').hidden = !available
-    if (question && available) offerDrive(question,contentLanguage,practice)
+    el('te-review-practice').hidden = !practice
+    if (question && practice) offerDrive(question,contentLanguage,practice)
     if (question && question.kind !== 'text') void scene(question,contentLanguage,practice)
   },restore,(items,endedAt) => {
     const day = reviewDay(new Date(endedAt))

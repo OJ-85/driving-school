@@ -1,6 +1,7 @@
 import { theoryEntryText } from './theory-entry-text'
 export const theoryPracticeText = {
   fi:{
+    driveUnavailable:'3D-näkymä ei käynnistynyt. Voit jatkaa teoriaa ja kokeilla ajoharjoitusta myöhemmin WebGL 2:ta tukevassa selaimessa.',
     timedClip:'Harjoittele havaintohetkeä tässä klipissä',
     title:theoryEntryText.fi.practice, resume:'Jatka teoriaharjoitusta', review:'Välikertaus', done:'Tämän päivän kysymykset on tehty',
     due:(count:number)=>`Kerrattavissa nyt: ${count} kpl.`, scheduled:(date:string)=>`Seuraava välikertaus ${date}.`, reviewed:'Välikertaus suoritettu.',
@@ -8,6 +9,7 @@ export const theoryPracticeText = {
     summary:'Kierroksen tulos', retry:'Kertaa väärin vastatut', again:'Uusi kierros', storage:'Edistymistä ei voitu tallentaa tai lukea selaimesta.',
   },
   sv:{
+    driveUnavailable:'3D-vyn kunde inte öppnas. Du kan fortsätta med teorin och prova körövningen senare i en webbläsare med stöd för WebGL 2.',
     timedClip:'Öva på att markera faran i det här klippet',
     title:theoryEntryText.sv.practice, resume:'Fortsätt teoriövningen', review:'Repetition', done:'Du har gjort dagens frågor',
     due:(count:number)=>`Frågor att repetera nu: ${count}.`, scheduled:(date:string)=>`Nästa repetition: ${date}.`, reviewed:'Repetitionen är klar.',
@@ -15,6 +17,7 @@ export const theoryPracticeText = {
     summary:'Omgångens resultat', retry:'Öva igen på missade frågor', again:'Ny omgång', storage:'Framstegen kunde inte sparas eller läsas i webbläsaren.',
   },
   en:{
+    driveUnavailable:'The 3D view could not start. You can continue with theory and try the drive later in a browser that supports WebGL 2.',
     timedClip:'Practise spotting the hazard in this clip',
     title:theoryEntryText.en.practice, resume:'Resume theory practice', review:'Spaced review', done:'You have completed today’s questions',
     due:(count:number)=>`Questions due for review: ${count}.`, scheduled:(date:string)=>`Next review: ${date}.`, reviewed:'Review complete.',

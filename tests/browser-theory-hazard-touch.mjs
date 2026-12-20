@@ -6,9 +6,11 @@ export default async function theoryHazardTouch(root,base) {
   const cases=[
     ['en','What change should you be ready','Back to the theory question'],
     ['sv','Vilken förändring behöver du','Tillbaka till teorifrågan'],
-    ['en','What change should you be ready',null],
+    ['en','What change should you be ready',null,'Passing the school','You can continue with theory','Read the description'],
+    ['sv','Vilken förändring behöver du',null,'Förbi skolan','Du kan fortsätta med teorin','Läs beskrivningen'],
+    ['fi','Mihin muutokseen sinun pitää',null,'Koulun kohta','Voit jatkaa teoriaa','Katso tilanteen'],
   ]
-  for (const [language,prompt,back] of cases) {
+  for (const [language,prompt,back,title,help,description] of cases) {
     const context=await root.context().browser().newContext({hasTouch:true,viewport:{width:390,height:844}})
     try {
       await context.addInitScript(noGraphics=>{
@@ -46,8 +48,15 @@ export default async function theoryHazardTouch(root,base) {
       await field('theory-submit').tap()
       await field('theory-feedback').waitFor()
       if(!back){
+        assert.ok(await field('theory-drive').isHidden(),'Practice offers a drive that cannot start')
         assert.ok(await field('theory-clip').isHidden())
         assert.ok(await field('theory-description').isVisible())
+        assert.equal(await field('theory-drive-unavailable').locator('strong').innerText(),title)
+        assert.ok((await field('theory-drive-unavailable').innerText()).includes(help))
+        assert.ok(await field('theory-drive-goal').isVisible())
+        assert.ok(await field('theory-schedule').isVisible())
+        await field('theory-next').tap()
+        assert.ok(await field('theory-answers').locator('input').first().isEnabled())
         await field('theory-leave').tap()
         await field('open-theory-exam').evaluate(node=>node.click())
         await field('te-start').tap()
@@ -56,9 +65,12 @@ export default async function theoryHazardTouch(root,base) {
         await field('te-mistakes').locator('summary').tap()
         await field('te-mistakes').locator('button[data-index="65"]').tap()
         await field('theory-description').locator('p').waitFor()
-        assert.ok(await field('te-review-practice').isHidden())
+        assert.ok(await field('te-review-drive').isHidden())
+        assert.ok(await field('te-review-clip').isHidden())
+        assert.ok((await field('te-review-drive-unavailable').innerText()).includes(help))
+        assert.ok(await field('te-review-drive-goal').isVisible())
         assert.ok(await field('theory-play').isHidden())
-        assert.match(await field('theory-media-status').innerText(),/Read the description/)
+        assert.ok((await field('theory-media-status').innerText()).includes(description))
         await field('te-review-back').tap()
         assert.ok(await field('te-scores').isVisible())
         continue
@@ -84,5 +96,5 @@ export default async function theoryHazardTouch(root,base) {
       assert.ok(await field('theory-answers').locator('input').first().isEnabled())
     } finally {await context.close()}
   }
-  return {touch:['en','sv'],textFallback:true}
+  return {touch:['en','sv'],textFallback:['en','sv','fi']}
 }
