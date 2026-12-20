@@ -37,8 +37,9 @@ export function stopPrompt(car:Vehicle,target:Target='yellow') {
   const direction=Math.sign(car.speed)
   let predicted=car
   for(let i=0;i<2*HZ && predicted.speed!==0;i++) predicted=moveVehicle(predicted,braking)
-  // Give the player a little time to respond. Keep the cue through the stop
-  // while the predicted position is still inside the target.
-  return (predicted.z-stopTargets[target].z)*direction<=Math.abs(car.speed)*0.18 ||
+  // At 9 m/s the yellow bay allows 2.8 m either side of centre. Aim 2.52 m
+  // short so both immediate braking and a half-second response fit.
+  const leadSeconds=target==='yellow' ? 0.28 : 0.18
+  return (predicted.z-stopTargets[target].z)*direction<=Math.abs(car.speed)*leadSeconds ||
     (car.brake>0.05 && stopMargins(predicted,target).inside)
 }

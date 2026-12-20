@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Jarrutusohje ennen keltaista ruutua (4.3, 8.4 ja 9.2–9.3).** Näytä jarrutusohje aikaisemmin harjoitusradalla. Tarkista täydellä kaasulla lähestyvän auton pysähtymispaikka heti sekä neljännessekunnin ja puolen sekunnin kuluttua aloitetulla jarrutuksella. Aja yhdistelmäharjoitus näkyvien ohjeiden perusteella ja tarkista uusinnasta peilin, olkatarkistuksen ja peruutusvaihteen järjestys.
+
 **Helsingin 3D-karttojen avaaminen uudelleen (4.2, 16.3 ja 16.4).** Pidä valittu katu näkyvissä, kun pelaaja avaa alueen heti uudelleen. Tarkista Kampissa myös nopea vaihto katukartan ja 3D-näkymän välillä kesken latauksen. Vain yhden näkymän pitää käsitellä ohjausta. Vapauta suljetun näkymän grafiikkaresurssit ja poista tapahtumankuuntelijat sekä koon seuranta. Tarkista uusi piirto hiiren rullalla, näppäimistöohjaus, suorituskyky ja kartat ilman verkkoyhteyttä.
 
 **Edistymisnäkymän avaaminen uudelleen (8.4, 8.7, 11.8, 15.1 ja 16.4).** Lataa ajo- ja koehistoria myös silloin, kun pelaaja avaa näkymän heti sulkemisen jälkeen. Tarkista viiden ajon arvosanat ja paluu uusinnasta kolmella kielellä. Varmista, että keskeneräinen koe löytyy edelleen ja suljetun itsearvioinnin lähettämättömät vastaukset tyhjenevät. Tarkista myös riskientunnistamisen tuntien tallenteet paikallisessa selainajossa.
