@@ -67,7 +67,7 @@ export function changeSteering(s: LaneChangeState) {
   return steerToLane(s,s.trafficX)
 }
 
-// Both the grade and the replay use the evidence at the start of each attempt.
+// The live cue, grade and replay share the timing of each attempt.
 export function lanePreparation({tick,mirrorTick,shoulderTick,signalSince}:Pick<LaneChangeState,'tick'|'mirrorTick'|'shoulderTick'|'signalSince'>) {
   const oldest=tick-HZ*laneChange.triggers.observationSeconds
   return {
@@ -75,6 +75,22 @@ export function lanePreparation({tick,mirrorTick,shoulderTick,signalSince}:Pick<
     shoulder:shoulderTick!==null && shoulderTick>=oldest,
     signal:signalSince!==null && tick-signalSince>=HZ*laneChange.triggers.signalLeadSeconds,
   }
+}
+
+function needsRearBraking(gap:number, speed:number, closing:number) {
+  return gap >= 0 && closing >= 0 && gap < 1.5 + 0.8*speed + closing**2/10
+}
+
+// Project the current spacing onto the target lane, without moving either
+// car. Absence of a warning is not a prediction of the driver's next move.
+export function laneChangeConflict(s:LaneChangeState) {
+  const extent = 2.2*Math.abs(Math.cos(s.heading)) + 0.9*Math.abs(Math.sin(s.heading)) + 2.2
+  const delta = s.trafficZ-s.z
+  if (Math.abs(delta) <= extent) return 'alongside'
+  if (needsRearBraking(delta-extent,s.trafficSpeed,s.trafficSpeed-s.speed*Math.cos(s.heading))) return 'closing'
+  if (delta < 0 && -delta-extent < s.speed*laneChange.triggers.shortGapSeconds) return 'ahead'
+  if (s.zipper && s.zipper.followerZ-s.z-extent < s.zipper.followerSpeed*laneChange.triggers.shortGapSeconds)
+    return 'follower'
 }
 
 export function stepLaneChange(prev: LaneChangeState, input: Input, version:Recording['version']=40): LaneChangeState {
@@ -115,7 +131,7 @@ export function stepLaneChange(prev: LaneChangeState, input: Input, version:Reco
   const adjacent = Math.abs(car.x-prev.trafficX) < halfX+0.9
   const rearGap = prev.trafficZ - car.z - halfZ - 2.2
   const closing = prev.trafficSpeed - car.speed*cos
-  const trafficBraking = adjacent && rearGap >= 0 && closing >= 0 && rearGap < 1.5 + 0.8*prev.trafficSpeed + closing**2/10
+  const trafficBraking = adjacent && needsRearBraking(rearGap,prev.trafficSpeed,closing)
   const trafficSpeed = trafficBraking ? Math.max(0, prev.trafficSpeed-5/HZ) : Math.min(prev.trafficCruise,prev.trafficSpeed+2/HZ)
   const trafficZ = prev.trafficZ - trafficSpeed/HZ
   const frontGap = car.z - trafficZ - halfZ - 2.2

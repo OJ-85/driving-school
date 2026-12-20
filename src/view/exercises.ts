@@ -42,7 +42,7 @@ import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingText } from '../content/parking-text'
 import { parkingPosition, type ParkingState } from '../sim/parking'
-import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneChangeState } from '../sim/lane-change'
+import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, laneChangeConflict, lanePreparation, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
@@ -517,28 +517,38 @@ export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, 
   return guide+' '+copy.passing
 }
 
-export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
   const copy = cityCueText[language]
   const distance = Math.max(0, Math.ceil(s.z-laneChangeFinish(s)))
-  if (s.rearAmbulance && s.phase === 'approach' && s.z-s.trafficZ < 5+s.speed*0.8)
-    return copy.ambulanceApproach(key('mirror-center',language))
-  if (s.zipper && s.phase === 'approach' && (s.z > zipperTaper.startZ+8 || s.z-s.trafficZ < 5+s.speed*0.8))
-    return copy.zipperApproach
   if (s.busLane && busLaneStage(s) === 'after') return copy.busLaneEnded
-  if (s.phase === 'approach' && s.signal !== s.target) {
-    const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right', language)
-    const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right', language)
-    const signal = key(s.target === 'left' ? 'signalLeft' : 'signalRight', language)
-    return copy.laneChecks(copy.side[s.target], mirror, shoulder, signal)
+  if (s.phase === 'approach') {
+    if (!coach) return copy.laneTask[s.target]+' '+copy.finish(distance)
+    if (s.rearAmbulance && s.z-s.trafficZ < 5+s.speed*0.8)
+      return copy.ambulanceApproach(key('mirror-center',language))
+    if (s.zipper && (s.z > zipperTaper.startZ+8 || s.z-s.trafficZ < 5+s.speed*0.8))
+      return copy.zipperApproach
+    const conflict = laneChangeConflict(s)
+    const ready = lanePreparation(s)
+    const left = s.target === 'left', side = copy.side[s.target]
+    let check = ''
+    if (!ready.mirror) check = copy.laneMirror(side,key(left?'mirror-left':'mirror-right',language),s.mirrorTick !== null)
+    else if (!ready.shoulder) check = copy.laneShoulder(left,key(left?'shoulder-left':'shoulder-right',language),s.shoulderTick !== null)
+    else if (s.hazardsSince != null) check = copy.hazards(key('hazardLights',language))
+    else if (s.signal !== s.target) check = copy.laneSignal(side,key(left?'signalLeft':'signalRight',language))
+    else if (!ready.signal) check = copy.signalLead
+    if (conflict) return [copy.conflict[conflict],check].filter(Boolean).join(' ')
+    if (check) return check
   }
   const steer = changeSteering(s)
+  if (s.phase === 'approach' && steer === (s.target === 'left' ? -1 : 1))
+    return copy.enterLane(steer < 0,key(steer < 0 ? 'steerLeft' : 'steerRight',language))+' '+copy.finish(distance)
   const steering = residentialCueText[language]
   const guide = steer < 0 ? steering.steerLeft(key('steerLeft', language)) : steer > 0 ? steering.steerRight(key('steerRight', language)) : steering.release
   if (s.rearAmbulance && s.phase === 'settled') {
     const passing = s.rearAmbulance.passedAt === null ? copy.ambulancePassing : copy.ambulancePassed
     return [guide,passing,copy.finish(distance)].join(' ')
   }
-  return [guide, s.phase === 'settled' ? copy.settled : copy.adjacent, copy.finish(distance)].join(' ')
+  return [guide, s.phase === 'settled' ? copy.settled : copy.changing, copy.finish(distance)].join(' ')
 }
 
 export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
