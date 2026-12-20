@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict'
 
+// Force the previous close handlers to run after reopening but before IndexedDB resolves.
+export async function reopenProgress(page) {
+  await page.locator('#history[open]').evaluate(dialog=>new Promise(resolve=>{
+    dialog.addEventListener('close',()=>{
+      document.getElementById('open-history').click()
+      resolve()
+    },{capture:true,once:true})
+    dialog.close()
+  }))
+  await page.locator('#history[open]').waitFor({timeout:5000})
+}
+
 export async function storeExam(page,attempt,stages) {
   await page.evaluate(async ({attempt,stages})=>{
     const db=await new Promise((ok,fail)=>{

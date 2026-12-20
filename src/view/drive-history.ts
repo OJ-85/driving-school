@@ -499,7 +499,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   picker.addEventListener('change', () => select(picker.value))
   el('open-history').addEventListener('click', () => void open())
   el('history-replay').addEventListener('click', () => void openReplay())
-  dialog.addEventListener('close', () => { generation++ })
+  // The queued close event can belong to a previous visit to this dialog.
+  dialog.addEventListener('close', () => { if (!dialog.open) generation++ })
   return {
     open,
     async daily(day: number) {

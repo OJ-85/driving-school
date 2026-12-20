@@ -130,7 +130,11 @@ async root => {
       sv:['Framsteg','Körhistoriken är tom','Fordonshantering','Fotgängaren upptäcktes inte','Lektion 18','Den sparade reprisen kunde inte öppnas'],
       en:['Progress','Your drive history is empty','Vehicle handling','Pedestrian not spotted','Lesson 18','The saved replay could not be opened'],
     }[locale]
-    const openHistory = () => page.getByRole('button',{name:historyCopy[0],exact:true}).evaluate(node => node.click())
+    const openHistory = async () => {
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+      await page.getByRole('button',{name:historyCopy[0],exact:true}).evaluate(node => node.click())
+      await page.locator('#history[open]').waitFor()
+    }
     const closeHistory = () => page.locator('#history .history-heading button').evaluate(node => node.click())
     await openHistory()
     await page.locator('#history-status').filter({hasText:historyCopy[1]}).waitFor()

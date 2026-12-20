@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {tsImport} from 'tsx/esm/api'
-import {storeExam} from './replay-browser.mjs'
+import {reopenProgress,storeExam} from './replay-browser.mjs'
 
 // Populate an isolated profile with the same compressed archives as the
 // driving test. All seeking and projection run in the production browser.
@@ -46,6 +46,14 @@ export default async function examExit(page,base) {
     await by('history-exam').selectOption(attempt.id)
     const form=by('history-reflection')
     await form.waitFor()
+    const first=form.locator('select').first()
+    const initial=await first.inputValue()
+    await first.selectOption('5')
+    await reopenProgress(page)
+    await by('exam-history-content').waitFor({timeout:5000})
+    await by('history-exam').selectOption(attempt.id)
+    await form.waitFor()
+    assert.equal(await first.inputValue(),initial,'A closed reflection must discard its unsaved draft')
     for(const select of await form.locator('select').all()) await select.selectOption('5')
     await form.locator('button').click()
     const last='saved-exam-run-'+(stages.length-1)

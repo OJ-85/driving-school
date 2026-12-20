@@ -59,7 +59,7 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     if (!attempt || attempt.answers) return
     drafts.delete(attempt.id)
     record({ ...attempt, answers })
-    void open(attempt.id,selection.id)
+    void refresh(attempt.id,selection.id)
   })
   el('history-reflection').addEventListener('change', () => {
     drafts.set(picker.value, reflection.draft())
@@ -204,7 +204,7 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     }
   }
 
-  async function open(selectedId?: string,focusId?:string) {
+  async function refresh(selectedId?: string,focusId?:string) {
     const request = ++generation
     const language = preferredLanguage(), copy = examResultText[language]
     const date = new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'})
@@ -245,9 +245,18 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   }
 
   picker.addEventListener('change', () => void select())
-  dialog.addEventListener('close', () => { generation++; drafts.clear() })
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return
+    generation++
+    drafts.clear()
+  })
   return {
-    open, record,
+    open(selectedId?: string,focusId?:string) {
+      // Start a new visit even if the previous close event is still queued.
+      drafts.clear()
+      return refresh(selectedId,focusId)
+    },
+    record,
     enableRecovery(openSync:OpenSync) { recover = openSync },
     refreshRecovery(id:string,focusId:string) {
       // Settings may have closed before the repair finished. Respect any

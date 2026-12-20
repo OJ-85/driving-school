@@ -147,6 +147,7 @@ const smoke = [
   'tests/browser-lesson-brief.mjs',
   'tests/browser-practice-settings.mjs',
   'tests/browser-progress-layout.mjs',
+  'tests/browser-risk-lessons.js',
   'tests/browser-replay-time.mjs',
   'tests/browser-horn.js',
   'tests/browser-mirrors.js',
