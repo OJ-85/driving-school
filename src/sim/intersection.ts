@@ -1,4 +1,5 @@
 import { advanceRain, startRain, type RainState } from './rain'
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
@@ -21,8 +22,8 @@ export const scenario = junctions.right
 export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
-export type JunctionEvent = { tick: number, side?: 'left' | 'right', actor?: number, closePass?: ClosePass } & (
-  {rule: keyof typeof rules} | {rule:'speed', speedKmh:number, limit:number}
+export type JunctionEvent = { side?: 'left' | 'right', actor?: number, closePass?: ClosePass } & (
+  {tick:number,rule: keyof typeof rules} | SpeedEvent
 )
 export function lightsAt(junction: Junction, tick: number) {
   const definition = junctions[junction]
@@ -221,9 +222,9 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     record('turnContact')
     collision = true
   }
-  if (gradeSpeed && !events.some(event=>event.rule==='speed')) {
-    const {limit}=junctionStreet(previous.junction,z)
-    if (speed>limit/3.6) events=[...events,{tick,rule:'speed',speedKmh:speed*3.6,limit}]
+  if (gradeSpeed) {
+    const excess=firstSpeedEvent(events,tick,speed,junctionStreet(previous.junction,z).limit)
+    if (excess) events=[...events,excess]
   }
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'

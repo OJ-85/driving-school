@@ -92,9 +92,10 @@ export function crossingReplay(frames:readonly Session[]) {
     previous=frame
     prior=here
   }
+  const excess=end.events.find(event=>event.rule==='speed')
   for(const event of end.events) timeline.push({key:event.rule,tick:event.tick})
   timeline.sort((a,b)=>a.tick-b.tick)
-  return {timeline,observations,van,child,season,patchSpeed,clearedAtEntry,blockedLook,clearLook}
+  return {timeline,observations,van,child,season,patchSpeed,clearedAtEntry,blockedLook,clearLook,excess}
 }
 export type CrossingReplay=NonNullable<ReturnType<typeof crossingReplay>>
 
@@ -105,11 +106,13 @@ export function crossingPhase(guide:CrossingReplay,frame:CrossingState) {
   let latest:Marker|undefined
   for(const marker of timeline) {
     if(marker.tick>frame.tick) break
-    latest=marker
+    // A speed finding has its own marker but must not replace the pedestrian's phase.
+    if(marker.key!=='speed') latest=marker
   }
   const exact=latest?.tick===frame.tick ? latest.key : undefined
-  const incident=frame.events.at(-1)
+  const incident=frame.events.filter(e=>e.rule!=='speed').at(-1)
   if(incident && (incident.tick===frame.tick || frame.outcome==='finished')) return incident.rule
+  if(guide.excess && (frame.tick===guide.excess.tick || frame.outcome==='finished')) return 'speed'
   if(frame.glass && viewObscured(frame.glass)) return 'mist'
   if(frame.waitingForCar) return 'yield'
   if(latest?.key==='entry') return guide.clearedAtEntry ? 'entryClear' : 'entry'

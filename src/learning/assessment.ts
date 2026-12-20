@@ -5,6 +5,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
 import { junctionRules, junctions, scenario } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
+import type { SpeedEvent } from '../sim/posted-speed'
 import { nightRoad } from '../sim/night-road'
 import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
@@ -23,7 +24,8 @@ import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText 
 import { kallioText } from '../content/kallio-approach'
 import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationSpeedLimit, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
+import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
+import { speedReading } from '../content/speed-feedback'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
@@ -144,6 +146,12 @@ function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage
 function turnSignalEvent(tick:number,fault:SignalFault,street:string,language:LessonLanguage) {
   const rule=reviewedRuralRule('signposted','signal',signposted.rules.signal,language)
   return rated(tick,{...rule,title:freeSignalText[language][fault]},street)
+}
+
+function speedFinding(e:SpeedEvent,practiceId:string,language:LessonLanguage) {
+  const rule=reviewedRuralRule('signposted','speed',signposted.rules.speed,language)
+  const tip=speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
+  return {...rated(e.tick,{...rule,tip}),practiceId}
 }
 
 function urbanSpeedRule(speedKmh:number,limit:number,language:LessonLanguage) {
@@ -350,11 +358,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'street': {
       const copy = junctionFeedback[language]
       return s.events.map(e => {
-        if (e.rule==='speed') {
-          const rule=reviewedRuralRule('signposted','speed',signposted.rules.speed,language)
-          const tip=speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
-          return {...rated(e.tick,{...rule,tip}),practiceId:junctions[s.junction].id}
-        }
+        if (e.rule==='speed') return speedFinding(e,junctions[s.junction].id,language)
         const rule=reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language)
         if (s.junction==='empty' && e.rule==='scan') rule.tip=emptyScanSummary(language,s)+' '+rule.tip
         if (s.fenceScan && e.rule==='scan' && !s.sawLeft) rule.tip=junctionReplayText[language].fence.missed
@@ -392,7 +396,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         : residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)
       return turnEvent(s,e,rule,language)
     })
-    case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
+    case 'crossing': return s.events.map(e => e.rule==='speed' ? speedFinding(e,crossings.scenarios[s.crossing].id,language)
+      : rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
       ...rated(e.tick,reviewedRuralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTourText[language].patches[e.patch])),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',

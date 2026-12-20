@@ -1,5 +1,5 @@
 import {cockpitGaze,speedLimitLabel} from '../content/cockpit-language'
-import {speedReading} from '../content/kallio-route-drive'
+import {speedReading} from '../content/speed-feedback'
 import {junctionFeedback} from '../content/junction-feedback'
 import {junctionReplayText} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'

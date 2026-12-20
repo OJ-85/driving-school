@@ -1,4 +1,6 @@
 import {crossingReplayText} from '../content/crossing-replay-text'
+import {speedLimitLabel} from '../content/cockpit-language'
+import {speedReading} from '../content/speed-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialReview,residentialRule} from '../content/residential-feedback'
 import {crossingRoad} from '../content/road-scenarios'
@@ -42,7 +44,9 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
   const screened=screenedCrossingText[language], review=residentialReview[language]
   const frontOn=guide.season && guide.patchSpeed!==undefined ?
     practice[guide.season]+' · '+practice.first+' · '+crossingSpeed(guide.patchSpeed,language) : practice.first
+  const {excess}=guide
   const labels={...copy.labels,brake:practice.brake,run:practice.run,demisted:demisterText[language].visible,
+    speed:speedLimitLabel[language]+' · '+crossingRoad.lane.street.limit+' km/h',
     frontOn,allOn:practice.allOn,rearOn:practice.rearOn,allOff:practice.exit}
   const title=guide.van ? copy.vanTitle : copy.title
   const overhead=(key:string)=>!!guide.season && ['brake','frontOn','allOn','rearOn','allOff'].includes(key)
@@ -56,6 +60,7 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
   const observationLabels={...labels,...screened}
   const observations=guide.observations.map(({key,tick})=>({tick,label:observationLabels[key],above:overhead(key)}))
   const phases={...copy.phase,child:practice.ready,run:practice.running,
+    speed:excess ? speedReading(excess.speedKmh,excess.limit,language) : labels.speed,
     frontOn:practice.frontAdvice,allOn:practice.allAdvice,rearOn:practice.rearAdvice,allOff:practice.exit,
     pavement:guide.child ? practice.clear : screened.clear,
     clear:guide.van ? review.stopped : review.clear,timeout:review.crossingTimeout}
@@ -66,6 +71,7 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
     },
     describe(frame:CrossingState) {
       const phase=crossingPhase(guide,frame)
+      if(phase==='speed') return {label:labels.speed,reading:data.reading(frame),message:phases.speed}
       const incident=phase==='contact'||phase==='nearMiss'||phase==='pass'||phase==='yield'||phase==='mist'
       let message=incident
         ? labels[phase]+'. '+residentialRule('crossing',phase,crossings.rules[phase],language).tip : phases[phase]
@@ -75,6 +81,7 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
       }
       const label=incident && phase!=='mist' ? labels[phase] : vanScreensWalker(frame) ? screened.blocked :
         frame.waitingForCar ? labels.yield : phase==='mist' ? demisterText[language].misted : title
+      if(excess && frame.tick===excess.tick) message+=' '+phases.speed
       return {message,label,reading:data.reading(frame)}
     },
   }

@@ -64,7 +64,7 @@ export function crossingMeasurements(frames:readonly Session[],inputs:readonly I
     const {tick,z,walkerX}=frame
     const front=z-carHalfSize.y
     const moving=frame.runStartedAt!==null && !frame.waitingForCar && walkerX>crossingRoad.endX
-    const lines=[copy.own+' · '+speed(frame.speed)]
+    const lines=[copy.own+' · '+speed(frame.speed,crossingRoad.lane.street.limit)]
     if(front>=crossingEdge) lines.push(text.edge+' '+distance(front-crossingEdge))
     if(guide.van && front>=crossingRoad.centerZ)
       lines.push((front>=vanFront?text.van:text.beyond)+' '+distance(Math.abs(front-vanFront)))

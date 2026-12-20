@@ -20,13 +20,6 @@ export function mappedSpeedLimit(road:Leg['road']) {
 export function speedCue(limit:number,language:LessonLanguage) {
   return {fi:'Hidasta',sv:'Sänk farten',en:'Slow down'}[language]+' · '+limit+' km/h'
 }
-export function speedReading(speedKmh:number,limit:number,language:LessonLanguage) {
-  const speed=speedKmh.toLocaleString(language,{maximumFractionDigits:1})
-  const reading=Number(speedKmh.toFixed(1))===limit ? '> '+limit : speed
-  return {fi:`Nopeutesi oli ${reading} km/h. Rajoitus oli ${limit} km/h.`,
-    sv:`Din hastighet var ${reading} km/h. Hastighetsgränsen var ${limit} km/h.`,
-    en:`Your speed was ${reading} km/h. The limit was ${limit} km/h.`}[language]
-}
 const graph = buildStreetGraph(network,bans)
 export const plannedJunctionRadius=7
 export const plannedJunctions=graph.places.filter(p=>!p.side)

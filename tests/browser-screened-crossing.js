@@ -52,7 +52,7 @@ async root => {
           if (cue.includes(copy.alongside) && cue.includes(' 5 m')) braking=true
           if (copy.clear && cue.includes(copy.clear)) leaving=true
           key('ArrowDown',copy.stop && braking && !leaving)
-          key('ArrowUp',!copy.stop || leaving)
+          key('ArrowUp',!copy.stop || (leaving && Number(el('speed').textContent)<28))
           window.vanFrame()
           // Keep the software renderer caught up before reloading the saved drive.
           if (i%25===24 || !el('review').hidden) {
