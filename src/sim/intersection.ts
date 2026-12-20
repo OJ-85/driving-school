@@ -77,6 +77,7 @@ export interface State extends DriveFrame {
   events: JunctionEvent[]
   stoppedAtLine: boolean
   fenceScan?: true
+  priorityScan?: true
   amberCommitted?: boolean
   sawLeft: boolean
   sawRight: boolean
@@ -251,6 +252,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   return {
     ...previous, ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }), tick, z, speed, pedal, brake, ...(previous.flow ? advanceFlow(previous.flow,traffic,z,tick) : {traffic}),
     ...(tram && {tram}), ...(turner && {turner}), look: input.look, gaze, outcome,
-    signal: input.signal ?? previous.signal, stoppedAtLine, ...(lights && {amberCommitted}), sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
+    signal: input.signal ?? previous.signal, stoppedAtLine, ...(lights && {amberCommitted}),
+    ...(approach && {priorityScan:true}), sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
   }
 }

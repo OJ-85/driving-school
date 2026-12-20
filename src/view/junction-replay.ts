@@ -98,7 +98,7 @@ export function junctionPhase(guide:JunctionReplay, tick:number) {
 }
 
 /** Follow the next vehicle in the requested lane, including a second car in a busy stream. */
-export function approachingCar(state:State,side:Side='right') {
+export function approachingCar(state:Pick<State,'traffic'|'x'>,side:Side='right') {
   const direction=side==='right' ? -1 : 1
   return state.traffic.filter(car=>car.direction===direction && !passedPlayerLane(car,state.x))
     .sort((a,b)=>direction*(b.x-a.x))[0]

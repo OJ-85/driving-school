@@ -1,9 +1,10 @@
 import {clearanceReading,junctionFeedback} from '../content/junction-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {junctionNetwork} from '../content/road-scenarios'
+import {priorityRoad} from '../content/priority-road'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {carHalfSize} from '../sim/collisions'
-import {junctions,junctionStreet,lineZ,stopTolerance,type State} from '../sim/intersection'
+import {junctions,junctionStreet,lineZ,passedPlayerLane,priorityApproach,stopTolerance,type State} from '../sim/intersection'
 import type {CrossCar} from '../sim/junction-flow'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
@@ -65,12 +66,13 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   const end=frames.at(-1)
   if(end?.world!=='street') return
   const stop=end.junction==='stop',hasLine=stop || junctions[end.junction].control==='signals'
-  const edge=hasLine?lineZ:junctionNetwork.entryZ
+  const edge=(z:number)=>hasLine ? lineZ : end.junction==='priority' ? priorityApproach(z).crossing.entryZ : junctionNetwork.entryZ
   const copy=sharedStreetReplayText[language],text=labels[language],feedback=junctionFeedback[language]
   const {distance,speed}=replayUnits(language)
   const own:Position[]=[],tracks=new Map<number,{start:number,points:Position[]}>()
   const moments:{key:string,tick:number,label:string}[]=[]
   const selected={left:new Map<number,number>(),right:new Map<number,number>()}
+  let clearance:{tick:number,actor:number}|undefined
   for(const event of end.events) {
     if(event.actor===undefined || !event.side) continue
     const lane=selected[event.side]
@@ -92,6 +94,14 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
       // Render slots and array indices are reused in busy traffic. A flow ID
       // follows one car from insertion to removal. Fixed scenarios use indices.
       const id=car.id ?? index
+      // Pin the clearance marker to the exact car, even when another one follows.
+      if(!clearance && previous && frame.junction==='priority' && car.direction===-1 && passedPlayerLane(car,x)) {
+        const {crossing,beforeEntry}=priorityApproach(z)
+        const prior=car.id===undefined ? previous.traffic[index] : previous.traffic.find(c=>c.id===id)
+        if(beforeEntry && crossing.code==='B2' && priorityRoad.byLane.get(car.laneFrom)===crossing && prior && !passedPlayerLane(prior,x)) {
+          clearance={tick,actor:id}
+        }
+      }
       let track=tracks.get(id)
       if(!track) {
         track={start:tick,points:[]}
@@ -99,7 +109,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
       }
       track.points.push({x:car.x,z:car.z})
     }
-    const remaining=z-carHalfSize.y-edge
+    const remaining=z-carHalfSize.y-edge(z)
     if(!braked && startedBraking(inputs,tick)) {
       braked=true
       moments.push({key:'own-brake',tick,label:text.brake+' · '+speed(previous?.speed ?? frame.speed)})
@@ -110,17 +120,24 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   }
 
   function traffic(frame:State,side:Side) {
+    // Keep original indices for scripted actors and track IDs for continuous traffic.
+    const crossing=frame.junction==='priority' ? priorityApproach(frame.z).crossing : undefined
+    const cars=crossing ? frame.traffic.filter(car=>priorityRoad.byLane.get(car.laneFrom)===crossing) : frame.traffic
     const priority=selected[side].get(frame.tick)
-    const involved=frame.traffic.find((car,i)=>(car.id ?? i)===priority && (car.direction===1?'left':'right')===side)
-    const departing=frame.traffic.find(car=>car.direction===(side==='right'?-1:1) && Math.abs(car.x-frame.x)<=12)
-    const car=involved ?? approachingCar(frame,side) ?? departing
+    const involved=priority===undefined ? undefined : cars.find(car=>(car.id ?? frame.traffic.indexOf(car))===priority && (car.direction===1?'left':'right')===side)
+    // At the Pajukatu clearance marker follow the car that just cleared the
+    // player, even if a second car is already approaching from the right.
+    const cleared=clearance?.tick===frame.tick && side==='right' ?
+      cars.find(car=>(car.id ?? frame.traffic.indexOf(car))===clearance.actor) : undefined
+    const departing=cars.find(car=>car.direction===(side==='right'?-1:1) && Math.abs(car.x-frame.x)<=12)
+    const car=involved ?? cleared ?? approachingCar({traffic:cars,x:frame.x},side) ?? departing
     if(!car) return
     const track=tracks.get(car.id ?? frame.traffic.indexOf(car))!
     return {car,track,gap:junctionGap(frame,car),incident:!!involved}
   }
 
   function reading(frame:State) {
-    const remaining=frame.z-carHalfSize.y-edge
+    const remaining=frame.z-carHalfSize.y-edge(frame.z)
     const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed,junctionStreet(frame.junction,frame.z).limit)]
     if(remaining>=0) lines.push((hasLine?text.line:text.entry)+' '+distance(remaining))
     else if(hasLine && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
@@ -151,7 +168,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const set=(name:string,d:string)=>document.getElementById('junction-'+name)!.setAttribute('d',d)
     set('gaps',gaps.join(' '))
     set('brake',brakeLine(frame,inputs))
-    set('ruler',hasLine && Math.abs(front-edge)<=12?'M'+frame.x+' '+front+' V'+edge:'')
+    set('ruler',hasLine && Math.abs(front-lineZ)<=12?'M'+frame.x+' '+front+' V'+lineZ:'')
   }
-  return {reading,project,moments,traffic}
+  return {reading,project,moments,traffic,clearance}
 }

@@ -3,16 +3,19 @@ import {speedReading} from '../content/speed-feedback'
 import {junctionFeedback} from '../content/junction-feedback'
 import {junctionReplayText} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'
+import {priorityRoad} from '../content/priority-road'
+import {signUrl} from '../content/traffic-signs'
 import {junctionWinter, leftSightLine} from '../content/winter-junction'
 import {fenceSightLine} from '../content/junction-sight'
 import type {LessonLanguage} from '../content/lesson-translations'
-import {junctions,lineZ, type State} from '../sim/intersection'
+import {junctions,lineZ,priorityApproach,type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
 import {emptyJunctionGuide} from './empty-junction-guide'
 import {junctionMeasurements} from './junction-measurements'
 import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
 import {signalReplay} from './signal-replay'
+import {priorityReplay} from './priority-replay'
 
 const el=(id:string)=>document.getElementById(id)!
 
@@ -29,12 +32,12 @@ function showSightLine(state:State) {
   }
   const side=gaze==='left' ? -1 : gaze==='right' ? 1 : 0
   const checked=gaze==='left' ? state.sawLeft : state.sawRight
-  path.setAttribute('stroke',state.junction==='empty' && side ? (checked ? '#65f4b1' : '#ff755a') : '#fff')
+  path.setAttribute('stroke',(state.junction==='empty' || state.priorityScan) && side ? (checked ? '#65f4b1' : '#ff755a') : '#fff')
   path.setAttribute('d',side ?
     `M${x+side*1.6} ${z-0.8} l${side*7} -1.8 m${-side*1.6} -0.75 l${side*1.6} 0.75 ${-side*1.1} 1.5` : '')
 }
 
-function projectJunction(state:State, guide?:JunctionReplay) {
+function projectJunction(state:State, metresPerPixel:number, guide?:JunctionReplay) {
   const stop=el('stop-line')
   if (state.junction==='stop' || junctions[state.junction].control==='signals') {
     const missedStop=guide?.moments.missedStop
@@ -44,11 +47,21 @@ function projectJunction(state:State, guide?:JunctionReplay) {
     stop.setAttribute('d',`M0 ${lineZ-.8} v.8 h${junctionNetwork.player.street.width/2} v-.8`)
   } else stop.setAttribute('d','')
   const edge=el('junction-entry-edge')
-  if(state.junction==='empty') {
+  const approach=state.junction==='priority' ? priorityApproach(state.z) : undefined
+  const marker=el('junction-priority-sign')
+  marker.setAttribute('display',approach ? 'inline' : 'none')
+  if(approach) {
+    const sign=priorityRoad.signs.find(s=>s.code===approach.crossing.code)!
+    marker.setAttribute('transform',`translate(${sign.x} ${sign.z}) scale(${metresPerPixel})`)
+    const image=marker.querySelector('image')!,url=signUrl(sign.code)
+    if(image.getAttribute('href')!==url) image.setAttribute('href',url)
+  }
+  if(state.junction==='empty' || state.junction==='priority') {
     const entry=guide?.moments.entry
-    const crossed=entry!==undefined && state.tick>=entry
+    const {entryZ,player}=approach?.crossing ?? junctionNetwork
+    const crossed=approach ? state.priorityScan && !approach.beforeEntry : entry!==undefined && state.tick>=entry
     edge.setAttribute('stroke',!crossed ? '#fff' : state.sawLeft && state.sawRight ? '#65f4b1' : '#ff755a')
-    edge.setAttribute('d',`M0 ${junctionNetwork.entryZ} h${junctionNetwork.player.street.width/2}`)
+    edge.setAttribute('d',`M${player.to.x} ${entryZ} h${player.street.width/2}`)
   } else edge.setAttribute('d','')
   showSightLine(state)
 }
@@ -98,18 +111,19 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
 
 export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
   const guide=junctionReplay(frames)
-  const details=guide ? crossingDetails(guide,language) : signalReplay(frames,language)
-  if(!details) return
-  const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
-  const empty=guide?.junction==='empty' ? emptyJunctionGuide(frames,guide,language) : undefined
   const end=frames.at(-1)
+  const single=guide ? crossingDetails(guide,language) : signalReplay(frames,language)
+  if(!single && !(end?.world==='street' && end.junction==='priority')) return
+  const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
+  const details=single ?? priorityReplay(frames,language,measurements.clearance?.tick)!
+  const empty=guide?.junction==='empty' ? emptyJunctionGuide(frames,guide,language) : undefined
   const speed=end?.world==='street' && end.events.find(event=>event.rule==='speed')
   const timeline=[...details.timeline,...measurements.moments,...(empty?.timeline ?? [])]
   if(speed) timeline.push({key:'speed',tick:speed.tick,label:speedLimitLabel[language]+' · '+speed.limit+' km/h'})
   timeline.sort((a,b)=>a.tick-b.tick)
   return {world:'street' as const,title:details.title,timeline,checks:details.checks,
     project(frame:State,bounds:{left:number,width:number},metresPerPixel:number) {
-      projectJunction(frame,guide)
+      projectJunction(frame,metresPerPixel,guide)
       measurements.project(frame,bounds,metresPerPixel)
     },
     describe(frame:State) {

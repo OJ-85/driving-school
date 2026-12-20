@@ -732,7 +732,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function explainReplayEvent() {
     const end = playback!.last
-    const junctionIncident = end.world === 'street' && (end.junction==='empty' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
+    const junctionIncident = end.world === 'street' && (end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
       end.junction === 'right' && end.events.some(event => event.tick === position))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
@@ -804,7 +804,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     replayGuide,
     focusSavedEvent() {
       const end=playback!.last
-      if (end.world==='departure' || (end.world==='street' && (end.junction==='empty' || junctions[end.junction].control==='B5'))) explainReplayEvent()
+      if (end.world==='departure' || (end.world==='street' && (end.junction==='empty' || end.junction==='priority' || junctions[end.junction].control==='B5'))) explainReplayEvent()
       else play.focus()
     },
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {

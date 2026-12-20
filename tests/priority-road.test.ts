@@ -3,13 +3,16 @@ import { beforeAll, expect, it } from 'vitest'
 import data from '../src/content/priority-road.json'
 import { priorityRoad, readPriorityRoad } from '../src/content/priority-road'
 import { prepareCollisions } from '../src/sim/collisions'
-import { start, step, neutral, junctions } from '../src/sim/intersection'
+import { start, step, neutral, junctions, priorityApproach, type State } from '../src/sim/intersection'
 import { advanceSession, authoredRecording, newRecording, reconstruct, startRecording, retryBeforeEvent } from '../src/sim/replay'
 import { eventsFor } from '../src/learning/assessment'
 import { debugNetwork } from '../src/view/debug-network'
 import { junctionDraft } from '../src/content/authored-scenario'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { junctionCue } from '../src/view/exercises'
+import { junctionGuide } from '../src/view/junction-guide'
+import { junctionMeasurements } from '../src/view/junction-measurements'
+import { junctionReplayText } from '../src/content/junction-replay-text'
 
 beforeAll(prepareCollisions)
 
@@ -31,6 +34,62 @@ function drive(seed: number, decision: 'yield'|'continue'|'wait-upstream', check
   }
   return {s,frames,record}
 }
+
+it.each(['fi','sv','en'] as const)('explains each sign, scan and traffic decision in %s',language=>{
+  const {frames,record}=drive(85,'yield','miss-right')
+  const guide=junctionGuide(frames,language,record.inputs)!
+  const text=junctionReplayText[language]
+  const at=(key:string)=>guide.timeline.find(m=>m.key===key)!.tick
+  for(const [index,{code,entryZ,signZ}] of priorityRoad.approaches.entries()) {
+    const sign=at('sign-'+code),entry=at('entry-'+code)
+    expect(frames[sign-1].z-2.2).toBeGreaterThan(signZ)
+    expect(frames[sign].z-2.2).toBeLessThanOrEqual(signZ)
+    expect(frames[entry-1].z-2.2).toBeGreaterThanOrEqual(entryZ)
+    expect(frames[entry].z-2.2).toBeLessThan(entryZ)
+    const message=guide.describe(frames[entry])
+    expect(message.label).toContain(index ? 'Pajukatu' : 'Lehmustie')
+    expect(message.message).toContain(code)
+    expect(message.message).toContain(index ? text.scan.right : text.scan.complete)
+  }
+  expect(guide.checks.map(item=>item.key)).toEqual(['left-B1','right-B1','left-B2','right-B2'])
+  expect(guide.checks[2].tick).toBeGreaterThan(at('entry-B1'))
+  expect(guide.checks[3]).toMatchObject({tick:undefined,missing:text.missing})
+  const yielded=at('yielding-B1')
+  expect(frames[yielded].traffic[0].yieldingAtSign).toBe(true)
+  expect(frames[yielded-1].traffic[0].yieldingAtSign).toBe(false)
+  expect(guide.describe(frames[at('passed-B2')]).message).toContain(text.phase.passed)
+  const partial=junctionGuide(frames.slice(0,at('entry-B1')+1),language,record.inputs)!
+  expect(partial.checks).toHaveLength(2)
+  expect(partial.timeline.some(e=>e.key.endsWith('-B2'))).toBe(false)
+})
+
+it('keeps the correct traffic tracks when both streets have a stream of cars',()=>{
+  const {record}=drive(85,'continue')
+  const frames=reconstruct({...record,trafficDensity:'busy'}) as State[]
+  const measurements=junctionMeasurements(frames,record.inputs,'en')!
+  const streets=new Set<string>()
+  for(const frame of frames) {
+    const crossing=priorityApproach(frame.z).crossing
+    for(const side of ['left','right'] as const) {
+      const current=measurements.traffic(frame,side)
+      if(!current) continue
+      streets.add(crossing.code)
+      expect(priorityRoad.byLane.get(current.car.laneFrom)).toBe(crossing)
+      expect(current.track.points[frame.tick-current.track.start]).toEqual({x:current.car.x,z:current.car.z})
+    }
+  }
+  expect([...streets]).toEqual(['B1','B2'])
+})
+
+it('keeps the sign change visible without inventing checks on old recordings',()=>{
+  const {record}=drive(85,'wait-upstream')
+  const archive=reconstruct({...record,version:70}) as State[]
+  const guide=junctionGuide(archive,'en',record.inputs)!
+  expect(guide.checks).toEqual([])
+  expect(guide.timeline.map(e=>e.key)).toContain('entry-B2')
+  expect(guide.timeline.map(e=>e.key)).not.toContain('passed-B2')
+  expect(guide.describe(archive.at(-1)!).message).not.toContain(junctionReplayText.en.scan.complete)
+})
 
 it('keeps the missed checks separate even when both crossings have the same fault',()=>{
   const {s,frames,record}=drive(85,'yield','neither')
@@ -111,6 +170,12 @@ it('records forcing the right-hand car to brake after B2, even below 30 km/h', (
   expect(frames[at].z).toBeLessThan(priorityRoad.approaches[1].signZ)
   expect(frames[at-1].traffic[1].yielding).toBe(false)
   expect(frames[at].traffic[1].yielding).toBe(true)
+  const guide=junctionGuide(frames,'en',record.inputs)!
+  expect(guide.timeline.find(e=>e.key==='braking-1')?.tick).toBe(at)
+  expect(guide.describe(frames[at]).message).toContain(junctionReplayText.en.phase.rightBraking)
+  const car=junctionMeasurements(frames,record.inputs,'en')!.traffic(frames[at],'right')!
+  expect(car.car).toBe(frames[at].traffic[1])
+  expect(car.incident).toBe(true)
   expect(reconstruct(JSON.parse(JSON.stringify(record)))).toEqual(frames)
 })
 
