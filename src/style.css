@@ -456,10 +456,13 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #stopping-comparison {margin:1rem 0;padding:1rem;border:1px solid #becdc3;border-radius:.5rem}
 #stopping-comparison figcaption {font-weight:700;margin-bottom:.65rem}
 #stopping-comparison p,#stopping-comparison label {font-size:.875rem}
+#stopping-comparison select+label {display:block;margin-top:.7rem}
+#stopping-comparison small {display:block}
 #stopping-distances {padding:0;margin:0;list-style:none}
-#stopping-distances li {margin-top:.7rem;font-variant-numeric:tabular-nums}
+#measured-stop,#stopping-distances li {margin-top:.7rem;font-variant-numeric:tabular-nums}
+#measured-stop {padding-bottom:.8rem;border-bottom:1px solid #becdc3}
 .stopping-bar {display:flex;height:.55rem;margin:.2rem 0;background:#e6ebe7}
-.stopping-bar span:first-child {background:#cb9240}
+.stopping-bar span:first-child {background:repeating-linear-gradient(120deg,#cb9240 0 4px,#8d5f21 4px 6px)}
 .stopping-bar span:last-child {background:#366c60}
 .replay-buttons button{flex:1;align-self:stretch}
 .replay-segment{display:grid;grid-template-columns:1fr 5.5rem;gap:.6rem;margin-top:.6rem;font-variant-numeric:tabular-nums}
