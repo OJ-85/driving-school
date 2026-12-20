@@ -68,7 +68,7 @@ async root => {
         window.advanceDeparture()
         const gl=document.querySelector('canvas').getContext('webgl2')
         const seen=new Set()
-        let depart=false
+        let depart=false,warned=false
         for(let tick=0;tick<1500 && field('review').hidden;tick++){
           const cue=field('description').textContent
           for(const prompt of prompts) if(cue.includes(prompt)) seen.add(prompt)
@@ -79,8 +79,12 @@ async root => {
           key('KeyB',tick===14 || tick===19)
           key('KeyZ',tick===23)
           key('ArrowUp',depart)
-          key('KeyA',cue.startsWith(copy.left))
-          key('KeyD',cue.startsWith(copy.right))
+          // Deliberately ignore the stop cue and reproduce the original
+          // steering inputs for the close pass and forced braking replays.
+          const elapsed=tick-wait
+          if(elapsed===10) warned=cue.startsWith(copy.stop)
+          key('KeyA',wait==='safe' ? cue.startsWith(copy.left) : elapsed>=10 && elapsed<81)
+          key('KeyD',wait==='safe' ? cue.startsWith(copy.right) : (elapsed>=111 && elapsed<126) || elapsed>=187)
           window.advanceDeparture()
           // Keep the software renderer from queuing an entire drive before reload.
           if(tick%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
@@ -88,8 +92,9 @@ async root => {
         if(gl.isContextLost()) throw Error('Curb departure WebGL context lost')
         for(const code of held) key(code,false)
         if(field('review').hidden) throw Error('Curb departure did not finish')
+        if(wait!=='safe' && !warned) throw Error('Missing stop cue for an early departure')
         if (wait==='safe' && seen.size!==prompts.length) throw Error('Missing preparation instruction: '+prompts.filter(p=>!seen.has(p)).join(', '))
-      },{wait,copy:labels[lang],prompts:prompts[lang]})
+      },{wait,copy:{...labels[lang],stop:{fi:'Pysähdy taskuun',sv:'Stanna i fickan',en:'Stop in the bay'}[lang]},prompts:prompts[lang]})
     }
     await setLanguage(language)
     await drive(135,language)

@@ -115,6 +115,7 @@ const smoke = [
   'tests/browser-hakaniemi-3d.mjs',
   'tests/browser-keha-3d.mjs',
   'tests/browser-departure-clearance.js',
+  'tests/browser-departure-coaching.mjs',
   'tests/browser-lane-coaching.mjs',
   'tests/browser-lane-change.js',
   'tests/browser-lane-change.js?cityLanguage=sv',

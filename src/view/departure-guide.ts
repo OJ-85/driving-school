@@ -4,7 +4,7 @@ import {curbDepartureText} from '../content/curb-departure-text'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {eventsFor} from '../learning/assessment'
-import {departure,departureCheck,departureTrafficPosition,type DepartureState} from '../sim/departure'
+import {departure,departureCheck,departureConflict,departureTrafficPosition,type DepartureState} from '../sim/departure'
 import type {Session} from '../sim/replay'
 import {HZ} from '../sim/vehicle'
 import {turnLabels} from './kallio-replay'
@@ -52,7 +52,6 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
   const own:Position[]=[],traffic:Position[]=[]
   const observations:Marker[]=[]
   const late:Marker[]=[]
-  const outstanding=new Set(end.events.map(e=>e.rule))
   let mirror:Marker|undefined,shoulder:Marker|undefined,signal:Marker|undefined
   let prior:DepartureState|undefined
   for(const frame of frames) {
@@ -73,8 +72,8 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
       if(tick===frame.movingSince) observations.push({tick,key:'moved',label:copy.moved,view:'above'})
       if(frame.movingSince!==null) {
         const check=departureCheck(frame.gaze)
-        if(check && outstanding.delete(check)) late.push({tick,key:'late-'+check,label:gaze[frame.gaze],view:'driver'})
-        if(frame.signal==='left' && outstanding.delete('signal')) late.push({tick,key:'late-signal',label:text.signal,view:'driver'})
+        if(check && frame.lateChecks?.[check]===tick) late.push({tick,key:'late-'+check,label:gaze[frame.gaze],view:'driver'})
+        if(frame.lateChecks?.signal===tick) late.push({tick,key:'late-signal',label:text.signal,view:'driver'})
       }
       const position=departureTrafficPosition(frame)
       if(position!==departureTrafficPosition(prior)) observations.push({tick,key:position+'-'+tick,label:copy.position[position],view:'above'})
@@ -127,7 +126,8 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
     if(gap!==undefined) reading+='\n'+(closest===undefined ? sharedStreetReplayText[language].gap : text.gap)+' · '+distance(gap)
     const advice=[...(delays.get(frame.tick) ?? []),...(tips.get(frame.tick) ?? [])]
     const message=advice.length ? advice.join(' ') : (frame.outcome==='timeout'?copy.timeout:
-      frame.outcome==='finished' && !tips.size?copy.clear:frame.movingSince===null?copy.gap[position]:text.compare)
+      frame.outcome==='finished' && !tips.size?copy.clear:frame.movingSince===null?
+        (departureConflict(frame)?copy.wait:copy.checkLane):text.compare)
     return {label,reading,message}
   }
   function project(frame:DepartureState) {
