@@ -16,14 +16,13 @@ import { renderFreeItinerary } from './view/free-itinerary'
 import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, narrowRoad, roadScenarios, schoolRoad } from './content/road-scenarios'
-import { HZ, junctions, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
+import { HZ, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { busStopCue, cityCueText } from './content/city-cue-text'
 import { junctionWinter } from './content/winter-junction'
 import { ambulanceCleared } from './sim/emergency-vehicle'
 import { tramCleared, tramEntering } from './sim/tram'
-import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
 import { hazardPlayerText } from './content/hazard-clip-text'
@@ -1606,14 +1605,6 @@ function drivingCue(s: Session) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
     const copy = cityCueText[language]
     return [copy.signal, copy.lights[lights.player], s.z - 2.2 >= lineZ ? copy.line(metres) : copy.pastLine].join(' · ')
-  }
-  if (junctions[s.junction].control === 'priority-road') {
-    const front = s.z - 2.2
-    const [first,second] = priorityRoad.approaches
-    if (front > first.signZ) return copy.prioritySigns
-    if (front > first.player.to.z) return copy.priorityRoad
-    if (front > second.signZ) return copy.priorityNext
-    return copy.priorityEnd
   }
   return junctionCue(s, controls.label, language, !exam && !freeDriving && practiceInstructor.allRemarks)
 }

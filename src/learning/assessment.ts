@@ -360,6 +360,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return s.events.map(e => {
         if (e.rule==='speed') return speedFinding(e,junctions[s.junction].id,language)
         const rule=reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language)
+        if (e.scan) {
+          rule.tip=emptyScanSummary(language,e.scan)+' '+rule.tip
+          return rated(e.tick,rule,' · '+e.scan.street)
+        }
         if (s.junction==='empty' && e.rule==='scan') rule.tip=emptyScanSummary(language,s)+' '+rule.tip
         if (s.fenceScan && e.rule==='scan' && !s.sawLeft) rule.tip=junctionReplayText[language].fence.missed
         return rated(e.tick,rule,
