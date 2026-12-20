@@ -111,8 +111,8 @@ async page => {
       for (const field of ['exam','lessons','recent']) {
         check((field in snapshot) === selected.has(field), 'Unexpected disclosure for '+field)
       }
-      if (snapshot.exam) check(snapshot.exam.ended === ended && snapshot.exam.passed && snapshot.exam.attempts === 1 &&
-        Object.keys(snapshot.exam).sort().join() === 'attempts,ended,kind,passed', 'Unexpected test summary')
+      if (snapshot.exam) check(snapshot.exam.ended === ended && snapshot.exam.passed === null && snapshot.exam.attempts === 1 &&
+        Object.keys(snapshot.exam).sort().join() === 'attempts,ended,kind,passed', 'Shared a verdict before the self-assessment')
       check(snapshot.grades.length === 4 && snapshot.observations.length === 1, 'Lost basic report')
       await teacher.goto(link)
       await teacher.waitForFunction(([recent,lessons,exam]) =>
@@ -122,7 +122,21 @@ async page => {
         document.querySelector('#report-lessons').hidden === !lessons &&
         /2026/.test(document.querySelector('#report-exam').textContent) === exam,
         ['recent','lessons','exam'].map(field => selected.has(field)))
+      if (snapshot.exam) {
+        const pending = {fi:'itsearviointi kesken',sv:'egen bedömning saknas',en:'self-assessment pending'}
+        await teacher.locator('#report-exam').filter({hasText:pending[language]}).waitFor()
+      }
     }
+    // A newly created dated link can include the verdict after submission.
+    const form=learner.locator('#history-reflection')
+    for (const select of await form.locator('select').all()) await select.selectOption('unsure')
+    await form.locator('button').click()
+    await learner.locator('#history-exam-detail').waitFor()
+    await learner.locator('#share-exam').check()
+    await button(copy.create).click()
+    await learner.locator('#share-url').waitFor()
+    const completed=decode(await learner.locator('#share-url').inputValue())
+    check(completed.exam.passed===true && !('answers' in completed.exam),'Missing verdict or shared ratings')
     const legacy = await teacher.evaluate(() => {
       const snapshot = {version:1,created:123,drives:2,grades:[[],[],[],[3,3]],observations:[{area:3,title:'Alkuperäinen havainto',count:2}],
         recent:[{title:'Alkuperäinen ajo',ended:122,outcome:'finished',faults:0}]}

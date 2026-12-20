@@ -136,7 +136,7 @@ describe('fixed residential exam', () => {
 
   it('counts consecutive passes by finish time and restarts after a failure', () => {
     const pass = (endedAt: number): ExamAttempt => ({ id: String(endedAt), endedAt, ticks: 20,
-      scores: [], reason: null, answers: new Map() })
+      scores: areas.map(area=>({area,grade:4})), reason: null, answers: new Map(areas.map(area=>[area,4])) })
     const failure = { ...pass(4), reason: 'Keskeytys' }
     expect(examReadiness([])).toBe(0)
     expect(examReadiness([pass(2), pass(1)])).toBe(2)
@@ -144,6 +144,12 @@ describe('fixed residential exam', () => {
     expect(examReadiness([pass(1), failure, pass(3), pass(2)])).toBe(0)
     expect(examReadiness([pass(1), pass(6), failure, pass(5)])).toBe(2)
     expect(examReadiness([pass(3), { ...failure, answers: undefined }])).toBeNull()
+    const partial = { ...pass(4), answers: new Map([[areas[0],3 as const]]) }
+    expect(examReadiness([pass(3),pass(5),partial])).toBeNull()
+    expect(packExam(partial).answers).toBeUndefined()
+    const unsure: ExamAttempt = { ...pass(4), answers:new Map(areas.map(area=>[area,null])) }
+    expect(examReadiness([pass(3),pass(5),unsure])).toBe(3)
+    expect(packExam(unsure).answers).toEqual([null,null,null,null])
   })
   it('ends an unfinished task without awarding a pass', () => {
     const stages = [drive(0, () => ({}))]

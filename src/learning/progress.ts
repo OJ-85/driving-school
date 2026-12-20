@@ -1,7 +1,7 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import { validDriveReport, validSharedDrive } from './drive-sync'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
-import { DriveImportError, ExamImportError, withAllAreas } from './save-format'
+import { DriveImportError, ExamImportError, readBackupAnswers, withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, validTheorySchedule, type TheoryCard, type TheoryReview } from './theory-review'
 import { mergeTheoryCards, passedTasks as store, theoryChanges, theoryReviews, theoryStores } from './theory-storage'
 
@@ -265,8 +265,11 @@ async function readHistory<T>(name: string, query: (store: IDBObjectStore) => ID
   } finally { db.close() }
 }
 
-export function readExamAttempts(): Promise<ExamAttempt[]> {
-  return readHistory(exams, store => store.getAll())
+export async function readExamAttempts(): Promise<ExamAttempt[]> {
+  const rows = await readHistory<ExamAttempt[]>(exams, store => store.getAll())
+  // Legacy saves can contain a plain object or only some answers. Preserve
+  // the raw export but expose only completed self-assessments to the UI.
+  return rows.map(row=>({...row,answers:readBackupAnswers(row.answers)}))
 }
 
 export async function saveExamReplays(id:string, stages:ExamReplayArchive) {
@@ -340,7 +343,7 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
       const prior = store.get(attempt.id)
       prior.onsuccess = () => {
         // A delayed initial save or a retry from another tab must preserve submitted ratings.
-        if (prior.result?.answers) return
+        if (readBackupAnswers(prior.result?.answers)) return
         const evidence = prior.result?.evidence ?? attempt.evidence
         const practiceId = prior.result?.practiceId ?? attempt.practiceId
         store.put({...attempt,...(evidence && {evidence}),...(practiceId && {practiceId})})

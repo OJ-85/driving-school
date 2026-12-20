@@ -1,6 +1,7 @@
 import type { ExamAttempt, ExamEvidence } from './exam'
 import type { Grade } from './assessment'
 import { areas } from './areas'
+import { readBackupAnswers } from './save-format'
 import { isFailurePack } from '../content/failure-packs'
 
 export type SharedExam = Omit<ExamAttempt,'answers'> & { answers?: (Grade | null)[] }
@@ -40,10 +41,11 @@ export function validSharedExam(value: unknown): value is SharedExam {
 }
 
 export function packExam(attempt: ExamAttempt, includeEvidence = true, includePractice = includeEvidence): SharedExam {
-  const {id,kind,endedAt,ticks,scores,reason,route,practicePacks,answers} = attempt
+  const {id,kind,endedAt,ticks,scores,reason,route,practicePacks} = attempt
+  const answers = readBackupAnswers(attempt.answers)
   return {id,kind,endedAt,ticks,scores,reason,route,practicePacks,...(includeEvidence && attempt.evidence && {evidence:attempt.evidence}),
     ...(includePractice && attempt.practiceId && {practiceId:attempt.practiceId}),
-    answers:answers && areas.map(area => answers.get(area) ?? null)}
+    answers:answers && Array.from(answers.values())}
 }
 
 // The server accepts at most 40 attempts and 256 KiB of UTF-8 JSON per upload.

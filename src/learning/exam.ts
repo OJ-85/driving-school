@@ -1,6 +1,7 @@
 import { areas, assess, examFailure, translateSavedAssessment, type Area, type Grade } from './assessment'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { newReportId, newestFirst, packReplay } from './history'
+import { readBackupAnswers } from './save-format'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
@@ -242,7 +243,7 @@ export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='sh
 export function examReadiness(attempts: readonly ExamAttempt[]) {
   let passed = 0
   for (const attempt of [...attempts].sort(newestFirst)) {
-    if (!attempt.answers) return null
+    if (!readBackupAnswers(attempt.answers)) return null
     if (attempt.reason !== null) break
     if (++passed === 3) break
   }

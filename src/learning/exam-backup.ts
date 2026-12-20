@@ -2,7 +2,7 @@ import { isPlainObject } from '../sim/drive-input'
 import type { ExamAttempt, ExamReplayArchive } from './exam'
 import { backupExams, mergeExamRecordings, sameResult } from './exam-import'
 import { examAttemptsStore, examReplaysStore, openProgress } from './progress'
-import { ExamImportError, migrateExport } from './save-format'
+import { ExamImportError, migrateExport, readBackupAnswers } from './save-format'
 
 // Check only this attempt, without importing settings or other progress.
 // Selective recovery promises a complete recording, unlike general import.
@@ -34,7 +34,7 @@ export async function restoreExamRecordings(attempt:ExamAttempt,stages:ExamRepla
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error ?? new Error('Cannot restore recording'))
       current.onsuccess = () => {
-        if (!current.result?.answers || !sameResult(current.result,attempt)) tx.abort()
+        if (!readBackupAnswers(current.result?.answers) || !sameResult(current.result,attempt)) tx.abort()
       }
       mergeExamRecordings(tx.objectStore(examReplaysStore),{
         attempt,

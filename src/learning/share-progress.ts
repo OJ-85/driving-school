@@ -16,11 +16,11 @@ export function lessonProgress(passed: ReadonlySet<string>): LessonProgress {
   return { done: lessonPath(passed, lessons).filter(entry => entry.status === 'complete').length, total: lessons.length }
 }
 
-/** The latest driving test: passed when it ended without a failure reason. */
-export function examSummary(attempts: readonly { endedAt: number, kind?: 'short' | 'full', reason: string | null }[]): ExamSummary | undefined {
+/** A pending latest exam must not reveal a verdict or fall back to an earlier one. */
+export function examSummary(attempts: readonly { id: string, endedAt: number, kind?: 'short' | 'full', reason: string | null, submitted:boolean }[]): ExamSummary | undefined {
   if (!attempts.length) return
-  const latest = attempts.reduce((a, b) => b.endedAt > a.endedAt ? b : a)
-  return { ended: latest.endedAt, kind: latest.kind ?? 'short', passed: latest.reason === null, attempts: attempts.length }
+  const latest = attempts.reduce((a, b) => newestFirst(a,b) > 0 ? b : a)
+  return { ended: latest.endedAt, kind: latest.kind ?? 'short', passed: latest.submitted ? latest.reason === null : null, attempts: attempts.length }
 }
 
 export function summarizeProgress(rows: readonly DriveReport[], created: number, recurring = sharedObservations(rows), path: PathProgress = {}): InstructorSnapshot | undefined {
