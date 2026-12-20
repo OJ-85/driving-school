@@ -716,7 +716,17 @@ Riskiklipit voi tarkistaa tuotantokäännöksen jälkeen kymmenen klipin erissä
 
 Valikkojen ja teorian saavutettavuustestit voi ajaa paikallisesti tuotantokäännöksen jälkeen komennolla `npm run test:smoke -- tests/browser-settings-accessibility.mjs tests/browser-second-keys.mjs tests/browser-menu-accessibility.mjs`. Asetustesti käy näppäinvalinnat läpi molempiin suuntiin 320 pikselin levyisessä ikkunassa. Jos vieritys estää kontrastin mittauksen, testi vierittää tekstin näkyviin ja tarkistaa sen uudestaan. Nuolinäppäinten symbolien ja sijaintitekstien kontrasti voidaan mitata myös selaimen käyttämistä teksti- ja taustaväreistä. Komento `npm run test:smoke -- tests/browser-theory-focus.mjs` tarkistaa videokysymyksen, vastausrivien ja palautteen näkyvyyden kolmella kielellä 320 pikselin levyisessä ikkunassa. Ohjainten testit voi ajaa komennolla `npm run test:smoke -- tests/browser-wheel-calibration.js tests/browser-gamepad.js`. Valikkotesti avaa **Skenaariot → Teoria ja työkalut** ja käy läpi teoriaharjoituksen ja harjoituskokeen. Testit käyttävät axe-corea vain testaussivulla. Raportin `manualReview` luettelee tarkistukset, joiden kaikkia tapauksia työkalu ei pystynyt arvioimaan. Tarkista erikseen esimerkiksi kuvien päällä näkyvien tekstien kontrasti ja ruudunlukijan ilmoitukset.
 
-Windowsissa selaintestit käyttävät ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
+Jos WebGL-testit hidastuvat ohjelmistopiirrossa, valitse koneelle asennettu Edge tai Chrome. Seuraavat komennot tarkistavat tuotantokäännöksestä läheltä piti -tilanteet sekä jarrutuksen loskassa ja märillä lehdillä.
+
+```sh
+npm run build
+npm run test:smoke -- --browser=edge tests/browser-crosswalk-near-miss.js tests/browser-seasonal-crossings.js
+npm run test:smoke -- --browser=chrome tests/browser-crosswalk-near-miss.js tests/browser-seasonal-crossings.js
+```
+
+Valitse asennetun selaimen komento. Nämä valinnat pyytävät selainta käyttämään grafiikkasuoritinta. Tarkista tulosteen `Renderer`-riviltä, mitä selain käyttää. Esimerkiksi SwiftShader tarkoittaa ohjelmistopiirtoa. Jos valittu selain puuttuu, asenna se tai valitse toinen selain. Samat valinnat toimivat paikallisen tarkistuksen viimeisessä vaiheessa, esimerkiksi `npm run verify:local -- --browser=edge tests/browser-pedestrian-guide.mjs`.
+
+Oletusvalinta `chromium` käyttää ohjelmistopiirtoa. Windowsissa se käyttää ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
 
 Windowsin Playwright WebKit 26.6:ssa videokysymyksen asettelu- ja kohdistustesti voi onnistua, vaikka WebGL-pinta jää kuvakaappauksessa tyhjäksi koonmuutoksen jälkeen. Sama ilmiö toistui erillisellä WebGL-testisivulla. Tarkista kuva erikseen kohdeselaimessa. Chromen, Edgen ja Firefoxin kuvakaappauksissa sekä harjoituksen että kokeen videot näkyivät.
 
