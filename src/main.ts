@@ -15,12 +15,12 @@ import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from '
 import { renderFreeItinerary } from './view/free-itinerary'
 import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
-import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad } from './content/road-scenarios'
+import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, narrowRoad, roadScenarios, schoolRoad } from './content/road-scenarios'
 import { HZ, junctions, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { busStopCue, cityCueText } from './content/city-cue-text'
-import { junctionWinter, leftViewBlocked } from './content/winter-junction'
+import { junctionWinter } from './content/winter-junction'
 import { ambulanceCleared } from './sim/emergency-vehicle'
 import { tramCleared, tramEntering } from './sim/tram'
 import { priorityRoad } from './content/priority-road'
@@ -1606,12 +1606,6 @@ function drivingCue(s: Session) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
     const copy = cityCueText[language]
     return [copy.signal, copy.lights[lights.player], s.z - 2.2 >= lineZ ? copy.line(metres) : copy.pastLine].join(' · ')
-  }
-  const winter = junctionWinter(s.junction)
-  if (winter) {
-    const copy = riskCueText[language]
-    if (s.z - 2.2 < junctionNetwork.entryZ) return copy.across
-    return leftViewBlocked(s.x,s.z,winter) ? copy.bank : copy.clearView
   }
   if (junctions[s.junction].control === 'priority-road') {
     const front = s.z - 2.2
