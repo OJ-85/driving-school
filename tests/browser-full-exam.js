@@ -2,9 +2,15 @@
 // simulation, renderer, assessment and replay all run in the production page.
 async (page, {prepare, completeLessons, language='fi'} = {}) => {
   const copy = {
-    fi:{bay:'Varikon pysäytysruutu',reflect:'Arvioi oma ajosi',passed:'Koeajo hyväksytty',history:'Edistyminen',close:'Sulje'},
-    sv:{bay:'Stopprutan vid depån',reflect:'Bedöm din egen körning',passed:'Godkänt körprov',history:'Framsteg',close:'Stäng'},
-    en:{bay:'Depot stopping bay',reflect:'Assess your driving',passed:'Driving test passed',history:'Progress',close:'Close'},
+    fi:{bay:'Varikon pysäytysruutu',reflect:'Arvioi oma ajosi',passed:'Koeajo hyväksytty',history:'Edistyminen',close:'Sulje',
+      area:'Oman toiminnan hallinta',practice:'Harjoittele · Ajoasento ja lähtötarkastus',reached:'Tavoite saavutettu',
+      failed:'Koeajo hylätty',contact:'Osuma jalankulkijaan'},
+    sv:{bay:'Stopprutan vid depån',reflect:'Bedöm din egen körning',passed:'Godkänt körprov',history:'Framsteg',close:'Stäng',
+      area:'Kontroll över det egna agerandet',practice:'Öva · Körställning och kontroll före start',reached:'Målet uppnått',
+      failed:'Underkänt körprov',contact:'Kollision med fotgängaren'},
+    en:{bay:'Depot stopping bay',reflect:'Assess your driving',passed:'Driving test passed',history:'Progress',close:'Close',
+      area:'Managing your own actions',practice:'Practise · Driving position and pre-drive checks',reached:'Target reached',
+      failed:'Driving test failed',contact:'Collision with the pedestrian'},
   }[language]
   const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
   try {
@@ -128,17 +134,22 @@ async (page, {prepare, completeLessons, language='fi'} = {}) => {
     const clickButton = name => learner.getByRole('button', { name, exact: true }).evaluate(button => button.click())
     if (await page.evaluate(() => new URL(location.href).searchParams.has('recommendation'))) {
       await learner.locator('#startup').waitFor({state:'hidden'})
+      if (language !== 'fi') {
+        await learner.locator('#open-settings').evaluate(button=>button.click())
+        await learner.locator('#settings-language').selectOption(language)
+        await learner.locator('#settings form[method=dialog] button').evaluate(button=>button.click())
+      }
       const run = await drive(true)
-      if (run.title !== 'Koeajo hyväksytty' || run.grades[3][1] !== '3') throw Error(JSON.stringify(run.grades))
+      if (run.title !== copy.passed || run.grades[3][1] !== '3') throw Error(JSON.stringify(run.grades))
       for (const origin of ['exam-next-practice','history-exam-next-practice']) {
         if (origin.startsWith('history')) {
           await learner.reload()
           await learner.locator('#startup').waitFor({state:'hidden'})
-          await clickButton('Edistyminen')
+          await clickButton(copy.history)
         }
         const next = learner.locator('#'+origin)
-        await next.filter({hasText:'Oman toiminnan hallinta · 3/5'}).waitFor()
-        await next.getByRole('button',{name:'Harjoittele · Ajoasento ja lähtötarkastus'}).evaluate(node=>node.click())
+        await next.filter({hasText:copy.area+' · 3/5'}).waitFor()
+        await next.getByRole('button',{name:copy.practice,exact:true}).evaluate(node=>node.click())
         if (await learner.locator('#exercise').inputValue() !== 'course-inspection') throw Error('Wrong practice after a missed mirror check')
         if (await learner.locator('#exam-mode').getAttribute('aria-pressed') === 'true') throw Error('Still in exam mode')
       }
@@ -185,13 +196,13 @@ async (page, {prepare, completeLessons, language='fi'} = {}) => {
     if (clips.join() !== [...expected, ...expected, ...expected].join()) throw new Error('Route audio responses: ' + clips.join())
     await learner.reload()
     await learner.locator('#startup').waitFor({ state: 'hidden' })
-    await clickButton('Edistyminen')
-    await learner.locator('#exam-readiness').filter({ hasText: '3/3 · Tavoite saavutettu' }).waitFor()
+    await clickButton(copy.history)
+    await learner.locator('#exam-readiness').filter({ hasText: '3/3 · '+copy.reached }).waitFor()
     const saved = await replayEnd('#saved-exam-run-1')
     if (saved.ticks !== ticks || saved.replay !== replay) throw Error('Saved replay changed after reload')
     await learner.locator('#primary').evaluate(el=>el.click())
     await learner.locator('#exam-readiness').waitFor()
-    await clickButton('Sulje')
+    await clickButton(copy.close)
     await learner.evaluate(async () => {
       const byId = id => document.getElementById(id)
       window.examFrame()
@@ -206,12 +217,30 @@ async (page, {prepare, completeLessons, language='fi'} = {}) => {
       for (const select of byId('self-assessment').querySelectorAll('select')) select.value = '5'
       byId('self-assessment').requestSubmit()
     })
-    if (await learner.locator('#title').textContent() !== 'Koeajo hylätty' ||
-        !(await learner.locator('#exam-runs').textContent()).includes('Osuma jalankulkijaan'))
-      throw Error('Expected interruption and failed exam after pedestrian collision')
-    await clickButton('Edistyminen')
+    if (await learner.locator('#title').textContent() !== copy.failed)
+      throw Error('Expected failed exam after pedestrian collision')
+    const contact = learner.locator('#exam-runs button').filter({hasText:copy.contact})
+    const incident = await contact.innerText()
+    const summary = await learner.locator('#description').innerText()
+    await clickButton(copy.history)
+    await learner.locator('#exam-readiness').filter({ hasText: '0/3' }).waitFor()
+    // Reopen the interrupted attempt from storage, without relying on the live report.
+    await learner.locator('#exam-save-status').waitFor({state:'hidden'})
+    await learner.reload()
+    await learner.locator('#startup').waitFor({state:'hidden'})
+    await clickButton(copy.history)
     await learner.locator('#exam-readiness').filter({ hasText: '0/3' }).waitFor()
     if (await learner.locator('#history-exam option').count() !== 4) throw new Error('Failed exam not recorded')
-    return { ...run, replay, savedTicks:ticks, persistedStreak: 3, afterInterruption: 0 }
+    const savedContact = learner.locator('#history-exam-runs button').filter({hasText:copy.contact})
+    if (await savedContact.innerText() !== incident || await learner.locator('#history-exam-summary').innerText() !== summary)
+      throw Error('The saved interruption differs from the original report')
+    await savedContact.evaluate(button=>button.click())
+    const timeline = learner.locator('#timeline')
+    await timeline.waitFor()
+    const collisionTick = Number(await timeline.inputValue())
+    const seconds = (collisionTick/60).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
+    if (collisionTick <= 0 || collisionTick !== Number(await timeline.getAttribute('max')) || !incident.startsWith(seconds+' s · '))
+      throw Error('Interrupted replay opened at the wrong time: '+collisionTick+' '+incident)
+    return { ...run, replay, savedTicks:ticks, persistedStreak: 3, afterInterruption: 0, incident, collisionTick }
   } finally { await context.close() }
 }

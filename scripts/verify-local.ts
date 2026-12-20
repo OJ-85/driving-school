@@ -20,9 +20,10 @@ const language=locale?.slice('--language='.length) ?? 'fi'
 const browsers=startup ? ['--browser=chrome','--browser=edge','--browser=firefox','--browser=webkit'] : ['--browser=chrome','--browser=edge']
 if ((mode!==undefined && !exam && !startup && !mvp) ||
     (browserOption && !browsers.includes(browserOption)) ||
-    (locale && (!guided || !['fi','sv','en'].includes(language))) ||
+    (locale && !guided && mode!=='--exam') ||
+    (language!=='fi' && language!=='sv' && language!=='en') ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam, test:mvp or test:playtest -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:mvp or test:playtest -- [--browser=chrome|edge] or test:path or test:exam -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -46,7 +47,7 @@ try {
     if(mvp) await verifyMvp(base)
     else if(startup) await verifyStartup(base)
     else if(guided) await verifyPath(base)
-    else if(exam) await verifyExam(base)
+    else if(exam) await verifyExam(base,language)
     else await verifyRelease(base)
   }
   assert.deepEqual(errors,[])
@@ -74,7 +75,7 @@ async function verifyStartup(base:string) {
   console.log(file)
 }
 
-async function install(page:Page,base:string,language:'fi'|'en') {
+async function install(page:Page,base:string,language:'fi'|'sv'|'en') {
   await page.goto(base)
   await page.locator('#startup').waitFor({state:'hidden'})
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
@@ -82,7 +83,7 @@ async function install(page:Page,base:string,language:'fi'|'en') {
   await page.locator('#settings-language').selectOption(language)
   await page.locator('#offline-panel summary').click()
   await page.locator('#offline-save').click()
-  const ready=language==='fi' ? 'Peli on valmis' : 'ready to play offline'
+  const ready={fi:'Peli on valmis',sv:'Spelet är klart att användas utan internet',en:'ready to play offline'}[language]
   await page.locator('#offline-status').filter({hasText:ready}).waitFor({timeout:120_000})
   assert.deepEqual([...missing],[])
   await stop()
@@ -171,23 +172,36 @@ async function verifyPath(base:string) {
   console.log('Short exam',result)
 }
 
-async function verifyExam(base:string) {
+async function verifyExam(base:string,language:'fi'|'sv'|'en') {
   // Keep the CLI fixture runnable on its own. Install the offline pack in
   // its isolated learner profile before the test takes over the frame clock.
   const run=fixture('full-exam')
+  const name=browserOption?.slice('--browser='.length) ?? channel ?? 'chromium'
+  const started=new Date().toISOString()
   const page=await browser.newPage()
-  console.log('Short driving exam in',channel ?? 'Chromium',browser.version())
-  for(const offline of [false,true]) {
+  page.on('pageerror',error=>errors.push(error.message))
+  console.log('Short driving exam in',language,name,browser.version())
+  async function check(offline:boolean) {
     await page.goto(base+(offline ? '?seed=fixed' : '?seed=fixed&recommendation'))
-    const result=await run(page,{prepare:async(context:BrowserContext)=>{
+    const result=await run(page,{language,prepare:async(context:BrowserContext)=>{
       context.on('page',learner=>learner.on('pageerror',error=>errors.push(error.message)))
       if(offline) {
         const installer=await context.newPage()
-        await install(installer,base,'fi')
+        await install(installer,base,language)
+        assert.equal(await installer.evaluate(()=>navigator.onLine),false)
         await installer.close()
       }
     }})
     assert.equal(server.listening,!offline)
     console.log(offline ? 'Offline exams' : 'Practice recommendation',JSON.stringify(result))
+    return result
   }
+  const recommendation=await check(false)
+  const offline=await check(true)
+  assert.deepEqual(errors,[])
+  assert.deepEqual([...missing],[])
+  const report={started,checksum,browser:name,version:browser.version(),prefix,language,recommendation,offline}
+  const file='output/exam-'+language+'-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
+  writeFileSync(file,JSON.stringify(report,null,2)+'\n')
+  console.log(file)
 }

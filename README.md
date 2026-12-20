@@ -726,7 +726,16 @@ Selaintesti näyttää järjestysnumeron ja lopuksi läpäisseiden määrän, ko
 
 Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
 
-Komento `npm run test:exam` tarkistaa ensin unohtuneesta peilitarkistuksesta annetun harjoitussuosituksen tuloksesta ja koehistoriasta. Sitten se asentaa pelin uuteen testiprofiiliin, sulkee paikallisen palvelimen ja ajaa ilman verkkoa kolme hyväksyttyä koeajoa ja yhden keskeytyvän kokeen. Testi tarkistaa myös reittiohjeiden äänitiedostot, arvioinnin, uusinnan ja valmiusmittarin. Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
+Koeajotestin oletuskieli on suomi. Voit tarkistaa saman paketin myös ruotsiksi ja englanniksi. Kielivalinta ja selainvalinta toimivat toisistaan riippumatta.
+
+```sh
+npm run test:exam -- --language=sv
+npm run test:exam -- --language=en
+```
+
+Komento `npm run test:exam` tarkistaa ensin unohtuneesta peilitarkistuksesta annetun harjoitussuosituksen tuloksesta ja koehistoriasta. Sitten se asentaa pelin uuteen testiprofiiliin, sulkee paikallisen palvelimen ja ajaa ilman verkkoa kolme hyväksyttyä koeajoa ja yhden keskeytyvän kokeen. Testi tarkistaa myös reittiohjeiden äänitiedostot, arvioinnin ja uusinnan. Sivun uudelleenlatauksen jälkeen valmiusmittarin pitää näyttää ensin kolmea peräkkäistä hyväksyttyä ajoa ja keskeytyksen jälkeen nollaa. Koehistorian tapahtumasta pitää päästä suoraan törmäyshetkeen.
+
+Onnistuneen testin tiedostossa `output/exam-*.json` näkyvät paketin SHA-256-tiiviste, selainversio, kieli, harjoitussuositus ja koeajojen tulokset. Törmäyksen aikaleimaa voi verrata tallenteen viimeiseen askeleeseen (`collisionTick`, 60 askelta sekunnissa). Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 
 Aja määrittelyn kaikki 12 yksittäistä harjoitusta komennolla `npm run test:mvp -- --browser=edge` tai `npm run test:mvp -- --browser=chrome` paketin rakentamisen jälkeen. Testi asentaa suomenkielisen pelin ZIP-paketista, sulkee palvelimen ja katkaisee testiselaimen verkkoyhteyden. Se tekee kussakin harjoituksessa virheen, avaa sen uusinnassa, lataa sivun uudelleen ja etsii saman hetken ajohistoriasta. Toinen ajo onnistuu ilman arviointimerkintöjä. Kärkikolmion kohdalla käytössä on vilkas liikenne. Testi käyttää ennalta määrättyjä liikennetilanteita ja nopeutettua kelloa. Onnistuneen ajon tiedostossa `output/mvp-*.json` näkyvät paketin SHA-256-tiiviste, selainversio ja kunkin virheen aika simulaation askelina ennen tallennuksen avaamista ja sen jälkeen.
 
