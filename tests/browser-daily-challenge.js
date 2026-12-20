@@ -3,10 +3,13 @@ async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const labels = {
     fi: {attempts:'Yrityksiä', done:'Haaste suoritettu.', incomplete:'Tavoite vielä saavuttamatta.', daily:'Päivän haaste', first:'Ensimmäinen puhdas harjoitus', earned:'Ansaittu',
+      replay:'Tallennettu uusinta', braking:'Jarrutusmatka nopeudesta',
       tram:'Raitiovaunu vasemmalta', lesson:'Tunti 1 · Ajoasento', clear:'Tyhjennä suodattimet', ice:'Jarrutusmatka jäällä', confirmed:'Tiedossa'},
     sv: {attempts:'Antal försök', done:'Utmaningen är klar.', incomplete:'Målet är ännu inte nått.', daily:'Dagens utmaning', first:'Första felfria körningen', earned:'Uppnått',
+      replay:'Sparad repris', braking:'Bromssträckan från',
       tram:'Spårvagn från vänster', lesson:'Lektion 1 · Körställning', clear:'Rensa filtren', ice:'Bromssträcka på is', confirmed:'Bekräftat'},
     en: {attempts:'Attempts', done:'Challenge completed.', incomplete:'Goal still to reach.', daily:'Daily challenge', first:'First clean drive', earned:'Earned',
+      replay:'Saved replay', braking:'Braking from',
       tram:'Tram approaching from the left', lesson:'Lesson 1 · Driving position', clear:'Clear filters', ice:'Braking distance on ice', confirmed:'Confirmed'},
   }[language]
   const date = day => new Date(Date.UTC(2026,11,day)).toLocaleDateString(language,{timeZone:'UTC'})
@@ -104,14 +107,22 @@ async root => {
     await progress(labels.attempts+' 0.')
     if (!(await page.locator('#daily-title').innerText()).includes(date(5))) throw Error('New day was not offered')
     await click('leave')
+    // Neither the device date nor today's Finnish challenge should determine the saved label.
+    await page.evaluate(() => { window.testNow = Date.parse('2026-12-09T12:00:00Z') })
     await click('open-history')
     await page.locator('#history-outcome').filter({hasText:labels.daily+' '+date(4)}).waitFor()
     await click('achievement-summary')
     await page.locator('#achievement-list li').filter({hasText:labels.first}).filter({hasText:labels.earned+' · 1/1'}).waitFor()
     if (!(await page.locator('#finland-progress-title').innerText()).includes('1/20')) throw Error('Missing completed pack drive')
     await click('history-replay')
-    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
-    if (!(await page.locator('#feedback-body').innerText()).includes('Jarrutusmatka')) throw Error('Daily replay did not restore the drive')
+    await page.locator('#stage').filter({hasText:labels.replay}).waitFor()
+    const stage = await page.locator('#stage').textContent()
+    if (stage !== labels.replay+' · '+labels.daily+' '+date(4)) throw Error('Wrong challenge date on replay: '+stage)
+    if (!(await page.locator('#title').textContent()).includes(labels.ice)) throw Error('Wrong exercise on replay')
+    const feedback = await page.locator('#feedback-body').innerText()
+    if (!feedback.includes(labels.braking)) throw Error('Wrong braking feedback on replay: '+feedback)
+    await click('primary')
+    await page.locator('#history-outcome').filter({hasText:labels.daily+' '+date(4)}).waitFor()
     await page.reload()
     await ready()
     await page.evaluate(() => { indexedDB.open = () => { throw Error('Test storage unavailable') } })
