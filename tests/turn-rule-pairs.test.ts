@@ -5,7 +5,7 @@ import {leftTurn} from '../src/sim/left-turn'
 import {cycleTurn} from '../src/sim/cycle-turn'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
-import {turnCue} from '../src/view/exercises'
+import {turnSteering} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
@@ -22,9 +22,8 @@ function drive(scenario:Scenario,{wait,omit,steer}:Maneuver) {
   while(state.outcome==='driving') {
     if(state.world!=='left-turn' && state.world!=='cycle-turn') throw Error('Wrong world')
     const left=state.world==='left-turn',t=state.tick
-    const cue=turnCue(state)
     const input:Input={...neutral,gas:t>=wait && state.speed*3.6<28.5,brake:t<wait,
-      steer:steer?.(t) ?? (cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0)}
+      steer:steer?.(t) ?? turnSteering(state)}
     if(t===2 && omit!=='signal') input.signal=left?'left':'right'
     if(t===5 && omit!=='mirror') input.check=left?'mirror-left':'mirror-right'
     if(t===10 && omit!=='shoulder') input.check=left?'shoulder-left':'shoulder-right'

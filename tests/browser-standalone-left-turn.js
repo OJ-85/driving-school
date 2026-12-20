@@ -21,12 +21,13 @@ async root=>{
       await field('settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     }
-    async function drive(id,wait,language,cap,checkLiveCaption=false) {
+    async function drive(id,wait,language,cap,conflict) {
+      const checkLiveCaption=conflict?.tick===194
       await field('exercise').selectOption(id)
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await page.evaluate(()=>window.advanceTurn())
-      const advance=(from,to,language)=>page.evaluate(({from,to,wait,language,cap})=>{
+      const advance=(from,to,language)=>page.evaluate(({from,to,wait,language,cap,conflict})=>{
         const get=id=>document.getElementById(id)
         const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         const [left,right]=language==='en' ? ['Steer left','Steer right'] : ['Styr åt vänster','Styr åt höger']
@@ -34,19 +35,22 @@ async root=>{
         for(let t=from;t<to && get('review').hidden;t++) {
           const cue=get('description').textContent
           sawArrow ||= cue.includes('Vänster pilsignal')
-          steered ||= cue.startsWith(left)
+          if(t===conflict?.tick && (!cue.includes(conflict.warning) || cue.startsWith(left)))
+            throw Error('Expected warning before deliberate mistake at '+t+': '+cue)
+          const steer=conflict ? t>=conflict.tick : cue.startsWith(left)
+          steered ||= steer
           key('ArrowDown',t<wait)
           key('ArrowUp',t>=wait && Number(get('speed').textContent)<cap)
           key('KeyZ',t===2)
           key('Digit1',t===5)
           key('KeyQ',t===10)
-          key('KeyA',cue.startsWith(left))
+          key('KeyA',steer)
           key('KeyD',cue.startsWith(right))
           window.advanceTurn()
         }
         for(const code of ['ArrowUp','ArrowDown','KeyA','KeyD']) key(code,false)
         return {sawArrow,steered,finished:!get('review').hidden}
-      },{from,to,wait,language,cap})
+      },{from,to,wait,language,cap,conflict})
       let part=await advance(0,checkLiveCaption ? 253 : 1500,language)
       if(checkLiveCaption) {
         const panel=field('instructor-remark')
@@ -69,21 +73,21 @@ async root=>{
     await field('exercise').selectOption('koivula-left-turn')
     await field('title').filter({hasText:'Left turn across oncoming traffic'}).waitFor()
     if(await field('environment').textContent()!=='Residential area' || await field('conditions').textContent()!=='Summer · dry road') throw Error('Wrong English scene details')
-    await drive('koivula-left-turn',0,'en',21,true)
+    await drive('koivula-left-turn',0,'en',21,{tick:194,warning:'Wait for car 1'})
     await setLanguage('en')
     await drive('koivula-left-turn',30,'en',14)
     await field('feedback-body').filter({hasText:'You chose a safe gap'}).waitFor()
     await field('feedback').filter({hasText:'You checked your mirror and blind spot before turning.'}).waitFor()
     await setLanguage('sv')
     await field('feedback-body').filter({hasText:'Du valde en säker lucka'}).waitFor()
-    await drive('koivula-left-turn',160,'sv',14)
+    await drive('koivula-left-turn',160,'sv',14,{tick:498,warning:'Vänta tills bil 2'})
     await click('review')
     const second=field('rule-events').getByRole('button',{name:/Kollision med en mötande bil · bil 2/})
     await second.evaluate(node=>node.click())
     const secondCarTick=Number(await field('timeline').inputValue())
     if(secondCarTick!==560) throw Error('Wrong second car event: '+secondCarTick)
     await click('primary')
-    const sawArrow=await drive('koivula-protected-left',0,'sv',Infinity)
+    const sawArrow=await drive('koivula-protected-left',0,'sv',Infinity,{tick:155,warning:'Vänta tills bil 1'})
     if(!sawArrow) throw Error('Missing Swedish arrow guidance')
     await click('review')
     const event=field('rule-events').getByRole('button',{name:/Stopplinjen passerades vid rött ljus/})

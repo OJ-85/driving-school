@@ -24,7 +24,7 @@ import { narrowStreet, narrowStreetSteering, oncomingHasPassed, parkedRowMargin,
 import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
-import type { LeftTurnState } from '../sim/left-turn'
+import { behindOncomingLine, leftTurnLineDistance, oncomingClearedZ, oncomingDistance, type LeftTurnState } from '../sim/left-turn'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import { riderCrossing, type CycleTurnState } from '../sim/cycle-turn'
@@ -444,46 +444,90 @@ export function turnLightCaption(s: LeftTurnState, language: LessonLanguage = 'f
   return copy.arrow + ' · ' + copy.lights[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
 }
 
-export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coachRider = true) {
-  const cue = turnSteeringCue(s, action => key(action, language), language, coachRider)
+export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
+  const cue = turnSteeringCue(s, action => key(action, language), language, coach)
   const caption = s.world === 'left-turn' && turnLightCaption(s, language)
   return caption ? cue + ' ' + caption + '.' : cue
 }
 
-function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage, coachRider: boolean) {
+function distanceToTurn(s: CycleTurnState | LeftTurnState) {
+  return s.z - (4.65 + turnRoads[s.world].exit.start.z + 0.24 * Math.max(0, s.speed))
+}
+
+// Path geometry only. Coaching may still ask the driver to wait at the turn.
+export function turnSteering(s: CycleTurnState | LeftTurnState) {
+  if (!s.turning && distanceToTurn(s) > 0) return 0
+  const road = turnRoads[s.world]
+  const exiting = s.world === 'cycle-turn' ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
+  const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (road.exit.start.z - s.z) * 0.24)) : 0
+  const desired = road.direction * (Math.PI / 2 + laneCorrection)
+  const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
+  return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
+}
+
+function leftApproach(s:LeftTurnState, key:KeyLabel, language:LessonLanguage) {
+  const copy = cityCueText[language]
+  const distance = distanceToTurn(s)
+  const lights = s.signalOffsetSeconds === undefined ? undefined : protectedTurnLights(s.tick,s.signalOffsetSeconds)
+  const line = leftTurnLineDistance(s)
+  const location = lights ? (line < 0 ? copy.pastLine : copy.line(Math.ceil(line)))
+    : distance > 0 ? residentialCueText[language].turnDistance(Math.ceil(distance)) : ''
+
+  let check = ''
+  if (!s.mirrorChecked) check = copy.sideOrCenterMirror(copy.side.left,key('mirror-left'),key('mirror-center'))
+  else if (!s.shoulderChecked) check = copy.laneShoulder(true,key('shoulder-left'),false)
+  else if (s.hazardsSince != null) check = copy.hazards(key('hazardLights'))
+  else if (s.signal !== 'left') check = copy.laneSignal(copy.side.left,key('signalLeft'))
+
+  if (lights && line >= 0 && lights.player !== 'green' && !s.amberCommitted)
+    return [copy.waitArrow,check,location].filter(Boolean).join(' ')
+
+  const index = s.traffic.findIndex(car => car.z <= oncomingClearedZ &&
+    !(lights && lights.oncoming !== 'green' && behindOncomingLine(car)))
+  const car = s.traffic[index]
+  let watch = copy.checkPath
+  if (car) {
+    const remaining = oncomingDistance(car.z)
+    // Coaching margin for crossing at practice pace, longer from a standstill.
+    // Use cruise speed so a car slowing for the player never opens a false gap.
+    const crossingSeconds = 2.7 + Math.max(0, 4 - s.speed) * 0.45
+    // Keep the approach zone fixed as the driver brakes. Shrinking it with
+    // stopping distance would repeatedly withdraw the warning on the way to rest.
+    const approaching = line <= 2.5
+    const approachSeconds = Math.max(0,distance) / 4
+    if (approaching && remaining <= car.cruise * (crossingSeconds + approachSeconds))
+      return [copy.waitCar(index+1),check,location].filter(Boolean).join(' ')
+    watch = remaining > 0 ? copy.watchCar(index+1,Math.ceil(remaining)) : copy.inJunction(index+1)
+  }
+  if (distance > 0 || check) return [check || watch,location].filter(Boolean).join(' ')
+  if (car) return copy.leftGap(key('steerLeft'))
+}
+
+function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage, coach: boolean) {
   const copy = residentialCueText[language]
   const city = cityCueText[language]
   const right = s.world === 'cycle-turn'
   const road = turnRoads[s.world]
-  const { direction } = road
-  const laneZ = road.exit.start.z
-  const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
-  if (s.z > turnStart && !s.turning) {
-    const distance = copy.turnDistance(Math.ceil(s.z - turnStart))
-    if (right) {
-      const prompts = []
-      if (!s.mirrorChecked) prompts.push(copy.rightMirror(key('mirror-right')))
-      if (!s.shoulderChecked) prompts.push(copy.rightShoulder(key('shoulder-right')))
-      if (s.signal !== 'right') prompts.push(copy.signalRight + ' (' + key('signalRight') + ').')
-      if (coachRider && s.mirrorChecked && s.shoulderChecked) {
-        prompts.push(copy.rider(s.riderKind === 'scooter') + ' ' + copy[riderCrossing(s)])
-      }
-      return [...prompts, distance].join(' ')
-    }
-    const prepare = city.prepareLeft(key('mirror-left'), key('shoulder-left'), key('signalLeft'))
-    if (s.signalOffsetSeconds !== undefined) {
-      return prepare + ' ' + city.line(Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)))
-    }
-    return prepare + ' ' + city.assessGap + ' ' + distance
+  if (!right && !coach) return city.leftTask
+  if (!s.turning && !right) {
+    const prompt = leftApproach(s,key,language)
+    if (prompt) return prompt
   }
-  const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
-  const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
-  const desired = direction * (Math.PI / 2 + laneCorrection)
-  const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  if (predicted < desired - 0.045) return right ? copy.cycleTurn(key('steerRight')) : city.straightenRight(key('steerRight'))
-  if (predicted > desired + 0.045) {
+  if (right && !s.turning && distanceToTurn(s) > 0) {
+    const prompts = []
+    if (!s.mirrorChecked) prompts.push(copy.rightMirror(key('mirror-right')))
+    if (!s.shoulderChecked) prompts.push(copy.rightShoulder(key('shoulder-right')))
+    if (s.signal !== 'right') prompts.push(copy.signalRight + ' (' + key('signalRight') + ').')
+    if (coach && s.mirrorChecked && s.shoulderChecked) {
+      prompts.push(copy.rider(s.riderKind === 'scooter') + ' ' + copy[riderCrossing(s)])
+    }
+    return [...prompts, copy.turnDistance(Math.ceil(distanceToTurn(s)))].join(' ')
+  }
+  const steer = turnSteering(s)
+  if (steer > 0) return right ? copy.cycleTurn(key('steerRight')) : city.straightenRight(key('steerRight'))
+  if (steer < 0) {
     if (right) return copy.straightenLeft(key('steerLeft'))
-    return s.signalOffsetSeconds !== undefined ? city.leftArrow(key('steerLeft')) : city.leftGap(key('steerLeft'))
+    return city.finishLeft(key('steerLeft'))
   }
   return copy.releaseTurn(road.exit.street.name)
 }
@@ -518,7 +562,7 @@ export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, 
     const side = out ? 'left' : 'right'
     const position = out ? approach : margin > 0 ? copy.rowClear : copy.hold
     if (!(out ? s.outMirror : s.backMirror))
-      return position+' '+copy.mirror(controls.side[side],key(out?'mirror-left':'mirror-right',language),key('mirror-center',language))
+      return position+' '+controls.sideOrCenterMirror(controls.side[side],key(out?'mirror-left':'mirror-right',language),key('mirror-center',language))
     if (!(out ? s.outShoulder : s.backShoulder))
       return position+' '+controls.laneShoulder(out,key(out?'shoulder-left':'shoulder-right',language),false)
     // The steering model looks several metres ahead. Wait for the actual

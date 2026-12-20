@@ -9,7 +9,7 @@ import { authoredRecording, newRecording, reconstruct, startRecording, type Reco
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
-import { turnCue } from '../src/view/exercises'
+import { turnSteering } from '../src/view/exercises'
 import { leftTurnGuide, leftTurnIncidentTick, oncomingGap } from '../src/view/left-turn-guide'
 import { oncomingBadges } from '../src/view/oncoming-badges'
 import { leftTurnFraming } from '../src/view/world-views'
@@ -23,9 +23,9 @@ function drive(waitTicks: number, prepare = true, version: Recording['version'] 
   let s = startRecording(record) as LeftTurnState
   let cross: LeftTurnState | undefined
   while (s.outcome === 'driving') {
-    const cue = turnCue(s)
+    // Keep the path fixed even when deliberately ignoring a wait warning.
     const input: Input = { ...neutral, gas: s.tick >= waitTicks, brake: s.tick < waitTicks,
-      steer: cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0 }
+      steer: turnSteering(s) }
     if (prepare && s.tick === 2) input.signal = 'left'
     if (prepare && s.tick === 5) input.check = 'mirror-left'
     if (prepare && s.tick === 10) input.check = 'shoulder-left'

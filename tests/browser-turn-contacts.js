@@ -27,16 +27,17 @@ async root => {
       ['koivula-scooter-turn', 0, 23, 183, 'Sähköpotkulautailija joutui jarruttamaan',120],
       ['koivula-scooter-turn', 0, 18, 236, 'Osuma sähköpotkulautailijaan'],
       ['koivula-roundabout', 4, 20, 229, 'Kiertotilassa ajavan auton sivuutus läheltä'],
-      ['koivula-left-turn', 0, 22, 234, 'Vastaantulevan auton sivuutus läheltä · 1. auto'],
-      ['koivula-left-turn', 256, 18, 592, 'Vastaantulevan auton sivuutus läheltä · 2. auto'],
-      ['koivula-left-turn', 0, 25, 223, 'Osuma vastaantulevaan autoon · 1. auto'],
-      ['koivula-left-turn', 188, 18, 548, 'Osuma vastaantulevaan autoon · 2. auto'],
+      // Reuse the recorded steering times while ignoring the instructor's warnings.
+      ['koivula-left-turn', 0, 22, 234, 'Vastaantulevan auton sivuutus läheltä · 1. auto',188],
+      ['koivula-left-turn', 256, 18, 592, 'Vastaantulevan auton sivuutus läheltä · 2. auto',544],
+      ['koivula-left-turn', 0, 25, 223, 'Osuma vastaantulevaan autoon · 1. auto',172],
+      ['koivula-left-turn', 188, 18, 548, 'Osuma vastaantulevaan autoon · 2. auto',476],
       ['koivula-cycle-turn', 8, 18, 255, 'Käännös poistui ajoreitiltä'],
       ['koivula-scooter-turn', 8, 18, 247, 'Sähköpotkulautailijan sivuutus läheltä'],
     ]) {
       await page.getByLabel('Valitse harjoitus').selectOption(scenario)
       await page.waitForFunction(() => !document.getElementById('primary').disabled, null, { polling: 25 })
-      await page.evaluate(({delay, limit, steerAt}) => {
+      await page.evaluate(({delay, limit, steerAt, left}) => {
         const get = id => document.getElementById(id)
         const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
         get('primary').click()
@@ -46,8 +47,8 @@ async root => {
           const cue = get('description').textContent
           key('ArrowDown', i < delay)
           key('ArrowUp', i >= delay && Number(get('speed').textContent)<limit)
-          key('KeyA', cue.startsWith('Ohjaa vasemmalle'))
-          key('KeyD', steerAt === undefined ? cue.startsWith('Ohjaa oikealle') : i >= steerAt)
+          key('KeyA', left ? i >= steerAt : cue.startsWith('Ohjaa vasemmalle'))
+          key('KeyD', !left && steerAt !== undefined ? i >= steerAt : cue.startsWith('Ohjaa oikealle'))
           window.advanceTurnFrame(4)
         }
         if (get('review').hidden) throw new Error('Drive did not reach feedback')
@@ -55,7 +56,7 @@ async root => {
         gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         if (gl.isContextLost()) throw Error('WebGL context lost during the turn')
         get('review').click()
-      }, {delay, limit, steerAt})
+      }, {delay, limit, steerAt, left:scenario==='koivula-left-turn'})
       const event = page.locator('#rule-events').getByRole('button', { name: new RegExp(title) })
       if(await event.count()!==1) throw Error(title+' missing from '+await page.locator('#rule-events').innerText())
       await event.evaluate(button => button.click())
@@ -74,7 +75,7 @@ async root => {
         if (scenario==='koivula-scooter-turn' && !(await citation.locator('a').innerText()).includes('ja 52 §'))
           throw Error('Missing light electric vehicle reference')
       }
-      const forcedBraking = steerAt !== undefined
+      const forcedBraking = title.includes('joutui jarruttamaan')
       if (Number(await timeline.inputValue()) !== tick || (forcedBraking || closePass ? end <= tick : end !== tick)) {
         throw new Error('Replay tick mismatch for ' + title+' at '+await timeline.inputValue()+' of '+end)
       }

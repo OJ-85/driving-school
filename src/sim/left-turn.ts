@@ -9,7 +9,7 @@ import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { leftSpeedVersion, turnStreet, insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
 import markingRules from '../content/turn-marking-rules.json'
 import { trackClosePass, type PassSample } from './close-pass'
-import { roadUserContact } from './collisions'
+import { carHalfSize, roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 const road = turnRoads['left-turn']
@@ -55,6 +55,13 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
 // Measure from the leading corner, including when the driver steers before the line.
 export function leftTurnLineDistance(car:Pick<Vehicle,'heading'|'z'>) {
   return car.z - (2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))) - junctionNetwork.lineZ
+}
+
+// Use the front for entry and the rear for clearance in both coaching and replay.
+export const oncomingClearedZ = road.center.z + road.exitSide + carHalfSize.y
+export const oncomingDistance = (z:number) => road.center.z - road.exitSide - (z + carHalfSize.y)
+export function behindOncomingLine(car:OncomingCar) {
+  return !car.amberCommitted && car.z + carHalfSize.y <= -junctionNetwork.lineZ + 1e-6
 }
 
 export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = leftSpeedVersion): LeftTurnState {
