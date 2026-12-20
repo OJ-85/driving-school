@@ -188,6 +188,8 @@ async root => {
       await drive('brake')
       const selector = page.locator('#comparison-speed')
       await selector.selectOption('80')
+      const delay = page.locator('#comparison-reaction')
+      await delay.selectOption('1.5')
       let measured, totals
       for (const language of ['fi','sv','en']) {
         await page.locator('#lesson-language').selectOption(language)
@@ -197,6 +199,7 @@ async root => {
         if (!text.includes(expected) || values.length !== 3 || (measured && measured.join() !== values.join())) throw Error('Missing or changed braking measurements: '+text)
         measured = values
         if (await selector.inputValue() !== '80') throw Error('Comparison speed changed with language')
+        if (await delay.inputValue() !== '1.5') throw Error('Reaction time changed with language')
         const rows = await page.locator('#stopping-distances strong').allTextContents()
         const names = {fi:['Kuiva asfaltti','Märkä asfaltti','Lumi','Jää'],sv:['Torr asfalt','Våt asfalt','Snö','Is'],en:['Dry asphalt','Wet asphalt','Snow','Ice']}[language]
         const next = rows.map((row,i)=>{

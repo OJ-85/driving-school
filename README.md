@@ -330,7 +330,9 @@ Valitse harjoitusvalikosta **Väistöharjoitus** ja aja sama kartiorata kuivalla
 
 Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen läheltä. Palautteesta näet mitatun välin ja ajonopeuden. Valitse uusinnassa **Läheltä piti suojatiellä**, niin näet jalankulkijan ja auton sijainnin kyseisellä hetkellä. Koeajossa sama vaaratilanne keskeyttää ajon.
 
-Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Ajopalautteessa **Pysähtymismatka eri keleillä** näyttää, kuinka pitkälle auto ehtii sekunnin reaktioaikana ja sen jälkeisessä jarrutuksessa. Vertailu alkaa omasta jarrutusnopeudestasi. Vaihda vertailunopeutta nähdäksesi vaikutuksen kaikilla neljällä pinnalla.
+Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Avaa palautteesta **Pysähtymismatka eri keleillä**. Kohdassa **Oma ajo** näet, kuinka pitkälle auto kulki ennen jarrun painamista ja sen jälkeen pysähdykseen asti. Vinoviivoitus erottaa ensimmäisen matkan jälkimmäisestä.
+
+Vertailu alkaa omasta nopeudestasi jarrutuksen alkaessa ja yhden sekunnin reaktioajasta. Muuta vertailunopeutta tai valitse reaktioajaksi 0,5–2 sekuntia. Katso, miten reaktiomatka muuttuu kuivalla ja märällä asfaltilla, lumella ja jäällä. Kaikilla viidellä palkilla on sama mittakaava. Oman ajosi mitatut matkat pysyvät ennallaan.
 
 Vaihda **Olosuhteet**-valikosta jarrutusradan tienpintaa. Valitse esimerkiksi lähtönopeudeksi 50 km/h ja aja peräkkäin kuivalla asfaltilla, sateessa, lumella ja jäällä. Lähtönopeus säilyy, kun vaihdat keliä. Väistöradalla voit valita kuivan, lumisen tai jäisen tien ja kaarteessa lisäksi jäiset polanneurat.
 

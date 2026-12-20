@@ -48,6 +48,15 @@ it('compares the same one-second reaction interval and four braking distances at
   }
 })
 
+it.each([0.5,1,1.5,2])('changes only the distance before braking for a %s second reaction', seconds => {
+  const baseline = stoppingDistances(36)
+  for (const [index,row] of stoppingDistances(36,seconds).entries()) {
+    expect(row.reaction).toBe(10 * seconds)
+    expect(row.braking).toBe(baseline[index].braking)
+    expect(row.total).toBe(10 * seconds + baseline[index].braking)
+  }
+})
+
 it('matches the pictured instruments and recommended setup to each recorded braking run', () => {
   const verified = new Set<string>()
   for (const variant of ['brakingDry','brakingWet','brakingSnow','brakingIce'] as const) {

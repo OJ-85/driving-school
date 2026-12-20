@@ -125,6 +125,9 @@ export default async function riskLanguages(page,base) {
   assert.match(await text('feedback-body'),/våt asfalt/)
   assert.match(await text('description'),/Starthastighet 50 km\/h/)
   assert.equal(await by('stopping-distances').locator('li').count(),4)
+  assert.match(await text('measured-stop'),/Din körning · Våt asfalt/)
+  await by('comparison-reaction').selectOption('1.5')
+  assert.match(await text('stopping-comparison'),/Reaktionstid för jämförelsen/)
   await click('review')
   const wipers=await seek('Torkare på',/Torkare på/)
   const braking=await seek('Inbromsningen började',/km\/h/)
@@ -134,6 +137,8 @@ export default async function riskLanguages(page,base) {
   await savedReplay()
   assert.equal(await seek('Wipers on',/Wipers on/),wipers)
   assert.equal(await seek('Braking started',/Braking started/),braking)
+  assert.match(await text('measured-stop'),/Your drive · Wet asphalt/)
+  assert.match(await text('stopping-comparison'),/Reaction time for comparison/)
   assert.match(await text('wiper-state'),/Wipers on/)
   return {locked,entry,rut,wipers,braking}
 }

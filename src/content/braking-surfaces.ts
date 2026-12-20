@@ -27,12 +27,12 @@ export function isBrakingSurface(surface: unknown): surface is BrakingSurface {
   return typeof surface === 'string' && Object.hasOwn(brakingSurfaces, surface)
 }
 
-export function stoppingDistances(speedKmh: number) {
+export function stoppingDistances(speedKmh: number, reactionSeconds = 1) {
   const speed = speedKmh / 3.6
-  // One second to react, followed by braking at constant deceleration.
+  const reaction = speed * reactionSeconds
   return (Object.keys(brakingSurfaces) as BrakingSurface[]).map(surface => {
     const {label,deceleration} = brakingSurfaces[surface]
     const braking = speed ** 2 / (2 * deceleration)
-    return { surface, label, reaction: speed, braking, total: speed + braking }
+    return { surface, label, reaction, braking, total: reaction + braking }
   })
 }

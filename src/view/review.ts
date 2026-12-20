@@ -259,8 +259,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   source.removeAttribute('hreflang')
   source.hidden = final.world === 'course'
   showAssessment(report, !!seek, language, recording?.scenarioId)
-  const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
-  showStoppingComparison(brakingSpeed,language,recording)
+  showStoppingComparison(final.world === 'course' && final.outcome === 'finished' ? final.braking : null,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
   for (const entry of report.events) {
     const { tick } = entry
