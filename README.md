@@ -194,6 +194,8 @@ Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli
 
 Suomenkieliset teoriakuvat sisältyvät jokaiseen offline-pakettiin. Ruotsin ja englannin kuvat voi lisätä vaihtamalla asetusten kieltä ja painamalla latauspainiketta. Jos aloitat lataukset eri välilehdissä, kumpikin kieli tallentuu samaan selaimeen. Julkaisun päivitys säilyttää ladatut kielet.
 
+**Edistyminen** näyttää tallennetut ajot ja kokeet myös silloin, kun avaat näkymän heti uudelleen. Voit palata kesken jääneeseen kokeen itsearviointiin. Jos suljet näkymän ennen vastausten lähettämistä, valitse arviot uudelleen seuraavalla kerralla.
+
 Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttuvat suoritukset. Voit ansaita saavutuksen puhtaalla harjoitusajolla, suorittamalla opetuspolun tunnit 1–4, saamalla viitosen jokaiselta arviointialueelta tai vastaamalla oikein kymmeneen eri teoriakysymykseen. Aiemmat tähän selaimeen tallennetut suoritukset lasketaan mukaan.
 
 Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle → Luo lukulinkki**. Tarkista yhteenvedon sisältö esikatselusta ja kopioi linkki. Sen saaja voi lukea arviot ja toistuvat havainnot erillisellä sivulla myös toisella laitteella. Linkin tiedot ovat mukana osoitteessa. Uusien ajojen jälkeen voit jakaa uuden yhteenvedon.

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Edistymisnäkymän avaaminen uudelleen (8.4, 8.7, 11.8, 15.1 ja 16.4).** Lataa ajo- ja koehistoria myös silloin, kun pelaaja avaa näkymän heti sulkemisen jälkeen. Tarkista viiden ajon arvosanat ja paluu uusinnasta kolmella kielellä. Varmista, että keskeneräinen koe löytyy edelleen ja suljetun itsearvioinnin lähettämättömät vastaukset tyhjenevät. Tarkista myös riskientunnistamisen tuntien tallenteet paikallisessa selainajossa.
+
 **Tekstitys tauon jälkeen (4.7, 8.5, 9.2, 9.8, 16.9 ja 16.10).** Päivitä ajokuvan tekstitys, kun pelaaja jatkaa ajoa. Tarkista Koulukadulla, että opettajan huomautusten rajaus ja kielen vaihto vaikuttavat heti sekä ajokuvaan että sivupaneeliin. Tarkista myös, että mykistetyn navigaattorin ajankohtainen kääntymisohje näkyy uudelleen tauon jälkeen ja poistuu sitten itsestään.
 
 **Näppäinvaihdot ja ajo-ohjaimet (2.2, 2.7–2.9, 16.2, 16.9 ja 16.10).** Näytä näppäimen siirron jälkeen, mikä näppäin jäi aiemman toiminnon käyttöön. Kokeile sekä päänäppäinten vaihtoa että toisen näppäimen siirtämistä. Tarkista peilinäkymä, ohjeet, pysäytysruutu ja palaute uusilla näppäimillä kolmella kielellä. Lisää paikalliseen tarkistukseen myös vaihteenvaihto, liikkeellelähtö sekä peliohjaimen ja rattipolkimien syötteet.

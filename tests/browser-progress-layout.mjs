@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { replayBrowser } from './replay-browser.mjs'
+import { replayBrowser, reopenProgress } from './replay-browser.mjs'
 
 export default async function progressLayout(page,base) {
   const {by,click,ready,language,reload,text}=await replayBrowser(page)
@@ -39,6 +39,9 @@ export default async function progressLayout(page,base) {
     await language(locale)
     await click('open-history')
     await by('history-practice').waitFor()
+    await reopenProgress(page)
+    await by('history-content').waitFor({timeout:5000})
+    assert.equal(await picker.locator('option').count(),5)
     await by('saved-grades').locator('dt').first().waitFor()
     assert.equal(await samples.count(),5)
     assert.ok((await text('history-drive-title')).includes(name))
