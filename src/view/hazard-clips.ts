@@ -163,6 +163,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   function pauseReview() {
     if (!review) return
     review.paused = true
+    redraw()
     reviewButton.textContent = copy().resumeReview
   }
   reviewButton.addEventListener('click', () => {
@@ -252,6 +253,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (review) return pauseReview()
     if (panel.hidden || phase !== 'playing') return
     phase = 'paused'
+    redraw()
     audio.siren()
     status.textContent = copy().paused
     buttons()
@@ -290,6 +292,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     setLanguage, acceptSyncedClips, open, keepReviewVisible,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
+    get playing() { return phase === 'playing' || review?.paused === false },
     get frame() { return frames[Math.floor(position)] },
     get pitch() { return pitches[Math.floor(position)] },
     get version() { return selected.version },

@@ -1883,7 +1883,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvasSize.width = Math.max(Math.round(entry.contentRect.width), 1)
     canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
   }).observe(canvas)
-  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi', bodyPitch = 0) => {
+  return (state: Session, view: View, playback: 'live' | 'playing' | 'paused' = 'live', version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi', bodyPitch = 0) => {
+    const replay = playback !== 'live'
+    // A selected frame may be drawn only once. Finish visual transitions on that draw.
+    const still = playback === 'paused'
     frameTick = state.tick
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
@@ -2535,7 +2538,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
       }[state.gaze]
       const now = performance.now()
-      headTurn = easeTurn(headTurn, turn, now - headTurnAt, !!headPose || comfort.reducedMotion)
+      headTurn = easeTurn(headTurn, turn, now - headTurnAt, still || !!headPose || comfort.reducedMotion)
       headTurnAt = now
       const yaw = state.heading + Math.PI * headTurn
       const pitch = comfort.reducedMotion ? 0 : bodyPitch
@@ -2614,7 +2617,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvas.dataset.triangles = String(renderer.info.render.triangles)
     if (high && bloom) bloom.finish(gradeFor(time))
     sweepGpu()
-    if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
+    if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person,still)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
     cabin.visible = false

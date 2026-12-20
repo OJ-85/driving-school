@@ -395,6 +395,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (!playing) return
     audio.siren()
     playing = false
+    redraw()
     play.textContent = position >= frames.length-1 ? mediaCopy().replay : mediaCopy().continueClip
   }
   play.addEventListener('click',() => {
@@ -452,6 +453,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     restoreExam: exam.restoreAttempt,
     get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
+    get playing() { return playing },
     get pitch() { return pitches[Math.floor(position)] },
     get version() { return version },
     advance(elapsed: number) {

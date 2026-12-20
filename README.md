@@ -308,7 +308,7 @@ Harjoituksessa **Suojatie sumussa** voit kokeilla sumuvalojen vaikutusta pysähd
 
 Valitse **Suojatie sumussa** tai **Suojatie lumisateessa**, kun haluat harjoitella jalankulkijan havaitsemista heikossa näkyvyydessä. Sumussa Koivukadun asfaltti on märkä. Lumisateessa ylityspaikan tunnistaa suojatiemerkeistä, ja lumipinta pidentää jarrutusmatkaa. Ohjaamouusinta näyttää sään ajon eri hetkinä.
 
-Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitsemista matalan auringon paistaessa ajosuuntaan. Ohjaamouusinta näyttää, miten häikäisy muuttui katseen mukana.
+Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitsemista matalan auringon paistaessa ajosuuntaan. Ohjaamouusinta näyttää, miten häikäisy muuttui katseen mukana. Valitse pysäytetyssä uusinnassa katsehavainto tai siirrä aikajanaa. Näet heti, mihin kuljettaja katsoi ja peittikö jokin auringon. Kun jatkat toistoa, katse kääntyy taas liikkeen mukana.
 
 Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
 

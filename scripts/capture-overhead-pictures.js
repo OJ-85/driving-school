@@ -29,7 +29,7 @@ async root => {
         window.paintFrame=tick=>{
           const state=frames[tick-clip.start]
           if(!state || state.tick!==tick) throw Error('Missing frame '+id+' '+tick)
-          render(state,'above',true,clip.version)
+          render(state,'above','paused',clip.version)
         }
       }
     })

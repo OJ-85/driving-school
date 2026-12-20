@@ -35,6 +35,32 @@ it('draws the veil toward an exposed sun and blocks it behind street furniture o
   vi.restoreAllMocks()
 })
 
+it('resolves occlusion immediately when seeking between paused frames at the same clock time', () => {
+  const lighting = createLowSun(new T.Scene())
+  const camera = new T.PerspectiveCamera()
+  camera.lookAt(lowSunDirection)
+  const street = new T.Group(), walker = new T.Group()
+  const blocker = new T.Mesh(new T.BoxGeometry(1,1,1))
+  blocker.position.copy(lowSunDirection).multiplyScalar(12)
+  blocker.updateMatrixWorld(true)
+  const strengths: number[] = []
+  const renderer = {autoClear:true, render(scene:T.Object3D) {
+    const pane = scene.children[0] as T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
+    strengths.push(pane.material.uniforms.strength.value)
+  }}
+  const clock = vi.spyOn(performance,'now').mockReturnValue(1000)
+  try {
+    for (const blocked of [false,true,false,true]) {
+      if (blocked) street.add(blocker)
+      else street.remove(blocker)
+      const count = strengths.length
+      lighting.drawGlare(renderer,camera,street,walker,true)
+      expect(strengths.length).toBe(blocked ? count : count+1)
+    }
+  } finally { clock.mockRestore() }
+  expect(strengths).toEqual([1,1])
+})
+
 it('fades the veil instead of switching it off when a post passes the sun', () => {
   const lighting = createLowSun(new T.Scene())
   const camera = new T.PerspectiveCamera()

@@ -1126,6 +1126,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     frameAt(tick: number) { return playback?.at(tick) },
     get recording() { return recording },
     get state() { return frameAt(cursor.tick) },
+    get playing() { return cursor.playing },
     get pitch() { return pitches[cursor.tick] },
     get head() { return recording.inputs[cursor.tick - 1]?.head },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
