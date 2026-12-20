@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Pysähdyksestä liikkeelle liikennevaloissa (5.5, 7.12 ja 8.6).** Koivukadun uusinta erottaa auton pysähdyksen, liikkeellelähdön ja pysäytysviivan ylityksen. Odotusaika alkaa alusta jokaisella pysähdyksellä. Valon vaihe liikkeelle lähtiessä jää näkyviin ylityshetken vertailua varten. Selainkoe tarkistaa myös tallennetun ajon kielenvaihdon sekä erottaa puhtaan vihreällä ylityksen ylinopeudesta.
+
 **STOP-viivan ylitys ja pysähdys uusinnassa (7.3, 8.4 ja 8.6).** Kun auto pysähtyy vasta viivan ylityksen jälkeen, aikajanalta voi valita sekä ylityksen että ensimmäisen pysähdyksen. Etupuskurin etäisyys viivasta mitataan tallennetusta ajosta. Myöhempi odotus hyväksytyn pysähdyksen jälkeen ei tuota uutta virhettä. Selainkoe vertaa samaa ajokertaa kolmella kielellä myös ajohistoriasta avattuna.
 
 **Paikallinen synkronoinnin selaintesti (15.3–15.5 ja 16.4).** Komento `npm run test:sync-browser` rakentaa erillisen version ja kokeilee kuutta työnkulkua väliaikaisella palvelimella ilman GitHub Actionsia. Mukana ovat kahden selainprofiilin tiedonsiirto, katkenneen koeajon siirron korjaus, opettajan lukuoikeuden peruminen sekä tilastointisuostumuksen peruuttaminen toisella välilehdellä. Päivätyn linkin rajaus tarkistetaan avaamalla päivittyvä raportti uudelleen.

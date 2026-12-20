@@ -86,15 +86,49 @@ describe('traffic-light junction', () => {
     expect(reconstruct(recording)).toEqual(frames)
     const guide=junctionGuide(frames,'sv',recording.inputs)!
     const stopped=guide.timeline.find(m=>m.key==='signal-stop')!.tick
+    const departure=guide.timeline.find(m=>m.key==='signal-start')!
     const green=guide.timeline.filter(m=>m.key==='signal-green').at(-1)!.tick
     const crossing=guide.timeline.find(m=>m.key==='line-crossing')!.tick
     expect(frames[stopped].speed).toBe(0)
     expect(frames[stopped-1].speed).toBeGreaterThan(0)
     expect(guide.timeline.find(m=>m.key==='signal-red-amber')!.tick).toBe(green-HZ)
     expect(green).toBe((junction==='signalsRed'?14:22)*HZ)
+    expect(departure.tick).toBeGreaterThan(green)
+    expect(frames[departure.tick-1].speed).toBe(0)
+    expect(frames[departure.tick].speed).toBeGreaterThan(0)
+    expect(guide.describe(frames[stopped]).reading).toContain('Stillastående 0,00 s')
+    expect(guide.describe(frames[green]).reading).not.toContain('Start efter stopp')
+    expect(guide.describe(frames[crossing]).reading).toContain('Start efter stopp · Grönt')
     expect(crossing).toBeGreaterThan(green)
     expect(guide.describe(frames[crossing]).message).toMatch(/linjen · Grönt$/)
     expect(guide.timeline.some(m=>m.key.startsWith('short-'))).toBe(false)
+  })
+  it('distinguishes starting on red and amber from crossing on green without changing the grade',()=>{
+    const recording=newRecording(85,junctions.signalsRed.id)
+    recording.inputs=Array.from({length:1400},(_,t)=>t<780 ? brake : t<996 ? gas : neutral)
+    const frames=reconstruct(recording) as State[]
+    const guide=junctionGuide(frames,'en',recording.inputs)!
+    const tick=(key:string)=>guide.timeline.find(m=>m.key===key)!.tick
+    expect(tick('signal-stop')).toBe(46)
+    expect(tick('signal-start')).toBe(791)
+    expect(guide.describe(frames[780]).message).toContain('Red and amber')
+    expect(guide.describe(frames[790]).reading).toContain('Stationary 12.40 s')
+    expect(guide.describe(frames[790]).reading).not.toContain('Moved off')
+    expect(guide.describe(frames[791]).reading).toContain('Stationary 12.42 s\nMoved off · Red and amber')
+    const crossing=guide.describe(frames[tick('line-crossing')])
+    expect(crossing.message).toMatch(/line · Green$/)
+    expect(crossing.reading).toContain('Moved off · Red and amber')
+    expect(frames.at(-1)!.events).toEqual([])
+  })
+  it('resets the waiting time on each new stop and ignores motion beyond the line',()=>{
+    const s=start(85,'signalsRed')
+    const frames=[1,0,0,1,1,0,1,1,0,1].map((speed,tick)=>({...s,tick,speed,z:tick>=7 ? line-1 : line+1}))
+    const guide=junctionGuide(frames,'fi',[])!
+    expect(guide.timeline.filter(m=>m.key==='signal-start').map(m=>m.tick)).toEqual([3,6])
+    expect(guide.describe(frames[3]).reading).toContain('Paikallaan 0,03 s')
+    expect(guide.describe(frames[5]).reading).not.toContain('Liikkeellelähtö')
+    expect(guide.describe(frames[6]).reading).toContain('Paikallaan 0,02 s')
+    expect(guide.describe(frames[9]).reading).toContain('Paikallaan 0,02 s')
   })
   it('stops crossing traffic at its own red line and releases it on green', () => {
     let state = start(85,'signalsRed','busy')

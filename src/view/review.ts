@@ -768,6 +768,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const end = playback!.last
     const junctionIncident = end.world === 'street' && (end.turner || end.tram || end.junction==='emergency' ||
       end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
+      junctions[end.junction].control==='signals' ||
       end.junction === 'right' && end.events.some(event => event.tick === cursor.tick))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
