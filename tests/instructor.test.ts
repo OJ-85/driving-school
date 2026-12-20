@@ -7,6 +7,7 @@ import { eventsFor, type RatedEvent } from '../src/learning/assessment'
 import { startPractice } from '../src/sim/practice'
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { cycleTurn, startCycleTurn, stepCycleTurn } from '../src/sim/cycle-turn'
+import { leftTurn, startLeftTurn, stepLeftTurn } from '../src/sim/left-turn'
 import { startRoundabout, stepRoundabout } from '../src/sim/roundabout'
 import { roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
 import { prepareCollisions } from '../src/sim/collisions'
@@ -51,6 +52,28 @@ describe('practice instructor', () => {
     }
     expect(s).toMatchObject({outcome:'finished', events:[]})
   })
+  it.each([['standard',30],['standard',400],['protected',540]] as const)(
+    'follows the practice pace through a %s left turn after waiting %i ticks', (variant,wait) => {
+      let s = startLeftTurn(85,leftTurn.scenarios[variant])
+      let steer = 0, cleared = false
+      while (s.outcome === 'driving') {
+        const cue = turnCue(s)
+        steer = keyboardSteer(steer, cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0, s.speed)
+        const pace = bendSpeed(s,'all')
+        if (s.turnComplete) {
+          expect(pace).toBeUndefined()
+          cleared = true
+        } else expect(pace).toBe(14)
+        const input: Input = {...neutral,steer,brake:s.tick<wait,gas:s.tick>=wait && Math.round(s.speed*3.6)<(pace ?? Infinity)}
+        if (s.tick===2) input.signal='left'
+        if (s.tick===5) input.check='mirror-left'
+        if (s.tick===10) input.check='shoulder-left'
+        s = stepLeftTurn(s,input)
+      }
+      expect(cleared).toBe(true)
+      expect(s).toMatchObject({outcome:'finished',events:[]})
+      expect(s.speed*3.6).toBeGreaterThan(20)
+    })
   it('coaches the turn until aligned and the single-lane roundabout until the exit', () => {
     const turn = startCycleTurn(), circle = startRoundabout()
     expect(bendSpeed(turn, 'all')).toBe(14)
@@ -60,7 +83,7 @@ describe('practice instructor', () => {
     expect(bendSpeed({...circle, phase: 'past-first'}, 'all')).toBe(18)
     expect(bendSpeed({...circle, phase: 'exit'}, 'all')).toBeUndefined()
     expect(bendSpeed(startRoundabout(85, roundabout.scenarios.twoLane), 'all')).toBeUndefined()
-    for (const drive of [circle,turn]) {
+    for (const drive of [circle,turn,startLeftTurn(),startLeftTurn(85,leftTurn.scenarios.protected)]) {
       expect(bendSpeed(drive, 'off')).toBeUndefined()
       expect(bendSpeed(drive, 'serious')).toBeUndefined()
       expect(bendSpeed({...drive, outcome:'finished'}, 'all')).toBeUndefined()

@@ -49,6 +49,8 @@ export default async function leftTurnGuide(page,base) {
       }
       window.advance()
       const gl=document.querySelector('canvas').getContext('webgl2')
+      const tip=el('bend-speed')
+      let cleared=false
       for(let t=0,i=0;t<1500 && el('review').hidden;i++) {
         const cue=el('description').textContent
         key('Digit2',t===0)
@@ -58,7 +60,14 @@ export default async function leftTurnGuide(page,base) {
         key('ArrowDown',t<wait)
         // For the red-arrow violation, accelerate into the first oncoming
         // car's path. At the practice speed it has already cleared the turn.
-        key('ArrowUp',wait===0 || t>=wait && Number(el('speed').textContent)<14)
+        const target=tip.hidden ? Number(el('speed-limit').textContent)-2 : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
+        if(wait===544) {
+          if(tip.hidden) {
+            if(el('place').textContent!=='Lehmustie' || target!==38) throw Error('Bend hint cleared before the exit')
+            cleared=true
+          } else if(cleared || target!==14) throw Error('Incorrect left-turn pace')
+        }
+        key('ArrowUp',wait===0 || t>=wait && Number(el('speed').textContent)<target)
         key('KeyA',wait===0 ? t>=128 : cue.startsWith('Steer left'))
         key('KeyD',cue.startsWith('Steer right'))
         const step=wait===0 ? 2 : t<wait ? 8 : 6
@@ -67,6 +76,7 @@ export default async function leftTurnGuide(page,base) {
         if(i%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
       for(const code of held) key(code,false)
+      if(wait===544 && !cleared) throw Error('Bend hint remained after straightening')
       if(gl.isContextLost()) throw Error('Left turn WebGL context lost')
     },wait)
     assert.ok(await by('review').isVisible(),await text('description'))
