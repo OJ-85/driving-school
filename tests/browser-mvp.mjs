@@ -57,11 +57,11 @@ const cases=[
 
 const cues={
   fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',line:'Keulasta viivaan',van:'pakettiauton etureunaan',
-    wait:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',exit:'Ensimmäinen liittymä ohitettu',clear:'Autorivi ohitettu'},
+    wait:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',shoulder:'oikean olan yli',exit:'Ensimmäinen liittymä ohitettu',clear:'Autorivi ohitettu'},
   sv:{left:'Styr åt vänster',right:'Styr åt höger',line:'till linjen',van:'skåpbilens framkant',
-    wait:'Håll dig på din sida',mirror:'Kontrollera höger spegel',exit:'passerat den första avfarten',clear:'Du har passerat bilraden'},
+    wait:'Håll dig på din sida',mirror:'Kontrollera höger spegel',shoulder:'höger axel',exit:'passerat den första avfarten',clear:'Du har passerat bilraden'},
   en:{left:'Steer left',right:'Steer right',line:'Your front bumper',van:'front of the van',
-    wait:'Stay on your side',mirror:'Check your right mirror',exit:'passed the first exit',clear:'You have cleared the parked cars'},
+    wait:'Stay on your side',mirror:'Check your right mirror',shoulder:'right shoulder',exit:'passed the first exit',clear:'You have cleared the parked cars'},
 }
 
 // Runs in the page. Only the clock, keyboard and visible dashboard are used.
@@ -78,7 +78,7 @@ function drive({task,correct,resume,labels}) {
   const gl=document.querySelector('canvas').getContext('webgl2')
   const crossing=task==='pedestrian' || task==='stopped-at-crossing'
   const turn=task==='cycle-turn' || task==='left-turn'
-  let go=false,braking=false,signalled=false,returnChecked=false
+  let go=false,braking=false,signalled=false
   for(let t=0;t<2400 && el('review').hidden;t++) {
     const cue=el('description').textContent
     const speed=Number(el('speed').textContent)
@@ -122,10 +122,8 @@ function drive({task,correct,resume,labels}) {
         key('KeyQ',t===1)
         key('KeyZ',clear && !go)
         go=clear
-        const mirror=cue.includes(labels.mirror)
-        key('Digit3',mirror && !returnChecked)
-        key('KeyE',mirror && returnChecked)
-        returnChecked ||= mirror
+        key('Digit3',cue.includes(labels.mirror))
+        key('KeyE',cue.includes(labels.shoulder))
       } else if(task==='school-zone') {
         go ||= speed<=17
         cap=16

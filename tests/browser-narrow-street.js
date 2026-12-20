@@ -21,7 +21,7 @@ async page => {
       await page.keyboard.down('ArrowDown')
       await check('1', 'Vasen sivupeili')
       await check('q', 'Vasemman olan yli')
-      await description.filter({hasText:'Tie vapaa.'}).waitFor()
+      await description.filter({hasText:'Vastaantuleva ohitti sinut.'}).waitFor()
       await page.keyboard.up('ArrowDown')
     }
     await page.keyboard.press('z')

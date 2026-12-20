@@ -1579,7 +1579,7 @@ function drivingCue(s: Session) {
     if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return copy.children(schoolZone.triggers.cautionSpeed)
     return copy.continueRoad
   }
-  if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage(), !exam && !freeDriving && practiceInstructor.allRemarks)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage())

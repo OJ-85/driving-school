@@ -2,9 +2,9 @@
 async root => {
   const language=await root.evaluate(()=>new URL(location.href).searchParams.get('streetLanguage') || 'fi')
   const labels={
-    fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',wait:'B4: anna',unsigned:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',clear:'Autorivi ohitettu',success:'Turvallinen kohtaaminen',violation:'B4-merkin väistämisvelvollisuus',held:'Vastaantuleva odottaa B4-merkillä',braking:'Vastaantuleva väistää jarruttamalla'},
-    sv:{left:'Styr åt vänster',right:'Styr åt höger',wait:'B4: låt',unsigned:'Håll dig på din sida',mirror:'Kontrollera höger spegel',clear:'Du har passerat bilraden',success:'Säkert möte',violation:'Du väjde inte vid B4',held:'Den mötande bilen väntar vid B4',braking:'Den mötande bilen bromsar för att undvika dig'},
-    en:{left:'Steer left',right:'Steer right',wait:'B4: let',unsigned:'Stay on your side',mirror:'Check your right mirror',clear:'You have cleared the parked cars',success:'Safe meeting on the narrow street',violation:'You did not give way at B4',held:'Oncoming car waiting at B4',braking:'Oncoming car braking to avoid you'},
+    fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',wait:'B4: anna',unsigned:'Pysy omalla puolellasi',mirror:'Tarkista oikea peili',shoulder:'oikean olan yli',clear:'Autorivi ohitettu',success:'Turvallinen kohtaaminen',violation:'B4-merkin väistämisvelvollisuus',held:'Vastaantuleva odottaa B4-merkillä',braking:'Vastaantuleva väistää jarruttamalla'},
+    sv:{left:'Styr åt vänster',right:'Styr åt höger',wait:'B4: låt',unsigned:'Håll dig på din sida',mirror:'Kontrollera höger spegel',shoulder:'höger axel',clear:'Du har passerat bilraden',success:'Säkert möte',violation:'Du väjde inte vid B4',held:'Den mötande bilen väntar vid B4',braking:'Den mötande bilen bromsar för att undvika dig'},
+    en:{left:'Steer left',right:'Steer right',wait:'B4: let',unsigned:'Stay on your side',mirror:'Check your right mirror',shoulder:'right shoulder',clear:'You have cleared the parked cars',success:'Safe meeting on the narrow street',violation:'You did not give way at B4',held:'Oncoming car waiting at B4',braking:'Oncoming car braking to avoid you'},
   }
   async function checkB4(page,lang) {
     const row=page.locator('#rule-events li').filter({hasText:labels[lang].violation})
@@ -63,7 +63,7 @@ async root => {
           key('Digit1',i===0); key('KeyQ',i===1)
           if (!wait && !released) {tap('KeyZ'); released=true}
           key('Digit3',!checkedReturn && cue.includes(copy.mirror))
-          key('KeyE',checkedReturn && cue.includes(copy.mirror))
+          key('KeyE',checkedReturn && cue.includes(copy.shoulder))
           if (cue.includes(copy.mirror)) checkedReturn=true
           if (!rightSignal && cue.includes(copy.clear)) {tap('KeyX'); rightSignal=true}
           frame()
