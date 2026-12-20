@@ -208,6 +208,8 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #history :focus-visible,#history-drives{scroll-margin-block:.6rem}
 #history h3{margin:1.45rem 0 .4rem;font-size:1.15rem}
 #history-weakest{margin:.5rem 0}
+#history-evidence:not([hidden]){display:block;text-align:left;margin-bottom:.5rem;font-size:.92rem}
+#saved-events li:focus{outline:2px solid currentColor;outline-offset:.25rem}
 #history-drive-title{margin:1rem 0 .25rem}
 #history-outcome{margin-top:0}
 .history-help,#history-status,#history-outcome{font-size:.9rem;color:#42594b}

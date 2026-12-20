@@ -297,7 +297,7 @@ async root => {
     await click('primary')
     await page.locator('#history-content').waitFor()
     if (await page.locator('#history-drive').inputValue() !== missedDrive) throw Error('Lost selection on return')
-    // Remove only the replay from this disposable profile to exercise older report-only records.
+    // Keep saved finding titles when this disposable profile loses the recording.
     await page.evaluate(id => new Promise((resolve,reject) => {
       const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
@@ -313,7 +313,8 @@ async root => {
     await openHistory()
     await page.locator('#history-content').waitFor()
     await page.locator('#history-drive').selectOption(missedDrive)
-    await page.locator('#saved-events span[lang="fi"]').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
+    await page.locator('#saved-events span[lang="'+locale+'"]').filter({hasText:archived[2]}).waitFor()
+    await page.locator('#saved-grades dd[lang="'+locale+'"]').filter({hasText:archived[2]}).waitFor()
     await page.locator('#history-replay-status').filter({hasText:historyCopy[5]}).waitFor()
     await page.locator('#history-status').filter({hasText:'· 11'}).waitFor()
     if (await page.locator('#history-replay').isVisible() || await page.locator('#saved-events button').count()) throw Error('Missing recording offered as playable')

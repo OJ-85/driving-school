@@ -81,7 +81,12 @@ export default async function junctionPractice(page, base) {
   await practise.filter({hasText:'Traffic density · Light'}).waitFor()
   await picker.selectOption(standard)
   assert.equal(await practise.isVisible(), false)
-  await picker.selectOption(heavy)
+  // The trend still explains its recommendation after the recording expires.
+  const finding=await by('history-evidence').locator('span').textContent()
+  await by('history-evidence').press('Enter')
+  assert.equal(await picker.inputValue(),heavy)
+  assert.ok((await page.locator('#saved-events li:focus').textContent()).includes(finding))
+  assert.equal(await by('history-backup').isVisible(),true)
   assert.equal(await by('history-replay').isVisible(), false)
   assert.match(await practise.textContent(), /Traffic density · Heavy/)
   assert.match(await by('history-practice').textContent(), /Traffic density · Heavy/)

@@ -474,6 +474,8 @@ Yläkamera pitää kiertoliittymän ja valitun poistumistien näkyvissä myös y
 
 **Edistyminen** avaa tässä selaimessa tehdyt suoritukset. Harjoitussuositus perustuu alimpaan osa-aluekeskiarvoon ja näkyy ennen arvosanataulukkoa. Kunkin osa-alueen rivillä näkyy enintään viisi viimeisintä arvosanaa ja niiden keskiarvo. Kapealla näytöllä arvosanat ovat osa-alueen nimen alla.
 
+**Tarkastele tapahtumaa** näyttää suosituksen perusteena olevan havainnon ja sen ajankohdan. Painike avaa uusinnan tapahtumahetkeen, vaikka ajohistoriasta olisi valittu toinen suoritus. Jos tallenne on poistunut, kohdistus siirtyy saman tapahtuman kirjalliseen palautteeseen. Tallennettu tapahtuman nimi näkyy valitulla kielellä, jos käännös on saatavilla.
+
 Valitse arvosana tai suoritus ajohistoriasta nähdäksesi harjoituksen koko nimen ja alkuperäisen palautteen. Alleviivattu arvosana kuuluu valittuun ajoon. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Kun palaat uusinnasta, kohdistus siirtyy saman ajon valintaan. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
 
 Suosituspainike näyttää myös jarrutusharjoituksen lähtönopeuden, risteyksen liikennetiheyden tai vertailuradan ABS- ja ESC-asetukset. Kun ehdotus koskee samaa harjoitusta, saat sen ajon asetukset, johon ehdotus perustuu. Voit tarkastella muita suorituksia vaihtamatta suositusta. Jos vanhan ajon asetuksia ei löydy palautteesta eikä uusinnasta tai peli ehdottaa eri harjoitusta, saat ehdotetun harjoituksen oletusasetukset.

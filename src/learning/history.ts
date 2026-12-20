@@ -1,4 +1,4 @@
-import { areas, assess, eventsFor, type Grade } from './assessment'
+import { areas, assess, eventsFor, type Grade, type RatedEvent } from './assessment'
 import { hasAdjustableTraffic, supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { JunctionTraffic } from '../sim/junction-flow'
 import type { AssistSettings } from '../sim/driver-assists'
@@ -99,7 +99,7 @@ export function newestFirst(a: DatedReport, b: DatedReport) {
 export function progressByArea(reports: readonly DriveReport[]) {
   const ordered = [...reports].sort(newestFirst)
   const trends = areas.map(area => {
-    const samples: { report: DriveReport, grade: Grade, practiceId?: string }[] = []
+    const samples: { report: DriveReport, grade: Grade, practiceId?: string, event?: RatedEvent }[] = []
     for (const report of ordered) {
       const row = report.assessment.scores.find(item => item.area === area)
       if (!row?.grade) continue
@@ -107,13 +107,19 @@ export function progressByArea(reports: readonly DriveReport[]) {
         // A tie can still provide fresh evidence for the saved grade.
         const repeated = attemptEvents(report).find(event => event.area === area && event.severity === row.worst!.severity)
         if (!repeated) continue
-        samples.push({report, grade:row.grade, practiceId:repeated.practiceId ?? (repeated.title===row.worst.title ? row.practiceId : undefined)})
-      } else samples.push({ report, grade: row.grade, practiceId: row.practiceId })
+        samples.push({report, grade:row.grade, event:repeated,
+          practiceId:repeated.practiceId ?? (repeated.title===row.worst.title ? row.practiceId : undefined)})
+      } else samples.push({ report, grade: row.grade, practiceId: row.practiceId, event: row.worst })
       if (samples.length === 5) break
     }
     const average = samples.length ? samples.reduce((sum, item) => sum + item.grade, 0) / samples.length : null
     const practice = samples.find(item => item.practiceId)
-    return { area, samples: samples.reverse(), average, practiceId:practice?.practiceId, practiceReport:practice?.report }
+    // JSON restores the score and event list as separate objects. Several rules
+    // can fire on the same tick, so match the finding as well as the timestamp.
+    const evidence = practice?.event
+    const practiceEvent = evidence && practice.report.assessment.events.find(event =>
+      event.area === area && event.tick === evidence.tick && event.severity === evidence.severity && event.title === evidence.title)
+    return { area, samples: samples.reverse(), average, practiceId:practice?.practiceId, practiceReport:practice?.report, practiceEvent }
   })
   const weakest = trends.filter(t => t.average !== null && t.practiceId).sort((a, b) => a.average! - b.average!)[0]
   return { trends, weakest }

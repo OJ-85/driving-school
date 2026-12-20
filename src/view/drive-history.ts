@@ -5,7 +5,7 @@ import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
 import { practiceSettings, type PracticeSettings } from '../learning/practice-settings'
 import { riskCourseText } from '../content/risk-course-text'
-import { examFailure, translateSavedAssessment } from '../learning/assessment'
+import { examFailure, translateSavedAssessment, type RatedEvent } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
 import { pickerText } from '../content/scenario-picker-text'
@@ -37,6 +37,13 @@ const historyTime = (tick:number, language:LessonLanguage) =>
   tick >= minuteTicks ? replayTime(tick,language) : decimal(tick / HZ,language)+' s'
 
 type PracticeOptions = PracticeSettings & { lesson?: number }
+
+function findingTitle(node: HTMLElement, event: RatedEvent, language: LessonLanguage, replayTitle?: string) {
+  const saved = language === 'fi' ? undefined : event.titles?.[language]
+  const translated = replayTitle && replayTitle !== event.title ? replayTitle : saved
+  node.lang = translated ? language : 'fi'
+  node.textContent = translated || event.title
+}
 
 function trafficLabel(traffic: JunctionTraffic, language: LessonLanguage) {
   const copy = pickerText[language]
@@ -168,13 +175,26 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-replay').focus()
   }
 
-  async function openReplay(tick?: number, lessonNumber?: number) {
-    const report = displayed.get(picker.value)
+  function focusFinding(index: number) {
+    const item = el('saved-events').children.item(index)
+    if (!(item instanceof HTMLElement)) return replayStatus.focus()
+    item.tabIndex = -1
+    item.focus()
+  }
+
+  async function openReplay(tick?: number, lessonNumber?: number, source?: { report: DriveReport, index: number }) {
+    const report = source?.report ?? displayed.get(picker.value)
     if (!report) return
+    if (source && !canReplay(report.id)) {
+      select(report.id)
+      focusFinding(source.index)
+      return
+    }
     const request = ++generation
     try {
       const record = await loadRecording(report.id)
       if (!dialog.open || request !== generation) return
+      if (record.scenarioId !== report.scenarioId || record.inputs.length !== report.ticks) throw new Error('Recording does not match the drive')
       const focusEvent=play(record, report, tick, lessonNumber)
       dialog.close()
       // The replay cannot receive focus while the history dialog is modal.
@@ -186,7 +206,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       if (temporary?.id === report.id) temporary = undefined
       select(report.id)
       refreshPlans([...displayed.values()], lessonLanguage())
-      replayStatus.focus()
+      if (source) focusFinding(source.index)
+      else replayStatus.focus()
     }
   }
 
@@ -292,9 +313,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const term = document.createElement('dt'), evidence = document.createElement('dd')
       term.textContent = copy.areas[row.area] + (row.grade ? ' · ' + row.grade + '/5' : '')
       const original = report.assessment.scores[i]
-      const text = row.worst?.title ?? row.strength
-      evidence.textContent = text ?? copy.none
-      evidence.lang = text && text === (original.worst?.title ?? original.strength) ? 'fi' : language
+      if (original.worst) findingTitle(evidence,original.worst,language,row.worst?.title)
+      else {
+        evidence.textContent = row.strength ?? copy.none
+        evidence.lang = row.strength && row.strength === original.strength ? 'fi' : language
+      }
       group.append(term, evidence)
       return group
     }))
@@ -311,8 +334,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       }
       const original = report.assessment.events[i]
       const title = document.createElement('span')
-      title.lang = event.title === original.title ? 'fi' : language
-      title.textContent = event.title
+      findingTitle(title,original,language,event.title)
       if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append(driveHistoryText[language].inherited + ' · ')
       jump.append(historyTime(event.tick,language) + ' · ', title)
       item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
@@ -351,8 +373,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   async function showRecommendation(weakest: ReturnType<typeof progressByArea>['weakest'], language: LessonLanguage) {
     const button = el('history-practice')
     const label = el('history-weakest')
-    button.hidden = label.hidden = true
-    button.onclick = null
+    const evidence = el('history-evidence')
+    evidence.hidden = button.hidden = label.hidden = true
+    evidence.onclick = button.onclick = null
     const suggestion = exerciseChoices.find(item => item.id === weakest?.practiceId)
     if (!suggestion || !weakest?.practiceReport) return
     const report = weakest.practiceReport
@@ -372,6 +395,16 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     button.title = copy.areas[weakest.area]
     button.onclick = () => { dialog.close(); practice(suggestion.id, options) }
     button.hidden = label.hidden = false
+    const event = weakest.practiceEvent
+    if (!event) return
+    const title = document.createElement('span')
+    findingTitle(title,event,language)
+    evidence.lang = language
+    evidence.replaceChildren(driveHistoryText[language].evidence + ' · ' + historyTime(event.tick,language) + ' · ', title)
+    evidence.hidden = false
+    // The selected drive can differ from the one behind the recommendation.
+    const index = report.assessment.events.indexOf(event)
+    evidence.onclick = () => void openReplay(event.tick, undefined, {report,index})
   }
 
   function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined, selectedId?: string) {

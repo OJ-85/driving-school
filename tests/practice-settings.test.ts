@@ -32,7 +32,19 @@ it('uses the latest error in the trend even after a clean stop at a different sp
   const {weakest} = progressByArea([{...error,endedAt:2},{...clean,endedAt:3},{...early,endedAt:1}])
   expect(weakest?.practiceId).toBe(ice)
   expect(weakest?.practiceReport?.id).toBe(error.id)
+  expect(weakest?.practiceEvent).toBe(error.assessment.events.find(e=>e.area===weakest.area))
   expect(practiceSettings(ice,weakest?.practiceReport)).toEqual({entryKmh:50})
+})
+
+it('matches the actual feedback row after export even with another finding at the same tick',()=>{
+  const {report}=drive(newRecording(2,ice,undefined,50),leaveTrack)
+  const restored: typeof report=JSON.parse(JSON.stringify(report))
+  const finding=restored.assessment.events[0]
+  restored.assessment.events.unshift({...finding,title:'Other finding'})
+  expect(progressByArea([restored]).weakest?.practiceEvent).toBe(finding)
+  restored.assessment.events.splice(1)
+  expect(progressByArea([restored]).weakest?.practiceEvent).toBeUndefined()
+  expect(progressByArea([restored]).weakest?.practiceId).toBe(ice)
 })
 
 it('validates recorded setups during sync and backup recovery and accepts legacy reports',()=>{

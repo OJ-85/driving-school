@@ -68,9 +68,11 @@ it('counts repeating the STOP mistake, using the new event and its translated ti
 it('uses an inclusive checkpoint and keeps tied mistakes made after taking control',()=>{
   const {report}=retry(true)
   const [first,second]=report.assessment.events
-  const tied={...second,tick:report.retryFromTick!+1}
+  const tied={...second,tick:report.retryFromTick!+1,practiceId:'koivula-stop'}
   report.assessment.events.push({...first,tick:report.retryFromTick!},tied)
   expect(attemptEvents(report)).toEqual([tied])
-  expect(progressByArea([report]).trends.find(t=>t.area===tied.area)!.samples).toMatchObject([{grade:3}])
+  const trend=progressByArea([report]).trends.find(t=>t.area===tied.area)!
+  expect(trend.samples).toMatchObject([{grade:3}])
+  expect(trend.practiceEvent).toBe(tied)
   expect(attemptEvents({...report,retryFromTick:0})).toEqual(report.assessment.events)
 })
