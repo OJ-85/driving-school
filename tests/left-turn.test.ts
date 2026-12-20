@@ -43,7 +43,7 @@ describe('left turn across oncoming traffic', () => {
   ] as const)('measures a pass in %s (edited %s) after %i ticks', async (variant,edited,delay,actor,tick,cm) => {
     const source = edited ? authoredRecording({...leftTurnDraft(variant),firstDistanceM:32,oncomingGapM:25})
       : newRecording(85,leftTurn.scenarios[variant].id)
-    expect(source.version).toBe(edited ? 37 : 36)
+    expect(source.version).toBe(edited ? 79 : 78)
     const {s,record} = drive(delay,true,source.version,variant,source)
     expect(s.outcome).toBe('finished')
     const passes = s.events.filter(event => event.closePass)
@@ -74,7 +74,7 @@ describe('left turn across oncoming traffic', () => {
     }
     expect((await playRecording(packed)).state).toEqual(s)
     const old = reconstruct({...record,version:edited ? 18 : 7}).at(-1) as LeftTurnState
-    expect(old.events).toEqual(s.events.filter(event => !event.closePass))
+    expect(old.events).toEqual(s.events.filter(event => !event.closePass && event.rule!=='speed'))
     expect(old.traffic).toEqual(s.traffic)
     expect(leftTurnGuide(reconstruct({...record,version:edited ? 18 : 7}),'fi')!.timeline.some(m=>m.key==='nearMiss')).toBe(false)
     expect(old.x).toBe(s.x)

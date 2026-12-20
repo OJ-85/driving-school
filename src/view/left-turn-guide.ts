@@ -5,6 +5,7 @@ import {leftTurnReplayText} from '../content/left-turn-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {junctionNetwork,turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
+import {turnStreet} from '../sim/turn-route'
 import {eventsFor} from '../learning/assessment'
 import {carHalfSize} from '../sim/collisions'
 import {leftTurnLineDistance,type LeftTurnState} from '../sim/left-turn'
@@ -131,7 +132,8 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   }
 
   function describe(frame:LeftTurnState) {
-    const own=[text.own,units.speed(Math.abs(frame.speed)),indicators.reading(frame.signal)]
+    const {name,limit}=turnStreet(frame.world,frame)
+    const own=[text.own,units.speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
     const light=arrow(frame)
     if(light) {
       own.push(cues.arrow+' · '+cues.lights[light])
@@ -169,7 +171,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     if(!light && actors.length) return {label,message:nextCar(traffic[1])}
     if(mirror) return {label,message:frame.mirrorChecked ? copy.mirror : copy.late}
     if(look==='shoulder-left') return {label,message:frame.shoulderChecked ? copy.shoulder : copy.late}
-    const issue=frame.events.at(-1)
+    const issue=frame.events.filter(e=>e.rule!=='speed').at(-1) ?? frame.events.at(-1)
     if(issue) return {label,message:tips.get(issue.tick)!.join(' ')}
     if(light && tick<=lineTick) {
       return {label,message:light==='green' ? copy.green : light==='amber' ? copy.amber : copy.waiting}

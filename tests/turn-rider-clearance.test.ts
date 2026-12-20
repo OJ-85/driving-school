@@ -50,7 +50,7 @@ it.each([
   }
   expect((await playRecording(packed)).state).toEqual(end)
   const old=reconstruct({...record,version:edited ? 18 : 7}).at(-1) as CycleTurnState
-  expect(old.events).toEqual(end.events.filter(e=>!e.closePass))
+  expect(old.events).toEqual(end.events.filter(e=>!e.closePass && e.rule!=='speed'))
   expect(old.x).toBe(end.x)
   expect(old.cyclistZ).toBe(end.cyclistZ)
 })
@@ -66,7 +66,7 @@ it.each([['standard',9],['scooter',15]] as const)('keeps clear turns and impacts
 it('validates current and legacy right-turn headers',()=>{
   const edited=authoredRecording(cycleTurnDraft('scooter'))
   const standard=newRecording(85,cycleTurn.scenarios.scooter.id)
-  expect([standard.version,edited.version]).toEqual([34,35])
+  expect([standard.version,edited.version]).toEqual([76,77])
   for (const invalid of [{...standard,version:35},{...edited,version:34},{...edited,authored:undefined},{...standard,trafficDensity:'busy'},
     {...standard,scenarioId:'koivula-left-turn'},{...edited,scenarioId:cycleTurn.scenarios.standard.id}])
     expect(()=>startRecording(invalid)).toThrow()

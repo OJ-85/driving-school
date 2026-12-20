@@ -14,7 +14,7 @@ import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from '
 import { renderFreeItinerary } from './view/free-itinerary'
 import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
-import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
+import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad } from './content/road-scenarios'
 import { HZ, junctions, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
@@ -74,7 +74,8 @@ import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
 import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
-import { bodyPoint, indicatorBeat, type Gear } from './sim/vehicle'
+import { indicatorBeat, type Gear } from './sim/vehicle'
+import { turnStreet } from './sim/turn-route'
 import { sharedStreetCue,sharedStreetLimit,sharedStreetZone } from './sim/shared-street'
 import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
@@ -1664,11 +1665,7 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
     case 'exam-road': return route.streets[streetIndex(frame.distance + 2.2)]
     case 'street': return junctionStreet(frame.junction,frame.z)
     case 'cycle-turn':
-    case 'left-turn': {
-      const turn = turnRoads[frame.world]
-      const front = bodyPoint(frame, 0, -2.2)
-      return turn.direction*(front.x - turn.center.x) > turn.entrySide ? turn.exit.street : turn.approach.street
-    }
+    case 'left-turn': return turnStreet(frame.world,frame)
   }
 }
 
@@ -1736,7 +1733,8 @@ function instruments(frame: Session) {
   }
   const limit = el('speed-limit')
   const street = streetAtCar(frame,language)
-  const over = (frame.world==='street' || frame.world==='crossing' || frame.world==='roundabout') && street && frame.speed>street.limit/3.6
+  const over = (frame.world==='street' || frame.world==='crossing' || frame.world==='roundabout' ||
+    frame.world==='cycle-turn' || frame.world==='left-turn') && street && Math.abs(frame.speed)>street.limit/3.6
   const rounded = Math.round(Math.abs(frame.speed)*3.6)
   speed.textContent = over && rounded===street?.limit ? '>'+rounded : String(rounded)
   speed.classList.toggle('over-limit',over)

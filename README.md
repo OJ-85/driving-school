@@ -492,7 +492,7 @@ Tyhjässä risteyksessä tarkista molemmat sivukadut ennen ylitystä. Uusinnan y
 
 STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
 
-STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Suojatieharjoituksissa vastaavat versiot ovat 72 ja 73 ja kiertoliittymissä 74 ja 75. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Suojatieharjoituksissa vastaavat versiot ovat 72 ja 73, kiertoliittymissä 74 ja 75, oikeissa käännöksissä 76 ja 77 sekä vasemmissa käännöksissä 78 ja 79. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
 
 Seuraa nopeusrajoitusta mittarin vierestä. Risteys- ja suojatieharjoituksissa nopeuslukema alleviivataan, kun nopeus ylittää rajoituksen. Merkintä **>30** tarkoittaa, että nopeus ylittää 30 km/h, vaikka pyöristetty lukema olisi 30. Palaute kertoo ensimmäisen ylityksen ajan ja nopeuden. Voit tarkistaa hetken uusinnan yläkuvasta valitsemalla **Nopeusrajoitus**.
 
@@ -509,6 +509,8 @@ Valitse Koivukadun suojatien uusinnassa jarrutuksen alku. Vertaa sitä hetkeen, 
 **Oikea käännös pyörätien jatkeen yli** alkaa Koivukadulta D-vaihteella. Tarkista oikea sivupeili (3) ja oikea katve (E), näytä oikeaa vilkkua (X) ja sovita vauhti takaoikealta lähestyvään pyöräilijään. Ohjaa itse D- ja A-näppäimillä Lehmustien oikealle kaistalle. Uusinnan yläkuvassa keltainen viiva näyttää autosi ajolinjan ja sininen pyöräilijän tai sähköpotkulautailijan reitin. Valitse aikajanalta peilin tai katveen tarkistus ja vertaa sitä käännöksen alkuun. Voit myös siirtyä hetkeen, jolloin kulkija saapui pyörätien jatkeelle tai pääsi sen yli.
 
 Molemmissa kuvakulmissa näkyvät ajonopeudet ja kulkijan matka pyörätien jatkeelle. Kun väli on enintään kymmenen metriä, näet myös lyhimmän etäisyyden kulkijaan. Yläkuvassa valkoinen viiva näyttää mittauskohdat. Vertaa käännöksen alkua hetkeen, jolloin kulkija joutui jarruttamaan.
+
+Kun käännyt Koivukadulta oikealle tai vasemmalle, seuraa mittarin vieressä näkyvää rajoitusta. Koivukadun 30 km/h vaihtuu Lehmustien 40 km/h:iin, kun auton keula siirtyy Lehmustielle. Uusinnassa voit valita ensimmäisen ylityksen, tarkistaa kadun ja rajoituksen sekä kokeilla käännöstä uudelleen rauhallisemmalla kaasulla.
 
 **Näytä virhehetki** vie ensimmäiseen tilanteeseen, jossa pyöräilijä tai sähköpotkulautailija joutui jarruttamaan, väli jäi liian pieneksi tai tapahtui törmäys. Jos tällaista tilannetta ei ollut, painike vie ensimmäiseen virheeseen. Käännöksen alettua lukemista näet viimeisen peili- ja katvetarkistuksen ennen käännöstä. Jos tarkistus jäi tekemättä, näet ensimmäisen myöhäisen tarkistuksen siitä hetkestä alkaen, kun teit sen. Voit palata aikajanalta erikseen käännöksen alkuun ja vilkun käyttöön.
 

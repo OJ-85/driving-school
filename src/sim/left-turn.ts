@@ -5,7 +5,8 @@ import junctionRules from '../content/junction-rules.json'
 import { committedOnAmber, protectedTurnLights, speedAtSignal } from './traffic-lights'
 import { gazeTarget } from './observation'
 import type { Recording } from './replay'
-import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
+import { leftSpeedVersion, turnStreet, insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
 import markingRules from '../content/turn-marking-rules.json'
 import { trackClosePass, type PassSample } from './close-pass'
 import { roadUserContact } from './collisions'
@@ -34,7 +35,7 @@ export interface LeftTurnState extends DriveFrame, Vehicle, Indicators {
   turnComplete: boolean
   mirrorChecked: boolean
   shoulderChecked: boolean
-  events: { tick: number, rule: Rule, actor?: number, closePass?:PassSample['closePass'] }[]
+  events: (({ tick: number, rule: Rule } | SpeedEvent) & { actor?: number, closePass?:PassSample['closePass'] })[]
 }
 
 export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof leftTurn> = leftTurn.scenarios.standard): LeftTurnState {
@@ -56,7 +57,7 @@ export function leftTurnLineDistance(car:Pick<Vehicle,'heading'|'z'>) {
   return car.z - (2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))) - junctionNetwork.lineZ
 }
 
-export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 36): LeftTurnState {
+export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = leftSpeedVersion): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -128,6 +129,10 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
   if (!onRoute) record(version >= 7 && exitsAgainstArrow(car,road) ? 'laneArrow' : 'route')
   const finished = car.x <= leftTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * leftTurn.triggers.timeLimitSeconds ? 'timeout' : 'driving'
+  if (version>=leftSpeedVersion) {
+    const speed = firstSpeedEvent(events,tick,Math.abs(car.speed),turnStreet(prev.world,car).limit)
+    if (speed) events = [...events,speed]
+  }
   if (version>=36) {
     for (const [i,actor] of traffic.entries()) {
       // The leading and following car can be at different stages of a pass on the same frame.

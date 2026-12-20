@@ -1,80 +1,85 @@
-// Playwright CLI. Complete both turns with the driving controls, then seek to each conflict.
+// Run the actual keyboard controls two simulation ticks at a time, independent of GPU latency.
 async page => {
-  await page.reload()
-  page.setDefaultTimeout(20000)
-  const button = name => page.getByRole('button', { name, exact: true })
-  const review = button('Katso uusinta')
-  await page.getByLabel('Valitse harjoitus').selectOption('koivula-cycle-turn')
-  await button('Aloita harjoitus').click()
-  await page.getByLabel('Nopeusrajoitus 30 km/h', {exact:true}).waitFor()
-  await page.keyboard.down('ArrowDown')
-  for (const [key,label] of [['3','Oikea sivupeili'],['e','Oikean olan yli']]) {
-    await page.keyboard.down(key)
-    await page.locator('#gaze').filter({ hasText: label }).waitFor()
-    await page.keyboard.up(key)
-  }
-  await page.keyboard.press('x')
-  await page.locator('#indicator').filter({ hasText: 'Oikea' }).waitFor()
-  await page.waitForTimeout(5400)
-  await page.keyboard.up('ArrowDown')
-  async function turn() {
-    await page.keyboard.down('ArrowUp')
-    let steering
-    const deadline = Date.now() + 18000
-    while (!(await review.isVisible()) && Date.now() < deadline) {
-      const cue = await page.locator('#description').innerText()
-      const key = cue.startsWith('Ohjaa oikealle') ? 'd' : cue.startsWith('Ohjaa vasemmalle') ? 'a' : undefined
-      if (key !== steering) {
-        if (steering) await page.keyboard.up(steering)
-        if (key) await page.keyboard.down(key)
-        steering = key
-      }
-      await page.waitForTimeout(12)
+  await page.addInitScript(()=>{
+    let time=0,pending=[]
+    window.requestAnimationFrame=callback=>pending.push(callback)
+    window.turnFrame=(ticks=1)=>{
+      time+=ticks*(1000/60+.000001)
+      const work=pending
+      pending=[]
+      work.forEach(callback=>callback(time))
     }
-    await page.keyboard.up('ArrowUp')
-    if (steering) await page.keyboard.up(steering)
+  })
+  await page.reload()
+  page.setDefaultTimeout(10000)
+  const by=id=>page.locator('#'+id)
+  const click=locator=>locator.evaluate(node=>{node.click();window.turnFrame()})
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const review=button('Katso uusinta')
+  await by('startup').waitFor({state:'hidden'})
+  async function turn(left,wait,cap) {
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click(button(wait ? 'Aloita harjoitus' : 'Yritä uudelleen'))
+    await page.getByLabel('Nopeusrajoitus 30 km/h',{exact:true}).waitFor()
+    const held=new Set()
+    async function hold(key,on) {
+      if(on===held.has(key)) return
+      if(on) {held.add(key);await page.keyboard.down(key)}
+      else {held.delete(key);await page.keyboard.up(key)}
+    }
+    for(let t=0;t<1200;t+=2) {
+      const {done,cue,speed}=await page.evaluate(t=>{
+        if(t) window.turnFrame(2)
+        const get=id=>document.getElementById(id)
+        return {done:!get('review').hidden,cue:get('description').textContent,speed:Number(get('speed').textContent)}
+      },t)
+      if(done) break
+      await hold('ArrowDown',t<wait)
+      await hold('ArrowUp',t>=wait && speed<cap)
+      await hold('a',cue.startsWith('Ohjaa vasemmalle'))
+      await hold('d',cue.startsWith('Ohjaa oikealle'))
+      if(wait) {
+        await hold(left?'z':'x',t===2)
+        await hold(left?'1':'3',t===6)
+        await hold(left?'q':'e',t===10)
+        if(t===8) await by('gaze').filter({hasText:left?'Vasen sivupeili':'Oikea sivupeili'}).waitFor()
+        if(t===12) await by('gaze').filter({hasText:left?'Vasemman olan yli':'Oikean olan yli'}).waitFor()
+        if(t===14) await by('indicator').filter({hasText:left?'Vasen':'Oikea'}).waitFor()
+      }
+    }
+    for(const key of held) await hold(key,false)
     await review.waitFor()
   }
-  await turn()
-  await page.getByRole('heading', { name: 'Turvallinen oikea käännös' }).waitFor()
-  if (await page.locator('#place').innerText() !== 'Lehmustie' || await page.locator('#speed-limit').textContent() !== '40') throw Error('Wrong exit street or limit')
-  await review.click()
-  await page.getByLabel('Katsehavainnot').selectOption({ index: 2 })
-  await page.locator('#gaze').filter({ hasText: 'Oikean olan yli' }).waitFor()
-  await button('Palaa palautteeseen').click()
-  await button('Yritä uudelleen').click()
-  await turn()
-  await review.click()
-  const conflict = page.getByRole('button', { name: /Pyöräilijä joutui jarruttamaan|Osuma pyöräilijään/ }).first()
-  await conflict.click()
-  const tick = Number(await page.locator('#timeline').inputValue())
-  if (tick <= 0) throw new Error('Cyclist conflict was not recorded')
-  const cyclist = { conflict: await conflict.innerText(), tick }
-  await button('Palaa palautteeseen').click()
-  await page.getByLabel('Valitse harjoitus').selectOption('koivula-left-turn')
-  await button('Aloita harjoitus').click()
-  await page.keyboard.press('z')
-  for (const [key,label] of [['1','Vasen sivupeili'],['q','Vasemman olan yli']]) {
-    await page.keyboard.down(key)
-    await page.locator('#gaze').filter({ hasText: label }).waitFor()
-    await page.keyboard.up(key)
+  async function clean(left,wait) {
+    await page.getByLabel('Valitse harjoitus').selectOption(left?'koivula-left-turn':'koivula-cycle-turn')
+    await turn(left,wait,14)
+    const expected=left?'Turvallinen vasen käännös':'Turvallinen oikea käännös'
+    if(!await page.getByRole('heading',{name:expected}).isVisible())
+      throw Error(expected+' '+(await by('feedback').innerText()).replaceAll('\n',' '))
+    if(await by('place').innerText()!=='Lehmustie' || await by('speed-limit').textContent()!=='40') throw Error('Wrong exit street or limit')
+    await click(review)
+    const shoulder=left?'Vasemman olan yli':'Oikean olan yli'
+    const option=by('observations').locator('option').filter({hasText:shoulder})
+    await by('observations').selectOption(await option.getAttribute('value'))
+    await page.evaluate(()=>window.turnFrame())
+    await by('gaze').filter({hasText:shoulder}).waitFor()
+    await click(button('Palaa palautteeseen'))
   }
-  // Coast toward the junction while the first car passes, then use the gap ahead of the second.
-  await page.waitForFunction(() => document.getElementById('description').textContent.endsWith('Käännökseen 3 m.'))
-  await turn()
-  await page.getByRole('heading', { name: 'Turvallinen vasen käännös' }).waitFor()
-  await review.click()
-  await page.getByLabel('Katsehavainnot').selectOption({ index: 2 })
-  await page.locator('#gaze').filter({ hasText: 'Vasemman olan yli' }).waitFor()
-  await button('Palaa palautteeseen').click()
-  await button('Yritä uudelleen').click()
-  await turn()
-  await review.click()
-  const oncoming = page.getByRole('button', { name: /(?:Vastaantuleva auto joutui jarruttamaan|Osuma vastaantulevaan autoon).*1\. auto/ }).first()
-  await oncoming.click()
-  const oncomingTick = Number(await page.locator('#timeline').inputValue())
-  if (oncomingTick <= 0) throw new Error('Missing oncoming-car event')
-  await button('Vaihda ohjaamoon').click()
-  await page.getByRole('group', {name:'Ohjaamon peilit'}).waitFor()
-  return { cyclist, oncoming: {conflict: await oncoming.innerText(), tick: oncomingTick}, cleanTurns: 2 }
+  async function conflict(left,name) {
+    await turn(left,0,left?25:18)
+    await click(review)
+    const event=by('rule-events').getByRole('button',{name}).first()
+    await click(event)
+    const tick=Number(await by('timeline').inputValue())
+    if(tick<=0) throw Error('Missing turn conflict')
+    return {conflict:await event.innerText(),tick}
+  }
+  await clean(false,330)
+  const cyclist=await conflict(false,/Pyöräilijä joutui jarruttamaan|Osuma pyöräilijään/)
+  await click(button('Palaa palautteeseen'))
+  await clean(true,30)
+  const oncoming=await conflict(true,/(?:Vastaantuleva auto joutui jarruttamaan|Osuma vastaantulevaan autoon).*1\. auto/)
+  await click(button('Vaihda ohjaamoon'))
+  await page.getByRole('group',{name:'Ohjaamon peilit'}).waitFor()
+  return {cyclist,oncoming,cleanTurns:2}
 }

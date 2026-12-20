@@ -21,15 +21,17 @@ async root => {
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     const ready = () => page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
     const guided = async () => {
-      await page.waitForFunction(() => !document.getElementById('guided-mode').disabled,null,{polling:25})
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup &&
+        !document.getElementById('guided-mode').hasAttribute('aria-busy'),null,{polling:25})
       await click('guided-mode')
     }
     await page.goto(root.url())
     await guided()
+    await page.locator('#lesson-language').waitFor()
     for (let n=1; n<=8; n++) {
       await page.locator('#lesson-skip summary').evaluate(node => node.click())
       await click('skip-lesson')
-      await page.waitForFunction(number => document.getElementById('lesson').value === String(number+1),n,{polling:25})
+      await page.waitForFunction(number => document.getElementById('lesson').value === String(number+1),n,{polling:25,timeout:5000}).catch(()=>{throw Error('Did not advance from lesson '+n)})
     }
     await page.locator('#lesson-language').selectOption(language)
     async function drive(kind, clean = true, locale = language) {
@@ -57,7 +59,7 @@ async root => {
           line ||= cue.includes(copy.line)
           passed ||= cue.includes(copy.past)
           hold('ArrowDown',tick<wait)
-          hold('ArrowUp',tick>=wait)
+          hold('ArrowUp',tick>=wait && (!clean || Number(get('speed').textContent)<(kind==='turn'?14:28)))
           if (kind === 'turn') {
             hold('KeyZ', tick === 2)
             hold('Digit1', tick === 5)
@@ -113,7 +115,7 @@ async root => {
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-protected-left')
     await drive('turn',false,'fi')
     await click('review')
-    await page.getByRole('button',{name:/Pysäytysviiva ylittyi punaisella/}).evaluate(node => node.click())
+    await page.locator('#rule-events').getByRole('button',{name:/Pysäytysviiva ylittyi punaisella/}).evaluate(node => node.click())
     if (!(await page.locator('#timestamp').textContent()).includes('Vasen nuolivalo · Punainen')) throw Error('Wrong replay light')
     return {lesson:9, language, cleanDrives:3, completionPersisted:true, redArrowReplay:true}
   } finally { await context.close() }

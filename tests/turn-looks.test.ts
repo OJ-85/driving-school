@@ -15,7 +15,7 @@ function drive(left:boolean) {
   while(state.outcome==='driving') {
     if(state.world!=='left-turn' && state.world!=='cycle-turn') throw Error('Expected turn')
     const cue=turnCue(state),wait=state.tick<(left ? 540 : 330)
-    const input:Input={...neutral,gas:!wait,brake:wait,
+    const input:Input={...neutral,gas:!wait && state.speed*3.6<28.5,brake:wait,
       steer:cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0}
     if(state.tick===2) input.signal=left?'left':'right'
     record.inputs.push(input)

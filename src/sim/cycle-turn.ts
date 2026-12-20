@@ -6,7 +6,8 @@ import { trackClosePass, type PassSample } from './close-pass'
 import { riderFootprints, roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 import type { Recording } from './replay'
-import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
+import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
+import { cycleSpeedVersion, turnStreet, insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
 import markingRules from '../content/turn-marking-rules.json'
 
 const road = turnRoads['cycle-turn']
@@ -24,7 +25,7 @@ export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   mirrorChecked: boolean
   shoulderChecked: boolean
   pendingPass?:PassSample
-  events: { tick: number, rule: Rule, closePass?:PassSample['closePass'] }[]
+  events: (({ tick: number, rule: Rule } | SpeedEvent) & { closePass?:PassSample['closePass'] })[]
 }
 
 export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeof cycleTurn> = cycleTurn.scenarios.standard): CycleTurnState {
@@ -53,7 +54,7 @@ export function riderCrossing(s: CycleTurnState) {
   return 'crossing'
 }
 
-export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 34): CycleTurnState {
+export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = cycleSpeedVersion): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -96,6 +97,10 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recor
   const finished = car.x >= cycleTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = contact ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= cycleTurn.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   let pendingPass=prev.pendingPass
+  if (version>=cycleSpeedVersion) {
+    const speed = firstSpeedEvent(events,tick,Math.abs(car.speed),turnStreet(prev.world,car).limit)
+    if (speed) events = [...events,speed]
+  }
   if (version>=34) {
     const rider={x:trackX,z:cyclistZ,heading:0}
     const pass=contact ? {} : trackClosePass(pendingPass,car,rider,prev.riderKind,road.exit.street.name,tick,outcome!=='driving')

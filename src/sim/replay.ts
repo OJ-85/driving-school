@@ -23,6 +23,7 @@ import { startLaneChange, stepLaneChange, type LaneChangeState } from './lane-ch
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
 
+import { cycleSpeedVersion, leftSpeedVersion } from './turn-route'
 import { startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn'
 
 import { startLeftTurn, stepLeftTurn, type LeftTurnState } from './left-turn'
@@ -170,7 +171,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -198,8 +199,13 @@ const authoredSpeedVersion = 71
 const crossingSpeedVersion = 72
 const editedCrossingSpeedVersion = 73
 const editedRoundaboutSpeedVersion = 75
+const editedCycleSpeedVersion = 77
+const editedLeftSpeedVersion = 79
+const stockSpeedVersions = new Map<string,Recording['version']>([
+  ['roundabout',roundaboutSpeedVersion],['cycle-turn',cycleSpeedVersion],['left-turn',leftSpeedVersion],
+])
 
-const stockClearanceVersions = new Set(clearanceVersions.values())
+const steeredVersions = new Set([...clearanceVersions.values(),...stockSpeedVersions.values()])
 
 function reversingVersion(scenarioId:string) {
   if (scenarioId===drills.combined.id) return combinedVersion
@@ -239,9 +245,9 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.junctionById.has(scenarioId)) return {version:junctionSpeedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  if (world==='roundabout') return {version:roundaboutSpeedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  const clearanceVersion = world && clearanceVersions.get(world)
-  if (clearanceVersion) return {version:clearanceVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  const steeredVersion = world && (stockSpeedVersions.get(world) ?? clearanceVersions.get(world))
+  if (steeredVersion) return {version:steeredVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+
   const version = roadScenarios.crossingById.has(scenarioId) ? crossingSpeedVersion : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
@@ -257,8 +263,8 @@ function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scen
       const file = steeredFiles['shared-street']
       return {version:19, scenarioId:file.scenarios[draft.template].id, seed:file.seed}
     }
-    case 'cycle-turn': return {version:35,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
-    case 'left-turn': return {version:37,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
+    case 'cycle-turn': return {version:editedCycleSpeedVersion,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
+    case 'left-turn': return {version:editedLeftSpeedVersion,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
     case 'roundabout': return {version:editedRoundaboutSpeedVersion,scenarioId:roundabout.scenarios[draft.template].id,seed:roundabout.seed}
     case 'junction': return {version:authoredSpeedVersion,scenarioId:junctions[draft.template].id,seed:draft.seed}
     case 'crosswalk': return {version:editedCrossingSpeedVersion,scenarioId:crossings.scenarios[draft.template].id,seed:crossings.seed}
@@ -271,7 +277,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion || value===cycleSpeedVersion || value===editedCycleSpeedVersion || value===leftSpeedVersion || value===editedLeftSpeedVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
@@ -313,9 +319,9 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.assists !== undefined || (density !== undefined && (version<27 || !isTrafficDensity(density))) || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
     return startFreeDrive(destination,record.seed,version,density)
   }
-  if (stockClearanceVersions.has(version) || version===roundaboutSpeedVersion) {
+  if (steeredVersions.has(version)) {
     const world=roadScenarios.steeredById.get(record.scenarioId)?.world
-    if (!world || (version===roundaboutSpeedVersion ? world!=='roundabout' : clearanceVersions.get(world)!==version) || record.authored!==undefined ||
+    if (!world || (stockSpeedVersions.get(world)!==version && clearanceVersions.get(world)!==version) || record.authored!==undefined ||
       record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen ajoharjoituksen tallenne.')
     return startSession(record.scenarioId,record.seed)
   }
@@ -336,7 +342,8 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)
     const header = authoredHeader(draft)
-    const oldTurn=version===18 && (draft.kind==='cycle-turn' || draft.kind==='left-turn')
+    const oldTurn=(draft.kind==='cycle-turn' && (version===18 || version===35)) ||
+      (draft.kind==='left-turn' && (version===18 || version===37))
     const oldRoundabout=(version===17 || version===39) && draft.kind==='roundabout'
     const oldJunction=draft.kind==='junction' && (version===16 || (version===authoredStopVersion && draft.template==='stop'))
     const oldCrossing=version===15 && draft.kind==='crosswalk'

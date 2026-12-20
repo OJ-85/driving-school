@@ -4,6 +4,7 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialReview} from '../content/residential-feedback'
 import {turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
+import {turnStreet} from '../sim/turn-route'
 import {eventsFor} from '../learning/assessment'
 import {riderFootprints} from '../sim/collisions'
 import {riderCrossing,type CycleTurnState} from '../sim/cycle-turn'
@@ -80,7 +81,8 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const text=sharedStreetReplayText[language]
   function describe(frame:CycleTurnState) {
     const gap=riderGap(frame)
-    const own=[text.own,speed(Math.abs(frame.speed)),indicators.reading(frame.signal)]
+    const {name,limit}=turnStreet(frame.world,frame)
+    const own=[text.own,speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
     if(gap) own.push(text.gap+' '+distance(gap.distance))
     const other=[rider,speed(frame.cyclistSpeed)]
     if(frame.yielding) other.push(frame.cyclistSpeed>0 ? copy.braking : copy.waiting)
@@ -100,7 +102,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     if(outcome==='finished' && !frame.events.length) return {label,message:review.turnClear(scooter)}
     if(frame.gaze==='mirror-right') return {label,message:frame.mirrorChecked ? copy.mirror : copy.late}
     if(frame.gaze==='shoulder-right') return {label,message:frame.shoulderChecked ? copy.shoulder : copy.late}
-    const issue=frame.events.at(-1)
+    const issue=frame.events.filter(e=>e.rule!=='speed').at(-1) ?? frame.events.at(-1)
     if(issue) return {label,message:tips.get(issue.tick)!.join(' ')}
     return {label,message:frame.turning ? copy.turn : copy.approach}
   }
