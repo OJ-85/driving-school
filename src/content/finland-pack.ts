@@ -1,5 +1,3 @@
-import type { DriveReport } from '../learning/history'
-
 // The cited Road Traffic Act section connects each exercise to driving on public roads.
 export const finlandPack: { title: string, sections: Record<string, number> }[] = [
   { title: 'Keskusta', sections: {
@@ -19,11 +17,3 @@ export const finlandPack: { title: string, sections: Record<string, number> }[] 
 
 export const finlandSections = new Map(finlandPack.flatMap(group => Object.entries(group.sections)))
 export const finlandIds = [...finlandSections.keys()]
-
-export function finlandProgress(reports: readonly DriveReport[]) {
-  const clean = new Set(reports.filter(report =>
-    report.outcome === 'finished' && !report.assessment.events.length
-  ).map(report => report.scenarioId))
-  const remaining = finlandIds.filter(id => !clean.has(id))
-  return { completed: finlandIds.length - remaining.length, next: remaining[0] }
-}

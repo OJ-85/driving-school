@@ -11,6 +11,7 @@ import { pickerText, topicLabel } from '../content/scenario-picker-text'
 import { scenarioConditions } from '../content/scenario-conditions'
 import { progressCopy } from './lesson-progress-copy'
 import { finlandSections, finlandPack } from '../content/finland-pack'
+import { coreTraffic, koivulaIds, type PracticePack } from '../content/practice-packs'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
 import { examResultText, failurePackTitle } from '../content/exam-result-text'
 
@@ -20,6 +21,8 @@ const catalog = exerciseChoices.map(({ id, title, brief, kind }) => ({
 
 export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise: () => void) {
   const pack = document.getElementById('exercise-pack') as HTMLSelectElement
+  const traffic = document.getElementById('traffic-density') as HTMLSelectElement
+  let customTraffic: string | undefined
   const failureGroup = document.createElement('optgroup')
 
   for (const [id, item] of Object.entries(failurePacks)) failureGroup.append(new Option(item.title, id))
@@ -49,6 +52,15 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     }
   }
   function showSelection() {
+    // Keep the learner's custom setting when switching out of the core pack.
+    traffic.disabled = pack.value === 'koivula'
+    if (traffic.disabled) {
+      customTraffic ??= traffic.value
+      traffic.value = coreTraffic(exercise.value) === 'busy' ? 'busy' : ''
+    } else if (customTraffic !== undefined) {
+      traffic.value = customTraffic
+      customTraffic = undefined
+    }
     // Keep the pack and its active filters authoritative for every shortcut.
     const variants = scenarioConditions(exercise.value, preferred)
     if (variants.length) {
@@ -72,13 +84,15 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   }
 
   function render(preferredId: string) {
-    const inPack = pack.value === 'finland'
+    const inFinland = pack.value === 'finland'
     const language = preferred
     const copy = pickerText[language]
     pack.labels![0].lang = pack.lang = preferred
     pack.labels![0].textContent = pickerText[preferred].pack
     pack.options[0].text = pickerText[preferred].all
-    pack.options[1].text = milestoneText[preferred].pack
+    for (const id of ['koivula','finland'] as const) {
+      pack.querySelector<HTMLOptionElement>('option[value="' + id + '"]')!.text = milestoneText[preferred][id]
+    }
     failureGroup.lang = preferred
     failureGroup.label = examResultText[preferred].packGroup
     failureGroup.querySelectorAll('option').forEach(option => {
@@ -95,13 +109,13 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     const speed = document.getElementById('entry-speed') as HTMLSelectElement
     speed.labels![0].lang = language
     speed.labels![0].textContent = progressCopy[language].speed
-    const traffic = document.getElementById('traffic-density') as HTMLSelectElement
     traffic.lang = traffic.labels![0].lang = language
     traffic.labels![0].textContent = copy.density
     for (const option of Array.from(traffic.options)) option.text = copy.traffic[option.value as keyof typeof copy.traffic]
     const failure = isFailurePack(pack.value) ? failurePacks[pack.value] : undefined
-    const choices = failure ? failure.exercises.map(id => catalog.find(item => item.id === id)!)
-      : inPack ? catalog.filter(item => finlandSections.has(item.id)) : catalog
+    const order = pack.value === 'koivula' ? koivulaIds : failure?.exercises
+    const choices = order ? order.map(id => catalog.find(item => item.id === id)!)
+      : inFinland ? catalog.filter(item => finlandSections.has(item.id)) : catalog
     const previousTopic = topic.value
     const topics = [...new Set(choices.map(item => item.topic))].sort((a, b) => topicLabel(a,language).localeCompare(topicLabel(b,language), language))
     topic.replaceChildren(new Option(copy.topics, ''), ...topics.map(value => new Option(topicLabel(value,language), value)))
@@ -113,7 +127,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     if (available.some(name => name === previousArea)) area.value = previousArea
 
     const matches = byTopic.filter(item => !area.value || Object.hasOwn(item.goals, area.value))
-    if (inPack) {
+    if (inFinland) {
       const byId = new Map(matches.map(item => [item.id, item]))
       exercise.replaceChildren(...finlandPack.flatMap(({title, sections}) => {
         const group = document.createElement('optgroup')
@@ -124,7 +138,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
         }
         return group.childElementCount ? [group] : []
       }))
-    } else if (failure || topic.value) exercise.replaceChildren(...matches.map(item => new Option(guidedTaskText(item, language).title, item.id)))
+    } else if (order || topic.value) exercise.replaceChildren(...matches.map(item => new Option(guidedTaskText(item, language).title, item.id)))
     else {
       // The full list groups exercises by topic, in the order each topic first appears.
       const groups = new Map<string, HTMLOptGroupElement>()
@@ -155,7 +169,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   topic.addEventListener('change', applyFilters)
   pack.addEventListener('change', () => {
     topic.value = area.value = ''
-    render(exercise.value)
+    render(pack.value === 'koivula' ? koivulaIds[0] : exercise.value)
     changeExercise()
   })
   area.addEventListener('change', applyFilters)
@@ -187,15 +201,22 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
       preferred = language
       render(exercise.value)
     },
-    openPack(collection: FailurePackId | 'finland', id: string) {
+    openPack(collection: FailurePackId | PracticePack, id: string) {
       pack.value = collection
       topic.value = area.value = ''
       render(id)
+    },
+    // History and theory shortcuts supply their own traffic before reveal().
+    setTraffic(value: string) {
+      if (pack.value === 'koivula') pack.value = ''
+      customTraffic = undefined
+      traffic.value = value
     },
     reveal(id: string) {
       const item = catalog.find(entry => entry.id === id)
       if (!item) return
       if ((pack.value === 'finland' && !finlandSections.has(id)) ||
+        (pack.value === 'koivula' && !koivulaIds.includes(id)) ||
         (isFailurePack(pack.value) && !failurePacks[pack.value].exercises.includes(id))) pack.value = ''
       if (topic.value !== item.topic) topic.value = ''
       if (area.value && !Object.hasOwn(item.goals, area.value)) area.value = ''

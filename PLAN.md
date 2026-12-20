@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Koivulan 12 perusharjoitusta (10.1–10.2, 15.1 ja 16.9).** Valikoima etenee määrittelyn järjestyksessä tien reunasta koulun kohdalle. Neljännessä tehtävässä on vilkas liikenne. Muissa käytetään harjoituksen oletusliikennettä. Oma edistyminen avaa ensimmäisen puuttuvan tehtävän myös sivun lataamisen jälkeen. Sekä Koivulan että Suomen paketissa jokainen alusta loppuun virheittä ajettu tehtävä lasketaan kerran. Tallenteesta jatkaminen ei kartuta laskureita. Paikallinen `test:mvp` tarkistaa valikoiman, virheet, uusinnat ja edistymisen 12/12 asti ilman verkkoyhteyttä valitulla kielellä.
+
 **Kaikki 12 perusharjoitusta ilman verkkoa kolmella kielellä (10.2, 16.9 ja 16.14).** `npm run test:mvp` hyväksyy valinnan `--language=fi`, `--language=sv` tai `--language=en`. Koe käyttää valitun kielen ajo-ohjeita, tunnistaa jokaisen virheen sekä tuoreessa että ajohistoriasta avatussa uusinnassa ja tarkistaa onnistuneen uusintayrityksen. Virheen ajankohta on sama kaikilla kielillä. Raportti yhdistää kielen ja tulokset tarkistettuun julkaisupakettiin.
 
 **Pysähdyksestä liikkeelle liikennevaloissa (5.5, 7.12 ja 8.6).** Koivukadun uusinta erottaa auton pysähdyksen, liikkeellelähdön ja pysäytysviivan ylityksen. Odotusaika alkaa alusta jokaisella pysähdyksellä. Valon vaihe liikkeelle lähtiessä jää näkyviin ylityshetken vertailua varten. Selainkoe tarkistaa myös tallennetun ajon kielenvaihdon sekä erottaa puhtaan vihreällä ylityksen ylinopeudesta.
