@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Riskiklipin hidastus (13.3 ja 16.9–16.10).** Näytä vasta yrityksen jälkeen puolella nopeudella, miten vaara kehittyi suhteessa omaan havaintoon. Sisällytä myös liian aikainen tai myöhäinen havainto. Keskeytä hidastus käyttäjän vaihtaessa ikkunaa ja päätä se käyttäjän siirtäessä aikajanaa. Varmista 50 klipin rajat, uusintayrityksen normaali nopeus ja tuloksen säilyminen. Pidä nopeus ja sen yksikkö yhdessä kapealla näytöllä.
+
 **Lumivallin takaa avautuva näkymä (8.4, 9.2, 12.3–12.4 ja 16.9).** Kerro palautteessa ja uusinnassa erikseen, jäikö vasen sivukatu tarkistamatta näkyvyyden avauduttua, oikea sivukatu tarkistamatta vai molemmat. Tarkista myös aiemmin tallennettujen arvioiden käännökset. Aja sama reitti sekä rajoituksen mukaisella nopeudella että ylinopeudella ja varmista, että nopeusvirhe näkyy omana tapahtumanaan.
 
 **Teoriakuvan yksityiskohdat (14.3, 14.5, 16.4 ja 16.9–16.10).** Näytä kuva ensin kysymyksen leveyteen sovitettuna. Anna pelaajan avata kuvat erikseen alkuperäisessä koossa, selata yksityiskohtia ja palata samaan kysymykseen. Tarkista jokainen paketin teoriakuva selaimessa. Mittaa myös kuvaparien ja kuntotarkastuksen lähikuvien mittasuhteet puhelimen näytöllä ja kokeile vastaamista sanallisen kuvauksen avulla latauksen epäonnistuessa.

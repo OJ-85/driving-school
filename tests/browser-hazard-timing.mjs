@@ -21,6 +21,12 @@ export default async function timing(page,base) {
   const field=id=>page.locator('#clip-'+id)
   const click=id=>field(id).evaluate(node=>node.click())
   const advance=ticks=>page.evaluate(n=>window.stepClip(n),ticks)
+  const position=async()=>Number(await field('seek').inputValue())
+  const labels={
+    fi:['Katso hidastettuna (½×)','Keskeytä hidastus','Jatka hidastusta (½×)'],
+    sv:['Visa i halv hastighet (½×)','Pausa reprisen','Fortsätt i halv hastighet (½×)'],
+    en:['Review at half speed (½×)','Pause review','Resume review (½×)']
+  }
   const clip=catalog.find(c=>c.id==='metsatie-1')
   const onset=clip.onset-clip.start, last=clip.deadline-clip.start
   const trials=[
@@ -49,6 +55,7 @@ export default async function timing(page,base) {
     await advance(1)
     await click('pause')
     assert.ok(await field('timing').isHidden())
+    assert.ok(await field('review').isHidden())
     // The browser may deliver the settings dialog's queued close after the
     // first cockpit frame. It must not restore the exercise menu underneath.
     await page.locator('#settings').evaluate(dialog=>dialog.dispatchEvent(new Event('close')))
@@ -87,7 +94,69 @@ export default async function timing(page,base) {
       const view=rect('.viewport'), button=rect('#clip-deadline')
       return view.top>=0 && view.bottom<=button.top && button.bottom<=innerHeight && document.documentElement.scrollWidth<=innerWidth
     }),'Both cockpit and keyboard-focused control should be visible')
+    const [play,pause,resume]=labels[language]
+    const review=field('review')
+    const progress=await field('progress').innerText()
+    const first=Math.min(tick??onset,onset)-60
+    const end=Math.min(max,Math.max(tick??last,last)+60)
+    assert.equal(await review.innerText(),play)
+    await review.focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await position(),first)
+    assert.equal(await review.innerText(),pause)
+    await advance(60)
+    assert.equal(await position(),first+30)
+    await checkPlayback(page)
+    assert.ok(await page.locator('#speed').evaluate(speed=>{
+      const value=speed.getBoundingClientRect(), unit=speed.nextElementSibling.getBoundingClientRect()
+      return unit.left>=value.right && unit.top<value.bottom && unit.bottom>value.top
+    }),'Speed and km/h should remain on the same line')
+    if (process.env.HAZARD_REVIEW_SHOTS) {
+      await page.screenshot({path:'output/hazard-review-'+language+'.png'})
+    }
+    assert.ok(await field('track').evaluate(track=>{
+      const view=document.querySelector('#viewport').getBoundingClientRect()
+      return track.getBoundingClientRect().top>=view.bottom+5
+    }),'The instrument row must not cover the timing interval or response marker')
+    assert.ok(await review.evaluate(button=>{
+      const box=button.getBoundingClientRect()
+      return box.bottom<=innerHeight && button.contains(document.elementFromPoint(box.left+box.width/2,box.top+2))
+    }),'Pause must remain accessible below the recording')
+    await page.keyboard.press('Enter')
+    await advance(60)
+    assert.equal(await position(),first+30)
+    assert.equal(await review.innerText(),resume)
+    await click('review')
+    await advance(20)
+    await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+    await advance(60)
+    assert.equal(await position(),first+40)
+    await click('review')
+    await advance(900)
+    assert.equal(await position(),end)
+    assert.equal(await review.innerText(),play)
+    assert.equal(await field('result').innerText(),result)
+    assert.equal(await field('progress').innerText(),progress)
+    await click('review')
+    await click('cue')
+    await advance(60)
+    assert.equal(await position(),onset)
+    await click('review')
+    await field('seek').focus()
+    await page.keyboard.press('ArrowRight')
+    await advance(60)
+    assert.equal(await position(),first+1)
+    assert.equal(await review.innerText(),play)
+    await click('review')
+    if(tick===null) {
+      await click('start')
+      await advance(onset)
+      await click('react')
+      await advance(550)
+      await click('response')
+      assert.equal(await position(),onset)
+    }
     await click('leave')
   }
-  return {trimmed:true,outcomes:trials.length}
+  return {trimmed:true,outcomes:trials.length,halfSpeed:true,retryAtFullSpeed:true}
 }

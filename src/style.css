@@ -523,6 +523,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #front-fog{color:#abedbd}
 #rear-fog{color:#ffcb78}
 #speed-limit{align-self:center;border:.2rem solid #b72427;border-radius:50%;background:#ffdf60;color:#191c19;font-weight:750;width:2rem;height:2rem;text-align:center;line-height:1.6rem;box-sizing:border-box}
+.speed-reading{display:inline-flex;align-items:center;gap:.35rem}
 #speed{font-size:2rem;font-weight:650;line-height:1.1}
 #speed.over-limit{color:#ffb586;text-decoration:underline;text-underline-offset:.1em}
 .gauges{display:contents}

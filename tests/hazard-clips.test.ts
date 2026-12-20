@@ -1,5 +1,5 @@
 import { beforeAll,describe,expect,it } from 'vitest'
-import { clipFrames,clipTiming,hazardClips } from '../src/learning/hazard-clips'
+import { clipFrames,clipReviewRange,clipTiming,hazardClips } from '../src/learning/hazard-clips'
 import { hazardClipTranslations } from '../src/content/hazard-clip-text'
 import { sectionLabel } from '../src/content/law-reviews'
 import { viewObscured } from '../src/sim/condensation'
@@ -537,6 +537,11 @@ describe('timed hazard recognition',() => {
     expect(frames[0].tick).toBe(clip.start)
     expect(frames[last+1].tick).toBe(clip.deadline+1)
     expect(frames.at(-1)!.tick).toBe(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
+    const end=frames.length-1
+    const window={start:Math.max(0,onset-60),end:Math.min(end,last+60)}
+    for (const response of [null,onset,last]) expect(clipReviewRange(clip,response,end)).toEqual(window)
+    expect(clipReviewRange(clip,0,end)).toEqual({...window,start:0})
+    expect(clipReviewRange(clip,end-1,end)).toEqual({...window,end})
   })
   it('starts the dusk cue as the pedestrian crosses the kerb and the driver is already braking',() => {
     const {before,at,end} = cueFrames('suojatie-ilta-1')
