@@ -19,7 +19,7 @@ it('distinguishes explicit unsure answers from incomplete backup reflections', (
 it('keeps only well-formed rows for known stores from a data export', () => {
   const rows = importRows({
     'passed-tasks': [{ key: 'ohitettu/1', value: true }, { key: {}, value: true }],
-    'drive-reports': [{ key: 'a', value: { id: 'a' } }, { key: 'b', value: { id: 'other' } }],
+    'drive-reports': [{ key: 'a', value: { id: 'a' } }],
     'exam-replays': [{ key: ['local-exam', 0], value: { scenarioId: 'x' } }],
     'unknown-store': [{ key: 'x', value: 1 }],
   })
@@ -29,6 +29,8 @@ it('keeps only well-formed rows for known stores from a data export', () => {
   expect('unknown-store' in rows).toBe(false)
   expect(() => importRows(null)).toThrow()
   expect(() => importRows({ 'passed-tasks': 'nope' })).toThrow()
+  expect(() => importRows({ 'drive-reports': [{ key: 'b', value: { id: 'other' } }] })).toThrow()
+  expect(() => importRows({ 'drive-replays': [{ key: 'b' }] })).toThrow()
 })
 
 const review = (step:number,dueDay:number) => ({key:'sumu',value:{id:'sumu',step,dueDay}})

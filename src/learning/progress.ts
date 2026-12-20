@@ -1,6 +1,6 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
-import { readBackupAnswers, withAllAreas } from './save-format'
+import { DriveImportError, readBackupAnswers, withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, validTheorySchedule, type TheoryCard, type TheoryReview } from './theory-review'
 import { mergeTheoryCards, passedTasks as store, theoryChanges, theoryReviews, theoryStores } from './theory-storage'
 
@@ -74,9 +74,13 @@ export function importRows(progress: unknown) {
   for (const [name, inline] of Object.entries(importableStores)) {
     const list = (progress as Record<string, unknown>)[name]
     if (list === undefined) continue
-    if (!Array.isArray(list)) throw new Error('Virheellinen tietovarasto: ' + name)
+    if (!Array.isArray(list)) {
+      if (name === reports || name === replays) throw new DriveImportError()
+      throw new Error('Virheellinen tietovarasto: ' + name)
+    }
     rows[name] = list.filter((row): row is ExportRow => !!row && typeof row === 'object' && validKey(row.key) && row.value !== undefined
       && (!inline || (!!row.value && typeof row.value === 'object' && (row.value as { id?: unknown }).id === row.key)))
+    if ((name === reports || name === replays) && rows[name].length !== list.length) throw new DriveImportError()
     // Dropping a malformed review but keeping its timestamp would mark it complete.
     if ((name === theoryReviews || name === theoryChanges) && rows[name].length !== list.length)
       throw new Error('Virheellinen teoriakertaus.')
@@ -113,18 +117,28 @@ export function backupReviewCards(rows: Record<string,ExportRow[]>) {
 export async function importProgress(progress: unknown) {
   const rows = importRows(progress)
   const cards = backupReviewCards(rows)
+  const restoreDrives = rows[reports]?.length || rows[replays]?.length
+    ? (await import('./drive-backup')).prepareDriveImport(rows[reports] ?? [],rows[replays] ?? []) : undefined
   const db = await openProgress()
   try {
     const names = Object.keys(rows).filter(name => db.objectStoreNames.contains(name))
     if (!names.length) return 0
     let count = 0
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(cards.length ? [...new Set([...names,...theoryStores])] : names, 'readwrite')
+      const stores = new Set(names)
+      if (cards.length) for (const name of theoryStores) stores.add(name)
+      if (restoreDrives) { stores.add(reports); stores.add(replays) }
+      const tx = db.transaction([...stores], 'readwrite')
+      let conflict = false
       tx.oncomplete = () => resolve()
-      tx.onabort = () => reject(tx.error)
+      tx.onabort = () => reject(conflict ? new DriveImportError() : tx.error)
       try {
+        restoreDrives?.(tx.objectStore(reports),tx.objectStore(replays),() => {
+          conflict = true
+          tx.abort()
+        })
         for (const name of names) {
-          if (name === theoryReviews || name === theoryChanges) {
+          if (name === theoryReviews || name === theoryChanges || name === reports || name === replays) {
             count += rows[name].length
             continue
           }

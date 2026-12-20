@@ -3,7 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { TheoryExam, theoryExamRecord } from '../learning/theory-exam'
 import { theoryExamKey } from '../learning/theory-exam-key'
 import { currentDataReset, dataResetKey, examResumeKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
-import { exportVersion, migrateExport, NewerExportError } from '../learning/save-format'
+import { DriveImportError, exportVersion, migrateExport, NewerExportError } from '../learning/save-format'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
 function exportPreferences() {
@@ -19,7 +19,7 @@ function exportPreferences() {
 
 const receiptOutcomes = ['erased','partial','draftPartial','bothPartial','imported'] as const
 type ReceiptOutcome = typeof receiptOutcomes[number]
-type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importNewer' | 'importPartial' | 'importCancelled' | ReceiptOutcome
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importDrivesFailed' | 'importNewer' | 'importPartial' | 'importCancelled' | ReceiptOutcome
 
 export function setupDataControls(language: () => LessonLanguage, exportExam: () => Promise<ReturnType<typeof theoryExamRecord> | undefined>,
   restoreExam: (attempt?: TheoryExam) => Promise<void>) {
@@ -149,7 +149,11 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
       saveReceipt(language(),'imported')
       reloading = true
       location.reload()
-    } catch (error) { show(progressRestored ? 'importPartial' : error instanceof NewerExportError ? 'importNewer' : 'importFailed') }
+    } catch (error) {
+      if (progressRestored) show('importPartial')
+      else if (error instanceof DriveImportError) show('importDrivesFailed')
+      else show(error instanceof NewerExportError ? 'importNewer' : 'importFailed')
+    }
     finally { if (!reloading) busy(false) }
   })
 

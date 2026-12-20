@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { readDriveBackup } from '../src/learning/drive-backup'
+import { backupDrives, readDriveBackup } from '../src/learning/drive-backup'
+import { DriveImportError } from '../src/learning/save-format'
 import { driveReport, packReplay } from '../src/learning/history'
 import { exampleConflict, reconstruct } from '../src/sim/replay'
 import { neutral } from '../src/sim/vehicle'
@@ -46,4 +47,28 @@ it('checks input bounds and reproduces the saved outcome even when the duration 
   expect(readDriveBackup(file, report)).toBeUndefined()
   replay.runs = [{ ticks: report.ticks, input: { ...neutral } }]
   expect(readDriveBackup(file, report)).toBeUndefined()
+})
+
+it('keeps report-only history and checks the compressed recording before full import', () => {
+  const {file,report,replay}=backup()
+  const reports=file.progress['drive-reports'], replays=file.progress['drive-replays']
+  expect(backupDrives(reports,[]).get(report.id)).toEqual({report})
+  expect(backupDrives(reports,replays).get(report.id)).toEqual({report,replay})
+  expect(()=>backupDrives([],replays)).toThrow(DriveImportError)
+  expect(()=>backupDrives([...reports,...reports],replays)).toThrow(DriveImportError)
+  expect(()=>backupDrives(reports,[...replays,...replays])).toThrow(DriveImportError)
+  for (const change of [{scenarioId:'course-inspection'},{version:-1},{seed:1.5},
+    {runs:[{input:neutral,ticks:Number.MAX_SAFE_INTEGER}]},{runs:[{input:neutral,ticks:report.ticks-1}]}]) {
+    expect(()=>backupDrives(reports,[{key:report.id,value:{...replay,...change}}])).toThrow(DriveImportError)
+  }
+})
+
+it('rejects unusable reports even when their recordings expired',()=>{
+  const {report}=backup()
+  const {scores,events}=report.assessment
+  for (const change of [{endedAt:NaN},{retryFromTick:report.ticks},{junctionTraffic:'wrong'},{assists:{abs:true}},
+    {assessment:undefined},{assessment:{scores,events:[{...events[0],tick:report.ticks+1}]}},
+    {assessment:{events,scores:[scores[0],scores[0]]}},{assessment:{events,scores:[{...scores[0],grade:0}]}}]) {
+    expect(()=>backupDrives([{key:report.id,value:{...report,...change}}],[])).toThrow(DriveImportError)
+  }
 })
