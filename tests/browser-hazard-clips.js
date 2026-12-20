@@ -14,8 +14,10 @@ async root => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceClip = ticks => {
-        for (let i=0; i<ticks; i++) {
-          time += 1000/60+0.000001
+        // Stop exactly at each reaction or seek. Between observations sample
+        // up to eight ticks per paint, below the 150 ms catch-up limit.
+        for (let i=0; i<ticks; i+=8) {
+          time += Math.min(8,ticks-i)*(1000/60+0.000001)
           const work = pending
           pending = []
           work.forEach(fn => fn(time))
@@ -151,7 +153,7 @@ async root => {
           sample.width = canvas.width
           sample.height = canvas.height
           const ctx = sample.getContext('2d')
-          return [onset-1,onset].map(tick => {
+          return [onset-1,onset,onset-1].map(tick => {
             seek.value = String(tick)
             seek.dispatchEvent(new Event('input'))
             window.advanceClip(1)
@@ -163,6 +165,7 @@ async root => {
           })
         },onset)
         assert(counts[1] > counts[0],'Brake lights did not brighten in cockpit view: '+counts)
+        assert(counts[2] === counts[0],'Brake lights stayed on after seeking back: '+counts)
       }
     }
     const catalogSize = await page.locator('#clip-select option').count()

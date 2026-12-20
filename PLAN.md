@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Edellä ajavan jarruvalot (2.5, 6.8 ja 13.3). Takavalojen korkeampi pinta pitää valot näkyvissä myös Peltotien riskiklipin etäisyydeltä. Jarruvalon punainen sävy erottuu takavalosta kirkkaalla tiellä. Testi vertaa näkymää juuri ennen jarrutusta, jarrutuksen alkaessa ja palattaessa edelliseen hetkeen. Korimallien valot tarkistetaan myös viereisiltä kaistoilta.
+
 Ohjaamon kallistus uusinnassa (1.2, 3.1, 8.4 ja 8.9). Kaasua ja jarrua seuraava kallistus lasketaan simulaation jokaisella askeleella. Uusinta, riskiklipit ja virhettä edeltävästä hetkestä aloittaminen säilyttävät saman kallistuksen näyttönopeudesta ja aikajanan siirroista riippumatta. Tallennemuoto säilyy ennallaan. Selaintesti vertaa märän radan tuulilasia samalta hetkeltä ajossa, uusinnassa ja historiasta avatussa tallenteessa. Riskiklipin mittaristo säilyy näkyvissä myös, jos asetusten sulkemistapahtuma saapuu vasta toiston alettua.
 
 MVP:n 12 erillistä harjoitusta (7.11, 8.4, 16.4 ja 16.7). `npm run test:mvp` ajaa koko määrittelyn skenaarioluettelon paikallisesta ZIP-paketista myös palvelimen sulkemisen jälkeen. Testi tarkistaa kunkin virheen nimen ja ajankohdan sekä heti ajon jälkeen että uudelleen ladatusta historiasta. Korjatussa ajossa pitää näkyä harjoituksen onnistumispalaute ilman sääntövirheitä. Raportti yhdistää tulokset paketin tiivisteeseen ja selainversioon. Oppijoiden oma suoriutuminen arvioidaan erillisessä pelitestissä.

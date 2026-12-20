@@ -117,6 +117,9 @@ function trimGeometry(type: BodyType) {
 // Anchor each lit face just outside the 5 cm bevel of the body. The backs
 // extend into the housing so there is no gap when viewed from the side.
 const lampX = 0.57
+// Give the rear cluster enough height to cover more than one row of
+// samples at the following distance in the Peltotie brake-light exercise.
+const tailHeight = 0.26
 export function lampAnchors(type: BodyType) {
   const {lift, body} = profiles[type]
   return {y:0.72 + lift, front:body[1][0] - 0.055, rear:body[body.length - 2][0] + 0.055}
@@ -145,8 +148,8 @@ function lampShapes(type: BodyType) {
     baseZ+(roofZ-baseZ)*0.78+0.04*Math.cos(tilt))
   return {
     head:mergeGeometries(pair(front+0.09,0.14,0.18)),
-    tail:mergeGeometries(pair(rear-0.09,0.16,0.18)),
-    brakes:mergeGeometries([...pair(rear,0.16,0.024),...caps(lampX,0.36),high]),
+    tail:mergeGeometries(pair(rear-0.09,tailHeight,0.18)),
+    brakes:mergeGeometries([...pair(rear,tailHeight,0.024),...caps(lampX,0.36),high]),
     reverse:mergeGeometries([...caps(0.28,0.19),...sides.map(side =>
       new T.BoxGeometry(0.19,0.14,0.14).translate(side*0.28,y+0.06,rear-0.06))]),
     left:indicator(-1),right:indicator(1),
@@ -222,7 +225,8 @@ export function paintMaterial(color: number) {
 }
 
 const amberLens = new T.MeshBasicMaterial({color:0xffae24})
-const redLens = new T.MeshBasicMaterial({color:0xff3020})
+// Keep the illuminated red distinct from the housing under filmic tone mapping.
+const redLens = new T.MeshBasicMaterial({color:0xff3020, toneMapped:false})
 const whiteLens = new T.MeshBasicMaterial({color:0xfffdf4})
 
 export function carModel(color: number, type: BodyType, headLamp: T.Material, tailLamp: T.Material) {

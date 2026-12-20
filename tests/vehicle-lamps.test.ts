@@ -25,6 +25,7 @@ it.each(bodyTypes)('keeps the lamps visible from either lane on the %s',type=>{
       visible(side*.57+dx,y+dy,front,head)
       visible(side*.57+dx,y+dy,rear,tail)
     }
+    for (const edge of [-.11,.11]) visible(side*.57,y+edge,rear,tail)
   }
   updateLearnerLights(car,{brake:1,gear:'R',signal:'off',hazardsSince:35,tick:35})
   for(const side of [-1,1]) {
@@ -33,6 +34,7 @@ it.each(bodyTypes)('keeps the lamps visible from either lane on the %s',type=>{
       visible(side*.28+dx,y+.06+dy,rear,car.reverse)
       for(const z of [front,rear]) visible(side*.83+dx,y+dy,z,side<0 ? car.left : car.right)
     }
+    for (const edge of [-.11,.11]) visible(side*.57,y+edge,rear,car.brakes)
     // Both rear light pairs must present a visible surface to the replay camera.
     for(const [x,expected] of [[.28,car.reverse],[.57,car.brakes]] as const) {
       const parts=car.children.filter(m=>m instanceof Mesh && m.visible)
