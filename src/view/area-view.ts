@@ -85,6 +85,7 @@ export function createAreaView(name: keyof typeof areas, language: () => LessonL
   const canvas = dialog.querySelector<HTMLCanvasElement>('#' + id + '-3d')!
   let network: Network | undefined
   let view: ReturnType<typeof import('./kamppi-3d').createKamppi3d> | undefined
+  let visit = 0
   let failed = false
 
   function focus() {
@@ -101,7 +102,7 @@ export function createAreaView(name: keyof typeof areas, language: () => LessonL
     dialog.querySelector('form button')!.textContent = t.close
     dialog.querySelector('#' + id + '-help')!.textContent = t.help
     canvas.setAttribute('aria-label', t.scene)
-    info.textContent = failed ? t.error : network ? '' : t.loading
+    info.textContent = failed ? t.error : view ? '' : t.loading
     info.hidden = !info.textContent
     if (!network) { select.disabled = true; return }
     const previous = select.value
@@ -112,16 +113,17 @@ export function createAreaView(name: keyof typeof areas, language: () => LessonL
   }
 
   open.addEventListener('click', async () => {
+    const current = ++visit
     failed = false
     dialog.showModal()
     render()
-    if (view) return
+    if (view) { canvas.focus(); return }
     try {
       // Network, landscape (trees, parks, sea, shoreline) and details share the extract's origin.
       const [[source, landscape, details, parts], {createKamppi3d}, {withDetails, withParts}] = await Promise.all([
         area.load(), import('./kamppi-3d'), import('../content/city-tiles')]) as unknown as [{default: unknown}[],
         typeof import('./kamppi-3d'), typeof import('../content/city-tiles')]
-      if (!dialog.open) return
+      if (!dialog.open || current !== visit) return
       network = source.default as Network
       canvas.hidden = false
       // Building parts (towers, setbacks) replace the outlines they cover.
@@ -134,10 +136,20 @@ export function createAreaView(name: keyof typeof areas, language: () => LessonL
       render()
       focus()
       canvas.focus()
-    } catch { failed = true; render() }
+    } catch {
+      if (!dialog.open || current !== visit) return
+      canvas.hidden = true
+      failed = true
+      render()
+    }
   })
   select.addEventListener('change', focus)
   // WebGL contexts are scarce: free the 3D view when the dialog closes.
-  dialog.addEventListener('close', () => { view?.dispose(); view = undefined; canvas.hidden = true })
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return // A new visit can start before this event arrives.
+    view?.dispose()
+    view = undefined
+    canvas.hidden = true
+  })
   return render
 }
