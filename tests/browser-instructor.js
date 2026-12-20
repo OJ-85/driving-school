@@ -69,9 +69,12 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n)
     }
     await button('Aloita tehtävä').click()
+    // Keep the approach below the limit so a higher-severity speed warning
+    // cannot mask the missed side-street check.
     await page.keyboard.down('ArrowUp')
-    await note.filter({ hasText: 'Sivukatujen tarkistus jäi kesken' }).waitFor()
+    await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>=25)
     await page.keyboard.up('ArrowUp')
+    await note.filter({ hasText: 'Sivukatujen tarkistus jäi kesken' }).waitFor()
     return { practice: true, guidedLesson: true, seriousFilter: true, disabled: true, persisted: true, reportAndReplay: true }
   } finally { await context.close() }
 }

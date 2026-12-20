@@ -600,7 +600,9 @@ el('retry-physics').addEventListener('click',async () => {
 
 function show(next: Mode, preloadPhysics = true) {
   if(next!=='paused' && next!=='drive') freePreview=undefined
-  if (next !== 'drive' && next !== 'paused') roadCaptions.reset()
+  // A paused drive can change language, instructor level or route. Let the
+  // resumed frame select a fresh caption alongside the restarted audio.
+  if (next !== 'drive') roadCaptions.reset()
   skipTarget = undefined
   const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)

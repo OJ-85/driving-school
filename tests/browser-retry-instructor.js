@@ -61,6 +61,38 @@ async root=>{
     if(await remark.getAttribute('lang')!=='en'||!translated.includes('30 km/h')||translated.includes('40 km/h'))
       throw Error('Wrong translated warning · '+translated)
     await advance(1)
+    const strip=field('road-caption'), line=strip.locator('.caption-text')
+    const speaker=strip.locator('.speaker')
+    const changeLevel=async (level,language)=>{
+      await click('primary')
+      await advance(1)
+      if(await strip.isVisible()) throw Error('Caption visible during pause')
+      await click('open-settings')
+      await field('settings-language').selectOption(language)
+      if(!await field('instructor-level').isVisible())
+        await page.locator('#settings summary[data-media-text="instructor"]').evaluate(node=>node.click())
+      await field('instructor-level').selectOption(level)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+      await click('primary')
+      await advance(1)
+    }
+    const activeWarning=async ()=>{
+      const tip=await line.textContent()
+      if(!await strip.isVisible() || await strip.getAttribute('lang')!=='en' || await speaker.textContent()!=='Instructor' ||
+         !tip.includes('30 km/h') || !translated.endsWith(tip) || await remark.textContent()!==translated)
+        throw Error('Missing translated instructor caption · '+await strip.textContent())
+    }
+    await activeWarning()
+    for (const [level,language] of [['serious','en'],['off','sv']]) {
+      await changeLevel(level,language)
+      await silent('Filtered warning after resume')
+      if(await strip.getAttribute('lang')!==language || !await strip.isVisible() ||
+         await speaker.textContent()!==(language==='en'?'Guidance':'Anvisning') ||
+         await line.textContent()!==await field('description').textContent())
+        throw Error('Stale caption after choosing '+level+' · '+await strip.textContent())
+      await changeLevel('all','en')
+      await activeWarning()
+    }
     await page.keyboard.down('ArrowUp')
     await advance(320)
     await page.keyboard.up('ArrowUp')
@@ -70,6 +102,6 @@ async root=>{
     if(await tick()!=='132') throw Error('Wrong replay start after the school retry')
     await click('jump')
     if(await tick()!=='142') throw Error('Wrong first new school warning')
-    return {start:132,firstNew:142,restoredAfterPause:true,translated:true}
+    return {start:132,firstNew:142,restoredAfterPause:true,translated:true,filteredCaptions:['serious','off']}
   } finally {await ctx.close()}
 }

@@ -71,7 +71,16 @@ async root => {
     if (!await strip.isVisible() || await line.innerText()!=='Käänny seuraavasta risteyksestä oikealle Torikadulle.') throw Error('Missing caption for muted guidance')
     await step(370)
     if (await strip.isVisible()) throw Error('A stationary car kept repeating the same turn caption')
+    await click('primary')
+    await step(1)
+    if (await strip.isVisible()) throw Error('Caption stayed visible while paused')
+    await click('primary')
+    await step(6)
+    if (!await strip.isVisible() || await line.innerText()!=='Käänny seuraavasta risteyksestä oikealle Torikadulle.')
+      throw Error('Resuming did not restore the current muted turn caption')
+    await step(370)
+    if (await strip.isVisible()) throw Error('Resumed caption did not expire')
     if (await page.evaluate(()=>window.freeSpeech.length)!==2 || requests.length!==2) throw Error('Unexpected repeated or muted speech')
-    return {decodedPrompts:2,rerouted:true,mutedCaptions:true,noDestination:true}
+    return {decodedPrompts:2,rerouted:true,mutedCaptions:true,noDestination:true,resumedCaption:true}
   } finally { await ctx.close() }
 }
