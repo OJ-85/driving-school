@@ -41,7 +41,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Oma ajokaistasi jatkuu suoraan pysäkkisyvennyksen vasemmalla puolella. Seuraa bussin sijaintia ja jatka kaistallasi turvallisella etäisyydellä.', section:'19 ja 20 §',
   },
   {
-    id:'kuva-torikatu-pysakilla', kind:'picture', scene:{scenarioId:'koivula-bus-departure',description:'Vihreä bussi on katoksen kohdalla katkoviivan oikealla puolella. Vasemmassa takakulmassa ei näy palavaa oranssia valoa. Oma nopeus on 34 km/h.'},
+    id:'kuva-torikatu-pysakilla', kind:'picture', scene:{sourceClip:'torikatu-pysakilta',scenarioId:'koivula-bus-departure',description:'Vihreä bussi on katoksen kohdalla katkoviivan oikealla puolella. Vasemmassa takakulmassa ei näy palavaa oranssia valoa. Oma nopeus on 34 km/h.'},
     translations:{
       sv:{prompt:'Bör du hålla särskild uppsikt över bussens vänstra bakre hörn när du närmar dig för att se om föraren signalerar att bussen ska köra ut?',
         description:'Den gröna bussen står vid väderskyddet till höger om den streckade linjen. Ingen orange lampa lyser baktill på vänster sida. Din hastighet är 34 km/h.',
@@ -54,7 +54,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Vasen suuntamerkki kertoo bussin aikovan lähteä pysäkiltä. Tällä 40 km/h:n tiellä pysäkkiä lähestyvän kuljettajan on silloin annettava bussille tilaa.', section:'4 ja 26 §',
   },
   {
-    id:'kuva-torikatu-lahtomerkki', kind:'picture', scene:{scenarioId:'koivula-bus-departure',description:'Pysäkillä olevan bussin vasemmassa takakulmassa palaa oranssi valo. Mittariston rajoitus on 40 km/h ja oma nopeus 33 km/h.'},
+    id:'kuva-torikatu-lahtomerkki', kind:'picture', scene:{sourceClip:'torikatu-pysakilta',scenarioId:'koivula-bus-departure',description:'Pysäkillä olevan bussin vasemmassa takakulmassa palaa oranssi valo. Mittariston rajoitus on 40 km/h ja oma nopeus 33 km/h.'},
     translations:{
       sv:{prompt:'Börjar skyldigheten att lämna plats åt bussen först när dess vänstra hjul passerar den streckade linjen?',
         description:'På bussen vid hållplatsen lyser en orange lampa baktill på vänster sida. Instrumentpanelen visar en hastighetsgräns på 40 km/h och din hastighet är 33 km/h.',
@@ -67,7 +67,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Tässä suuntamerkki ilmoittaa lähtöaikeesta jo pysäkillä. Hidasta ajoissa, jotta bussi pääsee pysäkiltä kaistalle.', section:'26 §',
   },
   {
-    id:'kuva-torikatu-kaistalle', kind:'picture', scene:{scenarioId:'koivula-bus-departure',description:'Suuri osa bussin kyljestä näkyy oikealla. Vasen vilkku palaa, bussi on vinossa kohti ajokaistaa ja oma nopeus on 0 km/h.'},
+    id:'kuva-torikatu-kaistalle', kind:'picture', scene:{sourceClip:'torikatu-pysakilta',scenarioId:'koivula-bus-departure',description:'Suuri osa bussin kyljestä näkyy oikealla. Vasen vilkku palaa, bussi on vinossa kohti ajokaistaa ja oma nopeus on 0 km/h.'},
     translations:{
       sv:{prompt:'Ger du bussen utrymme att köra ut från hållplatsen till körfältet genom att stå kvar här?',
         description:'En stor del av bussens sida syns till höger. Vänster körriktningsvisare lyser och bussen står snett mot körfältet. Din hastighet är 0 km/h.',
@@ -80,7 +80,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Bussin kaistalle siirtyminen on vielä kesken. Odottamalla pidät sen tarvitseman tilan vapaana.', section:'26 §',
   },
   {
-    id:'kuva-torikatu-bussin-jaljessa', kind:'picture', scene:{scenarioId:'koivula-bus-departure',description:'Bussin etuosa on katoksen ohi ja sen perä on vielä pysäkin kohdalla. Oman auton mittari näyttää nollaa ja bussin vasen vilkku näkyy.'},
+    id:'kuva-torikatu-bussin-jaljessa', kind:'picture', scene:{sourceClip:'torikatu-pysakilta',scenarioId:'koivula-bus-departure',description:'Bussin etuosa on katoksen ohi ja sen perä on vielä pysäkin kohdalla. Oman auton mittari näyttää nollaa ja bussin vasen vilkku näkyy.'},
     translations:{
       sv:{prompt:'Behöver du också lämna ett säkert avstånd till bussen som kör ut i körfältet när du kör i väg igen?',
         description:'Bussens framände har passerat väderskyddet men bakänden är fortfarande vid hållplatsen. Din hastighetsmätare visar noll och bussens vänstra körriktningsvisare syns.',
@@ -145,7 +145,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Pitkän vaunun eri osat ohittavat saman kohdan eri aikaan. Varmista koko vaunun poistuminen ylityskohdasta ja tarkista rata molempiin suuntiin.', section:'11 §',
   },
   {
-    id:'kuva-ratatie-vasen-nakyma', kind:'picture', scene:{scenarioId:'koivula-railway-train',description:'Kuljettaja katsoo vasemmalle. Sivulta näkyy puita ja kiskot pellon laidassa. Junaa ei näy tässä suunnassa. Mittari näyttää 60 km/h.'},
+    id:'kuva-ratatie-vasen-nakyma', kind:'picture', scene:{sourceClip:'ratatie-oikealta',scenarioId:'koivula-railway-train',description:'Kuljettaja katsoo vasemmalle. Sivulta näkyy puita ja kiskot pellon laidassa. Junaa ei näy tässä suunnassa. Mittari näyttää 60 km/h.'},
     translations:{
       sv:{prompt:'Räcker det du ser genom vänster sidoruta för att avgöra att du kan köra över plankorsningen?',
         description:'Föraren tittar åt vänster. Genom sidorutan syns träd och ett järnvägsspår vid åkerkanten. Inget tåg syns åt det hållet. Hastighetsmätaren visar 60 km/h.',
@@ -158,7 +158,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Kuva kertoo vain vasemmasta radan suunnasta. Tarkista myös oikea suunta ja pidä nopeus sellaisena, että voit pysähtyä ennen kiskoja.', section:'11 §',
   },
   {
-    id:'kuva-ratatie-oikea-nakyma', kind:'picture', scene:{scenarioId:'koivula-railway-train',description:'Oikeasta sivuikkunasta näkyy vaalea vihreäraitainen juna pellon laidassa. Mittaristossa sekä rajoitus että ajonopeus ovat 60 km/h.'},
+    id:'kuva-ratatie-oikea-nakyma', kind:'picture', scene:{sourceClip:'ratatie-oikealta',scenarioId:'koivula-railway-train',description:'Oikeasta sivuikkunasta näkyy vaalea vihreäraitainen juna pellon laidassa. Mittaristossa sekä rajoitus että ajonopeus ovat 60 km/h.'},
     translations:{
       sv:{prompt:'Behöver du sänka farten nu trots att du kör i den skyltade hastigheten?',
         description:'Genom höger sidoruta syns ett ljust tåg med grön rand vid åkerkanten. Instrumentpanelen visar både din hastighet och hastighetsgränsen som 60 km/h.',
@@ -171,7 +171,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Oikealta lähestyvä juna edellyttää pysähtymistä turvalliselle etäisyydelle radasta. Pelkkä rajoituksen noudattaminen ei varmista riittävää pysähtymistilaa.', section:'5 ja 11 §',
   },
   {
-    id:'kuva-ratatie-jarrutus', kind:'picture', scene:{scenarioId:'koivula-railway-train',description:'Katse on oikealle junan suuntaan. Vaunut näkyvät peltomaisemassa ja oma nopeus on 49 km/h, kun rajoitus on 60 km/h.'},
+    id:'kuva-ratatie-jarrutus', kind:'picture', scene:{sourceClip:'ratatie-oikealta',scenarioId:'koivula-railway-train',description:'Katse on oikealle junan suuntaan. Vaunut näkyvät peltomaisemassa ja oma nopeus on 49 km/h, kun rajoitus on 60 km/h.'},
     translations:{
       sv:{prompt:'Räcker det att sänka farten till 49 km/h om du sedan kör in i plankorsningen framför tåget i den farten?',
         description:'Du tittar åt höger mot tåget. Vagnarna syns vid åkern. Din hastighet är 49 km/h och hastighetsgränsen är 60 km/h.',
@@ -184,7 +184,7 @@ export const publicTransportPictures: Extract<TheoryQuestion,{kind:'picture'}>[]
     explanation:'Alempi nopeus lyhentää pysähtymismatkaa, mutta lähestyvän junan eteen ei saa ajaa. Jatka jarrutusta, jotta auto jää ennen rataa.', section:'11 §',
   },
   {
-    id:'kuva-ratatie-ennen-kiskoja', kind:'picture', scene:{scenarioId:'koivula-railway-train',description:'Katse on eteenpäin. Junan kylki näkyy poikittain ajoradan edessä, oikealla on tasoristeyksen vinoristi ja oma nopeus on 20 km/h.'},
+    id:'kuva-ratatie-ennen-kiskoja', kind:'picture', scene:{sourceClip:'ratatie-oikealta',scenarioId:'koivula-railway-train',description:'Katse on eteenpäin. Junan kylki näkyy poikittain ajoradan edessä, oikealla on tasoristeyksen vinoristi ja oma nopeus on 20 km/h.'},
     translations:{
       sv:{prompt:'Behöver du fortsätta bromsa här trots att vägen på andra sidan spåret är fri?',
         description:'Du tittar framåt. Tågets sida syns tvärs över vägen framför bilen. Till höger syns plankorsningens kryssmärke. Din hastighet är 20 km/h.',

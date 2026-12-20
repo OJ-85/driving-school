@@ -3,6 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { EntrySpeed } from '../content/braking-surfaces'
 import { theoryBank, type TheoryQuestion, type TheoryKind } from '../content/theory'
 import { hazardClips } from './hazard-clips'
+import { defaultSeed } from '../sim/replay'
 import { shuffled } from './shuffle'
 import { reviewDay, theoryPassKey, type TheoryReview } from './theory-review'
 
@@ -31,7 +32,14 @@ export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguag
       en:'Inspect the component shown and decide whether it needs attention before driving.'}
     return {id:q.scene.scenarioId, seed:q.scene.inspectionSeed, goal:goal[language]}
   }
-  if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:pictureDriveGoal[language]}
+  if (q.kind === 'picture') {
+    const {scenarioId:id, assists, entryKmh, sourceClip} = q.scene
+    // A picture normally uses the authored scene. A still taken from a different
+    // traffic variant must use that clip's timing, even on a repeated attempt.
+    const clip = sourceClip && hazardClips.find(entry => entry.id === sourceClip)
+    if (sourceClip && (!clip || clip.scenarioId !== id)) throw Error('Kuvan lähdeajo puuttuu: ' + q.id)
+    return {id,assists,entryKmh,seed:clip ? clip.seed : defaultSeed(id),goal:pictureDriveGoal[language]}
+  }
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
   const goal = {fi:'Aja sama liikennetilanne itse kuljettajan paikalta.',sv:'Kör själv trafiksituationen som visas i klippet.',en:'Drive through the situation shown in the clip.'}

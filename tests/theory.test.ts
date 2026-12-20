@@ -31,6 +31,7 @@ import { theoryPictureUrl } from '../src/content/theory-picture-assets'
 import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
+import { newRecording, startSession } from '../src/sim/replay'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound } from '../src/learning/theory'
 import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
@@ -477,6 +478,30 @@ describe('mixed theory practice',() => {
       }
     }
   })
+  it('preserves the captured traffic variant for every translated picture drive',() => {
+    const sources = new Map([
+      ['torikatu-pysakilta',['pysakilla','lahtomerkki','kaistalle','bussin-jaljessa'].map(id=>'kuva-torikatu-'+id)],
+      ['ratatie-oikealta',['vasen-nakyma','oikea-nakyma','jarrutus','ennen-kiskoja'].map(id=>'kuva-ratatie-'+id)],
+    ])
+    const variants = new Map([...sources].flatMap(([clip,ids])=>{
+      const source = hazardClips.find(entry=>entry.id===clip)!
+      return ids.map(id=>[id,source.seed] as const)
+    }))
+    const pictures = theoryBank.filter(q=>q.kind==='picture')
+    expect(pictures.filter(q=>variants.has(q.id))).toHaveLength(8)
+    for (const q of pictures) {
+      const id = q.scene.scenarioId
+      const expected = variants.get(q.id) ?? q.scene.inspectionSeed ?? newRecording(undefined,id).seed
+      for (const lang of ['fi','sv','en'] as const) {
+        const drive = recommendedTheoryDrive(localizedTheoryQuestion(q,lang).question,lang)
+        expect(drive.seed,q.id).toBe(expected)
+        if (id === 'koivula-railway-train') {
+          expect(startSession(id,drive.seed)).toMatchObject({train:{direction:variants.has(q.id) ? -1 : 1}})
+        }
+      }
+    }
+  })
+
   it('mixes two distinct cards per format and prioritizes unlearned material',() => {
     const pool = theoryBank, passed = new Set(theoryKinds.map(kind => theoryPassKey(pool.find(q => q.kind === kind)!.id)))
     for (const random of [() => 0,() => 0.99]) {
