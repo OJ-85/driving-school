@@ -25,7 +25,7 @@ import { stoppingDistanceLesson } from '../content/risk-lessons'
 import { riskCueText } from '../content/risk-cue-text'
 import { riskReview } from '../content/risk-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { finlandIds, finlandProgress } from '../content/finland-pack'
+import { practicePacks, packProgress, type PracticePack } from '../content/practice-packs'
 import { dailyProgress } from '../learning/daily-challenge'
 import { reviewDateLabel } from '../learning/theory-review'
 import { hazardProgress, type HazardClip } from '../learning/hazard-catalog'
@@ -60,7 +60,7 @@ function historyTitle(report: DriveReport, language: LessonLanguage) {
 
 export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
   practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
-  continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage,
+  continuePack: (pack: PracticePack, id: string) => void, lessonLanguage: () => LessonLanguage,
   openClip: (clip:HazardClip,onReturn:()=>void) => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
@@ -375,20 +375,22 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined, selectedId?: string) {
-    const {completed, next} = finlandProgress(rows)
     const language = lessonLanguage(), milestones = milestoneText[language]
-    const pack = el('finland-progress')
-    pack.lang = language
-    pack.querySelector('p')!.textContent = milestones.packGoal
-    el('finland-progress-title').textContent = milestones.pack + ' · ' + completed + '/' + finlandIds.length + ' ' + milestones.packDone
-    const resume = el('continue-finland')
-    resume.hidden = !next
-    if (next) {
-      const task = exerciseChoices.find(item => item.id === next)!
-      resume.textContent = assessmentText[language].practise + ' · ' + guidedTaskText(task, language).title
-      resume.onclick = () => { dialog.close(); continueFinland(next) }
+    for (const id of ['koivula','finland'] as const) {
+      const {completed, next} = packProgress(id, rows)
+      const pack = el(id + '-progress')
+      pack.lang = language
+      pack.querySelector('p')!.textContent = milestones.packGoal + (id === 'koivula' ? ' ' + milestones.coreGoal : '')
+      el(id + '-progress-title').textContent = milestones[id] + ' · ' + completed + '/' + practicePacks[id].length + ' ' + milestones.packDone
+      const resume = el('continue-' + id)
+      resume.hidden = !next
+      if (next) {
+        const task = exerciseChoices.find(item => item.id === next)!
+        resume.textContent = assessmentText[language].practise + ' · ' + guidedTaskText(task, language).title
+        resume.onclick = () => { dialog.close(); continuePack(id, next) }
+      }
+      pack.hidden = false
     }
-    el('finland-progress').hidden = false
     refreshSharing(rows, language)
     refreshPlans(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
@@ -459,7 +461,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     if (!dialog.open) dialog.showModal()
     el('history-clips').hidden = true
     el('achievements').hidden = true
-    el('finland-progress').hidden = true
+    el('koivula-progress').hidden = el('finland-progress').hidden = true
     el('instructor-plans').hidden = true
     openExams(selectedExam,examFocus)
     const request = ++generation

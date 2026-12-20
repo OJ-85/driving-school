@@ -488,14 +488,14 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   return tick!==undefined ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
-  if (traffic !== undefined) densityPicker.value = traffic === 'scripted' ? '' : traffic
+  if (traffic !== undefined) picker.setTraffic(traffic === 'scripted' ? '' : traffic)
   if (assists) {
     assistAbs.checked = assists.abs
     assistEsc.checked = assists.esc
   }
   path.openStandalone(id, lesson)
-}, examHistory.open, id => {
-  picker.openPack('finland', id)
+}, examHistory.open, (pack, id) => {
+  picker.openPack(pack, id)
   path.openStandalone(id)
 }, path.preferredLanguage, (clip,resume) => clips.open(clip,{from:'progress',resume}))
 function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
@@ -560,7 +560,7 @@ const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
       assistEsc.checked = assists.esc
     }
     // Hazard clips use the scenario's own traffic, even after a custom junction exercise.
-    if (seed !== undefined && hasAdjustableTraffic(id)) densityPicker.value = ''
+    if (seed !== undefined && hasAdjustableTraffic(id)) picker.setTraffic('')
     path.openStandalone(id,undefined,seed)
   },sound,path.preferredLanguage,(clip,resume) => clips.open(clip,{from:'theory',resume}),reportQuestion)
 })
@@ -881,7 +881,8 @@ function show(next: Mode, preloadPhysics = true) {
     primary.lang = language
     primary.textContent = next === 'ready' ? milestones.startDaily : progressCopy[language].retry
   }
-  picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId && !daily, next === 'result' && passedDrive(state))
+  picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId && !daily,
+    next === 'result' && practiceCheckpoint < 0 && passedDrive(state))
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   const assistOptions = el('assist-options')
   assistOptions.hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
@@ -1228,7 +1229,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
   if (externalReplay || daily) {
     externalReplay = undefined
     if (source.entryKmh !== undefined) entryPicker.value = String(source.entryKmh)
-    if (hasAdjustableTraffic(source.scenarioId)) densityPicker.value = source.trafficDensity ?? ''
+    if (hasAdjustableTraffic(source.scenarioId)) picker.setTraffic(source.trafficDensity ?? '')
     if (source.assists) {
       assistAbs.checked = source.assists.abs
       assistEsc.checked = source.assists.esc

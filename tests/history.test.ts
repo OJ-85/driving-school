@@ -2,7 +2,8 @@ import { learnerAchievements } from '../src/learning/achievements'
 import { guidedTaskText } from '../src/content/guided-task-translations'
 import { topicLabel } from '../src/content/scenario-picker-text'
 import { assess, translateSavedAssessment } from '../src/learning/assessment'
-import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
+import { finlandIds, finlandPack } from '../src/content/finland-pack'
+import { koivulaIds, packProgress } from '../src/content/practice-packs'
 import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/daily-challenge'
 import { lessons, taskKey } from '../src/learning/lessons'
 import { examSummary, lessonProgress, summarizeProgress } from '../src/learning/share-progress'
@@ -87,6 +88,23 @@ describe('daily driving challenge', () => {
   })
 })
 
+describe('Koivula core exercises', () => {
+  const completed = koivulaIds.map(scenarioId => ({ ...inspection(1, true), scenarioId }))
+  it('requires busy traffic for the fourth drive even when older reports lack traffic data', () => {
+    const giveWay = { ...completed[3], scenarioId: 'koivula-yield' }
+    const rows = [...completed, { ...giveWay, junctionTraffic: 'quiet' as const }]
+    expect(packProgress('koivula', rows)).toEqual({completed: 11, next: giveWay.scenarioId})
+    expect(packProgress('koivula', [...rows, { ...giveWay, junctionTraffic: 'busy' }])).toEqual({completed: 12, next: undefined})
+  })
+
+  it('skips duplicates, event retries and custom traffic on the default junction', () => {
+    const rows = [completed[0], completed[0], { ...completed[1], retryFromTick: 0 },
+      { ...completed[2], junctionTraffic: 'busy' as const }]
+    expect(packProgress('koivula', rows)).toEqual({completed: 1, next: 'koivula-empty'})
+    expect(packProgress('koivula', [...rows, completed[1]])).toEqual({completed: 2, next: 'koivula-right'})
+  })
+})
+
 describe('Finland scenario pack', () => {
   it('offers twenty distinct playable exercises across the three settings', () => {
     expect(finlandPack.map(group => Object.keys(group.sections).length)).toEqual([7, 7, 6])
@@ -109,8 +127,8 @@ describe('Finland scenario pack', () => {
     const completed = finlandIds.map(scenarioId => ({ ...clean, scenarioId }))
     const rows = [clean, completed[0], completed[0], { ...completed[1], outcome: 'timeout' as const },
       { ...inspection(2, false), scenarioId: finlandIds[1] }, { ...completed[3], lesson: undefined }]
-    expect(finlandProgress(rows)).toEqual({completed: 2, next: finlandIds[1]})
-    expect(finlandProgress(completed)).toEqual({completed: 20, next: undefined})
+    expect(packProgress('finland', [...rows, { ...completed[1], retryFromTick: 120 }])).toEqual({completed: 2, next: finlandIds[1]})
+    expect(packProgress('finland', completed)).toEqual({completed: 20, next: undefined})
   })
 })
 

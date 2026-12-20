@@ -148,7 +148,17 @@ function drive({task,correct,resume,labels}) {
 }
 
 export async function verifyExercises(page,base,language='fi') {
-  const {by,click,text,ready,savedReplay}=await replayBrowser(page)
+  const {by,click,text,ready,reload,savedReplay}=await replayBrowser(page)
+  const ids=cases.map(({task})=>'koivula-'+task)
+  const packTitle={fi:'Koivulan 12 perusharjoitusta',sv:'12 grundövningar i Koivula',en:'12 core drives in Koivula'}[language]
+  async function progress(completed) {
+    await click('open-history')
+    await by('koivula-progress-title').waitFor()
+    assert.ok((await text('koivula-progress-title')).startsWith(packTitle+' · '+completed+'/12 '))
+    assert.ok((await text('finland-progress-title')).includes('0/20'))
+    await click('koivula-progress-title')
+    assert.equal(await by('continue-koivula').isVisible(),completed<ids.length)
+  }
   async function checkLocale() {
     assert.equal(await page.locator('html').getAttribute('lang'),language)
     assert.equal(await page.evaluate(()=>navigator.onLine),false)
@@ -158,12 +168,26 @@ export async function verifyExercises(page,base,language='fi') {
     await ready()
     await checkLocale()
     await click('solo-mode')
-    await by('exercise').selectOption('koivula-'+task)
-    if(task==='yield') await by('traffic-density').selectOption('busy')
+    const id='koivula-'+task
+    if(correct) {
+      await progress(ids.indexOf(id))
+      await click('continue-koivula')
+    } else {
+      await by('exercise-pack').selectOption('koivula')
+      assert.equal(await by('exercise').inputValue(),ids[0])
+      await by('exercise').selectOption(id)
+    }
+    assert.equal(await by('exercise-pack').inputValue(),'koivula')
+    assert.equal(await by('exercise-pack').locator('option:checked').textContent(),packTitle)
+    assert.deepEqual(await by('exercise').locator('option').evaluateAll(options=>options.map(o=>o.value)),ids)
+    assert.equal(await by('exercise').inputValue(),id)
+    assert.equal(await by('traffic-density').inputValue(),task==='yield'?'busy':'')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
     await page.evaluate(drive,{task,correct,resume,labels:cues[language]})
     const title=await text('feedback-title')
+    assert.equal(await by('next-pack-exercise').isVisible(),correct && id!==ids.at(-1))
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     await click('review')
     await page.evaluate(()=>window.advance())
     await by('replay-tools').waitFor()
@@ -199,5 +223,8 @@ export async function verifyExercises(page,base,language='fi') {
     }
   }
   assert.deepEqual(failures,[])
+  await reload()
+  await checkLocale()
+  await progress(ids.length)
   return samples
 }
