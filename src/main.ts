@@ -1,4 +1,5 @@
 import './style.css'
+import { nextPitch } from './view/body-pitch'
 import { driveHudText } from './content/drive-hud-text'
 import { lazySignLibrary } from './view/lazy-sign-library'
 import { lazyTheoryPractice } from './view/lazy-theory'
@@ -149,6 +150,7 @@ const wheelSettings = createWheelSettings()
 const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, wheelSettings.poll)
 /** Live input and frame-loop state, reset when the mode changes (B-54: one place instead of loose module variables). */
 const live = {
+  pitch: 0,
   padBrake: 0,
   /** Tick until which the grip warning stays shown (-1 when off), and when the gamepad last rumbled (ms). */
   gripHeld: -1, rumbledAt: 0,
@@ -197,7 +199,8 @@ const controls = createSettings(() => { if (mode === 'drive') show('paused') }, 
   el('voice-sample-caption').hidden = true
   // The dialog queues its close event. A drive started or resumed since then
   // already has the new preferences. Re-entering it would clear inputs and the disc form.
-  if (mode === 'drive') return
+  // Restoring the menu during clip playback would also hide the instruments.
+  if (mode === 'drive' || clips.active || theory.active) return
   // Closing settings must not start a new download or dismiss a failed one.
   show(mode,false)
 })
@@ -1079,6 +1082,7 @@ function resetDrive() {
   practiceCheckpoint = -1
   recording = selectedRecording()
   state = startRecording(recording)
+  live.pitch = 0
   developerView?.reset()
 }
 async function updateDailyProgress() {
@@ -1237,7 +1241,11 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
     path.openStandalone(source.scenarioId)
   }
   developerView?.reset()
-  const retry = retryBeforeEvent(source,tick,developerView?.capture)
+  live.pitch = 0
+  const retry = retryBeforeEvent(source,tick,(frame,previousSpeed)=>{
+    live.pitch = nextPitch(live.pitch, previousSpeed, frame.speed)
+    developerView?.capture(frame)
+  })
   recording = retry.record
   state = retry.state
   practiceCheckpoint = state.tick
@@ -1926,7 +1934,9 @@ function drawFrame(time: number) {
       }
       recordInput(recording.inputs, consumed)
       const wasManual = 'gear' in state
+      const previousSpeed = state.speed
       state = advanceSession(state, consumed, recording.version)
+      live.pitch = nextPitch(live.pitch, previousSpeed, state.speed)
       developerView?.capture(state)
       if (skipTarget !== undefined && (state.world !== 'rural-tour' || state.distance >= skipTarget || state.outcome !== 'driving')) skipTarget = undefined
       if (!wasManual && 'gear' in state) {
@@ -2002,19 +2012,19 @@ function drawFrame(time: number) {
         const language = path.preferredLanguage(), canvas = document.querySelector('canvas')!
         canvas.lang = language
         canvas.setAttribute('aria-label',theory.active ? hazardPlayerText[language].theoryCanvas : hazardPlayerText[language].canvas)
-        render(playback.frame,'driver',true,playback.version,undefined,language)
+        render(playback.frame,'driver',true,playback.version,undefined,language,playback.pitch)
       }
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       const current=review.state
       instruments(current)
-      const above=developerView?.visible ? undefined : render(current, review.camera, true, review.recording.version, review.head, instrumentLanguage())
+      const above=developerView?.visible ? undefined : render(current, review.camera, true, review.recording.version, review.head, instrumentLanguage(), review.pitch)
       review.replayGuide.project(current,above)
       developerView?.draw(current, review.recording, review.frameAt)
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
-        false, recording.version, recording.inputs.at(-1)?.head, instrumentLanguage())
+        false, recording.version, recording.inputs.at(-1)?.head, instrumentLanguage(), live.pitch)
       developerView?.draw(state, recording)
     }
     live.dirty = false

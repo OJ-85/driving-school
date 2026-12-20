@@ -2,6 +2,18 @@ async root => {
   const context = await root.context().browser().newContext({viewport:{width:1360,height:820}, deviceScaleFactor:1})
   try {
     const page = await context.newPage()
+    // Keep the first mouse pose on its exact observation tick. Otherwise wind
+    // moves the trees between the recorded gaze and the live screenshot.
+    await page.addInitScript(()=>{
+      const request=window.requestAnimationFrame.bind(window)
+      let frame, tick=0
+      window.requestAnimationFrame=callback=>request(now=>{
+        if(now!==frame && !window.holdClock) tick++
+        frame=now
+        callback(tick*(1000/60+0.000001))
+      })
+      window.oneTick=()=>{tick++}
+    })
     await page.goto(root.url())
     const button = name => page.getByRole('button', {name,exact:true})
     await button('Asetukset').click()
@@ -27,10 +39,13 @@ async root => {
       const box = await canvas.boundingBox()
       return page.screenshot({clip:{x:Math.round(box.x + box.width*0.35), y:Math.round(box.y + box.height*0.4), width:200,height:115}})
     }
+    await page.evaluate(()=>{window.holdClock=true})
     await drag(-55, 2)
+    await page.evaluate(()=>window.oneTick())
     await gaze('Vasemmalle')
     const original = await scene()
     await page.mouse.up()
+    await page.evaluate(()=>{window.holdClock=false})
     await forward()
     await drag(-85, 7)
     await gaze('Vasemmalle')
@@ -53,7 +68,7 @@ async root => {
     await button('Päätä tarkastus').click()
     await button('Katso uusinta').click()
     const seek = async () => {
-      const observations = page.getByLabel('Lähtötarkastuksen vaiheet')
+      const observations = page.getByRole('combobox',{name:'Lähtötarkastuksen vaiheet',exact:true})
       const left = observations.locator('option').filter({hasText:'Vasemmalle'}).first()
       await observations.selectOption(await left.getAttribute('value'))
       await gaze('Vasemmalle')

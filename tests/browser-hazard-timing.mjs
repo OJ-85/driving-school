@@ -49,6 +49,9 @@ export default async function timing(page,base) {
     await advance(1)
     await click('pause')
     assert.ok(await field('timing').isHidden())
+    // The browser may deliver the settings dialog's queued close after the
+    // first cockpit frame. It must not restore the exercise menu underneath.
+    await page.locator('#settings').evaluate(dialog=>dialog.dispatchEvent(new Event('close')))
     await checkPlayback(page)
     if (tick!==null) {
       await advance(tick)
