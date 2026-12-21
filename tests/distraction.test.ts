@@ -106,12 +106,14 @@ it('requires a stationary parked car fully off the road and records the actual r
   expect(state).toMatchObject({outcome:'finished',speed:0,gear:'P',events:[]})
   expect(d.enteredAt).toBeGreaterThan(d.cueTick)
   const key=(action:string)=>action==='park'?'P5':'R'
-  expect(overtakingCue({...state,x:2},key,'sv')).toContain('Blinka höger (R)')
-  expect(overtakingCue(state,key,'en')).toContain('select P (P5)')
-  const labels=peltotieReplay(state,peltotieGuide(reconstruct(record),'en',record.inputs)!.observations,[],'en').labels
+  const frames=reconstruct(record) as OvertakingState[]
+  expect(overtakingCue(frames[d.cueTick],key,'sv')).toContain('Blinka höger (R)')
+  expect(overtakingCue(frames[d.enteredAt!],key,'en')).not.toContain('select P')
+  expect(overtakingCue(frames.at(-2)!,key,'en')).toContain('select P (P5)')
+  const labels=peltotieReplay(state,peltotieGuide(frames,'en',record.inputs)!.observations,[],'en').labels
   expect(labels.get(d.enteredAt!)).toContain('Car in the rest area')
   expect(labels.get(state.tick)).toContain('Parked to rest')
-  expect(reconstruct(record).at(-1)).toEqual(state)
+  expect(frames.at(-1)).toEqual(state)
   const {state:unsignaled}=drive('fatigue',s=>({...park(s),signal:undefined}))
   expect(unsignaled.events.map(e=>e.rule)).toEqual(['restSignal'])
   const {state:inLane}=drive('fatigue',s=>({brake:true,selectGear:s.speed===0?'P':undefined}),900)

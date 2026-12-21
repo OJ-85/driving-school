@@ -237,9 +237,23 @@ for(const [kind,grade] of [['phone',2],['passenger',3]] as const) {
 }
 
 it('checks the rest-area indicator before crossing the road edge',()=>{
-  const {at,before,end}=pair('fatigue','restSignal',3,park,s=>({...park(s),signal:undefined}))
+  const {at,before,end,cleanFrames,cleanInputs,faultFrames,faultInputs}=pair('fatigue','restSignal',3,park,s=>({...park(s),signal:undefined}))
   expect(before.x).toBeLessThanOrEqual(map.roadHalfWidth)
   expect(at.x).toBeGreaterThan(map.roadHalfWidth)
+  for(const [frames,inputs] of [[cleanFrames,cleanInputs],[faultFrames,faultInputs]] as const){
+    const guide=peltotieGuide(frames,'en',inputs)!
+    const edge=guide.observations.find(m=>m.key.startsWith('rest-edge-'))!
+    expect(edge.tick).toBe(at.tick)
+    expect(guide.observations.find(m=>m.key==='rest-area')!.tick).toBeGreaterThan(edge.tick)
+    expect(guide.describe(frames[edge.tick]).reading).toContain('Car not fully')
+    expect(guide.describe(frames[edge.tick]).reading).toContain(frames===cleanFrames ? 'indicator on before' : 'indicator off before')
+  }
+  // A signal first switched on in the crossing frame is already late.
+  const late=drive('fatigue',s=>({...park(s),signal:s.tick===at.tick-1?'right':undefined}))
+  expect(late.state.events).toEqual([{tick:at.tick,rule:'restSignal'}])
+  const frames=reconstruct(late.record) as OvertakingState[]
+  expect(frames[at.tick].signal).toBe('right')
+  expect(peltotieGuide(frames,'en',late.record.inputs)!.describe(frames[at.tick]).reading).toContain('indicator off before')
   expect(end).toMatchObject({outcome:'finished',gear:'P',speed:0})
 })
 

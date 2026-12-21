@@ -39,7 +39,7 @@ import { besideTrafficPath, departureConflict, departureTrafficPosition, type De
 import { secondCarText } from '../content/second-car-text'
 import { overtaking, secondCarId,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
-import { followingMotion, passPreparation, passingMotion, passPedal, passSteering } from '../sim/peltotie-guidance'
+import { followingMotion, passPreparation, passingMotion, passPedal, passSteering, restMotion } from '../sim/peltotie-guidance'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { entryCheck, entryPedal, entryTraffic, ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
@@ -385,9 +385,6 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   const road = peltotieText[language]
   const city = cityCueText[language]
   const d = s.distraction
-  if (d?.kind==='fatigue' && s.tick>=d.cueTick) {
-    return s.x>overtaking.map.roadHalfWidth+1 ? road.park(key('park',language)) : road.pullOver(key('signalRight',language))
-  }
   if (d?.engagedAt != null && d.returnedAt===null) return road.distracted
   const direct=steering==='direct'
   const steerCue=(steer:number)=>direct && steer
@@ -395,6 +392,17 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
     : ruralSteeringCue(steer,key,language)
   const pedalCue=(action:ReturnType<typeof followingMotion>['action'])=>action==='gas'
     ? copy.accelerate(key('gas',language)) : action==='coast' ? city.coast : copy.slow(key('brake',language))
+  if (d?.kind==='fatigue' && s.tick>=d.cueTick) {
+    const {action,steer,signal,missed,before}=restMotion(s,direct)
+    if (action==='park') return s.gear==='P' ? road.parked : driveGearCue(language,key,'P')
+    if (missed) return road.missed(key('retry',language))
+    if (s.gear!=='D') return s.speed ? city.brake(key('brake',language)) : driveGearCue(language,key)
+    if (s.parkingBrake) return city.releaseHandbrake(key('parkingBrake',language))
+    if (action==='stop') return steerCue(steer)+' '+city.brake(key('brake',language))
+    const pedal=pedalCue(action)+' '
+    if (signal) return pedal+(s.hazardsSince!=null ? city.hazards(key('hazardLights',language)) : road.restSignal(key('signalRight',language)))
+    return steerCue(steer)+' '+pedal+(before>0 ? road.approach(Math.ceil(before)) : road.enter)
+  }
   if (!s.solid && (s.passed || s.phase!=='home')) {
     const {stage,action,rear,target}=passingMotion(s,direct)
     const steer=passSteering(s,stage!=='returning' && stage!=='passed',direct)

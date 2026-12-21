@@ -192,6 +192,8 @@ Peltotien, Rantaväylän ja Koulukadun uusinnassa näet punaisen viivan oman aut
 
 Peltotien uusinnassa **Pienin väli jarrutuksessa** vie hetkeen, jolloin puskurit olivat lähimpänä toisiaan edellä ajavan jarruvalojen palaessa. Vertaa reaktioaikaa ja ajonopeuksia. Puhelin- ja matkustajaharjoituksissa keltainen viiva näyttää, kuinka pitkän matkan ajoit lukiessasi. Väsymysharjoituksessa tarkista, milloin koko auto oli levähdyspaikalla, milloin se pysähtyi ja milloin valitsit P-vaihteen.
 
+**Väsymys maantiellä** -harjoituksessa opettaja neuvoo hidastamaan ja näyttämään oikeaa vilkkua, kun silmäluomet alkavat painua. Kun kaikki huomautukset ovat käytössä, näet jäljellä olevan matkan levähdyspaikalle sekä ohjaus- ja poljinohjeet. Jos tilaa ei enää riitä, voit aloittaa harjoituksen uudelleen tekstityksessä näkyvällä näppäimellä. Kun koko auto on levähdyspaikalla ja pysähdyksissä, pidä jarru pohjassa ja valitse P. Uusinnan kohdassa **Auton keskikohta ylitti ajoradan reunan** voit tarkistaa, oliko oikea vilkku päällä jo ennen ylitystä. Seuraavasta levähdyspaikan merkinnästä näet, milloin myös auton takakulma oli poissa ajoradalta.
+
 Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltotiellä. Palaute näyttää etäisyyden puskureiden välillä jarruvalojen syttyessä. Uusinnan havaintovalikosta voit verrata sitä hetkeä omaan jarrutukseesi. Riskiklipissä **Edellä ajavan jarruvalot** seuraa sinisen auton takavaloja. Merkitse havainto, kun valot kirkastuvat. Voit tarkistaa alkamiskohdan siirtämällä aikajanaa jarrutuksen molemmin puolin.
 
 Edellä ajavan auton himmeät punaiset takavalot kirkastuvat jarrutuksessa. Samalla takalasissa syttyy lisäjarruvalo. Oranssi suuntavalo näkyy punaisen valon vieressä myös auton jarruttaessa.
