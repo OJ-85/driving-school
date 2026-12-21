@@ -10,6 +10,7 @@ const el = (id: string) => document.getElementById(id)!
 const picker = el('report-language') as HTMLSelectElement
 const refresh = el('refresh-report')
 const back = el('report-back')
+const practicePlan = el('report-practice-plan') as HTMLButtonElement
 const planPicker = el('report-plan') as HTMLSelectElement
 const driveButtons = new Map<HTMLButtonElement, RecentDrive>()
 let source: HTMLButtonElement | undefined
@@ -49,7 +50,7 @@ async function render() {
     back.hidden = true
     source = undefined
   }
-  back.textContent = copy.backToDrives
+  back.textContent = source === practicePlan ? copy.backToPractice : copy.backToDrives
   refresh.hidden = !code
   refresh.textContent = copy.refresh
   // Native disabled blurs the refresh button during every request.
@@ -82,7 +83,9 @@ async function render() {
   const focusedDrive = sameReport && active instanceof HTMLButtonElement ? uniqueDrive(active) : undefined
   const previous = sameReport && source ? uniqueDrive(source) : undefined
   driveButtons.clear()
-  source = undefined
+  if (source !== practicePlan) source = undefined
+  renderPractice(code ? undefined : data?.recommendation, language)
+  if (active === practicePlan && (!sameReport || practicePlan.hidden)) el('report-status').focus()
   el('report').hidden = !data
   el('report-help').hidden = !!data
   if (!data) {
@@ -127,7 +130,7 @@ async function render() {
   el('report-exam').textContent = data.exam ? copy.exam(data.exam.passed, data.exam.kind === 'full', date.format(data.exam.ended), data.exam.attempts) : copy.noExam
   const recent = data.recent ?? []
   renderRecent(recent, language)
-  if (!recent.length) back.hidden = true
+  if (!recent.length && source !== practicePlan) back.hidden = true
   if (previous) source = matchDrive(previous)
   if (hadDriveFocus || (active === back && back.hidden)) {
     const fallback = el(recent.length ? 'report-recent-title' : 'report-status')
@@ -135,6 +138,41 @@ async function render() {
     const destination = target ?? fallback
     destination.focus()
   }
+}
+
+function renderPractice(practice: InstructorSnapshot['recommendation'], language: LessonLanguage) {
+  const copy = sharedReportText[language], names = areaLabels[language]
+  const description = el('report-practice')
+  el('report-recommendation').hidden = !practice
+  el('report-recommendation-title').textContent = copy.recommendation
+  description.replaceChildren()
+  practicePlan.hidden = true
+  practicePlan.onclick = null
+  practicePlan.textContent = ''
+  if (practice) {
+    description.append(names[areas[practice.area]] + ' · ', reportTitle(practice, language))
+    const lesson = practice.lesson
+    if (lesson && planLessons.some(plan => plan.number === lesson)) {
+      practicePlan.hidden = false
+      practicePlan.textContent = copy.openPlan(lesson)
+      practicePlan.onclick = () => openPlan(practicePlan, lesson, language)
+    } else if (lesson) description.append(' · ' + copy.lesson(lesson))
+  }
+  if (practicePlan.hidden && source === practicePlan) {
+    source = undefined
+    back.hidden = true
+  }
+}
+
+function openPlan(button: HTMLButtonElement, lesson: number, language: LessonLanguage) {
+  const copy = sharedReportText[language]
+  source = button
+  back.textContent = button === practicePlan ? copy.backToPractice : copy.backToDrives
+  back.hidden = false
+  planPicker.value = String(lesson)
+  renderPlans(language)
+  planPicker.focus({preventScroll:true})
+  el('report-plans').scrollIntoView({block:'start'})
 }
 
 function renderRecent(recent: RecentDrive[], language: LessonLanguage) {
@@ -159,14 +197,7 @@ function renderRecent(recent: RecentDrive[], language: LessonLanguage) {
       button.setAttribute('aria-describedby', title.id + ' ' + when.id)
       button.setAttribute('aria-controls', 'report-plans')
       driveButtons.set(button,drive)
-      button.addEventListener('click', () => {
-        source = button
-        back.hidden = false
-        planPicker.value = String(lesson)
-        renderPlans(language)
-        planPicker.focus({preventScroll:true})
-        el('report-plans').scrollIntoView({block:'start'})
-      })
+      button.addEventListener('click', () => openPlan(button, lesson, language))
       name.append(button)
     } else if (lesson) name.append(' · ' + copy.lesson(lesson))
     row.insertBefore(when, name)
