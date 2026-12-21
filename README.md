@@ -286,7 +286,9 @@ Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatka
 
 Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STOP-risteyksessä, pyöräilijän väistämistä käännyttäessä ja suojatien eteen pysähtyneen auton sivuuttamista. Palautteen lakiviite kertoo myös liikennemerkin tunnuksen, kun vastaus perustuu merkkiin.
 
-Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** palauttaa ajon tauolle neljä sekuntia ennen tapahtumaa tai aivan varhaisessa virheessä ajon alkuun. Valitse **Jatka ajoa** ja kokeile toista ratkaisua. Aiemmat havainnot ja ajolinja säilyvät. Uudesta loppuun ajetusta yrityksestä syntyy oma palaute ja tallenne. Myös edistymisnäkymän tallennetusta harjoitusajosta voi jatkaa näin.
+Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** palauttaa ajon tauolle tavallisesti neljä sekuntia ennen tapahtumaa tai aivan varhaisessa virheessä ajon alkuun. Valitse **Jatka ajoa** ja kokeile toista ratkaisua. Aiemmat havainnot ja ajolinja säilyvät. Uudesta loppuun ajetusta yrityksestä syntyy oma palaute ja tallenne. Myös edistymisnäkymän tallennetusta harjoitusajosta voi jatkaa näin.
+
+Koivulan vapaan ajon ja Kallion reittiajon vilkkuvirheissä harjoitus jatkuu neljä sekuntia ennen käännöksen alkua tai ajon alusta. Voit siis korjata vilkun myös hitaassa käännöksessä. Taukonäkymä kertoo, milloin käännös alkoi ja milloin tapahtuma varmistui. Uusinnan tapahtumarivi vie edelleen risteyksestä poistumiseen, jolloin ajettu suunta varmistui.
 
 Voit käydä **Asetuksissa** ennen kuin jatkat ajoa. Taukonäkymässä säilyvät valitsemasi tapahtuma, ajon jatkokohta ja aika alkuperäiseen virheeseen. Jos vaihdat kieltä, ohje ja tapahtuman nimi näkyvät uudella kielellä, kun käännös on saatavilla. Kun jatkat ajoa, seuraava tauko näyttää tavallisen taukonäkymän.
 

@@ -211,6 +211,50 @@ async root => {
       await field('timeline').waitFor()
       await guide(language)
     }
-    return {actualExit:'Torikatu',lateSignalTick:tick,observationTick,displayed,speedTicks,stopTick,restored:true}
+    // Retry the signal from the archived Swedish replay. The handover belongs
+    // before steering at 771, while the original finding stays at the exit at 863.
+    await field('rule-events').locator('li').filter({hasText:'Du blinkade för sent · Torikatu'})
+      .locator('button[aria-describedby]').evaluate(node=>node.click())
+    for(const [language,expected] of [
+      ['sv',/8,9 s.*Svängen började 4 s senare.*Du blinkade för sent.*14,4 s/],
+      ['fi',/8,9 s.*Käännös alkoi 4 s myöhemmin.*Suuntamerkki tuli liian myöhään.*14,4 s/],
+      ['en',/8\.9 s.*turn began 4 s later.*Turn signal started too late.*14\.4 s/],
+    ]) {
+      if(language!=='sv') {
+        await click('open-settings')
+        await field('settings-language').selectOption(language)
+        await field('settings').evaluate(dialog=>new Promise(resolve=>{
+          dialog.addEventListener('close',()=>resolve(true),{once:true})
+          dialog.querySelector('form[method=dialog] button').click()
+        }))
+      }
+      const description=await field('description').textContent()
+      if(!expected.test(description)) throw Error('Wrong signal retry context '+description)
+    }
+    await click('primary')
+    await page.evaluate(()=>{
+      const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+      window.advanceTurnFrame()
+      const changes=[690,698,705,710,716,745,863,901]
+      for(let t=532;t<=900;) {
+        key('ArrowUp',t%100<18)
+        key('KeyD',t>=745 && t<863)
+        if(t===690 || t===698) key('Digit3',t===690)
+        if(t===698 || t===705) key('KeyX',t===698)
+        if(t===710 || t===716) key('KeyE',t===710)
+        const n=Math.min(8,changes.find(tick=>tick>t)-t,t%100<18 ? 18-t%100 : 100-t%100)
+        window.advanceTurnFrame(n)
+        t+=n
+      }
+      key('ArrowUp',false)
+      document.getElementById('free-finish').click()
+      window.advanceTurnFrame()
+    })
+    await field('retry-summary').filter({hasText:'Retry · Resumed at 8.9 s · 0 new events'}).waitFor()
+    await click('review')
+    if(await field('timeline').inputValue()!=='531') throw Error('Wrong turn retry handover')
+    const exit=page.locator('button[data-moment="exit-863"]')
+    if(!(await exit.textContent()).includes('Torikatu')) throw Error('The corrected drive missed the original exit')
+    return {actualExit:'Torikatu',lateSignalTick:tick,observationTick,displayed,speedTicks,stopTick,restored:true,signalRetry:531}
   } finally { await ctx.close() }
 }

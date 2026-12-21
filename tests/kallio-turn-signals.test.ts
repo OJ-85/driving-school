@@ -2,9 +2,10 @@ import { expect, it } from 'vitest'
 import { plannedKallioId } from '../src/content/kallio-route-drive'
 import { freeSignalText } from '../src/content/free-driving'
 import { assess } from '../src/learning/assessment'
+import { retryTurnStart } from '../src/learning/turn-retry'
 import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { newRecording, reconstruct, retryBeforeEvent } from '../src/sim/replay'
 import { kallioGuide } from '../src/view/kallio-guide'
 import type { Input, Signal } from '../src/sim/vehicle'
 import { controllerDrive } from './kallio-controller'
@@ -36,6 +37,10 @@ it.each([
     if (lead!==undefined) expect(report.events[0].tip).toContain((Math.abs(lead)/60).toLocaleString(language,{maximumFractionDigits:2})+' s')
   }
   const record=recording(frames,state.tick)
+  const [entry]=assess(state,'sv').events
+  const start=retryTurnStart(record,state,entry,'sv')
+  expect(start).toBe(1383)
+  expect(retryBeforeEvent(record,start!).state.tick).toBe(1143)
   const guide=kallioGuide(reconstruct(record),'en',record.inputs)!
   const signal=guide.checks.find(m=>m.key==='signal-'+event.started)!
   if(fault==='missing') expect(signal).toMatchObject({missing:'Missing'})

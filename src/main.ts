@@ -988,7 +988,10 @@ function show(next: Mode, preloadPhysics = true) {
     const seconds=(ticks:number)=>(ticks/HZ).toLocaleString(language,{maximumFractionDigits:1})
     el('title').lang = el('description').lang = language
     el('title').textContent = copy.retry
-    el('description').textContent = copy.retryCue(seconds(state.tick),retryPrompt.titles[language],seconds(retryPrompt.tick-state.tick))
+    const {tick,turnStart,titles}=retryPrompt
+    el('description').textContent = turnStart===undefined
+      ? copy.retryCue(seconds(state.tick),titles[language],seconds(tick-state.tick))
+      : copy.retryTurnCue(seconds(state.tick),titles[language],seconds(turnStart-state.tick),seconds(tick))
   }
   if (preloadPhysics) void preparePhysics()
 }
@@ -1281,7 +1284,7 @@ function retryPractice(source:Recording, prompt:RetryPrompt) {
   }
   developerView?.reset()
   live.pitch = 0
-  const retry = retryBeforeEvent(source,prompt.tick,(frame,previousSpeed)=>{
+  const retry = retryBeforeEvent(source,prompt.turnStart ?? prompt.tick,(frame,previousSpeed)=>{
     live.pitch = nextPitch(live.pitch, previousSpeed, frame.speed)
     developerView?.capture(frame)
   })

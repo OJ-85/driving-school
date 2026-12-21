@@ -49,6 +49,7 @@ export const assessmentText = {
     inspectionRule: 'Lähtötarkastus jäi kesken',
     inspectionTip: (items:string) => `Tarkista ennen lähtöä vielä ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `Ajo odottaa kohdassa ${start} s. Alkuperäinen tapahtuma ”${title}” oli ${lead} s myöhemmin.`,
+    retryTurnCue: (start:string, title:string, lead:string, exit:string) => `Ajo odottaa kohdassa ${start} s. Käännös alkoi ${lead} s myöhemmin. Tapahtuma ”${title}” varmistui kohdassa ${exit} s.`,
     areas: areaLabels.fi,
     severity: {
       'vaaratilanne': 'vaaratilanne',
@@ -105,6 +106,7 @@ export const assessmentText = {
     inspectionRule: 'Kontrollen före start blev ofullständig',
     inspectionTip: (items:string) => `Kontrollera även följande före start: ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `Körningen är pausad vid ${start} s. Händelsen ”${title}” inträffade ${lead} s senare.`,
+    retryTurnCue: (start:string, title:string, lead:string, exit:string) => `Körningen är pausad vid ${start} s. Svängen började ${lead} s senare. Händelsen ”${title}” bekräftades vid ${exit} s.`,
     areas: areaLabels.sv,
     severity: {
       'vaaratilanne': 'farlig situation',
@@ -161,6 +163,7 @@ export const assessmentText = {
     inspectionRule: 'Pre-drive inspection incomplete',
     inspectionTip: (items:string) => `Before moving off, check the following: ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `The drive is paused at ${start} s. The event “${title}” occurred ${lead} s later.`,
+    retryTurnCue: (start:string, title:string, lead:string, exit:string) => `The drive is paused at ${start} s. The turn began ${lead} s later. The event “${title}” was confirmed at ${exit} s.`,
     areas: areaLabels.en,
     severity: {
       'vaaratilanne': 'dangerous situation',
