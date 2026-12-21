@@ -1179,16 +1179,19 @@
       <summary data-sync="title">Oppimisen synkronointi</summary>
       <p data-sync="help"></p>
       <button id="sync-create" data-sync="create" type="button" class="secondary"></button>
-      <p data-sync="secret"></p>
+      <p id="sync-secret" data-sync="secret"></p>
       <label data-sync="code" for="sync-code">Tilikoodi</label>
-      <input id="sync-code" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no">
+      <input id="sync-code" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" aria-describedby="sync-secret">
       <button id="sync-reveal" type="button" class="secondary"></button>
       <button id="sync-merge" data-sync="merge" type="button"></button>
       <button id="sync-delete" data-sync="remove" type="button" class="secondary"></button>
       <fieldset>
         <legend data-sync="instructorHeading"></legend>
         <p data-sync="instructorHelp"></p>
-        <button id="sync-share" data-sync="share" type="button" class="secondary"></button>
+        <p data-sync="instructorDrives"></p>
+        <p data-sync="instructorExam"></p>
+        <p id="sync-sharing" data-sync="instructorSharing"></p>
+        <button id="sync-share" data-sync="share" type="button" class="secondary" aria-describedby="sync-sharing"></button>
         <button id="sync-revoke" data-sync="revoke" type="button" class="secondary"></button>
         <div id="sync-share-result" hidden>
           <label for="sync-share-url" data-sync="linkLabel"></label>
@@ -1197,7 +1200,7 @@
           <a id="sync-preview" data-sync="preview" target="_blank" rel="noopener noreferrer"></a>
         </div>
       </fieldset>
-      <p id="sync-status" role="status"></p>
+      <p id="sync-status" role="status" tabindex="-1"></p>
     </details>
     <details id="data-panel" name="settings-panel">
       <summary>Omat tiedot</summary>
