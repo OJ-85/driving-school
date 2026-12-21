@@ -23,7 +23,7 @@
     "test:review": "npm run review:theory && node --import tsx tests/instructor-review.mjs",
     "test:browser": "node --experimental-sqlite --import tsx tests/compatibility.mjs",
     "test:smoke": "node scripts/browser-smoke.mjs",
-    "test:release": "node --import tsx scripts/verify-local.ts",
+    "test:release": "node --import tsx scripts/verify-local.ts --release",
     "test:startup": "node --import tsx scripts/verify-local.ts --startup",
     "test:exam": "node --import tsx scripts/verify-local.ts --exam",
     "test:full-exam": "node --import tsx scripts/verify-local.ts --full-exam",
@@ -32,7 +32,8 @@
     "test:playtest": "node --import tsx scripts/verify-local.ts --playtest",
     "playtest": "node --import tsx scripts/playtest.ts",
     "test:gpu": "node --import tsx scripts/check-gpu.mjs",
-    "verify:local": "npm run lint && npm test -- --maxWorkers=3 && npm run release:local && npm run test:startup && npm run test:release && npm run test:smoke --",
+    "verify:browsers": "node scripts/verify-browsers.mjs",
+    "verify:local": "npm run lint && npm test -- --maxWorkers=3 && npm run release:local && npm run verify:browsers --",
     "golden:update": "node --import tsx scripts/update-golden-replays.mjs",
     "build": "npm run typecheck && vite build",
     "release:local": "npm run build -- --base=./ && node --import tsx scripts/package-local.ts"

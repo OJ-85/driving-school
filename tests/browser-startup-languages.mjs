@@ -7,12 +7,18 @@ const labels={
 }
 
 export default async function startupLanguages(root,base) {
-  const context=await root.context().browser().newContext({serviceWorkers:'block',viewport:{width:320,height:680}})
-  try {
+  const browser=root.context().browser()
+  const options={serviceWorkers:'block',viewport:{width:320,height:680}}
+  const errors=[]
+  let context=await browser.newContext(options)
+  async function newPage() {
     const page=await context.newPage()
     page.setDefaultTimeout(15000)
-    const errors=[]
     page.on('pageerror',error=>errors.push(error.message))
+    return page
+  }
+  try {
+    let page=await newPage()
     const by=id=>page.locator('#'+id)
     const checkLanguage=async language=>{
       assert.equal(await page.locator('html').getAttribute('lang'),language)
@@ -28,23 +34,31 @@ export default async function startupLanguages(root,base) {
     }
     await page.goto(base)
     await checkMenu('fi')
-    for (const [language,asset] of [['sv','index'],['en','main'],['fi','index']]) {
+    for (const [language,asset] of [['sv','index'],['en','main'],['sv','three'],['fi','index']]) {
       await by('open-settings').click()
       await by('settings-language').selectOption(language)
       await page.keyboard.press('Escape')
       await checkMenu(language)
+      // Keep the learner's actual settings, but start without any loaded modules.
+      const storageState=await context.storageState()
+      await context.close()
+      context=await browser.newContext({...options,storageState})
+      page=await newPage()
       // Hold the real production module until the first paint has been checked.
       let hold
-      const held=new Promise(resolve=>{hold=resolve})
+      const held=new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('Missing startup request for '+asset)),15000)
+        hold=route=>{clearTimeout(timer);resolve(route)}
+      })
       await page.route('**/assets/'+asset+'-*.js',route=>hold(route),{times:1})
-      await page.reload({waitUntil:'commit'})
-      const route=await held
+      const [,route]=await Promise.all([page.goto(base,{waitUntil:'commit'}),held])
       const [,loading,progress,error,retry]=labels[language]
       await page.getByRole('progressbar',{name:progress,exact:true}).waitFor()
       assert.equal(await by('startup').getAttribute('aria-label'),loading)
       await checkLanguage(language)
       assert.ok(await by('primary').isHidden())
-      await route.abort()
+      if (asset==='three') await route.fulfill({status:503,body:'Unavailable'})
+      else await route.abort()
       await page.getByText(error,{exact:true}).waitFor()
       const link=page.getByRole('link',{name:retry,exact:true})
       await link.focus()
@@ -55,6 +69,6 @@ export default async function startupLanguages(root,base) {
     await page.reload()
     await checkMenu('fi')
     assert.deepEqual(errors,[])
-    return {entryFailure:true,gameFailure:true,languages:Object.keys(labels)}
+    return {entryFailure:true,gameFailure:true,dependencyFailure:true,languages:Object.keys(labels)}
   } finally { await context.close() }
 }

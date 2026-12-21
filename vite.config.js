@@ -29,6 +29,15 @@ export default defineConfig({
     } : undefined,
   },
   build: {
+    modulePreload: {
+      resolveDependencies(filename, deps, { hostType }) {
+        // WebKit can reuse a failed modulepreload even after the learner reloads.
+        // Let the game import fetch its JS graph and keep the stylesheet preload.
+        return hostType === 'js' && /(^|\/)main-[\w-]+\.js$/.test(filename)
+          ? deps.filter(dep => !dep.endsWith('.js'))
+          : deps
+      },
+    },
     rollupOptions: {
       input: { index: 'index.html', instructor: 'opettaja.html' },
       // three.js changes far less often than the game: a separate chunk stays cached across game updates.
