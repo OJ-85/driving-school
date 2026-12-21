@@ -32,14 +32,14 @@ export function createRoadCaptions(enabled: () => boolean) {
   const strip = document.getElementById('road-caption')!
   const speakerTag = strip.querySelector<HTMLElement>('.speaker')!
   const line = strip.querySelector<HTMLElement>('.caption-text')!
-  const action = strip.querySelector<HTMLElement>('.track-action')!
+  const action = strip.querySelector<HTMLElement>('.drive-action')!
   const siren = document.getElementById('siren-direction')!
   let shown: DrivingSpeech | undefined, until = -1, spokenUntil = -1
   return {
-    say(cue: DrivingSpeech | undefined, tick: number, language: LessonLanguage, hint?: string, trackAction='') {
-      // The slippery track starts in motion. Keep steering and pedals visible
+    say(cue: DrivingSpeech | undefined, tick: number, language: LessonLanguage, hint?: string, driveAction='') {
+      // Keep time-sensitive controls visible on moving starts,
       // even during the instructor's opening line and its reading time.
-      if (action.textContent!==trackAction) action.textContent=trackAction
+      if (action.textContent!==driveAction) action.textContent=driveAction
       if (cue && cue.recording === shown?.recording && cue.approach === shown.approach && cue.text === shown.text && strip.lang === language) return
       shown = cue
       // Give a spoken line its reading time before returning to the visual driving instructions.
