@@ -46,7 +46,7 @@ import { nightGuidance } from './view/night-coaching'
 import { crossingAction } from './view/crossing-coaching'
 import { brakingGuidance } from './view/braking-coaching'
 import { snowbankGuidance } from './view/snowbank-coaching'
-import { manualGuidance, shiftHint } from './view/launch-coaching'
+import { shiftHint } from './view/launch-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -65,7 +65,7 @@ import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
 import { residentialCueText } from './content/residential-cue-text'
-import { handlingCue, rejectedGearCue, reverseCornerGuidance, riskTrackAction, threePointGuidance } from './view/handling-cues'
+import { handlingCue, handlingGuidance, rejectedGearCue, riskTrackAction } from './view/handling-cues'
 import { clearedBypass } from './sim/risk-track-guidance'
 import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
@@ -1941,16 +1941,9 @@ function drawFrame(time: number) {
         driveAction=guidance?.action
         if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
         if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
-          if (state.braking) {
-            const cue=brakingCue(state.braking,language)
-            drivingHint=cue.hint
-            driveAction=cue.action
-          } else if (state.manual || state.turn || state.variant==='reverseCorner') {
-            const guide=state.turn ? threePointGuidance : state.manual ? manualGuidance : reverseCornerGuidance
-            const cue=guide(state,language,controls.label)
-            drivingHint=cue.hint
-            driveAction=cue.action
-          } else driveAction=riskTrackAction(state,language,controls.label,direct)
+          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label)
+          drivingHint=cue?.hint
+          driveAction=cue?.action ?? riskTrackAction(state,language,controls.label,direct)
         }
       }
       drivingHint ??= drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
