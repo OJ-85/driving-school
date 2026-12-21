@@ -6,7 +6,7 @@ import { HZ } from '../sim/vehicle'
 export { hazardClips, clipPassKey, type HazardClip } from './hazard-catalog'
 
 // Cue points are authored on the source drive's 60 Hz clock, including any trimmed lead-in.
-export function clipFrames(clip: HazardClip) {
+export function clipRecording(clip: HazardClip) {
   if (!supportedReplayVersion(clip.version)) throw Error('Tuntematon klippiversio.')
   const record: Recording = {version:clip.version,scenarioId:clip.scenarioId,seed:clip.seed,inputs:[]}
   for (const {ticks,...controls} of clip.runs) {
@@ -14,6 +14,11 @@ export function clipFrames(clip: HazardClip) {
     const input = checkedInput(controls, 'Riskiklipin '+clip.id+' jakso', true)
     for (let i=0; i<ticks; i++) record.inputs.push(input)
   }
+  return record
+}
+
+export function clipFrames(clip: HazardClip) {
+  const record = clipRecording(clip)
   const frames = reconstruct(record)
   if (![clip.start,clip.onset,clip.deadline].every(Number.isSafeInteger) ||
     !(0 <= clip.start && clip.start < clip.onset && clip.onset <= clip.deadline && clip.deadline < record.inputs.length) ||

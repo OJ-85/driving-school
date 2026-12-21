@@ -1,5 +1,7 @@
 import { beforeAll,describe,expect,it } from 'vitest'
-import { clipFrames,clipReviewRange,clipTiming,hazardClips } from '../src/learning/hazard-clips'
+import { clipFrames,clipRecording,clipReviewRange,clipTiming,hazardClips } from '../src/learning/hazard-clips'
+import { packReplay } from '../src/learning/history'
+import { playRecording } from '../src/sim/headless'
 import { hazardClipTranslations } from '../src/content/hazard-clip-text'
 import { sectionLabel } from '../src/content/law-reviews'
 import { viewObscured } from '../src/sim/condensation'
@@ -526,6 +528,13 @@ describe('timed hazard recognition',() => {
     expect(end.speed).toBe(0)
     expect(end.lead.speed).toBe(0)
     expect(end.events).toEqual([])
+  })
+  it.each(hazardClips)('replays the reported frame of $title on the original drive clock',async clip => {
+    const {onset} = clipTiming(clip,null)
+    const replay = packReplay(clipRecording(clip))
+    const result = await playRecording({replay},clip.start+onset)
+    expect(result.tick).toBe(clip.onset)
+    expect(result.state).toEqual(clipFrames(clip)[onset])
   })
   it.each(hazardClips)('scores the first and last eligible frame of $title on its trimmed clock',clip => {
     const onset = clip.onset-clip.start, last = clip.deadline-clip.start

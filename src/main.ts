@@ -540,7 +540,7 @@ function reportTitles(record: Recording, language: LessonLanguage, examStage = f
   const displayTitle = language === 'fi' ? title : record.authored?.title ?? exerciseTitle(id, language)
   return { title, displayTitle }
 }
-const {dialog: issueDialog, reportQuestion} = createIssueReporter(path.preferredLanguage, language => {
+const {dialog: issueDialog, reportQuestion, reportClip} = createIssueReporter(path.preferredLanguage, language => {
   const copy = issueReportText[language]
   if (mode === 'replay') {
     const run = review.reportContext(language)
@@ -576,7 +576,7 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage)
+const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage,reportClip)
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
