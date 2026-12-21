@@ -4,17 +4,21 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import detour from '../content/detour.json'
 import { pavementContact } from './collisions'
 import { detourRoad, signedRoadFor, type FileVariant } from '../content/road-scenarios'
-import { gazeTarget } from './observation'
+import { gazeTarget, isCheck, turnCheck, type Check, type TurnCheck } from './observation'
 import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export {signposted,detour}
 const hitsClosure = pavementContact([detourRoad.closure!])
 type Rule=keyof typeof signposted.rules | 'closed'
+const signRange=50
+export const signedTurnWindow=12
 export interface SignpostedState extends DriveFrame,Vehicle,Indicators {
   world:'signposted'
   scenarioId:string
   detour?:true
   destination:string
+  checks?:Partial<Record<Check,number>>
+  turning?:boolean
   decisions:ReadonlyArray<{board:number,to:string,tick:number}>
   overLimitTicks:number
   events:ReadonlyArray<{tick:number,rule:Rule}>
@@ -39,6 +43,15 @@ export function missedRouteSign(s:SignpostedState) {
   if (exit) return {number:index+1,direction:exit.direction}
 }
 type Board=ReturnType<typeof signedRoadFor>['boards'][number]
+export function signedChecks(s:SignpostedState,side:'left'|'right') {
+  const seen:Partial<Record<TurnCheck,{gaze:Check,tick:number}>>={}
+  for(const [gaze,tick] of Object.entries(s.checks ?? {})) {
+    if (!isCheck(gaze)) continue
+    const kind=turnCheck(side,gaze)
+    if(kind && tick>(seen[kind]?.tick ?? -1)) seen[kind]={gaze,tick}
+  }
+  return seen
+}
 export function signDistance(car:Pick<Vehicle,'x'|'z'>,board:Board) {
   return (board.x-car.x)*board.incoming.dx+(board.z-car.z)*board.incoming.dz
 }
@@ -49,7 +62,7 @@ export function signedTurn(car:Pick<Vehicle,'heading'|'x'|'z'>,board:Board|undef
   const turn=board ? -board.incoming.dz*sin-board.incoming.dx*cos : sin
   const pastTurn=Math.abs(turn)>0.95
   const approach=board ? (board.incoming.to.x-car.x)*board.incoming.dx+(board.incoming.to.z-car.z)*board.incoming.dz : Infinity
-  const signal=Math.abs(approach)<12 && Math.abs(turn)>0.18 && !pastTurn
+  const signal=Math.abs(approach)<signedTurnWindow && Math.abs(turn)>0.18 && !pastTurn
     ? turn<0 ? 'left' as const : 'right' as const
     : undefined
   return {sin,cos,pastTurn,approach,signal}
@@ -60,7 +73,7 @@ export function signedDriveCue(s:SignpostedState, language: LessonLanguage = 'fi
   const target = copy.destination(s.destination) + ' '
   if (!board) return target + copy.continueRoad
   const distance=signDistance(s,board)
-  if (distance>50) return target + copy.followSigns
+  if (distance>signRange) return target + copy.followSigns
   if (s.detour) {
     const exit=board.choices.find(c=>c.destinations.includes(s.destination))!
     return target + copy.detour + ': ' + s.destination + ' ' + copy.directions[exit.direction] + '.'
@@ -75,7 +88,7 @@ export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState
   const triggers=prev.detour ? detour.triggers : signposted.triggers
   const board=signpostedRoad.boards[prev.decisions.length]
   const {sin,cos,pastTurn,approach,signal}=signedTurn(car,board)
-  const betweenTurns=prev.detour && prev.decisions.length>0 && approach>12
+  const betweenTurns=prev.detour && prev.decisions.length>0 && approach>signedTurnWindow
   const lights=indicators(prev,input.signal,car.steering,pastTurn || betweenTurns)
   let {events,decisions}=prev
   let outcome:SignpostedState['outcome']='driving'
@@ -85,7 +98,7 @@ export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState
   if (board) {
     const node=board.incoming.to, dx=car.x-node.x, dz=car.z-node.z
     const lateral=dz*board.incoming.dx-dx*board.incoming.dz
-    if (approach>12 && lateral<0 && board.incoming.dx*sin-board.incoming.dz*cos>0.7) record('lane')
+    if (approach>signedTurnWindow && lateral<0 && board.incoming.dx*sin-board.incoming.dz*cos>0.7) record('lane')
     if (signal && prev.signal!==signal) record('signal')
     for (const choice of board.choices) {
       const {lane}=choice, distance=dx*lane.dx+dz*lane.dz, lateral=dz*lane.dx-dx*lane.dz
@@ -115,5 +128,13 @@ export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState
     if((car.x-node.x)*lane.dx+(car.z-node.z)*lane.dz>=triggers.finishDistance) outcome='finished'
   }
   if(outcome==='driving' && tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
-  return {...prev,...car,...lights,events,decisions,tick,outcome,overLimitTicks,gaze:gazeTarget(input),eventTick:events[0]?.tick??null}
+  // Only a new gaze while this sign is available counts. Freeze the evidence
+  // before the first graded turn frame, including when a check starts on that tick.
+  const gaze=gazeTarget(input)
+  const approaching=board && decisions===prev.decisions
+  const turning=!!approaching && (!!prev.turning || !!signal)
+  let checks=approaching ? prev.checks : undefined
+  if (approaching && !turning && gaze!==prev.gaze && isCheck(gaze) && signDistance(car,board)<=signRange)
+    checks={...checks,[gaze]:tick}
+  return {...prev,...car,...lights,events,decisions,tick,outcome,overLimitTicks,gaze,checks,turning,eventTick:events[0]?.tick??null}
 }

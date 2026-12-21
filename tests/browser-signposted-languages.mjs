@@ -16,9 +16,16 @@ export default async function signpostedLanguages(page,base) {
   const click=id=>by(id).evaluate(node=>node.click())
   const text=id=>by(id).textContent()
   const ready=()=>page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
-  async function language(value) {
+  async function language(value,level='all') {
     await click('open-settings')
     await by('settings-language').selectOption(value)
+    await page.locator('summary[data-media-text="instructor"]').evaluate(n=>{if(!n.parentElement.open)n.click()})
+    await by('instructor-level').selectOption(level)
+    if(value==='en') {
+      await page.locator('#keyboard-panel summary').evaluate(n=>{if(!n.parentElement.open)n.click()})
+      const keys={signalLeft:'N',signalRight:'O','mirror-left':'M','mirror-right':'Y','shoulder-left':'U','shoulder-right':'P'}
+      for(const [action,key] of Object.entries(keys)) await by('binding-'+action).selectOption('Key'+key)
+    }
     await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
   }
   async function drive(route,turns) {
@@ -27,7 +34,7 @@ export default async function signpostedLanguages(page,base) {
     const cues=await page.evaluate(({route,turns})=>{
       const detour=route==='detour-koskela',brake=detour?18:41,duration=detour?105:94
       const get=id=>document.getElementById(id)
-      const held=new Set(),seen=new Set()
+      const held=new Set(),seen=new Set(),tips=new Set()
       const gl=document.querySelector('canvas').getContext('webgl2')
       function key(code,on) {
         if (held.has(code)===on) return
@@ -37,14 +44,21 @@ export default async function signpostedLanguages(page,base) {
       }
       function inputs(t) {
         const steer=turns.find(([start])=>t>=start && t<start+duration)?.[1]
-        const signal=turns.find(([start])=>t===start-28)?.[1]
-        return [t<brake,t>=brake && t%52<9,steer==='L',steer==='R',signal==='L',signal==='R']
+        const side=offset=>turns.find(([start])=>t===start-offset)?.[1]
+        const signal=side(170),mirror=side(144),shoulder=side(107)
+        return [t<brake,t>=brake && t%52<9,steer==='L',steer==='R',signal==='L',signal==='R',
+          mirror==='L',mirror==='R',shoulder==='L',shoulder==='R']
       }
-      const codes=['ArrowDown','ArrowUp','KeyA','KeyD','KeyZ','KeyX']
+      const codes=['ArrowDown','ArrowUp','KeyA','KeyD','KeyN','KeyO','KeyM','KeyY','KeyU','KeyP']
       get('primary').click()
       window.advance()
       for (let t=0,frame=0;t<4050 && get('review').hidden;frame++) {
         seen.add(get('description').textContent)
+        const tip=get('sign-preparation')
+        if(!tip.hidden) {
+          if(tip.lang!==(detour?'en':'sv')) throw Error('Wrong practice language')
+          tips.add(tip.textContent)
+        }
         const keys=inputs(t)
         codes.forEach((code,i)=>key(code,keys[i]))
         // Batch unchanged inputs while preserving single-tick indicator presses.
@@ -56,9 +70,10 @@ export default async function signpostedLanguages(page,base) {
       }
       for (const code of held) key(code,false)
       if (gl.isContextLost()) throw Error('WebGL context lost during '+route)
-      return [...seen].join(' ')
+      return {boards:[...seen].join(' '),tips:[...tips].join(' ')}
     },{route,turns})
     assert.ok(await by('review').isVisible(),route+' did not finish')
+    assert.ok(await by('sign-preparation').isHidden())
     return cues
   }
   const path=id=>by(id).getAttribute('d')
@@ -83,11 +98,16 @@ export default async function signpostedLanguages(page,base) {
       if(i===1 && language==='en') await screenshot('board')
       const turn=await jump('turn-'+i)
       assert.ok(turn>sign && turn<tick)
-      assert.match(await text('shared-reading'),language==='en'?/Indicator before turn/:/Blinkers före svängen/)
+      const reading=await text('shared-reading')
+      assert.match(reading,language==='en'?/Indicator before turn/:/Blinkers före svängen/)
+      const mirror=await jump('mirror-'+i),shoulder=await jump('shoulder-'+i)
+      assert.ok(sign<mirror && mirror<shoulder && shoulder<turn)
+      const seconds=tick=>((turn-tick)/60).toLocaleString(language,{maximumFractionDigits:2})+' s'
+      for(const tick of [mirror-26,mirror,shoulder]) assert.ok(reading.includes(seconds(tick)),reading)
       assert.ok(await by('junction-paths').isVisible() && await path('signposted-arrow') && await path('trace-player-past'))
       if(i===2) await screenshot(language)
       assert.equal(await jump('decision-'+i),tick)
-      marks.push(sign,turn,tick)
+      marks.push(sign,mirror,shoulder,turn,tick)
     }
     assert.ok(await jump('arrival')>ticks.at(-1))
     await jump('brake-1')
@@ -112,7 +132,8 @@ export default async function signpostedLanguages(page,base) {
   await ready()
   await language('en')
   const detour=await drive('detour-koskela',[[720,'R'],[1544,'L'],[2590,'L'],[3414,'R']])
-  assert.match(detour,/Yellow diversion sign: Koskela right.*Yellow diversion sign: Koskela left/)
+  assert.match(detour.boards,/Yellow diversion sign: Koskela right.*Yellow diversion sign: Koskela left/)
+  for(const key of ['left N','right O','(M)','(Y)','(U)','(P)','path is clear']) assert.ok(detour.tips.includes(key),detour.tips)
   assert.equal(await text('feedback-title'),'You rejoined Järvitie after the diversion',await text('rule-events'))
   await click('review')
   const ticks=await choices(['right','left','left','right'].map((dir,i)=>'Junction '+(i+1)+': Koskela '+dir))
@@ -135,10 +156,23 @@ export default async function signpostedLanguages(page,base) {
 
   await page.reload()
   await ready()
-  assert.match(await drive('signposted-rantala',[[1201,'R']]),/Koskela och Rantala rakt fram · Kumpula till höger/)
+  for(const level of ['serious','off']) {
+    await language('sv',level)
+    const quiet=await drive('signposted-rantala',[[1201,'R']])
+    assert.match(quiet.boards,/Koskela och Rantala rakt fram · Kumpula till höger/)
+    assert.equal(quiet.tips,'')
+    await page.reload()
+    await ready()
+  }
+  await language('sv')
+  const missed=await drive('signposted-rantala',[[1201,'R']])
+  assert.match(missed.boards,/Koskela och Rantala rakt fram · Kumpula till höger/)
+  assert.match(missed.tips,/höger sidospegel \(Y\).*höger axel \(P\)/)
   assert.equal(await text('feedback-tip'),'I korsning 1 pekade pilen mot Rantala rakt fram.')
   await click('review')
   const [wrong]=await choices(['Korsning 1: Kumpula till höger'])
+  await jump('turn-0')
+  assert.match(await text('shared-reading'),/Höger sidospegel.*\s+Före svängen · Över höger axel/)
   await page.setViewportSize({width:390,height:844})
   assert.equal(await jump('direction'),wrong)
   assert.equal(await path('signposted-closure'),'')
@@ -147,4 +181,5 @@ export default async function signpostedLanguages(page,base) {
   await screenshot('wrong')
   await by('rule-events').getByRole('button',{name:/Du valde en annan väg/}).evaluate(node=>node.click())
   assert.equal(Number(await by('timeline').inputValue()),wrong)
+  return {marks,wrong,levels:3}
 }

@@ -96,6 +96,7 @@ async (root,{language:requested,controls,prepare}={})=>{
           if(input.cabin) document.querySelector('[data-cabin="'+input.cabin+'"]').click()
           for(let left=ticks;left>0;left-=8){
             window.examStep(Math.min(8,left))
+            if(!el('sign-preparation').hidden) throw Error('A practice hint was shown during the driving test')
             if(signed && el('description').textContent.includes(board)) signs.add(el('description').textContent)
             if(++frames%350===0) await new Promise(resolve=>setTimeout(resolve,0))
           }

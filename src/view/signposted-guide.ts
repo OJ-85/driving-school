@@ -6,8 +6,9 @@ import {schoolZoneText} from '../content/school-zone-text'
 import {signGuideText} from '../content/sign-guide-text'
 import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
-import {currentSignedStreet,signDistance,signedTurn,type SignpostedState} from '../sim/signposted'
-import {bodyPoint,type Input} from '../sim/vehicle'
+import {cockpitGaze} from '../content/cockpit-language'
+import {currentSignedStreet,signDistance,signedChecks,signedTurn,signedTurnWindow,type SignpostedState} from '../sim/signposted'
+import {bodyPoint,HZ,type Input} from '../sim/vehicle'
 import {turnLabels} from './kallio-replay'
 import {brakeLine,startedBraking} from './replay-brake'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
@@ -38,7 +39,10 @@ export function signpostedGuide(frames:readonly Session[],language:LessonLanguag
   }
   const own:Position[]=[]
   const observations:{tick:number,key:string,label:string}[]=[]
-  const turns=new Map<number,{tick:number,prior:string}>()
+  const turns=new Map<number,{tick:number,lines:string[]}>()
+  const checks:{tick:number,key:string,label:string}[]=[]
+  const seconds=new Intl.NumberFormat(language,{maximumFractionDigits:2})
+  let signalSince:number|undefined
   let previous:SignpostedState|undefined
   for(const frame of frames) {
     if(frame.world!=='signposted' || previous?.tick===frame.tick) continue
@@ -53,9 +57,20 @@ export function signpostedGuide(frames:readonly Session[],language:LessonLanguag
       if(startedBraking(inputs,tick)) add('brake-'+tick,pedals.brake)
       const {signal}=signedTurn(frame,board)
       if(signal && !turns.has(i)) {
-        turns.set(i,{tick,prior:controls.signal[previous.signal]})
+        const lead=(start:number)=>' · '+seconds.format((tick-start)/HZ)+' s'
+        const lines=[text.signalAtTurn+' · '+controls.signal[previous.signal]+
+          (previous.signal==='off' || signalSince===undefined ? '' : lead(signalSince))]
+        const seen=signedChecks(previous,signal)
+        for(const kind of ['mirror','shoulder'] as const) {
+          const check=seen[kind]
+          const label=check ? cockpitGaze[language][check.gaze] : text[kind]+' · '+text.missing
+          lines.push(text.before+' · '+label+(check ? lead(check.tick) : ''))
+          if(check) checks.push({tick:check.tick,key:kind+'-'+i,label:junction+' · '+label})
+        }
+        turns.set(i,{tick,lines})
         add('turn-'+i,junction+' · '+controls[signal])
       }
+      if(frame.signal!==previous.signal) signalSince=tick
       const choice=frame.decisions[i]
       if(choice) add('decision-'+i,[junction,text.chosen,actual(i,choice.to)].join(' · '))
       if(frame.outcome==='finished') add('arrival',text.arrival+' · '+frame.destination)
@@ -84,10 +99,10 @@ export function signpostedGuide(frames:readonly Session[],language:LessonLanguag
     if(decision) lines.push(text.chosen+' · '+actual(i,decision.to))
     else if(frame.outcome==='collision') lines.push(text.closure+' · '+boards[0].incoming.street.name)
     else if(approach>0) lines.push(text.distance+' · '+number.format(approach)+' m')
-    if(turn && turn.tick<=frame.tick) lines.push(text.signalAtTurn+' · '+turn.prior)
+    if(turn && turn.tick<=frame.tick) lines.push(...turn.lines)
     lines.push(street.name+' · '+rural.currentLimit(street.limit))
     const message=frame.outcome==='finished' ? text.arrival+' · '+frame.destination :
-      decision || Math.abs(approach)<12 ? text.compare : exits[i].turn ? text.signal : text.straight
+      decision || Math.abs(approach)<signedTurnWindow ? text.compare : exits[i].turn ? text.signal : text.straight
     const speed=frame.speed*3.6
     const above=speed>street.limit && speed<street.limit+.05
     return {message:advice.get(frame.tick)?.join(' ') ?? message,reading:lines.join('\n'),
@@ -108,5 +123,6 @@ export function signpostedGuide(frames:readonly Session[],language:LessonLanguag
     path('signposted-closure',barrier)
     path('signposted-brake',brakeLine(frame,inputs))
   }
-  return {world:'signposted' as const,title:text.title,timeline,observations,describe,project}
+  checks.sort((a,b)=>a.tick-b.tick)
+  return {world:'signposted' as const,title:text.title,timeline,checks,observations,describe,project}
 }

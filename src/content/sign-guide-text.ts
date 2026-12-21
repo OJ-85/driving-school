@@ -6,6 +6,8 @@ export const signGuideText={
     signal:'Tarkista, että näytit vilkkua ennen käännöstä ja sen aikana.',
     straight:'Seuraa määränpäätäsi opasteesta toiseen ja pysy omalla kaistallasi.',
     signalAtTurn:'Vilkku ennen käännöstä',arrival:'Perillä',
+    before:'Ennen käännöstä',mirror:'Peili',shoulder:'Olkatarkistus',missing:'Ei havaintoa',
+    prepare:(left:string,right:string)=>`Jos käännyt, tarkista peili ja näytä vilkkua (vasen ${left}, oikea ${right}).`,
   },
   sv:{
     title:'Vägvisning och vägval',sign:'Vid skylten',
@@ -14,6 +16,8 @@ export const signGuideText={
     signal:'Kontrollera att du blinkade före och under svängen.',
     straight:'Följ skyltarna mot ditt mål och håll dig i ditt körfält.',
     signalAtTurn:'Blinkers före svängen',arrival:'Framme',
+    before:'Före svängen',mirror:'Spegel',shoulder:'Kontroll över axeln',missing:'Ingen kontroll registrerad',
+    prepare:(left:string,right:string)=>`Om du svänger, kontrollera spegeln och blinka (vänster ${left}, höger ${right}).`,
   },
   en:{
     title:'Signs and route choices',sign:'At the sign',
@@ -22,5 +26,7 @@ export const signGuideText={
     signal:'Check that you signalled before and during the turn.',
     straight:'Follow the signs for your destination and stay in your lane.',
     signalAtTurn:'Indicator before turn',arrival:'Destination reached',
+    before:'Before the turn',mirror:'Mirror',shoulder:'Shoulder check',missing:'No check recorded',
+    prepare:(left:string,right:string)=>`If turning, check your mirror and signal (left ${left}, right ${right}).`,
   },
 }
