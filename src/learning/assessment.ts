@@ -651,21 +651,34 @@ function suggestedPractice(s: Session, area: Area, event: RatedEvent) {
   return scenario.id
 }
 
-export function assess(s: Session, language: LessonLanguage = 'fi') {
+// A single incident can generate several findings. Keep the first at the worst severity.
+export function worstFinding(events: readonly RatedEvent[]) {
+  return events.reduce<RatedEvent | undefined>((prior, event) =>
+    !prior || severityGrades[event.severity] < severityGrades[prior.severity] ? event : prior, undefined)
+}
+
+export function weakestScore<T extends { grade: Grade | null, worst?: RatedEvent }>(scores: readonly T[]) {
+  return scores.filter(row => row.worst).sort((a, b) => a.grade! - b.grade!)[0]
+}
+
+export function assess(s: Session, language: LessonLanguage = 'fi', retryFromTick = 0) {
   const events = eventsFor(s, language)
   const skills = completedSkills(s, language)
   // A close call anywhere in the drive outweighs praise: no strength lines next to a hazard (B-35).
   const hazard = events.some(event => event.severity === 'vaaratilanne')
   const scores = areas.map(area => {
     const relevant = events.filter(event => event.area === area)
-    // Keep the first event at the worst severity. A single incident can generate several related rules.
-    const worst = relevant.reduce<RatedEvent | undefined>((prior, event) =>
-      !prior || severityGrades[event.severity] < severityGrades[prior.severity] ? event : prior, undefined)
+    const worst = worstFinding(relevant)
+    if (retryFromTick > 0 && worst && worst.tick <= retryFromTick) {
+      // Resolve the new finding's exercise while the full simulation state is available.
+      const fresh = worstFinding(relevant.filter(event => event.tick > retryFromTick))
+      if (fresh) fresh.practiceId ??= suggestedPractice(s, area, fresh)
+    }
     const strength = worst || hazard ? undefined : skills[area]
     const grade: Grade | null = worst ? severityGrades[worst.severity] : strength ? 5 : null
     return { area, grade, strength, worst, practiceId: worst ? suggestedPractice(s, area, worst) : undefined }
   })
-  const weakest = scores.filter(row => row.worst).sort((a, b) => a.grade! - b.grade!)[0]
+  const weakest = weakestScore(scores)
   return { scores, events, weakest, suggestion: weakest?.practiceId }
 }
 

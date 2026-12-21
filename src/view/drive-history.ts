@@ -1,5 +1,6 @@
 import { freeDriveId, freeText } from '../content/free-driving'
 import { ruleDetail } from './rule-detail'
+import { appendRetryGrade } from './assessment'
 import { showAchievements } from './achievements'
 import { createProgressSharing, sharedPractice } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
@@ -13,7 +14,7 @@ import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { savedTranslatedTask } from './saved-lesson'
 import { savedDriveTitle } from '../learning/saved-drive-title'
-import { attemptEvents, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
+import { attemptEvents, attemptScore, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { keptReplays, readDriveProgress, readReplay, saveDrive } from '../learning/progress'
 import { validSharedDrive } from '../learning/drive-sync'
 import { advanceSession, hasAdjustableTraffic, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
@@ -362,8 +363,20 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const term = document.createElement('dt'), evidence = document.createElement('dd')
       term.textContent = copy.areas[row.area] + (row.grade ? ' · ' + row.grade + '/5' : '')
       const original = report.assessment.scores[i]
-      if (original.worst) findingTitle(evidence,original.worst,language,row.worst?.title)
-      else {
+      if (original.worst) {
+        const score = attemptScore(original, report.assessment.events, report.retryFromTick)
+        if (score === original) findingTitle(evidence,original.worst,language,row.worst?.title)
+        else {
+          const previous = document.createElement('span'), fresh = document.createElement('span')
+          findingTitle(previous,original.worst,language,row.worst?.title)
+          evidence.append(driveHistoryText[language].wholeDrive + ' · ',previous)
+          if (score.worst) {
+            const index = report.assessment.events.indexOf(score.worst)
+            findingTitle(fresh,score.worst,language,assessment.events[index]?.title)
+          }
+          appendRetryGrade(evidence,score,language,fresh)
+        }
+      } else {
         evidence.textContent = row.strength ?? copy.none
         evidence.lang = row.strength && row.strength === original.strength ? 'fi' : language
       }

@@ -183,6 +183,7 @@ const smoke = [
   'tests/browser-free-driving-signals.js?retry=1',
   'tests/browser-retry-instructor.js',
   'tests/browser-retry-context.mjs',
+  'tests/browser-retry-grades.mjs',
   'tests/browser-retry-extras.js',
   'tests/browser-exam-backup.mjs',
   'tests/browser-exam-reflection.mjs',
