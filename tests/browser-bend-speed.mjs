@@ -124,8 +124,13 @@ export default async function bendSpeed(page,base) {
     else assert.equal(cue,'Turn right onto Lehmustie.')
     await click('primary')
     await click('leave')
+    await start('asemanaukio-two-lane')
+    assert.ok(await tip.isHidden())
+    const ring=await text('description')
+    if(setting==='all') assert.match(ring,/close behind.*right mirror \(3\)/)
+    else assert.equal(ring,'Leave from the outer lane onto Puistotie heading north.')
+    await click('primary')
+    await click('leave')
   }
-  await start('asemanaukio-two-lane')
-  assert.ok(await tip.isHidden())
   return {languages:3,levels:3,layouts:4}
 }

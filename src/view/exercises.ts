@@ -22,6 +22,7 @@ import { approachingCar } from './junction-replay'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, oncomingHasPassed, parkedRowMargin, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundaboutNavigation } from '../sim/roundabout-navigation'
+import { followingOuterCar } from '../sim/two-lane-roundabout'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
 import { behindOncomingLine, leftTurnLineDistance, oncomingClearedZ, oncomingDistance, type LeftTurnState } from '../sim/left-turn'
@@ -557,8 +558,18 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
   const copy = residentialCueText[language]
   const route = roundaboutNavigation(s, coach ? key('lookLeft',language) : undefined, language)
   if (!coach) return s.dual && !s.dual.exiting ? route.destination : route.instruction
-  const steer = roundaboutSteering(s)
+  const prep = route.preparation
+  const steer = roundaboutSteering(s, !prep || (prep.ready && s.hazardsSince == null))
   const guide = steer > 0 ? copy.steerRight(key('steerRight', language)) : steer < 0 ? copy.steerLeft(key('steerLeft', language)) : copy.release
+  let check = ''
+  if (prep && s.dual && s.hazardsSince == null) {
+    const controls = cityCueText[language]
+    if (!prep.mirror && (!prep.conflict || s.dual.mirrorAt === null))
+      check = controls.laneMirror(controls.side.right,key('mirror-right',language),s.dual.mirrorAt !== null)
+    else if (!prep.conflict && !prep.shoulder) check = controls.laneShoulder(false,key('shoulder-right',language),s.dual.shoulderAt !== null)
+  }
+  const easeOff = prep ? prep.easeOff : s.dual && !s.dual.exiting && followingOuterCar(s)
+  const pace = easeOff ? copy.twoLane.easeOff(key('gas',language)) : ''
   let signal = ''
   if (route.signal === 'due') {
     if (s.hazardsSince != null) signal = cityCueText[language].hazards(key('hazardLights',language))
@@ -567,7 +578,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
   } else if (route.signal === 'early' && s.signal === 'right') {
     signal = copy.earlyRightSignal(key('signalRight',language))
   }
-  return [guide,route.instruction,signal].filter(Boolean).join(' ')
+  return [guide,route.instruction,pace,check,signal].filter(Boolean).join(' ')
 }
 
 export function hasTranslatedStreetPractice(world:string | undefined) {
