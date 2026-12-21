@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Vähemmän piirtokutsuja rakennuksille ja puille (3.2, 16.3 ja 16.4).** Yhtenäisen väriset, varjoa heittävät maiseman osat käyttävät yhteistä materiaalia ja kärkikohtaisia värejä. Tuulessa liikkuvat latvukset piirretään omana ryhmänään. Harjoituskentän peilien varjostimet valmistellaan ennen liikkeellelähtöä. Paikallinen selaintesti tarkistaa ajonäkymän, varjot ja kolme peiliä kentällä, Koulukadulla ja Harjuntiellä sekä valvoo varjostimien kääntämistä ajon aikana. Laitteiden kuvataajuus mitataan erikseen.
+
 **Laitetesti ilman paikallista kehitysympäristöä (3.2, 16.2, 16.3 ja 16.4).** Grafiikka-asetuksista avautuu erillinen kolmikielinen mittaus. Peli ajaa kolmessa ympäristössä molemmilla peiliasetuksilla ja tarkistaa 720p-kuvan sekä kaikkien kolmen peilin päivitykset samalla suorituskykyrajalla kuin paikallinen näytönohjaintesti. Käyttäjä voi ladata tulokset JSON-tiedostona. Selainkoe tarkistaa keskeytyksen, asetusten säilymisen ja raportin sisällön. Kohdelaitteiden mittaustulokset tarvitaan erikseen.
 
 **Peilien näkyminen valmiissa kuvassa (3.2, 16.3 ja 16.4).** Windowsin WebKitissä etunäkymä kopioitiin näyttöön ennen peilejä. Kopiointi tehdään nyt viimeisen piirron jälkeen. Selainkoe vertaa vasenta peiliä, taustapeiliä ja oikeaa peiliä saman ruudun WebGL-kuvaan kuvakaappauksesta ennen koonmuutosta ja kahden koonmuutoksen jälkeen.
