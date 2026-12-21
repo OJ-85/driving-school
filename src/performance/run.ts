@@ -1,6 +1,7 @@
 import {prepareCollisions} from '../sim/collisions'
 import {createStreet} from '../view/street'
-import {checkDrive,drives,type DriveSample} from '../../scripts/gpu-budget'
+import type {DriveSample} from '../../scripts/gpu-budget'
+import {assessDevice} from './results'
 import {browserVersion,deviceDrive,deviceTests,measureDrive,mirrors,qualities,type DeviceTest,type Route,type Quality} from './drive'
 import type {LessonLanguage} from '../content/lesson-translations'
 
@@ -66,8 +67,7 @@ export function deviceRunner(canvas:HTMLCanvasElement,language:LessonLanguage) {
       announce(route,quality,samples.length+1)
       samples.push(await sample(route,quality,signal))
     }
-    const issues=routes.flatMap(route=>checkDrive(samples,drives[route]))
     return {started,test,browser:browserVersion(navigator.userAgent,navigator.platform),
-      build:new URL(import.meta.url).pathname.split('/').at(-1),mirrorOrder:mirrors,samples,issues,passed:!issues.length}
+      build:new URL(import.meta.url).pathname.split('/').at(-1),mirrorOrder:mirrors,samples,...assessDevice(test,samples)}
   }
 }
