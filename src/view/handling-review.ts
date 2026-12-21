@@ -3,6 +3,7 @@ import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText, reverseCornerText } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
+import { brakeMoments } from './braking-coaching'
 import { startedBraking } from './replay-brake'
 import { threePointText } from '../content/three-point-text'
 import { turnLabels } from './kallio-replay'
@@ -109,6 +110,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       }
     }
   }
+  if (end.braking?.startTick != null) brakeMoments(inputs,end.braking.startTick,language,add)
   const heading=end.rain ? visibilityText[language].wiperLog : end.assists ? risk.interventions : course ? risk.moments :
     end.exit ? examRoadText[language].exitChecks : end.cabin.technical ? inspectionText[language].observations :
     end.drill==='inspection' ? copy.inspection : copy.controls

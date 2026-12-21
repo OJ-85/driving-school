@@ -109,9 +109,15 @@ async root => {
             hold('ArrowUp',clear && belowLimit)
             break
           }
-          case 'brake':
+          case 'brake': {
+            const strip=get('road-caption'),action=strip.querySelector('.drive-action').textContent
+            if (strip.hidden || !action || !message.startsWith(action))
+              throw Error('Missing braking controls during lesson 20 '+message)
+            if (t===0 && !get('instructor-remark').textContent.endsWith(strip.querySelector('.caption-text').textContent))
+              throw Error('Missing opening during lesson 20 '+strip.textContent)
             hold('ArrowDown',t>=18)
             break
+          }
           }
           const next=changes[task]?.find(n=>n>t) ?? 1800
           const ticks=Math.min(5-t%5,next-t)

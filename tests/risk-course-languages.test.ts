@@ -10,6 +10,7 @@ import {drills,type CourseVariant} from '../src/sim/practice'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {compareAssists} from '../src/view/assist-comparison'
+import {brakingGuidance} from '../src/view/braking-coaching'
 import {handlingMoment,handlingReplay} from '../src/view/handling-review'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 
@@ -69,6 +70,42 @@ it.each(['brakingDry','brakingWet','brakingSnow','brakingIce'] as const)('uses t
   expect(state.braking?.startTick).toBe(19)
   expect(labels.get(19)).toBe('Braking started')
   expect(labels.get(state.tick)).toBe('Car stopped')
+  expect(labels.size).toBe(2)
+})
+
+it.each(['brakingDry','brakingWet','brakingSnow','brakingIce'] as const)('shows recorded pressure transitions on %s without splitting the distance',variant=>{
+  const {state,frames,labels,saved}=drive(variant,t=>({analog:true,brake:
+    t<12 ? 0 : t<20 ? .4 : t<28 ? .98 : t<35 ? 0 : t<44 ? .65 : 1}))
+  expect(state.outcome).toBe('finished')
+  expect(state.braking?.startTick).toBe(13)
+  expect([...labels.entries()]).toEqual([
+    [13,'Braking started · Brake partly pressed'],[21,'Brake fully pressed'],
+    [29,'You released the brake'],[36,'Braking started · Brake partly pressed'],
+    [45,'Brake fully pressed'],[state.tick,'Car stopped'],
+  ])
+  for(const language of ['fi','sv','en'] as const) {
+    const cues=frames.slice(0,-1).map((frame,i)=>{
+      if (frame.world!=='course' || !frame.braking) throw Error('Wrong drill')
+      const run=frame.braking
+      const {action,hint}=brakingGuidance(run,saved.inputs[i-1]?.brake ?? false,language,'P')
+      expect(action).toContain('(P)')
+      const distance=(i<13?run.beforeBrake:run.afterBrake).toFixed(1).replace('.',language==='en'?'.':',')
+      expect(hint.endsWith(distance+' m.')).toBe(true)
+      return action
+    })
+    expect(new Set(cues).size).toBe(4)
+    expect(cues[13]).toBe(cues[36])
+    expect(cues[21]).toBe(cues[45])
+    expect(cues[28]).not.toBe(cues[29])
+    expect(cues[29]).not.toBe(cues[0])
+  }
+})
+
+it('ignores a short trigger ramp and brief pressure dips but preserves a quick release and re-press',()=>{
+  const {labels,state}=drive('brakingDry',t=>({analog:true,brake:t<5 || (t>=18 && t<23) ? .8 : t===30 ? 0 : 1}))
+  expect([...labels.entries()]).toEqual([
+    [1,'Braking started'],[31,'You released the brake'],[32,'Braking started'],[state.tick,'Car stopped'],
+  ])
 })
 
 it.each(['avoidanceDry','avoidanceSnow','avoidanceIce'] as const)('keeps steering and gate crossings distinct on %s',variant=>{

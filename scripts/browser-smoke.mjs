@@ -100,6 +100,7 @@ const smoke = [
   'tests/browser-risk-course-languages.mjs',
   'tests/browser-risk-track-coaching.mjs',
   'tests/browser-braking-course.js',
+  'tests/browser-braking-coaching.mjs',
   'tests/browser-daily-challenge.js',
   'tests/browser-daily-challenge.js?language=sv',
   'tests/browser-daily-challenge.js?language=en',
