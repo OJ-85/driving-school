@@ -216,6 +216,8 @@ Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttu
 
 Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle**. Linkin saaja näkee tallennettujen ajojen määrän, viimeisimmät osa-aluearviot ja toistuvat havainnot. Voit jättää viiden viimeisimmän ajon tiedot pois tai lisätä suoritettujen oppituntien määrän tai koeajojen määrän ja viimeisimmän koeajon tiedot. Valitse **Luo lukulinkki**, tarkista sisältö esikatselusta ja kopioi linkki. Jos muutat valintoja, luo linkki uudelleen. Tiedot ovat itse osoitteessa. Aiemmin jaettu linkki ei päivity, eikä sitä voi perua.
 
+Jos Edistyminen ehdottaa harjoitusta, voit valita päivättyyn linkkiin myös **Suositeltu harjoitus ja sen osa-alue**. Valinnan vieressä näkyvät jaettavat tiedot. Jos harjoitus kuuluu yhteen oppituntiin, mukana on myös tuntinumero. Opettaja voi avata sen tuntisuunnitelman ja palata suositukseen, vaikka viimeisimpiä ajoja ei ole jaettu. Suositus on oletuksena pois päältä. Valinta ei muuta päivittyvää linkkiä.
+
 Synkronointitilillä voit jakaa myös päivittyvän yhteenvedon. Avaa **Asetukset → Oppimisen synkronointi**, syötä tilikoodisi ja valitse **Luo tai näytä opettajan linkki**. Kun käytät näppäimistöä, valmis lukulinkki on valittuna. Voit kopioida sen suoraan näppäimillä Ctrl+C tai ⌘C. Esikatsele yhteenveto ennen jakamista.
 
 Uudet harjoitusajot näkyvät samasta linkistä synkronoinnin jälkeen. Linkin saaja näkee ajomäärän, osa-aluearviot, toistuvat havainnot ja viiden viimeisimmän ajon tiedot. Mukana ovat myös suoritettujen oppituntien ja koeajojen määrät sekä viimeisimmän koeajon ajankohta ja tyyppi. Päivätyn linkin valinnat eivät vaikuta päivittyvään yhteenvetoon.

@@ -11,6 +11,8 @@ export interface InstructorSnapshot {
   observations: { area: number, title: string, count: number, titles?: ReportTitles }[]
   /** Added later and optional, so older links stay readable. Newest first, at most five. */
   recent?: RecentDrive[]
+  /** Opt-in on dated links only. No replay, drive identifier or practice settings. */
+  recommendation?: PracticeRecommendation
   /** Also optional: lessons finished on the learning path and the latest driving test. */
   lessons?: LessonProgress
   exam?: ExamSummary
@@ -20,6 +22,7 @@ export interface LessonProgress { done: number, total: number }
 export interface ExamSummary { ended: number, kind: 'short' | 'full', passed: boolean | null, attempts: number }
 
 export interface RecentDrive { title: string, titles?: ReportTitles, ended: number, outcome: string, faults: number, lesson?: number, retry?:true }
+export interface PracticeRecommendation { area: number, title: string, titles?: ReportTitles, lesson?: number }
 
 const fragmentLimit = 12000
 
@@ -34,6 +37,10 @@ export function snapshotFragment(snapshot: InstructorSnapshot) {
   // Keep the original report readable by existing version 1 readers.
   const plain = { ...snapshot, observations: snapshot.observations.map(({area,title,count}) => ({area,title,count})),
     recent: snapshot.recent?.map(({titles: _titles, ...drive}) => drive) }
+  if (plain.recommendation) {
+    const { titles: _titles, ...practice } = plain.recommendation
+    plain.recommendation = practice
+  }
   const shorter = encode(plain)
   if (shorter.length <= fragmentLimit) return shorter
   const { recent: _recent, ...core } = plain
@@ -75,6 +82,10 @@ export function readSnapshot(fragment: string): InstructorSnapshot | undefined {
       validTitle(drive?.title) && validTranslations(drive.titles) && (drive.retry === undefined || drive.retry === true) &&
       integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
       /^[a-z-]{1,30}$/.test(drive.outcome) && integer(drive.faults, 0, 999) && (drive.lesson === undefined || integer(drive.lesson, 1, 99))))) return
+    const practice = row.recommendation
+    if (practice !== undefined && (!integer(practice?.area, 0, areas.length - 1) || !row.grades[practice.area].length ||
+        !validTitle(practice.title) || !validTranslations(practice.titles) ||
+        (practice.lesson !== undefined && !integer(practice.lesson, 1, 99)))) return
     if (row.lessons !== undefined && !(integer(row.lessons?.total, 1, 99) && integer(row.lessons.done, 0, row.lessons.total))) return
     if (row.exam !== undefined && !(integer(row.exam?.ended, 0, 8640000000000000) && (row.exam.kind === 'short' || row.exam.kind === 'full') &&
       (row.exam.passed === null || typeof row.exam.passed === 'boolean') && integer(row.exam.attempts, 1, 9999))) return

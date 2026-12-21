@@ -57,7 +57,37 @@ export default async function teacherPlans(page,base) {
       if(first===1) for(const rule of await audit(locale,{recheckContrast:true}))review.add(rule)
     }
   }
+  const practice=by('practice-plan')
+  const recommendation={area:1,title:'Harjoitus',lesson:20}
+  await page.goto(url+'#'+encode({...report,recent:[drive(3,1)],recommendation}))
+  await practice.waitFor()
+  await language.selectOption('en')
+  assert.equal(await by('practice').locator('span').getAttribute('lang'),'fi')
+  await language.focus()
+  await key('Tab')
+  await focused(practice)
+  await key('Space')
+  await focused(plans)
+  assert.equal(await plans.inputValue(),'20')
+  assert.equal(await back.textContent(),'Back to suggested exercise')
+  await back.press('Enter')
+  await focused(practice)
+  await key('Tab')
+  await focused(buttons.first())
+  await key('Enter')
+  assert.equal(await plans.inputValue(),'3')
+  assert.equal(await back.textContent(),'Back to latest drives')
+  await back.press('Enter')
+  await focused(buttons.first())
+  // The new report URL changed the language query and loaded a new document.
+  const practiceAudit=await accessibilityChecks(page)
+  for(const rule of await practiceAudit('en',{recheckContrast:true}))review.add(rule)
   assert.ok(!review.has('color-contrast'))
+  for(const lesson of [undefined,99]){
+    await page.goto(url+'#'+encode({...report,recommendation:{...recommendation,lesson}}))
+    await by('practice').filter({hasText:lesson?'tunti 99':'Harjoitus'}).waitFor()
+    assert.ok(await practice.isHidden())
+  }
   await page.goto(url+'#'+encode({...report,recent:[drive(undefined,1),drive(99,2),drive(12,3)]}))
   await by('recent').getByText('tunti 99',{exact:false}).waitFor()
   assert.equal(await buttons.count(),1)

@@ -1,7 +1,7 @@
 import { freeDriveId, freeText } from '../content/free-driving'
 import { ruleDetail } from './rule-detail'
 import { showAchievements } from './achievements'
-import { createProgressSharing } from './progress-sharing'
+import { createProgressSharing, sharedPractice } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
 import { practiceSettings, type PracticeSettings } from '../learning/practice-settings'
 import { riskCourseText } from '../content/risk-course-text'
@@ -419,13 +419,13 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
   }
 
-  async function showRecommendation(weakest: ReturnType<typeof progressByArea>['weakest'], language: LessonLanguage) {
+  async function showRecommendation(weakest: ReturnType<typeof progressByArea>['weakest'], language: LessonLanguage,
+    suggestion: typeof exerciseChoices[number] | undefined) {
     const button = el('history-practice')
     const label = el('history-weakest')
     const evidence = el('history-evidence')
     evidence.hidden = button.hidden = label.hidden = true
     evidence.onclick = button.onclick = null
-    const suggestion = exerciseChoices.find(item => item.id === weakest?.practiceId)
     if (!suggestion || !weakest?.practiceReport) return
     const report = weakest.practiceReport
     let settings = practiceSettings(suggestion.id, report)
@@ -473,9 +473,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       }
       pack.hidden = false
     }
-    refreshSharing(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
     const { trends, weakest } = progressByArea(rows)
+    const suggestion = weakest?.practiceReport && exerciseChoices.find(item => item.id === weakest.practiceId)
+    refreshSharing(rows, language, suggestion && sharedPractice(weakest.area, suggestion))
     if (passed) showClips(passed,weakest)
     el('history-content').hidden = !rows.length
     if (!rows.length) return
@@ -528,7 +529,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
       return tr
     }))
-    void showRecommendation(weakest, language)
+    void showRecommendation(weakest, language, suggestion)
     picker.replaceChildren(...rows.map(row => new Option(driveLabel(row), row.id)))
   }
 

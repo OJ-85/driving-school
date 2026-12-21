@@ -272,7 +272,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #share-result label,#preview-share{display:block;margin-top:.7rem}
 #share-options{min-width:0;margin:0 0 .85rem;padding:0;border:0}
 #share-options legend{padding:0;font-weight:650}
-#share-options label{display:flex;align-items:flex-start;gap:.6rem;line-height:1.4;padding:.65rem 0;cursor:pointer}
+#share-options label:not([hidden]){display:flex;align-items:flex-start;gap:.6rem;line-height:1.4;padding:.65rem 0;cursor:pointer}
 #share-options input{flex:none;margin:.1rem 0;width:1.15rem;height:1.15rem;accent-color:#315f48}
 #share-status:empty{margin:0}
 #share-progress summary{cursor:pointer;font-weight:700}

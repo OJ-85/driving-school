@@ -60,7 +60,8 @@ async page => {
       await button(copy.create).click()
       await learner.locator('#share-url').waitFor()
       const link = await learner.locator('#share-url').inputValue(), snapshot = decode(link)
-      check(snapshot.recent?.length === 2 && !('exam' in snapshot) && !('lessons' in snapshot), 'Unexpected default details')
+      check(snapshot.recent?.length === 2 && !('exam' in snapshot) && !('lessons' in snapshot) &&
+        !('recommendation' in snapshot) && !await learner.locator('#share-recommendation').isChecked(), 'Unexpected default details')
       return link
     }
     const url = await share()
@@ -78,6 +79,7 @@ async page => {
     const selector = teacher.locator('#report-language')
     await teacher.locator('#report-status').filter({hasText:copy.count}).waitFor()
     check(await selector.inputValue() === language, 'Link lost sender language')
+    check(!await teacher.locator('#report-recommendation').isVisible(), 'Default link suggested an exercise')
     for (const locale of ['fi','sv','en']) {
       const expected = labels[locale]
       await selector.selectOption(locale)
@@ -134,6 +136,49 @@ async page => {
       }
       if (!selected.has('recent')) check(await teacher.locator('#report-recent button').count() === 0, 'Unshared drives exposed plan navigation')
     }
+    // Share only the suggested exercise alongside the basic grades and recurring findings.
+    const option = learner.locator('#share-recommendation')
+    const practice = learner.locator('#history-practice')
+    await practice.waitFor()
+    await option.press('Space')
+    check(await learner.locator('#share-url').inputValue() === '', 'Adding practice kept an old link')
+    await button(copy.create).click()
+    await learner.locator('#share-url').waitFor()
+    const suggestedLink = await learner.locator('#share-url').inputValue()
+    const { recommendation, ...basic } = decode(suggestedLink)
+    check(Object.keys(basic).sort().join() === 'created,drives,grades,observations,version', 'Practice shared unrelated progress')
+    check(recommendation.area === 3 && recommendation.lesson === 1 &&
+      Object.keys(recommendation).sort().join() === 'area,lesson,title,titles', 'Unexpected recommendation fields')
+    const exercise = language === 'fi' ? recommendation.title : recommendation.titles[language]
+    check((await practice.textContent()).includes(exercise) &&
+      (await option.evaluate(node => node.labels[0].textContent)).includes(exercise), 'Suggestion differs from learner view')
+    await teacher.setViewportSize({width:320,height:680})
+    await teacher.goto(suggestedLink)
+    await teacher.reload()
+    const plan = teacher.locator('#report-practice-plan')
+    await plan.waitFor()
+    check(!await teacher.locator('#report-recent-section').isVisible(), 'Recommendation exposed recent drives')
+    for (const locale of ['fi','sv','en']) {
+      await selector.selectOption(locale)
+      const expected = locale === 'fi' ? recommendation.title : recommendation.titles[locale]
+      await teacher.locator('#report-practice').filter({hasText:labels[locale].area}).locator('span[lang="'+locale+'"]').filter({hasText:expected}).waitFor()
+      await plan.press('Enter')
+      check(await teacher.evaluate(() => document.activeElement.id === 'report-plan' && document.activeElement.value === '1'), 'Wrong suggested plan')
+      await selector.selectOption(locale === 'fi' ? 'sv' : 'fi')
+      await teacher.locator('#report-back').press('Enter')
+      check(await plan.evaluate(node => node === document.activeElement), 'Lost the recommendation on return')
+      check(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Practice overflows narrow report')
+    }
+    await plan.press('Enter')
+    await option.uncheck()
+    check(await learner.locator('#share-url').inputValue() === '', 'Removing practice kept an old link')
+    await button(copy.create).click()
+    await learner.locator('#share-url').waitFor()
+    const basicLink = await learner.locator('#share-url').inputValue()
+    check(!('recommendation' in decode(basicLink)), 'Exercise still shared')
+    await teacher.goto(basicLink)
+    await teacher.locator('#report-recommendation').waitFor({state:'hidden'})
+    check(!await teacher.locator('#report-back').isVisible() && !await teacher.locator('#report-practice').textContent(), 'Previous suggestion remains')
     // A newly created dated link can include the verdict after submission.
     const form=learner.locator('#history-reflection')
     for (const select of await form.locator('select').all()) await select.selectOption('unsure')
@@ -185,6 +230,6 @@ async page => {
     await selector.selectOption('en')
     await teacher.locator('#report-observations span[lang="fi"]').filter({hasText:labels.fi.note}).waitFor()
     await teacher.locator('#report-status').filter({hasText:labels.en.count}).waitFor()
-    return {language,separateProfiles:true,sharingCombinations:8,recurringDrives:2,readOnly:true,mobile:true,manualCopy:true,legacy:true,missingReplay:true}
+    return {language,separateProfiles:true,sharingCombinations:9,suggestedPlan:true,recurringDrives:2,readOnly:true,mobile:true,manualCopy:true,legacy:true,missingReplay:true}
   } finally { await profile.close(); await teacherProfile.close() }
 }

@@ -12,6 +12,7 @@ import { lessonEvidence } from '../src/learning/lesson-evidence'
 import { planLessons, teachingNotes } from '../src/content/instructor-plans'
 import { instructorNotes } from '../src/content/instructor-plan-translations'
 import { exerciseChoices } from '../src/view/exercises'
+import { sharedPractice } from '../src/view/progress-sharing'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { driveReport, packReplay, progressByArea, unpackReplay, type DriveReport } from '../src/learning/history'
@@ -215,6 +216,30 @@ describe('shared instructor progress', () => {
     expect(summarizeProgress([], 123)).toBeUndefined()
   })
 
+  it('shares only catalogue labels and a unique plan number for a suggested exercise', () => {
+    const snapshot = summarizeProgress([inspection(1,false)], 123)!
+    expect(snapshot).not.toHaveProperty('recommendation')
+    for (const task of exerciseChoices) {
+      const recommendation = sharedPractice('Oman toiminnan hallinta', task)
+      const plans = planLessons.filter(plan => plan.tasks.some(item => item.id === task.id))
+      expect(recommendation).toEqual({area:3, title:task.title, titles:expect.any(Object),
+        ...(plans.length === 1 && {lesson:plans[0].number})})
+      for (const lang of ['sv','en'] as const) {
+        expect(recommendation.titles?.[lang] ?? recommendation.title).toBe(guidedTaskText(task,lang).title)
+      }
+      expect(readSnapshot(snapshotFragment({...snapshot, recommendation}))?.recommendation).toEqual(recommendation)
+    }
+  })
+
+  it('rejects invalid practice labels, plans and areas without grades', () => {
+    const snapshot = summarizeProgress([inspection(1,false)], 123)!
+    const practice = {area:3,title:'Harjoitus'}
+    for (const recommendation of [null, {}, ...[{area:-1},{area:4},{area:1},{area:3.5},{title:''},{title:'a'.repeat(201)},
+      {titles:{de:'Test'}},{lesson:0},{lesson:100},{lesson:1.5}].map(change => ({...practice,...change}))]) {
+      expect(readSnapshot(snapshotFragment({...snapshot, recommendation} as typeof snapshot))).toBeUndefined()
+    }
+  })
+
   it('round-trips optional observation translations and keeps unusually long summaries readable by version 1 readers', () => {
     const snapshot = summarizeProgress([inspection(1,false),inspection(2,false)], 123)!
     const note = snapshot.observations[0]
@@ -227,8 +252,10 @@ describe('shared instructor progress', () => {
     }
     const long = '\u0001'.repeat(199) + 'x'
     const notes = Array.from({length:5}, () => ({ ...note, title:long, titles:{en:long,sv:long} }))
-    const encoded = snapshotFragment({ ...snapshot, observations:notes })
+    const recommendation = {area:3, title:long, lesson:1}
+    const encoded = snapshotFragment({ ...snapshot, observations:notes, recommendation:{...recommendation,titles:{en:long,sv:long}} })
     expect(encoded.length).toBeLessThanOrEqual(12000)
+    expect(readSnapshot(encoded)?.recommendation).toEqual(recommendation)
     expect(readSnapshot(encoded)?.observations).toEqual(notes.map(({area,title,count}) => ({area,title,count})))
     // Links made before the latest drives were added stay readable.
     const { recent: _recent, ...older } = snapshot
