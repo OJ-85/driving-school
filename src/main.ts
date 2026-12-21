@@ -694,6 +694,11 @@ function show(next: Mode, preloadPhysics = true) {
   const kamppi=visible.world==='kamppi' ? visible : undefined
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const practiceCourse=visible.world==='course' && visible.variant!=='examInspection' && hasTranslatedPractice(visible)
+  // Cabin instructions change only on a check. Moving exercises can update
+  // distance readings every frame and should not announce them continuously.
+  if (next==='drive' && !exam && practiceInstructor.allRemarks && visible.world==='course' && visible.variant==='inspection')
+    el('description').setAttribute('role','status')
+  else el('description').removeAttribute('role')
   const riskCourse=visible.world==='course' && isRiskCourse(visible.drill)
   const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || practiceCourse || crossingPractice
     ? (next === 'replay' ? review.recording : recording).scenarioId : undefined

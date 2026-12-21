@@ -1,10 +1,11 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { handlingText, reverseCornerText } from '../content/handling-text'
+import { cabinLabels, cockpitGaze } from '../content/cockpit-language'
 import { threePointText } from '../content/three-point-text'
 import { threePointGuide } from '../sim/three-point'
 import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
-import { alignedInSteeringBay, course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
+import { alignedInSteeringBay, course, inspectionMirrors, steeringGuide, steeringTarget, uncheckedMirrors, type Cabin, type PracticeState } from '../sim/practice'
 import { bayApproach, stopMargins, stopPrompt } from '../sim/stop-bay'
 import { slowManoeuvreGas } from '../sim/vehicle'
 import { avoidanceMotion, bendMotion } from '../sim/risk-track-guidance'
@@ -227,7 +228,23 @@ function gateGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,full=
   return {action:direction+' '+pedal,hint}
 }
 
+function cabinGuidance(cabin:Cabin,language:LessonLanguage,key:KeyLabel) {
+  const copy=cabinLabels[language]
+  if (!cabin.seat) {
+    const heights=[copy['seat-low'],copy['seat-middle'],copy['seat-high']]
+    return {action:copy.seat+' · '+heights.join(' / '),hint:cues[language].inspection}
+  }
+  const [mirror]=uncheckedMirrors(cabin)
+  const progress=copy.mirrors+' · '+cabin.mirrors.length+'/'+inspectionMirrors.length
+  const hint=mirror && cabin.mirrorResetTick!==undefined ? copy.reset+' '+progress : progress
+  if (!cabin.door) return {action:copy.door,hint}
+  if (!cabin.belt) return {action:copy.belt,hint}
+  if (mirror) return {action:cockpitGaze[language][mirror]+' ('+key(mirror,language)+')',hint}
+  return {action:copy.finish,hint:copy.ready}
+}
+
 export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel) {
+  if (s.variant==='inspection') return cabinGuidance(s.cabin,language,key)
   if (s.manual) return manualGuidance(s,language,key)
   if (s.turn) return threePointGuidance(s,language,key)
   if (s.variant==='reverseCorner') return reverseCornerGuidance(s,language,key)
@@ -237,7 +254,7 @@ export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:Key
 
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
   const copy = cues[language]
-  if (s.drill === 'inspection') return copy.inspection
+  if (s.drill === 'inspection') return s.cabin.seat ? cabinLabels[language].title : copy.inspection
   if (s.turn) return threePointGuidance(s,language,key,false).action
   if (isStraightBay(s)) {
     const {action,hint}=straightBayGuidance(s,language,key,false)

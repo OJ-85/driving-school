@@ -454,6 +454,8 @@ Harjoituksessa **Auton tekninen tarkastus** tarkastat renkaiden sivupinnat, läh
 
 Jos tarkistit vain osan peileistä, palaute nimeää puuttuvat peilit. Esimerkiksi istuimen säädön jälkeen pelkkä taustapeilin tarkistus jättää molemmat sivupeilit tarkistamatta. Saman istuinkorkeuden valitseminen uudelleen säilyttää aiemmat tarkistukset.
 
+Tunnin 1 lähtötarkastuksessa opettaja näyttää seuraavan puuttuvan tarkistuksen, kun kaikki huomautukset ovat käytössä. Valitse sopiva istuinkorkeus, sulje ovi ja kiinnitä vyö. Tarkista peilit istuimen säädön jälkeen. Näet kunkin peilin kohdalla oman näppäimesi. Jos muutat istuinkorkeutta, tarkista peilit uudesta ajoasennosta. Kun kaikki on valmista, opettaja ehdottaa **Päätä tarkastus** -painiketta.
+
 Lähtötarkastuksen uusinta avautuu ohjaamoon. Valitse peili, niin näet, milloin katsoit siihen viimeksi. **Ennen istuinsäätöä** tarkoittaa, että tarkistit peilin ennen viimeistä istuinkorkeuden muutosta. Valitse istuinkorkeus nähdäksesi, mitkä tarkistukset pitää tehdä uudelleen. **Puuttuu** tarkoittaa, ettei toimesta ole tallennetta.
 
 Teknisen tarkastuksen uusinnassa valitse esimerkiksi **Renkaat · havainto** nähdäksesi alkuperäisen lähikuvan ja havainnon. Valitse sitten **Renkaat · korjattava** tai **Renkaat · hyväksytty ajoon** sen mukaan, kumman valitsit tarkastuksessa. Näet päätöksesi ja sitä koskevan palautteen. Puhelimessa lähikuva on havaintotekstin alla.

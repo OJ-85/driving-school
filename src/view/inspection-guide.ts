@@ -9,19 +9,16 @@ import type {Session} from '../sim/replay'
 import {inspectionReading,lastInspected} from '../sim/technical-inspection'
 
 const captions={
-  fi:{missing:'Puuttuu',early:'Ennen istuinsäätöä',first:'Säädä istuin ennen kuin tarkistat peilit.',
-    reset:'Istuinkorkeus muuttui. Tarkista peilit uudelleen uudesta ajoasennosta.',ready:'Ohjaamon tarkistukset tehty.'},
-  sv:{missing:'Saknas',early:'Före sätesjusteringen',first:'Ställ in sätet innan du kontrollerar speglarna.',
-    reset:'Sitthöjden ändrades. Kontrollera speglarna igen från den nya körställningen.',ready:'Förarplatsen är kontrollerad.'},
-  en:{missing:'Missing',early:'Before seat adjustment',first:'Adjust the seat before checking the mirrors.',
-    reset:'The seat height changed. Check the mirrors again from the new driving position.',ready:'Cabin checks complete.'},
+  fi:{missing:'Puuttuu',early:'Ennen istuinsäätöä'},
+  sv:{missing:'Saknas',early:'Före sätesjusteringen'},
+  en:{missing:'Missing',early:'Before seat adjustment'},
 }
 
 export function inspectionGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='course' || end.drill!=='inspection') return
   const text=captions[language],cabin=cabinLabels[language],copy=assessmentText[language]
-  const looks=new Map<string,number>(),resets=new Set<number>()
+  const looks=new Map<string,number>()
   const technical=inspectionText[language]
   const observations:{key:string,tick:number,label:string}[]=[]
   let seat:number|undefined,door:number|undefined,belt:number|undefined
@@ -32,10 +29,7 @@ export function inspectionGuide(frames:readonly Session[],language:LessonLanguag
     if(frame.cabin.door && !prior.cabin.door) door=tick
     if(frame.cabin.belt && !prior.cabin.belt) belt=tick
     const changed=frame.cabin.seat!==prior.cabin.seat
-    if(changed){
-      seat=tick
-      if(prior.cabin.mirrors.length) resets.add(tick)
-    }
+    if(changed) seat=tick
     // Holding a gaze through a seat change counts at the new height on
     // that very frame, even when the observation log has no new key press.
     if((changed || gaze!==prior.gaze) && inspectionMirrors.some(id=>id===gaze)) looks.set(gaze,tick)
@@ -74,8 +68,8 @@ export function inspectionGuide(frames:readonly Session[],language:LessonLanguag
       return {message,reading,label:part.name,component:check}
     }
     const pending=missingInspectionItems(frame.cabin,language)
-    const message=!frame.cabin.seat ? text.first : resets.has(frame.tick) ? text.reset :
-      pending ? copy.inspectionTip(pending) : text.ready
+    const message=!frame.cabin.seat ? cabin.first : frame.cabin.mirrorResetTick===frame.tick ? cabin.reset :
+      pending ? copy.inspectionTip(pending) : cabin.ready
     const reading=cabin.mirrors+' · '+frame.cabin.mirrors.length+'/'+inspectionMirrors.length
     return {message,reading,label:cabin.title}
   }

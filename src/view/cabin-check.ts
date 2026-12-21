@@ -133,7 +133,12 @@ export function createCabinCheck(key: KeyLabel) {
         if (action === 'belt') button.textContent = checked ? copy.fastened : copy.belt
       }
       const pending = uncheckedMirrors(cabin).map(id => copy[id] + ' (' + key(id, language) + ')')
-      status.textContent = pending.length ? copy.pending + ' · ' + pending.join(', ') : copy.complete
+      // On narrow screens the seat controls can be below the road caption.
+      const reminder = readOnly || cabin.technical ? '' : !cabin.seat ? copy.first :
+        cabin.mirrorResetTick!==undefined && pending.length ? copy.reset : ''
+      const list = pending.length ? copy.pending + ' · ' + pending.join(', ') : copy.complete
+      const message = reminder ? reminder+' '+list : list
+      if (status.textContent!==message) status.textContent=message
     },
   }
 }

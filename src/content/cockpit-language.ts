@@ -67,18 +67,24 @@ export const assistLabels = {
 
 export const cabinLabels = {
   fi: {
+    first:'Säädä istuin ennen kuin tarkistat peilit.',ready:'Ohjaamon tarkistukset tehty.',
+    reset:'Istuinkorkeus muuttui. Tarkista peilit uudelleen uudesta ajoasennosta.',
     title: 'Lähtötarkastus', seat: 'Istuinkorkeus', 'seat-low': 'Matala', 'seat-middle': 'Keski', 'seat-high': 'Korkea',
     door: 'Sulje ovi', closed: 'Ovi suljettu', belt: 'Kiinnitä vyö', fastened: 'Vyö kiinnitetty', finish: 'Päätä tarkastus',
     mirrors: 'Ohjaamon peilit', pending: 'Tarkistettavat peilit', complete: 'Kaikki kolme peiliä tarkistettu.',
     'mirror-left': 'vasen', 'mirror-center': 'keskimmäinen', 'mirror-right': 'oikea',
   },
   sv: {
+    first:'Ställ in sätet innan du kontrollerar speglarna.',ready:'Förarplatsen är kontrollerad.',
+    reset:'Sitthöjden ändrades. Kontrollera speglarna igen från den nya körställningen.',
     title: 'Kontroll före start', seat: 'Sitthöjd', 'seat-low': 'Låg', 'seat-middle': 'Mellan', 'seat-high': 'Hög',
     door: 'Stäng dörren', closed: 'Dörren stängd', belt: 'Spänn fast bältet', fastened: 'Bältet fastspänt', finish: 'Avsluta kontrollen',
     mirrors: 'Bilens speglar', pending: 'Speglar kvar att kontrollera', complete: 'Alla tre speglar kontrollerade.',
     'mirror-left': 'vänster', 'mirror-center': 'innerbackspegel', 'mirror-right': 'höger',
   },
   en: {
+    first:'Adjust the seat before checking the mirrors.',ready:'Cabin checks complete.',
+    reset:'The seat height changed. Check the mirrors again from the new driving position.',
     title: 'Pre-drive inspection', seat: 'Seat height', 'seat-low': 'Low', 'seat-middle': 'Medium', 'seat-high': 'High',
     door: 'Close the door', closed: 'Door closed', belt: 'Fasten seat belt', fastened: 'Seat belt fastened', finish: 'Finish inspection',
     mirrors: 'Cockpit mirrors', pending: 'Mirrors to check', complete: 'All three mirrors checked.',
