@@ -3,7 +3,7 @@ import { authoredStreetVariant } from '../content/authored-shared-street'
 import { authoredOncomingVariant, authoredRiderVariant } from '../content/authored-turns'
 import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
-import { HZ, junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
+import { HZ, junctions, neutral, passedPlayerLane, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile, drills } from '../content/course-scenarios'
 import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
@@ -440,6 +440,26 @@ export function exampleConflict() {
     state = advanceSession(state, input, record.version)
   }
   return record
+}
+
+/** Replay the original Koivukatu start with a second set of driver inputs. */
+export function yieldExample(source: Recording): Recording | undefined {
+  if (source.scenarioId !== scenario.id || source.authored) return
+  const record: Recording = { ...source, inputs: [] }
+  let state = startRecording(record)
+  if (state.world !== 'street' || state.junction !== 'right') return
+  // Busy traffic starts with a second car. Later arrivals join far upstream.
+  const queue = new Set(state.traffic.map(car => car.id))
+  while (state.world === 'street' && state.outcome === 'driving' && state.tick < 20 * HZ) {
+    const { x, z, speed, tick, traffic } = state
+    const waiting = traffic.some(car => queue.has(car.id) && !passedPlayerLane(car, x))
+    const scan = tick % (3 * HZ)
+    const look = !waiting ? 0 : scan < HZ / 2 ? -1 : scan < 2 * HZ ? 1 : 0
+    const input: Input = { ...neutral, look, brake: waiting && z < 10, gas: !waiting && speed < 7 }
+    recordInput(record.inputs, input)
+    state = advanceSession(state, input, record.version)
+  }
+  if (state.world === 'street' && state.outcome === 'finished' && state.sawLeft && state.sawRight && !state.events.length) return record
 }
 
 function sameInput(a: Input, b: Input) {
