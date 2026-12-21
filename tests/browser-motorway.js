@@ -86,8 +86,8 @@ async root => {
           hold('Digit3',takeExit && signAt!==null && t===signAt+160)
           hold('KeyE',takeExit && signAt!==null && t===signAt+185)
           hold('KeyX',takeExit && signAt!==null && t===signAt+205)
-          const ramp=cue.includes(cues.ramp)
-          exitRamp ||= ramp && cue.includes('60 km/h')
+          const ramp=cue.includes(cues.ramp) || cue.includes('60 km/h')
+          exitRamp ||= cue.includes(cues.ramp) && cue.includes('60 km/h')
           const limit=Number(get('speed-limit').textContent)
           const lowerAhead=cue.includes({fi:'Vaihtuva merkki näyttää 80',sv:'Det variabla märket visar 80',en:'The variable sign shows 80'}[language])
           if(lowerAhead && limit===100) previewedReduction=true

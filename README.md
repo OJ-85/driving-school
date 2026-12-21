@@ -688,6 +688,10 @@ Ajotunnilla 15 navigaattori antaa määränpääksi Koskelan tai Rantalan. Lue J
 
 Ajotunnilla 16 liityt Rantaväylän liikenteeseen ja poistut Koivulan rampille. Valitse liittymisväli peilin ja olkatarkistuksen avulla, näytä vilkkua ja sovita nopeutesi. Uusinnassa voit palata liittymiseen ja siirtymiseen hidastuskaistalle. Skenaariovalikon **Kesämoottoritie · 120 km/h** harjoittaa samaa liittymistä nopeammassa liikenteessä. Harjoituksessa **Talvimoottoritie · vaihtuva nopeusrajoitus** lähdet auratulle tielle, jonka talvirajoitus on 100 km/h. Vaihtuva tienvarsimerkki näyttää lähestyessä 80 km/h. Mittariston rajoitus vaihtuu merkin kohdalla, joten hidasta ajoissa. Sekä 100 että 120 km/h osuudelta poistuttaessa Koivulan rampin rajoitus laskee 60 kilometriin tunnissa.
 
+Kun kaikki opettajan huomautukset ovat käytössä, seuraa kiihdytyskaistalla ensin takaa lähestyvää autoa. Ohje kertoo, milloin auto on rinnalla ja miten väli sen jälkeen kasvaa. Tarkista peili ja katve ja näytä vilkkua. Jos tarkistuksesta kuluu liian kauan, opettaja pyytää katsomaan uudelleen. Jos kaista loppuu kesken, voit aloittaa harjoituksen alusta ohjeessa näkyvällä näppäimellä.
+
+Koivulan ennakko-opasteen jälkeen valmistaudu siirtymään oikealle. Ohjausohje odottaa, että hidastuskaista on avautunut koko leveydeltään. Kun koko auto on uudella kaistalla, sammuta vilkku samalla näppäimellä, jolla kytkit sen. Uusinnassa voit verrata siirtymisen alkua peili- ja olkatarkistuksiin sekä omaa jarrutustasi rampin rajoitusmerkkiin.
+
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 ## Oppimisen synkronointi laitteiden välillä

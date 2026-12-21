@@ -1,6 +1,18 @@
-import {motorwayBoardLimit,winterMotorway} from '../src/content/motorway-road'
-import {motorwaySteering,type MotorwayState} from '../src/sim/motorway'
+import {motorway,motorwayBoardLimit,rampShift,winterMotorway} from '../src/content/motorway-road'
+import type {MotorwayState} from '../src/sim/motorway'
 import {neutral,type Input} from '../src/sim/vehicle'
+
+// Keep the raw simulation fixture independent of the learner's steering cues.
+const {map}=motorway
+function motorwaySteering(s:MotorwayState) {
+  const openingExit = s.phase==='main' && s.z<map.exitFullZ && s.signal==='right'
+  const aux = s.phase==='entry' && s.signal!=='left' || openingExit || s.phase==='leaving' || s.phase==='exit'
+  const target=(aux ? 1.5 : 0.5)*map.laneWidth + (aux ? rampShift(s.z-0.45*s.speed) : 0)
+  const lookAhead=Math.max(10,0.55*s.speed)
+  const desired=Math.max(-0.2,Math.min(0.24,(target-s.x)/lookAhead))
+  const predicted=s.heading+0.25*s.speed*Math.tan(s.steering)/2.65
+  return predicted > desired+0.012 ? -1 : predicted < desired-0.012 ? 1 : 0
+}
 
 // The reference driver follows the posted route. Tests can vary one input
 // without changing the speed controller or the steering assistance.

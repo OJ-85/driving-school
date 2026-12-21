@@ -21,6 +21,7 @@ const smoke = [
   'tests/browser-railway-roadworks-languages.mjs',
   'tests/browser-signposted-languages.mjs',
   'tests/browser-motorway.js',
+  'tests/browser-motorway-coaching.mjs',
   'tests/browser-rural-entry.js',
   'tests/browser-rural-coaching.mjs',
   'tests/browser-overtaking.js',
