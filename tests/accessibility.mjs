@@ -69,7 +69,7 @@ export async function accessibilityChecks(page) {
           const el=node.element, panel=el.closest('dialog[open],aside')
           // Measure solid backgrounds directly for arrow glyphs, canvas overlays
           // and sign-library text scrolled behind a pinned sign.
-          if(measureText && el.matches('kbd[data-control],.location #place,.location #district-city,#sign-library *,.history-sample')) {
+          if(measureText && el.matches('kbd[data-control],.location #place,.location #district-city,#sign-library *,.history-sample,body.clips-open .mirror span')) {
             measure.push(node.target[0])
             continue
           }

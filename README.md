@@ -318,6 +318,10 @@ Merkkiharjoituksessa pääset sarkaimella vastausvaihtoehtoihin. Valitse vastaus
 
 Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
 
+Ennen käynnistystä näet havainto- ja taukonäppäimet sekä asetuksissa valitsemasi toiset näppäimet. Voit keskeyttää klipin ja jatkaa sitä samalla taukonäppäimellä (oletuksena Esc). Jos käynnistät klipin Enterillä, vapauta näppäin ennen havaintoa. Enterin pitäminen pohjassa ei kirjaa havaintoa. Vaikka valitsisit havaintonäppäimeksi välilyönnin, se toimii edelleen tauko-, jatko- ja paluupainikkeilla, kun siirryt niihin sarkaimella.
+
+Komento `npm run test:smoke -- tests/browser-hazard-keys.mjs tests/browser-hazard-accessibility.mjs tests/browser-hazard-timing.mjs` tarkistaa tuotantokäännöksestä näppäinvalinnat, ohjeiden näkyvyyden, havainnon ajoituksen ja hidastetun toiston.
+
 Palautteen aikajanalla palkki näyttää hyväksytyn havaintoajan ja vinoneliö ensimmäisen painalluksesi. Näet myös, kuinka paljon etuajassa tai myöhässä havaitsit vaaran. Ajoissa tehdyn havainnon kohdalla aikaero lasketaan hyväksytyn aikavälin alusta. Vertaa palautteen painikkeilla aikavälin ensimmäistä ja viimeistä ruutua omaan havaintoosi. Aikajanan nuolinäppäimillä voit siirtyä ruudun kerrallaan.
 
 Avaa **Edistyminen** nähdäksesi, monessako klipissä havaitsit vaaran ajoissa. Jos heikoimman osa-alueesi ajoharjoitukseen liittyy vielä suorittamaton klippi, saat ehdotuksen siitä. Muuten voit aloittaa ensimmäisestä suorittamattomasta klipistä. **Seuraava suorittamaton klippi** ohittaa suoritetut klipit ja jatkaa tarvittaessa luettelon alusta. **Palaa edistymiseen** vie takaisin valitsemaasi ajosuoritukseen. Kun kaikki 50 tilannetta on suoritettu, voit edelleen kerrata niitä harjoitusvalikosta.

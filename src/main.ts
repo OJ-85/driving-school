@@ -576,7 +576,7 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
+const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
@@ -1369,6 +1369,9 @@ window.addEventListener('keydown', event => {
   if (!action) return
   if (clips.active) {
     if (clips.running && (action === 'spotHazard' || action === 'pause')) {
+      // Space on a focused pause or exit button must still activate that
+      // button, even when the learner uses Space to report a hazard.
+      if (event.code === 'Space' && event.target instanceof HTMLButtonElement && event.target.id !== 'clip-react') return
       event.preventDefault()
       if (!event.repeat) {
         if (action === 'pause') clips.toggle()
@@ -1512,7 +1515,7 @@ new ResizeObserver(([entry]) => {
     return
   }
   root.style.setProperty('--playback-height', Math.ceil(entry.contentRect.height) + 'px')
-  clips.keepReviewVisible()
+  clips.keepControlsVisible()
   const active = document.activeElement
   if (active?.matches('#theory-question, #te-title, #theory-verdict') &&
       matchMedia('(max-width:760px) and (min-height:480px)').matches) {

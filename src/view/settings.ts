@@ -46,7 +46,12 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
       if (second) lookup.set(second, action)
       secondSelectors.get(action)!.value = second ?? ''
     }
-    for (const cap of keycaps) cap.textContent = keyName(bindings[cap.dataset.control as Action], language)
+    for (const cap of keycaps) {
+      const action = cap.dataset.control as Action
+      const key = cap.hasAttribute('data-alternate') ? alternates[action] : bindings[action]
+      if (cap.hasAttribute('data-alternate')) cap.hidden = !key
+      cap.textContent = key ? keyName(key, language) : ''
+    }
   }
   function apply(next: Bindings, message: NonNullable<typeof notice>, nextAlternates = alternates) {
     notice = message

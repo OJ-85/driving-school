@@ -914,8 +914,12 @@
       <select id="clip-select"></select>
       <p class="lead" id="clip-instructions">Katso tilannetta kuljettajan paikalta. Ilmoita, kun näet vaaran kehittyvän. Ensimmäinen painallus tallentuu.</p>
       <p id="clip-status" role="status"></p>
+      <dl id="clip-keys">
+        <div><dt id="clip-mark-label">Havaitsin vaaran</dt><dd><kbd data-control="spotHazard"></kbd> <kbd data-control="spotHazard" data-alternate hidden></kbd></dd></div>
+        <div><dt id="clip-pause-label">Tauko</dt><dd><kbd data-control="pause"></kbd> <kbd data-control="pause" data-alternate hidden></kbd></dd></div>
+      </dl>
       <div class="clip-buttons">
-        <button id="clip-start" type="button">Käynnistä klippi</button>
+        <button id="clip-start" type="button" aria-describedby="clip-instructions clip-keys">Käynnistä klippi</button>
         <button id="clip-react" type="button" hidden>Havaitsin vaaran</button>
         <button id="clip-pause" type="button" class="secondary" hidden>Tauko</button>
       </div>

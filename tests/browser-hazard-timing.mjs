@@ -1,26 +1,15 @@
 import assert from 'node:assert/strict'
+import {clipClock} from './clip-clock.mjs'
 import {checkPlayback} from './playback-visibility.mjs'
 import catalog from '../src/content/hazard-clips.json' with {type:'json'}
 
 export default async function timing(page,base) {
   await page.setViewportSize({width:390,height:844})
-  await page.addInitScript(()=>{
-    let time=0, queue=[]
-    window.requestAnimationFrame=fn=>queue.push(fn)
-    window.stepClip=ticks=>{
-      for(let i=0;i<ticks;i+=8){
-        time+=Math.min(8,ticks-i)*1000/60+.000001
-        const batch=queue
-        queue=[]
-        batch.forEach(fn=>fn(time))
-      }
-    }
-  })
+  const advance=await clipClock(page)
   await page.goto(base)
   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
   const field=id=>page.locator('#clip-'+id)
   const click=id=>field(id).evaluate(node=>node.click())
-  const advance=ticks=>page.evaluate(n=>window.stepClip(n),ticks)
   const position=async()=>Number(await field('seek').inputValue())
   const labels={
     fi:['Katso hidastettuna (½×)','Keskeytä hidastus','Jatka hidastusta (½×)'],
