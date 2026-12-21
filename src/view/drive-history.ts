@@ -69,11 +69,53 @@ function historyTitle(report: DriveReport, language: LessonLanguage) {
     ? title + ' · ' + trafficLabel(report.junctionTraffic, language) : title
 }
 
+// One Tab stop per assessment area. Exploring a row leaves the open report
+// and its replay alone until the learner activates a grade.
+function gradeRow(cell: HTMLTableCellElement, area: string, buttons: HTMLButtonElement[]) {
+  const group = document.createElement('div')
+  group.className = 'history-grades'
+  group.setAttribute('role','toolbar')
+  group.setAttribute('aria-label',area)
+  const preview = document.createElement('span')
+  preview.className = 'history-preview'
+  preview.hidden = true
+  preview.setAttribute('aria-hidden','true') // Included in each button's accessible name.
+  buttons.forEach((button,index) => {
+    button.tabIndex = index ? -1 : 0
+    button.addEventListener('focus', () => {
+      for (const item of buttons) item.tabIndex = item === button ? 0 : -1
+      if (!button.matches(':focus-visible')) return
+      preview.textContent = button.title
+      preview.hidden = false
+      cell.closest('tr')?.scrollIntoView({block:'nearest'})
+    })
+    button.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const last = buttons.length - 1
+      const next = event.key === 'ArrowLeft' ? Math.max(0,index - 1) :
+        event.key === 'ArrowRight' ? Math.min(last,index + 1) :
+        event.key === 'Home' ? 0 : event.key === 'End' ? last : undefined
+      if (next === undefined) return
+      event.preventDefault()
+      buttons[next].focus()
+    })
+  })
+  group.append(...buttons)
+  cell.append(group,preview)
+}
+
 export function createDriveHistory(play: (record: Recording, report: DriveReport, onClose: () => void, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
   practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
   continuePack: (pack: PracticePack, id: string) => void, lessonLanguage: () => LessonLanguage,
   openClip: (clip:HazardClip,onReturn:()=>void) => void) {
   const dialog = el('history') as HTMLDialogElement
+  // Collapsing on blur would move the next target between pointerdown and click.
+  function closeGradePreview() {
+    const preview = dialog.querySelector<HTMLElement>('.history-preview:not([hidden])')
+    if (preview) preview.hidden = true
+  }
+  dialog.addEventListener('click', closeGradePreview, true)
+  dialog.addEventListener('keydown', event => { if (event.key === 'Tab') closeGradePreview() })
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
   const sessionReports = new Map<string, DriveReport>()
@@ -460,6 +502,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     stops.hidden = !measured.length
     const historyCopy = driveHistoryText[language], assessment = assessmentText[language]
     const date = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'medium' })
+    const driveLabel = (row: DriveReport) => date.format(row.endedAt) + ' · ' +
+      (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
+      (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language)
     const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {
       const tr = document.createElement('tr'), name = document.createElement('th')
@@ -468,25 +513,23 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       tr.append(name)
       const samples = tr.insertCell()
       if (!trend.samples.length) samples.textContent = historyCopy.noGrades
-      for (const { report, grade } of trend.samples) {
+      else gradeRow(samples, name.textContent, trend.samples.map(({ report, grade }) => {
         const button = document.createElement('button')
         button.type = 'button'
         button.className = 'history-sample'
         button.dataset.drive = report.id
         button.textContent = String(grade)
         button.style.setProperty('--fill', grade * 20 + '%')
-        button.title = historyTitle(report, language) + ' · ' + date.format(report.endedAt)
+        button.title = driveLabel(report)
         button.setAttribute('aria-label', assessment.areas[trend.area] + ' ' + grade + '/5 · ' + button.title)
         button.addEventListener('click', () => { select(report.id); focusDrive() })
-        samples.append(button)
-      }
+        return button
+      }))
       tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
       return tr
     }))
     void showRecommendation(weakest, language)
-    picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
-      (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
-      (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language), row.id)))
+    picker.replaceChildren(...rows.map(row => new Option(driveLabel(row), row.id)))
   }
 
   function availableReports(stored: readonly DriveReport[] = []) {
