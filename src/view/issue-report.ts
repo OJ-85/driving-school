@@ -30,6 +30,7 @@ export interface ReportRun {
   tick: number
   events: readonly RatedEvent[]
   displayEvents?: readonly RatedEvent[]
+  selectedFinding?: RatedEvent
 }
 
 interface Target { run: ReportRun, event?: RatedEvent, displayEvent?: RatedEvent }
@@ -128,10 +129,14 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
         targets.push({ run, event, displayEvent })
       }
       add(run.displayTitle + ' · ' + seconds(run.tick))
+      // Multiple findings can share a frame. Without a selected row, report
+      // the frame itself unless the time identifies a single finding.
+      const atFrame = run.events.filter(event => event.tick === run.tick)
+      const finding = atFrame.length === 1 ? atFrame[0] : run.selectedFinding
       for (const [index, event] of run.events.entries()) {
         const displayEvent = run.displayEvents?.[index] ?? event
         add(seconds(event.tick) + ' · ' + displayEvent.title, event, displayEvent)
-        if (event.tick === run.tick && preferred === 0) preferred = targets.length - 1
+        if (event === finding && event.tick === run.tick && preferred === 0) preferred = targets.length - 1
       }
       picker.append(group)
     }

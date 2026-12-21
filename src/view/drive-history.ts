@@ -104,7 +104,7 @@ function gradeRow(cell: HTMLTableCellElement, area: string, buttons: HTMLButtonE
   cell.append(group,preview)
 }
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, onClose: () => void, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
+export function createDriveHistory(play: (record: Recording, report: DriveReport, onClose: () => void, finding?: RatedEvent, lessonNumber?: number) => (()=>void)|undefined,
   practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
   continuePack: (pack: PracticePack, id: string) => void, lessonLanguage: () => LessonLanguage,
   openClip: (clip:HazardClip,onReturn:()=>void) => void) {
@@ -243,8 +243,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const record = await loadRecording(report)
       if (!dialog.open || request !== generation) return
       const onClose = () => { void open({id:report.id, source}) }
-      const tick = source && report.assessment.events[source.index].tick
-      const focusEvent=play(record, report, onClose, tick, source?.from === 'plan' ? source.lesson : undefined)
+      const finding = source && report.assessment.events[source.index]
+      const focusEvent=play(record, report, onClose, finding, source?.from === 'plan' ? source.lesson : undefined)
       dialog.close()
       // The replay cannot receive focus while the history dialog is modal.
       if (focusEvent) focusEvent()

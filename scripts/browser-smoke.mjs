@@ -202,6 +202,7 @@ const smoke = [
   'tests/browser-lesson-repeat.mjs',
   'tests/browser-bend-speed.mjs',
   'tests/browser-issue-report.js',
+  'tests/browser-issue-finding.mjs',
   'tests/browser-issue-report.js?language=sv',
   'tests/browser-issue-report.js?language=en',
   'tests/browser-lesson-brief.mjs',

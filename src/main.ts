@@ -130,7 +130,7 @@ import { examResultText } from './content/exam-result-text'
 import { examBriefingText } from './content/exam-briefing-text'
 import { examStageInstruction, showExamBriefing } from './view/exam-briefing'
 import { inspectionPart, inspectionText } from './content/inspection-language'
-import { eventsFor } from './learning/assessment'
+import { eventsFor, type RatedEvent } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { residentialExamText } from './content/residential-exam-text'
@@ -298,8 +298,8 @@ function openFailurePack(pack: FailurePackId, attemptId: string) {
   openExamPractice(failurePacks[pack].exercises[0], attemptId, pack)
 }
 const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),openExamPractice,
-  (id,origin,record,summary,language,tick) => openSavedReplay(record,summary.assessment,language,
-    displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },{tick}))
+  (id,origin,record,summary,language,finding) => openSavedReplay(record,summary.assessment,language,
+    displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },{finding}))
 const selfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
@@ -492,10 +492,10 @@ const review = createReview(() => { live.dirty = true }, sound.activate, sound.h
 // The replay can belong to a different exercise than the underlying screen.
 let externalReplay: { source:'history' | 'example', previous:'ready' | 'result', language:LessonLanguage, onClose:()=>void } | undefined
 function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
-  onClose:()=>void, {tick,retry,dailyDay}:{tick?:number, retry?:RetryControls, dailyDay?:number}) {
+  onClose:()=>void, {finding,retry,dailyDay}:{finding?:RatedEvent, retry?:RetryControls, dailyDay?:number}) {
   if (mode !== 'ready' && mode !== 'result') return
   const copy = assessmentText[language]
-  review.open(record,tick,assessment,retry,language)
+  review.open(record,finding,assessment,retry,language)
   externalReplay = { source:'history',previous:mode,language,onClose }
   show('replay')
   const title = el('title'), stage = el('stage'), description = el('description')
@@ -507,12 +507,12 @@ function openSavedReplay(record:Recording, assessment:DriveReport['assessment'],
   primary.textContent = copy.toProgress
   el('play').focus()
 }
-const history = createDriveHistory((record, report, onClose, tick, lessonNumber = report.lesson) => {
+const history = createDriveHistory((record, report, onClose, finding, lessonNumber = report.lesson) => {
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    onClose,{tick,retry:retryControls(record,report.retryFromTick),dailyDay:report.dailyDay})
-  return tick!==undefined ? review.focusSavedEvent : undefined
+    onClose,{finding,retry:retryControls(record,report.retryFromTick),dailyDay:report.dailyDay})
+  return finding ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (traffic !== undefined) picker.setTraffic(traffic === 'scripted' ? '' : traffic)
@@ -1036,10 +1036,10 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     el('stage').textContent = issueReportText[language].examResult
     primary.textContent = copy.again
     const attempt = currentAttempt!
-    showExamReport(stages, attempt, (index,origin,tick) => {
+    showExamReport(stages, attempt, (index,origin,finding) => {
       const { record, assessment } = stages[index]
       examReplayOrigin = origin
-      review.open(record,tick,assessment,undefined,language)
+      review.open(record,finding,assessment,undefined,language)
       show('replay')
       el('title').lang = language
       el('title').textContent = displayExamStage(record.scenarioId,language)

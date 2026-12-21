@@ -8,11 +8,12 @@ import { newestFirst, unpackReplay } from '../learning/history'
 import { readExamHistory, saveExamAttempt, readExamReplayIndex, readExamReplay, saveExamReplays } from '../learning/progress'
 import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
+import type { RatedEvent } from '../learning/assessment'
 
 const el = (id: string) => document.getElementById(id)!
 type OpenSync = (id:string,focusId:string)=>void
 export function createExamHistory(openPack: (id: FailurePackId, attemptId:string) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string, attemptId:string)=>void,
-  play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,tick?:number)=>void) {
+  play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,finding?:RatedEvent)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
   const selection = el('history-exam-selection')
@@ -218,7 +219,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
           const original = summary.assessment.events
           const events = language === 'fi' ? original : original.map((event,i) => ({...event,...summary[language][i]}))
           return {scenarioId:summary.scenarioId,original,events,available:available?.has(index) ?? true}
-        }),language,(index,origin,tick) => void openReplay(attempt,index,origin,stages,language,tick))
+        }),language,(index,origin,finding) => void openReplay(attempt,index,origin,stages,language,finding))
         section.hidden = false
         if (restored && restore.hidden) {
           replayStatus.classList.add('restored')
@@ -231,7 +232,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     }
   }
 
-  async function openReplay(attempt:ExamAttempt,index:number,origin:string,summaries:ExamReplaySummary[],language:LessonLanguage,tick?:number) {
+  async function openReplay(attempt:ExamAttempt,index:number,origin:string,summaries:ExamReplaySummary[],language:LessonLanguage,finding?:RatedEvent) {
     const request = startRequest()
     const {id} = attempt
     try {
@@ -246,7 +247,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
       }
       if (needsCollisionEngine(saved.version)) await prepareCollisions()
       if (!dialog.open || request !== generation) return
-      play(id,origin,unpackReplay(saved),summaries[index],language,tick)
+      play(id,origin,unpackReplay(saved),summaries[index],language,finding)
       dialog.close()
       el('play').focus()
     } catch {
