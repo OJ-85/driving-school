@@ -1,5 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { cyclePractice } from '../content/cycle-crossing-practice'
+import { webglFrame } from './webgl-frame'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
@@ -1731,6 +1732,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let headTurn: number | undefined, headTurnAt = 0
   // Multisampling is fixed when the context is created, so a low setting at start-up turns it off for the session.
   const renderer = new T.WebGLRenderer({ canvas, antialias: !lowQuality(), powerPreference: 'low-power' })
+  const frameCopy = webglFrame(canvas)
   renderer.shadowMap.enabled = !lowQuality()
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
@@ -2621,6 +2623,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (high && bloom) bloom.finish(gradeFor(time))
     sweepGpu()
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person,still)
+    frameCopy?.present()
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
     cabin.visible = false

@@ -22,7 +22,7 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #kamppi-street{max-width:100%}
 #kamppi-view{margin:.6rem 0}
 #lansisatama-street,#hakaniemi-street,#keha-street{max-width:100%;margin-bottom:.6rem}
-#kamppi-3d,#lansisatama-3d,#hakaniemi-3d,#keha-3d{display:block;width:100%;aspect-ratio:4/3;border-radius:.4rem;touch-action:none}
+#kamppi-3d,#lansisatama-3d,#hakaniemi-3d,#keha-3d{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:.4rem;touch-action:none}
 #kamppi-3d[hidden],#lansisatama-3d[hidden],#hakaniemi-3d[hidden],#keha-3d[hidden]{display:none}
 #kamppi-3d:focus-visible,#lansisatama-3d:focus-visible,#hakaniemi-3d:focus-visible,#keha-3d:focus-visible{outline:3px solid #c8661a;outline-offset:2px}
 .kallio-endpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.5rem}
@@ -288,6 +288,10 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(20rem,31vw,30rem);min-height:calc(100svh - 4.5rem)}
 .viewport{min-width:0;position:sticky;top:0;height:calc(100svh - 4.5rem);overflow:hidden;background:#bed4c4}
 canvas{display:block;width:100%;height:100%}
+.map-surface{position:relative}
+.webgl-frame{position:absolute;inset:0;grid-area:1/1/2/2;pointer-events:none}
+.map-surface .webgl-frame{border-radius:.4rem;overflow:hidden}
+canvas[hidden]+.webgl-frame{display:none}
 .location,.instrument{position:absolute;background:#19332ef2;color:white;border:1px solid #ffffff35;box-shadow:0 2px 6px #14271e24;display:flex;align-items:center;border-radius:.45rem}
 .location{top:1.3rem;left:1.3rem;gap:.65rem;font-size:.875rem;padding:.53rem .85rem;font-weight:600;background:#19332e}
 .pin{width:.68rem;height:.68rem;border:2px solid #f3c066;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}

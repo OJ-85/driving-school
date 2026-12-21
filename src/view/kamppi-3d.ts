@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { webglFrame } from './webgl-frame'
 import { createCityDistrict, type DistrictMap } from './city-district'
 
 // A 3D look at the imported Kamppi district in the street map dialog (backlog B-68).
@@ -46,6 +47,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     sun.target.position.copy(target)
     const {shown} = district.update(target.x, target.z)
     renderer.render(scene, camera)
+    frameCopy?.present()
     // Tests read how much was drawn; a WebGL canvas cannot be read back after the frame.
     canvas.dataset.tiles = String(shown)
     canvas.dataset.calls = String(renderer.info.render.calls)
@@ -95,6 +97,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
     step[event.key]()
     request()
   }, {signal})
+  const frameCopy = webglFrame(canvas)
   const resize = new ResizeObserver(request)
   resize.observe(canvas)
 
@@ -115,6 +118,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
       ground.material.dispose()
       sun.shadow.dispose()
       renderer.dispose()
+      frameCopy?.dispose()
       delete canvas.dataset.tiles
       delete canvas.dataset.calls
       delete canvas.dataset.triangles
