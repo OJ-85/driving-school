@@ -505,11 +505,11 @@ function openSavedReplay(record:Recording, assessment:DriveReport['assessment'],
   primary.textContent = copy.toProgress
   el('play').focus()
 }
-const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
+const history = createDriveHistory((record, report, onClose, tick, lessonNumber = report.lesson) => {
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    () => { void history.open(report.id) },{tick,retry:retryControls(record,language,report.retryFromTick),dailyDay:report.dailyDay})
+    onClose,{tick,retry:retryControls(record,language,report.retryFromTick),dailyDay:report.dailyDay})
   return tick!==undefined ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)

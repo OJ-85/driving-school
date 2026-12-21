@@ -220,7 +220,7 @@ Jaettu raportti avautuu oppilaan valitsemalla kielellä. Opettaja voi vaihtaa ra
 
 Viiden viimeisimmän ajon harjoitusnimet seuraavat opettajan kielivalintaa sekä päivätyssä että päivittyvässä yhteenvedossa. Jarrutusharjoituksessa nimen lopussa näkyy lähtönopeus. Jos käännöstä ei ole mukana esimerkiksi aiemmin jaetussa päivätyssä linkissä, opettaja näkee tallennetun nimen.
 
-Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
+Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Kun palaat, kohdistus siirtyy samaan havaintoon tuntisuunnitelmassa. Jos havainto ei enää toistu, näet sen ajopalautteessa. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
 
 Tuntivalikon kieli koskee myös opettajan suunnitelmaa, harjoituspainikkeita ja toistuvien havaintojen tarkastelua. Suunnitelmasta voi avata itsenäisen harjoituksen ilman, että opetuspolun tunti vaihtuu. Jos aiemman ajon uusinta puuttuu, havainnon voi silti lukea alkuperäisessä muodossaan.
 
@@ -514,7 +514,7 @@ Yläkamera pitää kiertoliittymän ja valitun poistumistien näkyvissä myös y
 
 **Tarkastele tapahtumaa** näyttää suosituksen perusteena olevan havainnon ja sen ajankohdan. Painike avaa uusinnan tapahtumahetkeen, vaikka ajohistoriasta olisi valittu toinen suoritus. Jos tallenne on poistunut, kohdistus siirtyy saman tapahtuman kirjalliseen palautteeseen. Tallennettu tapahtuman nimi näkyy valitulla kielellä, jos käännös on saatavilla.
 
-Valitse arvosana tai suoritus ajohistoriasta nähdäksesi harjoituksen koko nimen ja alkuperäisen palautteen. Alleviivattu arvosana kuuluu valittuun ajoon. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Kun palaat uusinnasta, kohdistus siirtyy saman ajon valintaan. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
+Valitse arvosana tai suoritus ajohistoriasta nähdäksesi harjoituksen koko nimen ja alkuperäisen palautteen. Alleviivattu arvosana kuuluu valittuun ajoon. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Kun palaat tapahtumasta, kohdistus siirtyy samaan tapahtumapainikkeeseen. Jos tallenne poistui katselun aikana, voit lukea tapahtuman kirjallisen palautteen. Koko ajon uusinnasta palaat saman ajon valintaan. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
 
 Suosituspainike näyttää myös jarrutusharjoituksen lähtönopeuden, risteyksen liikennetiheyden tai vertailuradan ABS- ja ESC-asetukset. Kun ehdotus koskee samaa harjoitusta, saat sen ajon asetukset, johon ehdotus perustuu. Voit tarkastella muita suorituksia vaihtamatta suositusta. Jos vanhan ajon asetuksia ei löydy palautteesta eikä uusinnasta tai peli ehdottaa eri harjoitusta, saat ehdotetun harjoituksen oletusasetukset.
 

@@ -38,6 +38,9 @@ const historyTime = (tick:number, language:LessonLanguage) =>
   tick >= minuteTicks ? replayTime(tick,language) : decimal(tick / HZ,language)+' s'
 
 type PracticeOptions = PracticeSettings & { lesson?: number }
+type ReplaySource = { report: DriveReport, index: number } & (
+  { from: 'report' | 'recommendation' } | { from: 'plan', lesson: number }
+)
 
 function findingTitle(node: HTMLElement, event: RatedEvent, language: LessonLanguage, replayTitle?: string) {
   const saved = language === 'fi' ? undefined : event.titles?.[language]
@@ -66,7 +69,7 @@ function historyTitle(report: DriveReport, language: LessonLanguage) {
     ? title + ' · ' + trafficLabel(report.junctionTraffic, language) : title
 }
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
+export function createDriveHistory(play: (record: Recording, report: DriveReport, onClose: () => void, tick?: number, lessonNumber?: number) => (()=>void)|undefined,
   practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
   continuePack: (pack: PracticePack, id: string) => void, lessonLanguage: () => LessonLanguage,
   openClip: (clip:HazardClip,onReturn:()=>void) => void) {
@@ -118,10 +121,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const refreshPlans = createInstructorPlans((task, lesson) => {
     dialog.close()
     practice(task.id, { entryKmh: task.entryKmh, lesson })
-  }, (id, tick, lessonNumber) => {
-    select(id)
-    if (canReplay(id)) void openReplay(tick, lessonNumber)
-    else replayStatus.focus()
+  }, (report, index, lesson) => {
+    void openReplay({from:'plan', report, index, lesson})
   }, translatedAssessment, canReplay)
 
   function persist(report: DriveReport) {
@@ -180,23 +181,28 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   function focusFinding(index: number) {
     const item = el('saved-events').children.item(index)
     if (!(item instanceof HTMLElement)) return replayStatus.focus()
-    item.tabIndex = -1
-    item.focus()
+    const target = item.querySelector('button') ?? item
+    if (target === item) item.tabIndex = -1
+    target.focus()
+    target.scrollIntoView({block:'center'})
   }
 
-  async function openReplay(tick?: number, lessonNumber?: number, source?: { report: DriveReport, index: number }) {
+  async function openReplay(source?: ReplaySource) {
     const report = source?.report ?? displayed.get(picker.value)
     if (!report) return
     if (source && !canReplay(report.id)) {
       select(report.id)
-      focusFinding(source.index)
+      if (source.from === 'plan') replayStatus.focus()
+      else focusFinding(source.index)
       return
     }
     const request = ++generation
     try {
       const record = await loadRecording(report)
       if (!dialog.open || request !== generation) return
-      const focusEvent=play(record, report, tick, lessonNumber)
+      const onClose = () => { void open({id:report.id, source}) }
+      const tick = source && report.assessment.events[source.index].tick
+      const focusEvent=play(record, report, onClose, tick, source?.from === 'plan' ? source.lesson : undefined)
       dialog.close()
       // The replay cannot receive focus while the history dialog is modal.
       if (focusEvent) focusEvent()
@@ -207,7 +213,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       if (temporary?.id === report.id) temporary = undefined
       select(report.id)
       refreshPlans([...displayed.values()], lessonLanguage())
-      if (source) focusFinding(source.index)
+      if (source?.from === 'recommendation') focusFinding(source.index)
       else replayStatus.focus()
     }
   }
@@ -277,7 +283,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('saved-events').replaceChildren()
     el('saved-criterion').hidden = true
     const selected = () => dialog.open && displayed.get(picker.value) === report && lessonLanguage() === language
-    void translatedAssessment(report, language, selected).then(assessment => {
+    return translatedAssessment(report, language, selected).then(assessment => {
       if (selected()) renderEvidence(report, assessment, language)
     })
   }
@@ -331,7 +337,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       if (jump instanceof HTMLButtonElement) {
         jump.type = 'button'
         jump.className = 'secondary'
-        jump.addEventListener('click', () => void openReplay(event.tick))
+        jump.addEventListener('click', () => void openReplay({from:'report',report,index:i}))
       }
       const original = report.assessment.events[i]
       const title = document.createElement('span')
@@ -365,7 +371,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const selectedId = picker.value
       dialog.close()
       openClip(suggested,async () => {
-        await open(selectedId)
+        await open({id:selectedId})
         if (dialog.open) el('history-clips-title').focus()
       })
     }
@@ -405,10 +411,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     evidence.hidden = false
     // The selected drive can differ from the one behind the recommendation.
     const index = report.assessment.events.indexOf(event)
-    evidence.onclick = () => void openReplay(event.tick, undefined, {report,index})
+    evidence.onclick = () => void openReplay({from:'recommendation',report,index})
   }
 
-  function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined, selectedId?: string) {
+  function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined) {
     const language = lessonLanguage(), milestones = milestoneText[language]
     for (const id of ['koivula','finland'] as const) {
       const {completed, next} = packProgress(id, rows)
@@ -426,7 +432,6 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       pack.hidden = false
     }
     refreshSharing(rows, language)
-    refreshPlans(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
     const { trends, weakest } = progressByArea(rows)
     if (passed) showClips(passed,weakest)
@@ -482,7 +487,6 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
       (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
       (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language), row.id)))
-    select(selectedId && displayed.has(selectedId) ? selectedId : rows[0].id)
   }
 
   function availableReports(stored: readonly DriveReport[] = []) {
@@ -491,8 +495,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return unique.values()
   }
 
-  async function open(selectedId?: string,selectedExam?:string,examFocus?:string) {
+  async function open(drive?: {id:string, source?:ReplaySource},selectedExam?:string,examFocus?:string) {
     if (!dialog.open) dialog.showModal()
+    const initialFocus = document.activeElement
     el('history-clips').hidden = true
     el('achievements').hidden = true
     el('koivula-progress').hidden = el('finland-progress').hidden = true
@@ -517,9 +522,31 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
     showAchievements(rows, passed, partial, lessonLanguage())
     el('achievements').hidden = false
-    render(rows, stored?.passed, selectedId)
+    render(rows, stored?.passed)
+    const observations = refreshPlans(rows, lessonLanguage())
     el('instructor-plans').hidden = false
-    if (selectedId && displayed.has(selectedId)) focusDrive()
+    if (!rows.length) return
+    const report = drive && displayed.get(drive.id)
+    const ready = select(report?.id ?? rows[0].id)
+    if (!report || document.activeElement !== initialFocus) return
+    const source = drive?.source
+    if (!source || source.from === 'recommendation') return focusDrive()
+    // Reopening reads fresh objects. A tick alone can identify several findings.
+    const event = report.assessment.events[source.index]
+    const previous = source.report.assessment.events[source.index]
+    if (report.endedAt !== source.report.endedAt || !event || event.tick !== previous.tick ||
+        event.title !== previous.title || event.area !== previous.area || event.section !== previous.section) return focusDrive()
+    const observation = source.from === 'plan' && observations?.get(event)
+    if (observation && observation.getClientRects().length) {
+      observation.focus()
+      observation.scrollIntoView({block:'center'})
+      return
+    }
+    // A translated report may still be reconstructing its replay. Respect the
+    // learner if they closed the dialog or moved to another control meanwhile.
+    const selection = generation
+    await ready
+    if (dialog.open && generation === selection && document.activeElement === initialFocus) focusFinding(source.index)
   }
 
   backup.addEventListener('click', () => {
