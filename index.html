@@ -820,6 +820,7 @@
         <p id="control-note">Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
         <label for="mirror-quality" data-media-text="quickMirrors">Peilien tarkkuus ja päivitys</label>
         <select id="mirror-quality"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
+        <p id="quick-mirror-limit" data-media-text="mirrorLimit" hidden></p>
       </section>
       <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
       <p id="instruction-notice" class="notice">Peli ei korvaa ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
@@ -1135,10 +1136,12 @@
     <details name="settings-panel" open>
       <summary data-media-text="graphics">Grafiikka</summary>
       <label for="graphics-quality" data-media-text="quality">Kuvanlaatu</label>
-      <select id="graphics-quality"><option value="auto" data-media-text="auto">Automaattinen</option><option value="high" data-media-text="high">Tarkka</option><option value="standard" data-media-text="standard">Tavallinen</option><option value="low" data-media-text="low">Kevyt</option></select>
-      <p id="graphics-status"></p>
+      <select id="graphics-quality" aria-describedby="graphics-status"><option value="auto" data-media-text="auto">Automaattinen</option><option value="high" data-media-text="high">Tarkka</option><option value="standard" data-media-text="standard">Tavallinen</option><option value="low" data-media-text="low">Kevyt</option></select>
+      <p id="graphics-status" role="status"></p>
+      <button id="graphics-retry" type="button" class="secondary" data-media-text="retry" hidden></button>
       <label for="settings-mirrors" data-media-text="mirrors">Peilien laatu</label>
       <select id="settings-mirrors"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
+      <p id="mirror-limit" data-media-text="mirrorLimit" hidden></p>
       <p><a id="open-device-test" href="?benchmark=1" target="_blank" rel="noopener" data-media-text="benchmark">Mittaa laitteen suorituskyky uudessa välilehdessä</a></p>
     </details>
     <details id="comfort-panel" name="settings-panel">

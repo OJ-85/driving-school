@@ -17,6 +17,11 @@ export function createMediaSettings(onChange: () => void) {
   const driving = document.getElementById('sound-driving') as HTMLInputElement
   const quality = createGraphicsQuality()
   const status = document.getElementById('graphics-status')!
+  const retry = document.getElementById('graphics-retry')!
+  const mirrorControls = [
+    {select:mirrors, hint:document.getElementById('mirror-limit')!},
+    {select:quickMirrors, hint:document.getElementById('quick-mirror-limit')!},
+  ]
   const notice = document.getElementById('media-status')!
   const soundLevel = document.getElementById('sound-level')!
   // Keep the learner's saved choices. Map previews can still use the
@@ -34,7 +39,21 @@ export function createMediaSettings(onChange: () => void) {
 
   function describeQuality() {
     const copy = mediaSettingsText[language]
-    status.textContent = quality.low ? copy.reduced : quality.high ? copy.highQuality : prefs.graphics === 'auto' ? copy.automatic : copy.normal
+    const automatic = prefs.graphics === 'auto'
+    retry.hidden = !(automatic && quality.low)
+    const message = automatic ? (quality.low ? copy.fallback : copy.automatic)
+      : quality.low ? copy.reduced : quality.high ? copy.highQuality : copy.normal
+    // Audio changes also refresh this form. Avoid repeating a live announcement.
+    if (status.textContent !== message) status.textContent = message
+    // Both selectors store the preference. Low graphics temporarily forces
+    // lightweight mirror targets even when the learner chose standard.
+    for (const {select,hint} of mirrorControls) {
+      select.querySelector('option[value="standard"]')!.textContent = quality.low ? copy.limitedMirrors : copy.normalMirrors
+      hint.hidden = !quality.low
+      hint.lang = language
+      if (quality.low) select.setAttribute('aria-describedby',hint.id)
+      else select.removeAttribute('aria-describedby')
+    }
   }
 
   function describeVolume() {
@@ -76,7 +95,13 @@ export function createMediaSettings(onChange: () => void) {
     onChange()
   }
   graphics.addEventListener('change', () => save({ graphics: graphics.value as MediaPreferences['graphics'] }))
-  for (const select of [mirrors, quickMirrors]) select.addEventListener('change', () => save({ mirrors: select.value === 'low' ? 'low' : 'standard' }))
+  retry.addEventListener('click', () => {
+    if (!quality.retryAutomatic()) return
+    describeQuality()
+    graphics.focus()
+    onChange()
+  })
+  for (const {select} of mirrorControls) select.addEventListener('change', () => save({ mirrors: select.value === 'low' ? 'low' : 'standard' }))
   volume.addEventListener('input', () => save({ volume: volume.valueAsNumber }))
   navigation.addEventListener('change', () => save({ navigation: navigation.checked }))
   instructor.addEventListener('change', () => save({ instructor: instructor.checked }))
