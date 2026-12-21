@@ -2,7 +2,7 @@ import {course} from '../content/course-scenarios'
 import {carHalfSize} from './collisions'
 import {bodyPoint,HZ,moveVehicle,neutral,wheelbase,type Pose,type Vehicle} from './vehicle'
 
-export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay,corner:course.reverseCorner.bay}
+export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay,corner:course.reverseCorner.bay,steering:course.steeringBay}
 type Target=keyof typeof stopTargets
 
 // Near and far follow the intended approach, even when correcting a stop.

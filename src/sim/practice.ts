@@ -136,6 +136,10 @@ export function steeringTarget(s: PracticeState) {
   return course.steeringGates[s.gatesPassed] ?? course.steeringBay
 }
 
+export function alignedInSteeringBay(pose:Pose) {
+  return Math.cos(pose.heading)>Math.cos(0.25) && fits(pose,course.steeringBay)
+}
+
 // Aim through the centre of each gate and straighten on the final approach to the bay.
 export function steeringGuide(s: PracticeState): -1 | 0 | 1 {
   const target = steeringTarget(s)
@@ -245,7 +249,7 @@ export function stepPractice(previous: PracticeState, input: Input,
   else if (!manualPose?.manual.shift && manualPose?.manual.launched && manualPose.manual.running && (!manualPose.manual.hill || input.parkingBrake) && gear === 'N' && stopped && fits(pose, course.stopBay)) outcome = 'finished'
   else if (previous.drill === 'stop' && forwardStop) outcome = 'finished'
   else if (steeringDrill && gatesPassed === course.steeringGates.length && gear === 'D' && stopped &&
-    Math.cos(pose.heading) > Math.cos(0.25) && fits(pose, course.steeringBay)) outcome = 'finished'
+    alignedInSteeringBay(pose)) outcome = 'finished'
   else if (reverseEntry && stopped && gear === 'P') outcome = 'finished'
   else if (tick >= HZ * courseFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {

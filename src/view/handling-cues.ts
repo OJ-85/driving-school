@@ -4,7 +4,7 @@ import { threePointText } from '../content/three-point-text'
 import { threePointGuide } from '../sim/three-point'
 import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
-import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
+import { alignedInSteeringBay, course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
 import { bayApproach, stopMargins, stopPrompt } from '../sim/stop-bay'
 import { slowManoeuvreGas } from '../sim/vehicle'
 import { avoidanceMotion, bendMotion } from '../sim/risk-track-guidance'
@@ -202,10 +202,36 @@ export function straightBayGuidance(s:PracticeState,language:LessonLanguage,key:
   return move((margins.side<0 ? copy.line : copy.blue)+' '+distance)
 }
 
+function gateGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,full=true) {
+  const copy=cues[language],city=cityCueText[language]
+  const target=steeringTarget(s)
+  const metres=Math.round(Math.hypot(s.x-target.x,s.z-target.z))
+  const final=s.gatesPassed===course.steeringGates.length
+  const hint=final ? copy.straighten+' '+copy.centre(metres) : copy.gate(s.gatesPassed+1,metres)
+  const direction=steeringCue(steeringGuide(s),language,key)
+  if (!full) return {action:direction,hint}
+  const brake=copy.brakeNow+' ('+key('brake',language)+').'
+  if (s.gear!=='D' && s.speed) return {action:brake,hint}
+  if (final) {
+    const margins=stopMargins(s,'steering')
+    // At or beyond the centre, avoid prompting another burst of gas if
+    // the car stopped too far sideways or at too steep an angle to finish.
+    if (s.z<=target.z && !alignedInSteeringBay(s)) {
+      const retry=reverseCornerText[language].retry+' ('+key('retry',language)+').'
+      return {action:s.speed ? brake : retry,hint:margins.far<0 ? copy.past : copy.straighten}
+    }
+    if (stopPrompt(s,'steering')) return {action:brake,hint}
+  }
+  if (s.gear!=='D') return {action:driveGearCue(language,key),hint}
+  const pedal=slowManoeuvreGas(s) ? city.gas(key('gas',language)) : city.coast
+  return {action:direction+' '+pedal,hint}
+}
+
 export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel) {
   if (s.manual) return manualGuidance(s,language,key)
   if (s.turn) return threePointGuidance(s,language,key)
   if (s.variant==='reverseCorner') return reverseCornerGuidance(s,language,key)
+  if (s.drill==='steering') return gateGuidance(s,language,key)
   if (isStraightBay(s)) return straightBayGuidance(s,language,key)
 }
 
@@ -219,11 +245,8 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
   }
   if (s.phase === 'forward' && s.gear !== 'D') return driveGearCue(language,key)
   if (s.drill === 'steering') {
-    const target = steeringTarget(s)
-    const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
-    const direction = steeringCue(steeringGuide(s),language,key)
-    const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
-    return direction + ' ' + goal
+    const {action,hint}=gateGuidance(s,language,key,false)
+    return action+' '+hint
   }
   const corner = s.variant === 'reverseCorner'
   if (corner) {
