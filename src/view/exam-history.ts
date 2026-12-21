@@ -12,7 +12,7 @@ import type { RatedEvent } from '../learning/assessment'
 
 const el = (id: string) => document.getElementById(id)!
 type OpenSync = (id:string,focusId:string)=>void
-export function createExamHistory(openPack: (id: FailurePackId, attemptId:string) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string, attemptId:string)=>void,
+export function createExamHistory(openPack: (id: FailurePackId, attemptId:string) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string, attemptId:string, returnFocus?:string)=>void,
   play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,finding?:RatedEvent)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
@@ -157,6 +157,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     recovery.onclick = null
     section.hidden = true
     list.replaceChildren()
+    el('history-exam-evidence').replaceChildren()
     const attempt = displayed.get(picker.value)
     el('history-reflection').hidden = !attempt || !!attempt.answers
     el('history-exam-detail').hidden = !attempt?.answers
@@ -184,7 +185,10 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
         recovery.onclick = () => recover?.(attempt.id,'saved-exam-run-'+index)
       }
       showExamSummary(el('history-exam-summary'),attempt,language)
-      showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id,attempt.id) })
+      const linkImprovements = showExamGrades(el('history-exam-grades'), attempt,language,(id,focus) => {
+        dialog.close()
+        openExercise(id,attempt.id,focus)
+      })
       showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id,attempt.id) },language)
       if (focusId === selection.id) {
         selection.focus()
@@ -215,17 +219,21 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
           if (index >= 0) missing(suspect?.size ? copy.damagedRecording : available.size ? copy.partialRecording : copy.noRecording,index)
         }
         section.querySelector('h4')!.textContent = copy.tasks
-        showExamStages(list,'saved-exam-run',stages.map((summary,index) => {
+        const views = stages.map((summary,index) => {
           const original = summary.assessment.events
           const events = language === 'fi' ? original : original.map((event,i) => ({...event,...summary[language][i]}))
-          return {scenarioId:summary.scenarioId,original,events,available:available?.has(index) ?? true}
-        }),language,(index,origin,finding) => void openReplay(attempt,index,origin,stages,language,finding))
+          return {scenarioId:summary.scenarioId,assessment:summary.assessment,events,available:available?.has(index) ?? true}
+        })
+        const playStage = (index:number,origin:string,finding?:RatedEvent) =>
+          void openReplay(attempt,index,origin,stages,language,finding)
+        linkImprovements(views,playStage)
+        showExamStages(list,'saved-exam-run',views,language,playStage)
         section.hidden = false
         if (restored && restore.hidden) {
           replayStatus.classList.add('restored')
           replayStatus.textContent = copy.backupRestored
         }
-        if (focusId) (document.getElementById(focusId) ?? replayStatus).focus()
+        if (focusId) (document.getElementById(focusId) ?? (replayStatus.textContent ? replayStatus : selection)).focus()
       } catch {
         if (request === generation) replayStatus.textContent = examResultText[language].replayError
       }
@@ -346,7 +354,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
       if (!dialog.open || picker.value !== id || el('exam-history-content').hidden) return
       const active = document.activeElement
       const target = active === replayStatus || active === recovery ? focusId
-        : el('history-exam-runs').contains(active) ? active?.id : undefined
+        : el('history-exam-runs').contains(active) || el('history-exam-evidence').contains(active) ? active?.id : undefined
       void select(target)
     },
   }

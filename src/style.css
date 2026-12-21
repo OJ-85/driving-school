@@ -397,6 +397,8 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .exam-comparison tbody th{width:54%;font-weight:550}
 .exam-comparison td{font-variant-numeric:tabular-nums}
 #exam-report,#history-exam-detail{container-type:inline-size}
+:is(#exam-evidence,#history-exam-evidence) li+li{margin-top:.75rem}
+:is(#exam-evidence,#history-exam-evidence) button{display:block;margin-top:.5rem;max-width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal}
 @container (max-width:26rem){
   .exam-comparison,.exam-comparison :is(caption,thead,tbody){display:block}
   .exam-comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #cdd5cd}

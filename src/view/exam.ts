@@ -1,4 +1,4 @@
-import { examRecommendation, examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type finishExamStage, type SelfAssessment } from '../learning/exam'
+import { examImprovement, examRecommendation, examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type ExamEvidence, type ExamReplaySummary, type finishExamStage, type SelfAssessment } from '../learning/exam'
 import { failurePacks, type FailurePackId } from '../content/failure-packs'
 import { areas, translateSavedAssessment, type RatedEvent, type Area, type Grade } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
@@ -96,7 +96,10 @@ export function showExamSummary(node:HTMLElement, attempt:ExamAttempt, language:
   }
 }
 
-export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language:LessonLanguage, openExercise:(id:string)=>void) {
+type OpenExercise = (id:string, returnFocus?:string) => void
+type StageView = Pick<ExamReplaySummary,'scenarioId'|'assessment'> & {events:RatedEvent[], available?:boolean}
+
+export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language:LessonLanguage, openExercise:OpenExercise) {
   const copy = examResultText[language], table = body.closest('table')!
   table.lang = language
   table.caption!.textContent = body.id === 'exam-grades' ? assessmentText[language].heading : copy.grades
@@ -123,6 +126,7 @@ export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language
     button.onclick = () => openExercise(task.id)
   }
   const evidence = el(live ? 'exam-evidence' : 'history-exam-evidence')
+  const improvements = new Map<ExamEvidence,HTMLElement>()
   evidence.replaceChildren()
   evidence.hidden = !attempt.evidence?.length
   for (const kind of ['strength','improvement'] as const) {
@@ -135,12 +139,47 @@ export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language
       text.lang = item[language] ? language : 'fi'
       text.textContent = item[language] ?? item.fi
       row.append(label,document.createElement('br'),text)
+      if (kind === 'improvement') improvements.set(item,row)
       list.append(row)
     }
     if (!list.childElementCount) continue
     const heading = document.createElement(live ? 'h2' : 'h4')
     heading.textContent = copy[kind]
     evidence.append(heading,list)
+  }
+  // Saved results can outlive their recordings. Keep the written feedback usable while loading the index.
+  return (stages: StageView[], openReplay: OpenStage) => {
+    for (const [advice,row] of improvements) {
+      const match = examImprovement(attempt, advice, stages)
+      if (!match) continue
+      const {index,eventIndex,event,practiceId} = match
+      const stage = stages[index], area = areas.indexOf(advice.area)
+      const label = row.querySelector('strong')!
+      label.id = evidence.id + '-area-' + area
+      if (stage.available !== false) {
+        const replay = document.createElement('button')
+        replay.id = evidence.id + '-replay-' + area
+        replay.type = 'button'
+        replay.className = 'secondary'
+        replay.setAttribute('aria-describedby',label.id)
+        const title = document.createElement('span')
+        title.textContent = stage.events[eventIndex].title
+        title.lang = title.textContent === event.title ? 'fi' : language
+        replay.append(progressCopy[language].review + ' · ' + replayTime(event.tick,language) + ' · ',title)
+        replay.onclick = () => openReplay(index,replay.id,event)
+        row.append(replay)
+      }
+      const exercise = practiceId && practiceId !== task?.id && exerciseChoices.find(choice => choice.id === practiceId)
+      if (!exercise) continue
+      const practice = document.createElement('button')
+      practice.id = evidence.id + '-practice-' + area
+      practice.type = 'button'
+      practice.className = 'secondary'
+      practice.setAttribute('aria-describedby',label.id)
+      practice.textContent = assessmentText[language].practise + ' · ' + guidedTaskText(exercise,language).title
+      practice.onclick = () => openExercise(exercise.id,'history-exam-evidence-practice-' + area)
+      row.append(practice)
+    }
   }
 }
 
@@ -162,23 +201,26 @@ export function showExamPracticePacks(id:string, attempt:ExamAttempt, open:(id:F
 
 type OpenStage = (index: number, origin: string, finding?: RatedEvent) => void
 
-export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: OpenStage, openPack: (id: FailurePackId) => void, language:LessonLanguage, openExercise:(id:string)=>void) {
+export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: OpenStage, openPack: (id: FailurePackId) => void, language:LessonLanguage, openExercise:OpenExercise) {
   const copy = examResultText[language]
   el('exam-report').lang = el('title').lang = language
   el('title').textContent = attempt.reason ? copy.failTitle : copy.passTitle
   showExamSummary(el('description'),attempt,language)
-  showExamGrades(el('exam-grades'),attempt,language,openExercise)
+  const linkImprovements = showExamGrades(el('exam-grades'),attempt,language,openExercise)
   showExamPracticePacks('exam-practice-packs',attempt,openPack,language)
   el('exam-tasks-title').textContent = copy.tasks
-  showExamStages(el('exam-runs'),'exam-run',stages.map(({assessment,record,end}) => ({
-    scenarioId:record.scenarioId, original:assessment.events, events:translateSavedAssessment(assessment,end,language).events,
-  })),language,openReplay)
+  const views = stages.map(({assessment,record,end}) => ({
+    scenarioId:record.scenarioId, assessment, events:translateSavedAssessment(assessment,end,language).events,
+  }))
+  linkImprovements(views,openReplay)
+  showExamStages(el('exam-runs'),'exam-run',views,language,openReplay)
 }
 
 export function showExamStages(list: HTMLElement, prefix: string,
-  stages: {scenarioId:string, original:RatedEvent[], events:RatedEvent[], available?:boolean}[], language:LessonLanguage,
+  stages: StageView[], language:LessonLanguage,
   openReplay:OpenStage) {
-  list.replaceChildren(...stages.map(({scenarioId,original,events,available=true},index) => {
+  list.replaceChildren(...stages.map(({scenarioId,assessment,events,available=true},index) => {
+    const original = assessment.events
     const row = document.createElement('li')
     const stageId = prefix + '-' + index
     function replayButton(id: string, finding?: RatedEvent) {

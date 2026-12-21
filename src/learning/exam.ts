@@ -203,6 +203,26 @@ export function examRecommendation(attempt: ExamAttempt) {
   return {area:weakest.area,grade:weakest.grade,practiceId:attempt.practiceId ?? failurePacks[defaults[weakest.area]].exercises[0]}
 }
 
+/** Match the saved advice to its graded event, even after JSON separated the score and event objects. */
+export function examImprovement(attempt: ExamAttempt, advice: ExamEvidence,
+  stages: readonly Pick<ExamReplaySummary, 'scenarioId' | 'assessment'>[]) {
+  if (!attempt.answers || advice.kind !== 'improvement') return
+  const grade = attempt.scores.find(row => row.area === advice.area)?.grade
+  if (!grade || grade === 5) return
+  const matches = stages.flatMap(({scenarioId,assessment}, index) => {
+    if (scenarioId !== advice.scenarioId) return []
+    const score = assessment.scores.find(row => row.area === advice.area)
+    const worst = score?.worst
+    if (!worst || score.grade !== grade || worst.area !== advice.area || worst.tip !== advice.fi) return []
+    return assessment.events.flatMap((event, eventIndex) =>
+      event.area === worst.area && event.tick === worst.tick && event.severity === worst.severity &&
+      event.title === worst.title && event.tip === worst.tip && event.section === worst.section
+        ? [{index, eventIndex, event, practiceId:score.practiceId}] : [])
+  })
+  // A stale summary or ambiguous event must never send the learner to a different finding.
+  return matches.length === 1 ? matches[0] : undefined
+}
+
 function examEvidence(stages: readonly ExamStageResult[]): ExamEvidence[] {
   const selected = new Map<string,{grade:Grade, evidence:ExamEvidence}>()
   for (const {assessment,record,end} of stages) {
