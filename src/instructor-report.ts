@@ -4,10 +4,15 @@ import { planLessons } from './content/instructor-plans'
 import { instructorNotes } from './content/instructor-plan-translations'
 import { lessonOverview, type LessonLanguage } from './content/lesson-translations'
 import { areas, areaLabels } from './learning/areas'
-import { readSnapshot, type InstructorSnapshot, type ReportTitles } from './learning/instructor-snapshot'
+import { readSnapshot, type InstructorSnapshot, type RecentDrive, type ReportTitles } from './learning/instructor-snapshot'
 
 const el = (id: string) => document.getElementById(id)!
 const picker = el('report-language') as HTMLSelectElement
+const refresh = el('refresh-report')
+const back = el('report-back')
+const planPicker = el('report-plan') as HTMLSelectElement
+const driveButtons = new Map<HTMLButtonElement, RecentDrive>()
+let source: HTMLButtonElement | undefined
 
 let revision = 0, lastView = ''
 
@@ -37,15 +42,20 @@ async function render() {
   el('report-recent').closest('table')!.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.recentColumns[i] })
   el('report-recent-title').textContent = copy.recent
   el('report-help').textContent = copy.howTo
-  renderPlans(language)
+  if (planLanguage !== language) renderPlans(language)
   const fragment = location.hash.slice(1)
   const code = /^live=(view_[A-Za-z0-9_-]{43})$/.exec(fragment)?.[1]
-  const refresh = el('refresh-report') as HTMLButtonElement
+  if (lastView && new URL(lastView).hash !== location.hash) {
+    back.hidden = true
+    source = undefined
+  }
+  back.textContent = copy.backToDrives
   refresh.hidden = !code
   refresh.textContent = copy.refresh
+  // Native disabled blurs the refresh button during every request.
+  refresh.setAttribute('aria-disabled', String(!!code))
   let data: InstructorSnapshot | undefined, message = copy.invalid
   if (code) {
-    refresh.disabled = true
     if (lastView !== location.href || el('report').hidden) {
       el('report').hidden = true
       el('report-status').textContent = copy.loading
@@ -63,9 +73,16 @@ async function render() {
       }
     } catch { message = copy.offline }
     if (request !== revision) return
-    refresh.disabled = false
+    refresh.setAttribute('aria-disabled','false')
   } else data = readSnapshot(fragment)
+  const sameReport = lastView && new URL(lastView).hash === location.hash
   lastView = location.href
+  const active = document.activeElement
+  const hadDriveFocus = active instanceof HTMLButtonElement && driveButtons.has(active)
+  const focusedDrive = sameReport && active instanceof HTMLButtonElement ? uniqueDrive(active) : undefined
+  const previous = sameReport && source ? uniqueDrive(source) : undefined
+  driveButtons.clear()
+  source = undefined
   el('report').hidden = !data
   el('report-help').hidden = !!data
   if (!data) {
@@ -77,6 +94,8 @@ async function render() {
     el('report-exam').replaceChildren()
     el('report-observations').replaceChildren()
     el('report-recent').replaceChildren()
+    back.hidden = true
+    if (hadDriveFocus || active === back) el('report-status').focus()
     return
   }
   const date = new Intl.DateTimeFormat(language, {dateStyle:'long', timeStyle:'short'})
@@ -106,24 +125,81 @@ async function render() {
   el('report-lessons').hidden = !data.lessons
   el('report-lessons').textContent = data.lessons ? copy.lessons(data.lessons.done, data.lessons.total) : ''
   el('report-exam').textContent = data.exam ? copy.exam(data.exam.passed, data.exam.kind === 'full', date.format(data.exam.ended), data.exam.attempts) : copy.noExam
-  const recent = data.recent ?? [], outcomes: Record<string, string> = driveHistoryText[language].outcomes
+  const recent = data.recent ?? []
+  renderRecent(recent, language)
+  if (!recent.length) back.hidden = true
+  if (previous) source = matchDrive(previous)
+  if (hadDriveFocus || (active === back && back.hidden)) {
+    const fallback = el(recent.length ? 'report-recent-title' : 'report-status')
+    const target = focusedDrive ? matchDrive(focusedDrive) : undefined
+    const destination = target ?? fallback
+    destination.focus()
+  }
+}
+
+function renderRecent(recent: RecentDrive[], language: LessonLanguage) {
+  const copy = sharedReportText[language], history = driveHistoryText[language]
+  const outcomes: Record<string, string> = history.outcomes
+  const date = new Intl.DateTimeFormat(language, {dateStyle:'long', timeStyle:'medium'})
   el('report-recent-section').hidden = !recent.length
-  el('report-recent').replaceChildren(...recent.map(drive => {
+  el('report-recent').replaceChildren(...recent.map((drive, index) => {
     const row = document.createElement('tr'), when = document.createElement('th')
     when.scope = 'row'
+    when.id = 'drive-time-' + index
     when.textContent = date.format(drive.ended)
     const name = row.insertCell()
-    name.append(reportTitle(drive, language), drive.lesson ? ' · ' + copy.lesson(drive.lesson) : '')
+    const title = reportTitle(drive, language)
+    title.id = 'drive-title-' + index
+    name.append(title)
+    const lesson = drive.lesson
+    if (lesson && planLessons.some(plan => plan.number === lesson)) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = copy.openPlan(lesson)
+      button.setAttribute('aria-describedby', title.id + ' ' + when.id)
+      button.setAttribute('aria-controls', 'report-plans')
+      driveButtons.set(button,drive)
+      button.addEventListener('click', () => {
+        source = button
+        back.hidden = false
+        planPicker.value = String(lesson)
+        renderPlans(language)
+        planPicker.focus({preventScroll:true})
+        el('report-plans').scrollIntoView({block:'start'})
+      })
+      name.append(button)
+    } else if (lesson) name.append(' · ' + copy.lesson(lesson))
     row.insertBefore(when, name)
-    const history=driveHistoryText[language]
     const result=drive.retry ? history.retry+' · '+history.newEvents(drive.faults) : copy.faults(drive.faults)
     row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + result
     return row
   }))
 }
 
+// Shared links omit internal drive IDs. A live update can move an entry
+// or remove it from the latest five. Never guess between identical rows.
+function uniqueDrive(button: HTMLButtonElement) {
+  const drive = driveButtons.get(button)
+  return drive && matchDrive(drive) === button ? drive : undefined
+}
+
+function matchDrive(previous: RecentDrive) {
+  const matches = [...driveButtons].filter(([,drive]) =>
+    drive.ended === previous.ended && drive.lesson === previous.lesson &&
+    drive.title === previous.title && drive.outcome === previous.outcome &&
+    drive.faults === previous.faults && drive.retry === previous.retry)
+  return matches.length === 1 ? matches[0][0] : undefined
+}
+
+back.addEventListener('click', () => {
+  const target = source ?? el('report-recent-title')
+  target.focus()
+  target.scrollIntoView({block:'center'})
+  back.hidden = true
+  source = undefined
+})
+
 // Lesson plans are static content, so they work without a learner link.
-const planPicker = el('report-plan') as HTMLSelectElement
 let planLanguage: LessonLanguage | undefined
 function renderPlans(language: LessonLanguage) {
   const copy = sharedReportText[language]
@@ -154,9 +230,9 @@ picker.addEventListener('change', () => {
   render()
 })
 function refreshLive() {
-  if (location.hash.startsWith('#live=') && !document.hidden) void render()
+  if (location.hash.startsWith('#live=') && !document.hidden && refresh.getAttribute('aria-disabled') !== 'true') void render()
 }
-el('refresh-report').addEventListener('click', render)
+refresh.addEventListener('click', refreshLive)
 document.addEventListener('visibilitychange',refreshLive)
 window.addEventListener('pageshow', event => { if (event.persisted) refreshLive() })
 window.setInterval(refreshLive,60000)

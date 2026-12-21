@@ -88,6 +88,12 @@ async page => {
       const exercise = {fi:'Ajoasento ja lähtötarkastus',sv:'Körställning och kontroll före start',en:'Driving position and pre-drive checks'}[locale]
       const recent = teacher.locator('#report-recent span[lang="'+locale+'"]')
       check((await recent.allTextContents()).join('|') === [exercise,exercise].join('|'), 'Wrong recent exercise titles in ' + locale)
+      const plans = teacher.locator('#report-recent button')
+      check(await plans.count() === 2, 'Expected one plan for each shared lesson drive')
+      await plans.last().press('Enter')
+      check(await teacher.locator('#report-plan').inputValue() === '1', 'Wrong plan for shared drive')
+      await teacher.locator('#report-back').press('Enter')
+      check(await plans.last().evaluate(node => node === document.activeElement), 'Lost the second drive on return')
       const outcome = await teacher.locator('#report-recent tr').first().locator('td').last().textContent()
       check(outcome.endsWith(locale === 'fi' ? '1 havainto' : '1 observation'), 'Incorrect observation count in ' + locale)
       check(await teacher.locator('#report-observations span').getAttribute('lang') === locale, 'Wrong observation language')
@@ -126,6 +132,7 @@ async page => {
         const pending = {fi:'itsearviointi kesken',sv:'egen bedömning saknas',en:'self-assessment pending'}
         await teacher.locator('#report-exam').filter({hasText:pending[language]}).waitFor()
       }
+      if (!selected.has('recent')) check(await teacher.locator('#report-recent button').count() === 0, 'Unshared drives exposed plan navigation')
     }
     // A newly created dated link can include the verdict after submission.
     const form=learner.locator('#history-reflection')

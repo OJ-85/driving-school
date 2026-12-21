@@ -14,7 +14,7 @@
       <div id="report-language-control" hidden><label for="report-language">Raportin kieli</label>
       <select id="report-language"><option lang="fi" value="fi">Suomi</option><option lang="sv" value="sv">Svenska</option><option lang="en" value="en">English</option></select></div>
     </header>
-    <p id="report-status" role="status"></p>
+    <p id="report-status" role="status" tabindex="-1"></p>
     <p id="report-help" hidden></p>
     <button id="refresh-report" type="button" hidden></button>
     <noscript><p>Ota JavaScript käyttöön nähdäksesi jaetun yhteenvedon.</p>
@@ -29,7 +29,7 @@
       <section>
         <h2 id="report-grades-title">Arviot osa-alueittain</h2>
         <p id="report-grades-help">Viisi viimeisintä arviota kustakin osa-alueesta, vanhin ensin.</p>
-        <table>
+        <table aria-labelledby="report-grades-title" aria-describedby="report-grades-help">
           <thead><tr><th scope="col">Osa-alue</th><th scope="col">Arvosanat (1–5)</th><th scope="col">Keskiarvo</th></tr></thead>
           <tbody id="report-grades"></tbody>
         </table>
@@ -40,8 +40,8 @@
         <ol id="report-observations"></ol>
       </section>
       <section id="report-recent-section" hidden>
-        <h2 id="report-recent-title">Viimeisimmät ajot</h2>
-        <table>
+        <h2 id="report-recent-title" tabindex="-1">Viimeisimmät ajot</h2>
+        <table aria-labelledby="report-recent-title">
           <thead><tr><th scope="col">Aika</th><th scope="col">Harjoitus</th><th scope="col">Tulos</th></tr></thead>
           <tbody id="report-recent"></tbody>
         </table>
@@ -58,6 +58,7 @@
         <dt>Seuraa tunnilla</dt><dd id="report-plan-observe"></dd>
         <dt>Keskustelkaa lopuksi</dt><dd id="report-plan-debrief"></dd>
       </dl>
+      <button id="report-back" type="button" hidden></button>
     </section>
   </main>
   <script type="module" src="./src/instructor-report.ts"></script>
