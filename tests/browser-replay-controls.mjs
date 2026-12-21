@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+// A beam change and dashboard actions share one instant. A later switch-off
+// must survive even after the states return to their initial values.
+export default async function replayControls(page,base) {
+  const {by,click,ready,language,savedReplay,reload}=await replayBrowser(page)
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await by('exercise').selectOption('metsatie-night-meeting')
+  await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+  await click('primary')
+  const advance=ticks=>page.evaluate(n=>window.advance(n),ticks)
+  const toggle=async keys=>{for(const key of keys) await page.keyboard.press(key)}
+  await advance(1)
+  await page.keyboard.down('ArrowUp')
+  await advance(8)
+  await toggle('hgb')
+  await advance(6)
+  await toggle('jk')
+  await page.keyboard.down('t')
+  await advance(4)
+  await page.keyboard.up('t')
+  await toggle('jkg')
+  await advance(5)
+  await toggle('b')
+  await page.evaluate(()=>{
+    for(let i=0;i<200 && document.getElementById('review').hidden;i++)window.advance(8)
+  })
+  await page.keyboard.up('ArrowUp')
+  await by('review').waitFor({timeout:5000})
+  await click('review')
+  const menu=by('observations')
+  async function check(labels) {
+    await menu.waitFor()
+    const rows=await menu.evaluate(node=>Array.from(node.options).slice(1).map(o=>[Number(o.value),o.text]))
+    const ticks=rows.map(([tick])=>tick)
+    assert.deepEqual(ticks,[...new Set(ticks)].sort((a,b)=>a-b))
+    const marks=labels.map(group=>{
+      const matches=rows.filter(([,text])=>group.every(label=>text.includes(label)))
+      assert.equal(matches.length,1,JSON.stringify({group,rows}))
+      return matches[0][0]
+    })
+    const [on]=marks
+    assert.deepEqual(marks,[on,on+6,on+10,on+15])
+    for(const i of [3,0,2,1]) {
+      await menu.selectOption(String(marks[i]))
+      await advance(1)
+      assert.equal(await by('timeline').inputValue(),String(marks[i]))
+      assert.equal(await by('front-fog').isVisible(),i<2)
+      assert.equal(await by('rear-fog').isVisible(),i===1)
+      assert.equal(await by('hazard-switch').getAttribute('aria-pressed'),String(i<3))
+      for(const id of ['horn-switch','parking-brake-switch'])
+        assert.equal(await by(id).getAttribute('aria-pressed'),String(i===1))
+    }
+    return marks
+  }
+  const en=[['Dipped headlights','Front fog lights on','Hazard lights on'],
+    ['Rear fog light on','Horn sounded','Parking brake applied'],
+    ['Horn released','Parking brake released','Rear fog light off','Front fog lights off'],['Hazard lights off']]
+  const ticks=await check(en)
+  await savedReplay()
+  assert.deepEqual(await check(en),ticks)
+  for(const [locale,labels] of [
+    ['sv',[['Halvljus','Främre dimljus på','Varningsblinkers på'],
+      ['Bakre dimljus på','Ljudsignalen började','Parkeringsbromsen ansatt'],
+      ['Ljudsignalen slutade','Parkeringsbromsen lossad','Bakre dimljus av','Främre dimljus av'],['Varningsblinkers av']]],
+    ['fi',[['Lähivalot','Etusumuvalot päälle','Hätävilkut päälle'],
+      ['Takasumuvalo päälle','Äänimerkki alkoi','Seisontajarru kytketty'],
+      ['Äänimerkki päättyi','Seisontajarru vapautettu','Takasumuvalo pois','Etusumuvalot pois'],['Hätävilkut pois']]],
+  ]) {
+    await reload()
+    await language(locale)
+    await click('open-history')
+    await by('history-replay').waitFor()
+    await click('history-replay')
+    assert.deepEqual(await check(labels),ticks)
+  }
+  return {ticks,languages:3,saved:true}
+}
