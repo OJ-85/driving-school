@@ -43,8 +43,10 @@ import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingText } from '../content/parking-text'
-import { rearCheckCurrent, type ParkingState } from '../sim/parking'
-import { bayMotion } from '../sim/parking-guidance'
+import { signName } from '../content/sign-name'
+import { parkingClearance } from '../learning/parking-feedback'
+import { parkingPlacement, rearCheckCurrent, type ParkingState } from '../sim/parking'
+import { bayMotion, curbMotion } from '../sim/parking-guidance'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, laneChangeConflict, lanePreparation, type LaneChangeState } from '../sim/lane-change'
 
@@ -435,37 +437,42 @@ export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language
   const task=reverseEntry ? copy.parallel : copy.bay
   if (!coach) return street ? guidedTaskText(steeredLessons.get(s.scenarioId)!,language).title : task
   const brake=copy.brake(key('brake',language))
-  const motion=street ? undefined : bayMotion(s,steering==='direct')
-  if (motion?.action==='park') return driveGearCue(language,key,'P')
-  if (motion?.action==='brake' || (reverseEntry && s.speed>0 && !s.reversedIntoSpace)) return brake
-  if (motion?.action==='adjust') return copy.align
-  if (motion?.action==='approach') return copy.approachBay
-  if (motion?.action==='reenter') return copy.reenter
+  const place=street ? parkingPlacement(s) : undefined
+  const motion=place ? curbMotion(s,steering==='direct',place) : bayMotion(s,steering==='direct')
+  const passenger=signedCurb?.task==='passenger'
+  const detail=place?.sign==='C38' && passenger ? 'C38 · '+curb.briefStop :
+    place?.sign ? place.sign+' '+signName(place.sign,language) : street && parkingClearance(s,language)?.caption
+  const withDetail=(text:string)=>detail ? text+' '+detail : text
+  if (motion.action==='park') return withDetail(driveGearCue(language,key,'P'))
+  if (motion.action==='brake' || (reverseEntry && s.speed>0 && !s.reversedIntoSpace)) return withDetail(brake)
+  if (motion.action==='adjust') return copy.align
+  if (motion.action==='approach') return street ? withDetail(curb.retry) : copy.approachBay
+  if (motion.action==='reenter') return copy.reenter
   if (!s.beganTurn) {
     if (s.hazardsSince!=null) return copy.hazards(key('hazardLights',language))
     if (s.signal!=='right') return (street ? curb.signal : copy.signalPark)(key('signalRight',language))
   }
   // The simulator checks the frame before the first backwards movement.
   const backing=reverseEntry && (!s.beganTurn || s.gear==='N')
-  if (!s.speed && (backing || s.gear==='R') && !rearCheckCurrent(s.rearCheckTick,s.tick+1))
+  if (!street && !s.speed && (backing || s.gear==='R') && !rearCheckCurrent(s.rearCheckTick,s.tick+1))
     return copy.rear(key('mirror-center',language),s.rearCheckTick!==null)
   if (s.parkingBrake) return copy.releaseHandbrake(key('parkingBrake',language))
-  if (!motion) {
-    const park=key('park',language)
-    if (junction) return curb.junction(park)
-    if (signedCurb) return curb.signed(park,signedCurb.task==='passenger')
-    return curb.crossing(park)
-  }
   const gear=reverseEntry ? 'R' : 'D'
   if (s.gear!==gear) {
     if (s.speed) return brake
-    if (s.beganTurn && s.gear!=='N') return copy.align
+    if (!street && s.beganTurn && s.gear!=='N') return copy.align
     return driveGearCue(language,key,gear)
   }
   const guide=residentialCueText[language]
   const steer=motion.steer===1 ? guide.steerRight(key('steerRight',language)) :
     motion.steer===-1 ? guide.steerLeft(key('steerLeft',language)) : guide.release
   const pedal=motion.action==='gas' ? copy.gas(key('gas',language)) : copy.coast
+  if (place) {
+    const tip=place.banned ? curb.passSign(passenger ? 'C38' : 'E2') :
+      place.junction?.tooClose ? curb.passJunction :
+      s.speed ? '' : junction ? curb.junction : signedCurb ? curb.signed(passenger) : curb.crossing
+    return withDetail([steer,pedal,tip].filter(Boolean).join(' '))
+  }
   const distance = bayMetres[language].format(Math.hypot(s.x-target.x,s.z-target.z))
   return [steer,pedal,s.speed ? '' : task,copy.centre(distance)].filter(Boolean).join(' ')
 }
