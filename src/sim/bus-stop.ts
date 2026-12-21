@@ -2,7 +2,7 @@ import busStop from '../content/bus-stop.json'
 import { busRoad, type FileVariant } from '../content/road-scenarios'
 import { trackClosePass, type PassSample } from './close-pass'
 import type { Recording } from './replay'
-import { roadUserContact } from './collisions'
+import { busHalfSize, carHalfSize, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
 
@@ -25,6 +25,15 @@ export interface BusStopState extends DriveFrame {
   waiting:boolean
   pendingPass?:PassSample
   events:ReadonlyArray<{tick:number,rule:Rule,closePass?:PassSample['closePass']}>
+}
+
+// Longitudinal distances for the signal decision and headway check.
+// The replay measures the rotated bodies separately for close passes.
+export function busRearGap(z:number,busZ:number) {
+  return z-carHalfSize.y-(busZ+busHalfSize.y)
+}
+export function pastBus(z:number,busZ:number) {
+  return z+carHalfSize.y < busZ-busHalfSize.y
 }
 
 // Smooth paths meet the lane and the bay with the bus facing along the kerb.
@@ -58,7 +67,7 @@ export function stepBusStop(prev:BusStopState,input:Input,version:Recording['ver
   function record(rule:Rule) {
     if (!events.some(event => event.rule === rule)) events = [...events,{tick,rule}]
   }
-  const gap = car.z-2.2-(busZ+6)
+  const gap = busRearGap(car.z,busZ)
   if (phase === 'arriving') {
     busSpeed = Math.min(busSpeed, Math.sqrt(2*1.35*Math.max(0,busZ-stopZ)))
     busZ = Math.max(stopZ,busZ-busSpeed/HZ)
@@ -68,7 +77,7 @@ export function stepBusStop(prev:BusStopState,input:Input,version:Recording['ver
     enter('indicating')
   } else if (phase === 'indicating') {
     // Defer entry if the learner is alongside or will reach the rear during the merge.
-    waiting = car.z+2.2 >= busZ-6 && (gap <= 0 || (car.speed > 0.3 && gap < 2.8*car.speed))
+    waiting = !pastBus(car.z,busZ) && (gap <= 0 || (car.speed > 0.3 && gap < 2.8*car.speed))
     if (approachingAtSignal && gap <= 0) record('yield')
     if (tick-phaseTick >= HZ && !waiting) enter('leaving')
   } else if (phase === 'leaving' || phase === 'route') {
@@ -77,8 +86,8 @@ export function stepBusStop(prev:BusStopState,input:Input,version:Recording['ver
     if (phase === 'leaving' && busZ <= stopZ-turnDistance) enter('route')
   }
   const pose = busPose(busZ,phase)
-  const sameLane = Math.abs(pose.busX-prev.x) < 2.15
-  const clearance = car.z-2.2-(busZ+6)
+  const sameLane = Math.abs(pose.busX-prev.x) < busHalfSize.x+carHalfSize.x
+  const clearance = busRearGap(car.z,busZ)
   if (sameLane && clearance > 0 && clearance < busStop.triggers.shortGapSeconds*car.speed && car.speed > busSpeed+0.5) record('distance')
   let outcome:BusStopState['outcome'] = 'driving'
   if (roadUserContact({...car,x:prev.x,heading:0},pose.busX,busZ,'bus',2,pose.busHeading)) {

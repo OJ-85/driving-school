@@ -24,6 +24,7 @@ async root => {
     if (before.some(url => /\/E24-[\w-]+\.svg$/.test(url))) throw Error('Unused sign downloaded before opening library')
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
+    await dialog.waitFor()
     const rows = dialog.getByRole('listitem')
     if (await rows.count() !== 381) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))

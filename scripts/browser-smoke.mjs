@@ -123,6 +123,7 @@ const smoke = [
   'tests/browser-bus-stop.js',
   'tests/browser-bus-stop.js?cityLanguage=sv',
   'tests/browser-bus-stop.js?cityLanguage=en',
+  'tests/browser-bus-coaching.mjs',
   'tests/browser-parking.js',
   'tests/browser-parking.js?cityLanguage=sv',
   'tests/browser-parking.js?cityLanguage=en',

@@ -41,9 +41,9 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     await page.locator('#lesson-language').selectOption(language)
-    async function drive(arrival, respond, locale = language, gasAt = 0) {
+    async function drive(respond, gasAt = 0) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({arrival,respond,copy,locale,gasAt}) => {
+      return page.evaluate(({respond,locale,gasAt}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -57,16 +57,19 @@ async root => {
         if (respond && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         const cues = new Set()
         const gl=document.querySelector('canvas').getContext('webgl2')
-        const accelerate=respond && arrival ? 360 : gasAt
+        const accelerate={fi:'Lisää kaasua rauhallisesti',sv:'Gasa försiktigt',en:'Accelerate gently'}[locale]
+        const prompts=[]
         let frames=0
         for (let tick=0;tick<2800 && get('review').hidden;) {
           const cue = get('description').textContent
           cues.add(cue)
-          const movingAway = cue.includes(copy.route)
-          hold('ArrowUp',respond && !arrival ? movingAway : tick >= accelerate)
-          hold('ArrowDown',respond && !arrival && (cue.includes(copy.left) || cue.includes(copy.leaving)))
-          // Batch rendering, but hit the accelerator on the exact requested tick.
-          const step=tick<accelerate ? Math.min(8,accelerate-tick) : 8
+          // Follow the displayed pedals with a 32-tick reaction delay. Keep
+          // the intentional mistakes on their exact original input frames.
+          prompts.push(cue)
+          const prompt=prompts.length>4 ? prompts.shift() : ''
+          hold('ArrowUp',respond ? prompt.startsWith(accelerate+' (↑') : tick>=gasAt)
+          hold('ArrowDown',respond && prompt.includes('(↓'))
+          const step=tick<gasAt ? Math.min(8,gasAt-tick) : 8
           window.advanceFrame(step)
           tick+=step
           if(++frames%24===0) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
@@ -75,7 +78,7 @@ async root => {
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Bus drive did not finish')
         return {result:get('feedback-title').textContent,cues:[...cues].join(' ')}
-      },{arrival,respond,copy:labels[locale],locale,gasAt})
+      },{respond,locale:language,gasAt})
     }
     const setLanguage=async lang=>{
       await field('startup').waitFor({state:'hidden'})
@@ -132,7 +135,7 @@ async root => {
     }
     const copy=replayCopy[language]
     for (const arrival of [true,false]) {
-      const {result,cues} = await drive(arrival,true)
+      const {result,cues} = await drive(true)
       const copy = labels[language]
       const stages = arrival ? [copy.right, copy.boarding] : [copy.left, copy.leaving, copy.route]
       if (result !== {fi:'Turvallisesti pysäkin ohi',sv:'Säker passage vid hållplatsen',en:'Bus stop passed safely'}[language] || !stages.every(stage => cues.includes(stage))) throw Error(result+' '+cues)
@@ -160,7 +163,7 @@ async root => {
     await setLanguage(language)
     await field('exercise').selectOption('koivula-bus-departure')
     if (await field('other-label').textContent()!==copy.line) throw Error('Wrong bus label')
-    const departure=await drive(false,false)
+    const departure=await drive(false)
     if (!departure.cues.includes(labels[language].left)) throw Error('Missing departure signal cue')
     const yieldSection={fi:'26 §, 1 mom.',sv:'26 § 1 mom.',en:'section 26, subsection 1'}[language]
     const tip=await reference('rule-events',copy.yield,yieldSection,language)
@@ -174,7 +177,7 @@ async root => {
     if(await field('junction-moments').locator('[data-moment^="brake-"]').count()) throw Error('Braking without pedal input')
     await click('primary')
     await page.locator('#exercise').selectOption('koivula-bus-arrival')
-    await drive(true,false)
+    await drive(false)
     await click('review')
     await eventAt(copy.distance,168)
     const {tick:contactTick}=await eventAt(copy.contact,266)
@@ -183,7 +186,7 @@ async root => {
       throw Error('Contact shown as a near miss')
     if(Number(await field('timeline').getAttribute('max'))!==contactTick) throw Error('Contact should end the drive')
     await click('primary')
-    await drive(true,false,language,63)
+    await drive(false,63)
     await click('review')
     await checkPass(copy)
     if(process.env.ROUTE_SCREENSHOTS) {
