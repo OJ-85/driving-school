@@ -1,23 +1,12 @@
 import assert from 'node:assert/strict'
+import {clipClock} from './clip-clock.mjs'
 import catalog from '../src/content/hazard-clips.json' with {type:'json'}
 
 export default async function hazardProgress(page,base) {
   await page.setViewportSize({width:390,height:844})
-  await page.addInitScript(()=>{
-    let time=0, queue=[]
-    window.requestAnimationFrame=fn=>queue.push(fn)
-    window.stepClip=ticks=>{
-      for(let i=0;i<ticks;i+=8){
-        time+=Math.min(8,ticks-i)*1000/60+.000001
-        const batch=queue
-        queue=[]
-        batch.forEach(fn=>fn(time))
-      }
-    }
-  })
+  const advance=await clipClock(page)
   const field=id=>page.locator('#'+id)
   const click=id=>field(id).evaluate(node=>node.click())
-  const advance=ticks=>page.evaluate(n=>window.stepClip(n),ticks)
   const ready=()=>page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
   const waitForClip=()=>page.waitForFunction(()=>!document.getElementById('clip-start').disabled,null,{polling:25})
   const changeLanguage=async language=>{

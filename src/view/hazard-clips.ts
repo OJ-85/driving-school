@@ -20,10 +20,16 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     return locale === 'fi' ? undefined : hazardClipTranslations[id]?.[locale]
   }
   const panel = el('clip-panel')
+  // Starting or resuming moves focus to the response button. A held
+  // Enter key must not activate that new target on its first repeat.
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.repeat && event.target instanceof HTMLButtonElement) event.preventDefault()
+  })
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
   const reviewButton = el('clip-review')
   const start = el('clip-start') as HTMLButtonElement
+  const shortcuts = el('clip-keys')
   const next = el('clip-next') as HTMLButtonElement
   const react = el('clip-react') as HTMLButtonElement
   const pause = el('clip-pause'), status = el('clip-status')
@@ -73,6 +79,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     react.textContent = copy().mark + ' (' + reactionKey() + ')'
     pause.textContent = phase === 'paused' ? copy().resume : copy().pause
     el('clip-feedback').hidden = phase !== 'result'
+    shortcuts.hidden = phase === 'result'
     el('clip-instructions').hidden = phase === 'result'
     showNext()
   }
@@ -177,17 +184,39 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       showPosition()
     }
     reviewButton.textContent = copy().pauseReview
-    keepReviewVisible()
+    keepControlsVisible()
   })
-  // The instruments may wrap after the first frame of the reviewed interval is drawn.
-  function keepReviewVisible() {
-    if (review && matchMedia('(max-width:760px) and (min-height:480px)').matches) {
-      const top = el('clip-track').getBoundingClientRect().top
-      const gap = el('viewport').getBoundingClientRect().bottom + 12 - top
-      const bottom = reviewButton.getBoundingClientRect().bottom
-      if (gap > 0 && bottom > 0 && bottom + gap <= innerHeight)
-        window.scrollBy({top:-gap,behavior:'instant'})
+  // Keep related controls together below the sticky video. Firefox may
+  // leave a partially visible button clipped when focus moves to it.
+  function keepControlsVisible() {
+    if (panel.hidden || !matchMedia('(max-width:760px) and (min-height:480px)').matches) return
+    const active = document.activeElement
+    let first: HTMLElement, last: HTMLElement
+    if (review) {
+      first = el('clip-track')
+      last = reviewButton
+    } else if (active === react || active === pause) {
+      first = react
+      last = pause
+    } else if (!shortcuts.hidden && start.matches(':focus-visible')) {
+      first = shortcuts
+      last = start
+    } else return
+    const min = el('viewport').getBoundingClientRect().bottom + 12
+    const max = innerHeight - 8
+    let {top} = first.getBoundingClientRect()
+    let {bottom} = last.getBoundingClientRect()
+    if (bottom - top > max - min) {
+      if (active !== first && active !== last) return
+      const box = active.getBoundingClientRect()
+      top = box.top
+      bottom = box.bottom
     }
+    if (top < min) window.scrollBy({top:top - min,behavior:'instant'})
+    else if (bottom > max) window.scrollBy({top:bottom - max,behavior:'instant'})
+  }
+  for (const button of [start,react,pause]) {
+    button.addEventListener('focus', () => requestAnimationFrame(keepControlsVisible))
   }
   function finish() {
     phase = 'result'
@@ -279,6 +308,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     panel.lang = open.lang = language()
     el('clip-title').textContent = open.textContent = copy().title
     select.labels![0].textContent = copy().select
+    el('clip-mark-label').textContent = copy().mark
+    el('clip-pause-label').textContent = copy().pause
     seek.labels![0].textContent = copy().seek
     reviewButton.textContent = copy().review
     el('clip-response').textContent = copy().showResponse
@@ -289,7 +320,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   setLanguage()
   return {
-    setLanguage, acceptSyncedClips, open, keepReviewVisible,
+    setLanguage, acceptSyncedClips, open, keepControlsVisible,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get playing() { return phase === 'playing' || review?.paused === false },
