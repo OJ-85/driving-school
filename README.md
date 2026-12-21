@@ -935,7 +935,7 @@ Valitse asennetun selaimen komento. Nämä valinnat pyytävät selainta käyttä
 
 Oletusvalinta `chromium` käyttää ohjelmistopiirtoa. Windowsissa se käyttää ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
 
-Windowsin Playwright WebKit 26.6:ssa videokysymyksen asettelu- ja kohdistustesti voi onnistua, vaikka WebGL-pinta jää kuvakaappauksessa tyhjäksi koonmuutoksen jälkeen. Sama ilmiö toistui erillisellä WebGL-testisivulla. Tarkista kuva erikseen kohdeselaimessa. Chromen, Edgen ja Firefoxin kuvakaappauksissa sekä harjoituksen että kokeen videot näkyivät.
+Windowsin Playwright WebKit 26.6 saattoi jättää videokysymyksen tai 3D-kartan tyhjäksi koonmuutoksen jälkeen, vaikka WebGL piirsi kuvan. Windowsin WebKitissä peli kopioi valmiin kuvan näyttöön erilliselle piirtoalueelle. Tarkista näkyvä kuva komennolla `npm run test:smoke -- --browser=webkit tests/browser-webgl-resize.mjs`. Testi tutkii kuvakaappauksista ajon, uusinnan, teoriakysymysten ja kartan näkyvyyden ikkunan koon muuttuessa. Se tarkistaa myös, että harjoituksen kuva muuttuu toiston aikana. Tarkista Safari erikseen macOS:ssä.
 
 Valitse selaimen moottori valitsimella `--browser`. Oletus on `chromium`. Voit verrata kulmaperuutusta ja sen tallennettua uusintaa kolmella moottorilla paikallisesti, kun olet tehnyt tuotantokäännöksen.
 
