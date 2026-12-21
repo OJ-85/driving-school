@@ -27,7 +27,7 @@ export default async function riskTrackCoaching(page,base) {
     const seen=await page.evaluate(({keys,phases,corner})=>{
       const el=id=>document.getElementById(id)
       const gl=document.querySelector('canvas').getContext('webgl2')
-      const strip=el('road-caption'),action=strip.querySelector('.track-action')
+      const strip=el('road-caption'),action=strip.querySelector('.drive-action')
       const pending=[],held=new Set(),seen=new Set()
       function key(code,on) {
         if(held.has(code)===on)return
@@ -99,7 +99,7 @@ export default async function riskTrackCoaching(page,base) {
         observer.disconnect()
         window.advance()
         const rect=selector=>document.querySelector(selector).getBoundingClientRect()
-        const action=rect('#road-caption .track-action'),dash=rect('.instrument')
+        const action=rect('#road-caption .drive-action'),dash=rect('.instrument')
         resolve({left:action.left,right:action.right,bottom:action.bottom,top:action.top,dash:dash.top})
       })
       observer.observe(document.querySelector('.viewport > canvas'))
@@ -115,7 +115,7 @@ export default async function riskTrackCoaching(page,base) {
     await page.locator('#settings form[method=dialog] button').evaluate(n=>n.click())
     await click('primary')
     await page.evaluate(()=>window.advance(2))
-    assert.equal(await by('road-caption').locator('.track-action').textContent(),'')
+    assert.equal(await by('road-caption').locator('.drive-action').textContent(),'')
     assert.doesNotMatch(await text('description'),/\(P\)/)
     assert.ok(await by('bend-speed').isHidden())
   }

@@ -314,6 +314,8 @@ Avaa **Edistyminen** nähdäksesi, monessako klipissä havaitsit vaaran ajoissa.
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
+Kun opettajan kaikki huomautukset ovat käytössä, saat tunnilla 18 ja Metsätien erillisessä yöajossa ohjeen vaihtaa lähivaloille ennen kohtaamista ja takaisin kaukovaloille auton mentyä ohi. Ilmoita havainto vasta, kun näet jalankulkijan itse. Ohje näyttää oman havaintonäppäimesi jo ajon alussa. Se ei kerro, milloin jalankulkija tulee näkyviin. Hämärän eläinharjoituksissa saat jarrutus- ja jatkamisohjeet ilmoitettuasi havainnon. Kapealla näytöllä ohjeet ovat tienäkymän ja mittariston välissä, jotta peilit jäävät näkyviin.
+
 Harjoituksessa **Huurtuneet lasit talviaamuna** auto on aluksi pysähdyksissä. Kytke puhallus laseille **U**-näppäimellä tai mittariston **Huurteenpoisto**-painikkeella. Odota, että näet ajoradan reunat. Jos katkaiset puhalluksen, kosteus kertyy takaisin. Uusinnan havaintovalikossa voit verrata näkyvyyttä liikkeellelähdön hetkeen.
 
 Kytke tai vapauta seisontajarru **K**-näppäimellä tai mittariston **Seisontajarru**-painikkeella. Jarru pitää auton paikallaan myös ajo- ja peruutusvaihteella. Vaihteen valinta paikallaan edellyttää edelleen jarrupolkimen käyttöä. Uusinnasta näet, missä vaiheessa kytkit ja vapautit jarrun.

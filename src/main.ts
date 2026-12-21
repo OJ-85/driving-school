@@ -42,6 +42,7 @@ import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson,
 import { crossingWeather } from './content/crossing-weather'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
+import { nightGuidance } from './view/night-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -1935,14 +1936,17 @@ function drawFrame(time: number) {
       }
       live.accumulator -= 1 / HZ
     }
-    let drivingHint: string | undefined, trackAction: string | undefined
+    let drivingHint: string | undefined, driveAction: string | undefined
     if (!exam || state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted') {
       const direct=pad.connected && !keyboardSteering
-      drivingHint = drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
+      const night=state.world==='night-road' && practiceInstructor.allRemarks
+        ? nightGuidance(state,cockpitLanguage(),controls.label) : undefined
+      drivingHint = night?.hint ?? drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
+      driveAction=night?.action
       if (state.world==='course' && practiceInstructor.allRemarks && state.tick>=live.rejectedGearUntil)
-        trackAction=riskTrackAction(state,cockpitLanguage(),controls.label,direct)
+        driveAction=riskTrackAction(state,cockpitLanguage(),controls.label,direct)
       const description = el('description')
-      const detail=trackAction ? trackAction+' '+drivingHint : drivingHint
+      const detail=driveAction ? driveAction+' '+drivingHint : drivingHint
       if (description.textContent !== detail) description.textContent = detail
       if (state.world==='signposted' && !exam && !freeDriving) {
         const panel=el('sign-preparation')
@@ -1968,7 +1972,7 @@ function drawFrame(time: number) {
       live.liveHorn = sampledHorn ?? live.liveHorn
       sound.horn(live.liveHorn)
       const caption = sound.drive(state, navigationSpeech(freePreview ?? state, language), remark, !exam || spokenExamDirections)
-      roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint,trackAction)
+      roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint,driveAction)
     } else {
       if (exam) {
         exam.push(finishExamStage(state, recording))
