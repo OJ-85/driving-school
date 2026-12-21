@@ -8,6 +8,7 @@ import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
 import {exitConfig} from '../sim/vehicle-exit'
 import { replayControls } from './replay-controls'
+import { showFogLightAdvice } from './fog-light-advice'
 import { inspectionSource } from '../content/technical-checks'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
@@ -826,6 +827,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
     seekStatus.textContent = announce ? timeline.getAttribute('aria-valuetext') : ''
   }
+  function inspectLights(tick:number) {
+    driver = true
+    seekTo(tick,true)
+    timeline.focus()
+  }
   timeline.addEventListener('input', () => seekTo(timeline.valueAsNumber))
   el('replay-back').addEventListener('click', () => seekTo(cursor.tick-10*HZ,true))
   el('replay-forward').addEventListener('click', () => seekTo(cursor.tick+10*HZ,true))
@@ -873,6 +879,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   return {
     replayGuide,
+    inspectLights,
     focusSavedEvent() {
       const end=playback!.last
       if (end.world==='departure' || (end.world==='street' && (end.turner || end.tram || end.junction==='emergency' ||
@@ -1092,6 +1099,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         if (eventIndex !== undefined) selectedFinding = assessment.events[eventIndex]
         explainReplayEvent()
       }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry && {...retry,playback}, language)
+      showFogLightAdvice(end,language,start,inspectLights)
       update()
     },
     reportContext(language: LessonLanguage) {

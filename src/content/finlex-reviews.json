@@ -133,6 +133,13 @@
   },
   "reviews": [
     {
+      "checked": "2026-12-21",
+      "version": "20261079",
+      "rules": {
+        "lighting.clearFog": ["49"]
+      }
+    },
+    {
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {

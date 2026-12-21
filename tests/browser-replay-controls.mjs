@@ -12,25 +12,45 @@ export default async function replayControls(page,base) {
   await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
   await click('primary')
   const advance=ticks=>page.evaluate(n=>window.advance(n),ticks)
+  const reminder=by('instructor-remark')
   const toggle=async keys=>{for(const key of keys) await page.keyboard.press(key)}
   await advance(1)
   await page.keyboard.down('ArrowUp')
   await advance(8)
   await toggle('hgb')
   await advance(6)
+  assert.match(await reminder.textContent(),/Switch off the front fog lights \(G\)/)
   await toggle('jk')
   await page.keyboard.down('t')
   await advance(4)
+  assert.match(await reminder.textContent(),/front and rear fog lights \(G, J\)/)
   await page.keyboard.up('t')
   await toggle('jkg')
   await advance(5)
+  assert.equal(await reminder.textContent(),'')
   await toggle('b')
   await page.evaluate(()=>{
     for(let i=0;i<200 && document.getElementById('review').hidden;i++)window.advance(8)
   })
   await page.keyboard.up('ArrowUp')
   await by('review').waitFor({timeout:5000})
-  await click('review')
+  const note=by('fog-light-feedback')
+  async function inspect(locale){
+    const source=note.locator('a')
+    const title={en:'Fog lights in clear weather',fi:'Sumuvalot selkeällä säällä',sv:'Dimljus i klart väder'}[locale]
+    assert.equal(await note.locator('strong').textContent(),title)
+    assert.equal(await source.getAttribute('hreflang'),locale==='sv'?'sv':'fi')
+    assert.ok((await source.textContent()).includes(locale==='en'?'section 49, subsection 4':'49 § 4 mom.'))
+    assert.equal(await note.locator('time').getAttribute('datetime'),'2026-12-21')
+    await note.locator('button').press('Enter')
+    await advance(1)
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'timeline')
+    assert.ok(await by('front-fog').isVisible())
+    assert.ok(await by('rear-fog').isHidden())
+    return Number(await by('timeline').inputValue())
+  }
+  assert.match(await note.textContent(),/The front fog lights were on/)
+  const initial=await inspect('en')
   const menu=by('observations')
   async function check(labels) {
     await menu.waitFor()
@@ -60,7 +80,9 @@ export default async function replayControls(page,base) {
     ['Rear fog light on','Horn sounded','Parking brake applied'],
     ['Horn released','Parking brake released','Rear fog light off','Front fog lights off'],['Hazard lights off']]
   const ticks=await check(en)
+  assert.equal(ticks[0],initial)
   await savedReplay()
+  assert.equal(await inspect('en'),initial)
   assert.deepEqual(await check(en),ticks)
   for(const [locale,labels] of [
     ['sv',[['Halvljus','Främre dimljus på','Varningsblinkers på'],
@@ -75,7 +97,9 @@ export default async function replayControls(page,base) {
     await click('open-history')
     await by('history-replay').waitFor()
     await click('history-replay')
+    await by('replay-tools').waitFor()
+    assert.equal(await inspect(locale),initial)
     assert.deepEqual(await check(labels),ticks)
   }
-  return {ticks,languages:3,saved:true}
+  return {ticks,languages:3,saved:true,firstFogUse:initial}
 }

@@ -1,4 +1,7 @@
 import { preferenceKeys } from '../controls/storage-keys'
+import type { KeyLabel } from '../controls/bindings'
+import { clearWeatherFogLights } from '../sim/fog-light-use'
+import { fogLightReminder } from './fog-light-advice'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
 import { lessons } from '../learning/lessons'
 import { eventsFor, type RatedEvent } from '../learning/assessment'
@@ -43,7 +46,7 @@ const translatedOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', stri
   'lesson-20': { sv:'Jämför hur starthastigheten och vägytan påverkar stoppsträckan.', en:'Compare how starting speed and road surface affect stopping distance.' },
 }
 
-export function createInstructor() {
+export function createInstructor(keyLabel: KeyLabel) {
   const panel = document.getElementById('instructor-remark')!
   const speedTip = document.getElementById('bend-speed')!
   const select = document.getElementById('instructor-level') as HTMLSelectElement
@@ -64,6 +67,7 @@ export function createInstructor() {
   let events: RatedEvent[] = []
   let shown: RatedEvent | undefined
   let shownOpening: InstructorCue | undefined
+  let shownFog: ReturnType<typeof clearWeatherFogLights>
   let cue: InstructorCue | undefined
   let shownLanguage: LessonLanguage = 'fi'
   function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
@@ -85,6 +89,7 @@ export function createInstructor() {
     }
     let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
+    let fog: ReturnType<typeof clearWeatherFogLights>
     if (practice && practice.outcome === 'driving' && level !== 'off') {
       const current = practice.world === 'course' ? practice.turn?.events ?? practice.uncheckedReverseTick : practice.events
       if (current !== source) {
@@ -92,12 +97,16 @@ export function createInstructor() {
         events = eventsFor(practice)
       }
       next = currentRemark(events, practice.tick, level, retryFromTick)
-      if (!next && level === 'all' && retryFromTick <= 0 && practice.tick < 6 * HZ) opening = lessonOpening(lessonNumber)
+      if (!next && level === 'all') {
+        fog = clearWeatherFogLights(practice)
+        if (!fog && retryFromTick <= 0 && practice.tick < 6 * HZ) opening = lessonOpening(lessonNumber)
+      }
     } else {
       source = undefined
       // The next practice frame rebuilds the events, including after a retry.
     }
-    if (next === shown && opening === shownOpening && shownLanguage === language) return cue
+    if (next === shown && opening === shownOpening && fog === shownFog && shownLanguage === language) return cue
+    shownFog = fog
     shownLanguage = language
     shownOpening = opening
     cue = next ? correctionCue(next.tip) : opening
@@ -106,7 +115,12 @@ export function createInstructor() {
     let tip = next?.tip ?? (opening && voice[opening])
     let heading = 'Opettaja · ' + (next?.title ?? 'Tunti ' + lessonNumber)
     panel.lang = 'fi'
-    if (language !== 'fi' && opening) {
+    if (fog) {
+      const reminder = fogLightReminder(fog,language,keyLabel)
+      heading = reminder.title
+      tip = reminder.tip
+      panel.lang = language
+    } else if (language !== 'fi' && opening) {
       const lesson = lessons.find(entry => entry.number === lessonNumber)
       const translated = translatedOpenings[opening]?.[language] ?? (lesson && lessonOverview(lesson, language).goal)
       if (translated) {
