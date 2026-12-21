@@ -32,11 +32,14 @@ export function parkingClearance(car:Pose) {
 // Guidance only. Simulate releasing the accelerator and holding the brake,
 // including residual throttle and brake lag. Do not advance the live car.
 const braking={...neutral,brake:true}
-export function stopPrompt(car:Vehicle,target:Target='yellow') {
+export function stopPrompt(car:Vehicle,target:Target='yellow',manualGrade?:number) {
   if(!car.speed) return false
   const direction=Math.sign(car.speed)
   let predicted=car
-  for(let i=0;i<2*HZ && predicted.speed!==0;i++) predicted=moveVehicle(predicted,braking)
+  // The manual stop cue also asks for the clutch down, disconnecting residual throttle.
+  const manual=manualGrade===undefined ? undefined : {coupling:0,grade:manualGrade}
+  for(let i=0;i<2*HZ && predicted.speed!==0;i++)
+    predicted=moveVehicle(predicted,braking,undefined,undefined,undefined,undefined,manual)
   // At 9 m/s the yellow bay allows 2.8 m either side of centre. Aim 2.52 m
   // short so both immediate braking and a half-second response fit.
   const leadSeconds=target==='yellow' ? 0.28 : 0.18
