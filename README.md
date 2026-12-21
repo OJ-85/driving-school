@@ -656,6 +656,8 @@ Avaa uusinnassa vasen vilkku kuljettajan paikalta ja vertaa sitä oman jarrutuks
 
 Kun kaikki huomautukset ovat käytössä, opettaja neuvoo, milloin kääntää pyöriä, suoristaa ne ja jarruttaa. Taskupysäköinnissä saat myös ohjeen kääntää pyörät vastakkaiseen suuntaan. Jos pysähdyt ja edellisestä havainnosta on kulunut yli viisi sekuntia, tarkista tila takana uudelleen ennen peruutuksen jatkamista. Voit käyttää taustapeiliä tai katsoa olan yli. Pienemmillä huomautustasoilla näet tehtävän ilman vaiheittaisia ajo-ohjeita.
 
+Kadunvarsiharjoituksissa näet täydellä ohjaustasolla, kuinka paljon tilaa auton lähimmästä kohdasta jää suojatiehen tai risteykseen. Kaupan kohdalla opettaja näyttää, mikä merkki koskee valitsemaasi paikkaa. Seuraa myös auton takaosaa, kun ohitat merkin. Ohje valita P tulee vasta, kun olet pysähtynyt kokonaan tehtävään sopivalle paikalle ja auto on kadun suuntainen. Kiekkotehtävässä merkitset vielä alkamisajan itse.
+
 Kauppakadun uusinnassa näet tavoiteruudun ja molemmat viereiset autot samalla kertaa. Valitse **Pienin väli** ja vertaa auton asentoa siihen, miltä se näyttää pysäköinnin lopussa.
 
 Valitse uusinnassa vilkku tai katse nähdäksesi tilanteen kuljettajan paikalta. Yläkuvan keltainen ruutu muuttuu vihreäksi, kun koko kori on sisällä ja suuntaero on enintään 12 astetta. Pienimmän välin painikkeesta näet, missä kohdassa olit lähimpänä viereistä autoa. Taskussa voit myös palata hetkeen, jolloin taka-akseli ylitti paikan reunan peruuttaessa.

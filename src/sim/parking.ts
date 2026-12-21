@@ -90,6 +90,19 @@ export function parkingSignAt(state:ParkingState) {
   if (front < signs.parkingPlaceZ && rear > signs.endZ) return 'E2'
 }
 
+// The instructor and the final P selection use the same car footprint.
+export function parkingPlacement(state:ParkingState) {
+  const road=parkingRoads.get(state.scenarioId)!
+  const {inside,aligned}=parkingPosition(state)
+  const crossing=parkingCrosswalkPosition(state)
+  const junction=parkingJunctionPosition(state)
+  const sign=parkingSignAt(state)
+  const banned=sign==='C37' || (sign==='C38' && road.signedCurb?.task==='shopping')
+  const accepted=inside && aligned && !banned && !junction?.tooClose && !crossing?.tooClose && crossing?.side!=='on' &&
+    (!road.reverseEntry || state.reversedIntoSpace)
+  return {inside,aligned,crossing,junction,sign,banned,accepted} as const
+}
+
 export function stepParking(prev:ParkingState,input:Input): ParkingState {
   if (prev.outcome !== 'driving') return prev
   const road = parkingRoads.get(prev.scenarioId)!, tick = prev.tick+1
@@ -133,11 +146,7 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
     record(road.crosswalk || road.signedCurb || road.junction ? 'curbPosition' : 'route')
     state.outcome = 'off-route'
   } else if (car.gear === 'P') {
-    const {inside,aligned} = parkingPosition(state)
-    const crossing = parkingCrosswalkPosition(state)
-    const junction = parkingJunctionPosition(state)
-    const sign = parkingSignAt(state)
-    const banned = sign === 'C37' || (sign === 'C38' && road.signedCurb?.task === 'shopping')
+    const {inside,aligned,crossing,junction,sign,banned,accepted}=parkingPlacement(state)
     if (banned) record(sign === 'C37' ? 'noStopping' : 'noParking')
     if (crossing?.side === 'on') record('onCrosswalk')
     else if (crossing?.tooClose) record('crosswalkGap')
@@ -145,8 +154,7 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
     if (!inside && crossing?.side !== 'on' && !banned && !junction?.tooClose) record(crossing || road.signedCurb || junction ? 'curbPosition' : 'position')
     if (inside && !aligned) record(road.signedCurb || junction ? 'curbAlignment' : 'alignment')
     if (inside && road.reverseEntry && !state.reversedIntoSpace) record('reverse')
-    state.outcome = inside && aligned && !banned && !junction?.tooClose && !crossing?.tooClose && crossing?.side !== 'on' &&
-      (!road.reverseEntry || state.reversedIntoSpace) ? 'finished' : 'off-route'
+    state.outcome = accepted ? 'finished' : 'off-route'
     if (state.disc && sign === 'E2' && state.outcome === 'finished') {
       const arrival = (state.disc.clockStartMinute + Math.floor(state.disc.stoppedAtTick/(60*HZ))) % 1440
       state.disc = {...state.disc,arrival}
