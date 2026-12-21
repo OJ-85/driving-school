@@ -1,4 +1,4 @@
-import { examReadiness, packExamStages, type ExamAttempt, type ExamReplayArchive, type ExamReplaySummary } from '../learning/exam'
+import { examReadinessDetails, packExamStages, type ExamAttempt, type ExamReplayArchive, type ExamReplaySummary } from '../learning/exam'
 import { validExamArchive } from '../learning/exam-archive'
 import { needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
@@ -19,6 +19,8 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
   const selection = el('history-exam-selection')
   const resume = el('history-resume-reflection')
   const meter = el('exam-streak') as HTMLProgressElement
+  const breakdown = el('exam-streak-detail')
+  const streakList = breakdown.querySelector('ol')!
   const status = el('exam-history-status')
   const repair = el('history-repair-exams') as HTMLButtonElement
   const resultFile = el('history-results-file') as HTMLInputElement
@@ -72,12 +74,12 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
   el('history-reflection').addEventListener('change', () => {
     drafts.set(picker.value, reflection.draft())
   })
-  resume.addEventListener('click', () => {
-    if (!unfinished) return
-    picker.value = unfinished.id
-    void select()
-    reflection.focusNext()
-  })
+  function chooseAttempt(attempt: ExamAttempt) {
+    picker.value = attempt.id
+    void select(selection.id)
+    if (!attempt.answers) reflection.focusNext()
+  }
+  resume.addEventListener('click', () => { if (unfinished) chooseAttempt(unfinished) })
 
   function examLabel(attempt:ExamAttempt,language:LessonLanguage) {
     const copy = examResultText[language]
@@ -163,6 +165,10 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     el('history-exam-detail').hidden = !attempt?.answers
     const language = preferredLanguage()
     resume.hidden = !unfinished || unfinished.id === picker.value
+    streakList.querySelectorAll('button').forEach(button => {
+      if (button.value === picker.value) button.setAttribute('aria-current','true')
+      else button.removeAttribute('aria-current')
+    })
     selection.textContent = attempt ? examLabel(attempt,language) : ''
     reflection.reset(attempt?.answers ? undefined : drafts.get(picker.value))
     reflection.render(language)
@@ -291,7 +297,7 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
       if (!displayed.get(id)?.answers) displayed.set(id, attempt)
     }
     const rows = [...displayed.values()].sort(newestFirst)
-    const streak = readFailed ? null : examReadiness(rows,history?.latestDamage)
+    const {streak,ids:streakIds} = readFailed ? {streak:null,ids:[]} : examReadinessDetails(rows,history?.latestDamage)
     meter.hidden = typeof streak !== 'number'
     meter.value = typeof streak === 'number' ? streak : 0
     el('exam-readiness').textContent = readFailed ? copy.unavailable : streak === 'damaged' ? copy.unknownStreak : streak === null ? copy.needAnswers
@@ -314,7 +320,28 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
     el('exam-history-picker').hidden = !rows.length
     unfinished = rows.find(attempt => !attempt.answers)
     if (unfinished) resume.textContent = [copy.resumeReflection,copy[unfinished.kind ?? 'short'],date.format(unfinished.endedAt)].join(' · ')
-    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + examLabel(attempt,language), attempt.id)))
+    const label = (attempt:ExamAttempt) => date.format(attempt.endedAt) + ' · ' + examLabel(attempt,language)
+    picker.replaceChildren(...rows.map(attempt => new Option(label(attempt), attempt.id)))
+    breakdown.hidden = !streakIds.length && streak !== 'damaged'
+    breakdown.querySelector('summary')!.textContent = copy.streakTests
+    breakdown.querySelector('p')!.textContent = copy.streakHelp
+    streakList.replaceChildren(...streakIds.map(id => {
+      const attempt = displayed.get(id)!
+      const item = document.createElement('li')
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'secondary'
+      button.value = id
+      button.textContent = label(attempt)
+      button.onclick = () => chooseAttempt(attempt)
+      item.append(button)
+      return item
+    }))
+    if (streak === 'damaged') {
+      const gap = document.createElement('li')
+      gap.textContent = copy.streakGap
+      streakList.append(gap)
+    }
     if (selectedId) {
       // Another tab may have removed the result during practice. Never present
       // the most recent attempt as if it were the one the learner came from.
