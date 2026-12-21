@@ -69,6 +69,10 @@ const courseBounds={
 const approachBounds=withCar(courseBounds,courseFile.spawn)
 
 export function courseBayFraming(state:Extract<Session,{world:'course'}>,width:number,height:number,fov:number) {
+  if(state.cornerRun) {
+    const {x,z}=state
+    return fitManoeuvre({left:x-11,right:x+11,top:z-11,bottom:z+11},state,width,height,fov)
+  }
   if(state.variant==='reverse') return fitManoeuvre(courseBounds,state,width,height,fov)
   if(state.drill!=='stop' && state.drill!=='combined') return
   return fitManoeuvre(approachBounds,state,width,height,fov)

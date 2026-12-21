@@ -400,6 +400,8 @@ Kun **Kaikki huomautukset** on valittu, opettaja näyttää vielä tarkistamatta
 
 Valitse **Kaarreharjoitus** ja vertaa samaa oikeaa mutkaa kuivalla asfaltilla, lumella ja jäällä. Palautteessa näet nopeutesi kaarteen alussa. Uusinnassa voit hypätä kaarteen alkuun tai kohtaan, jossa auto osui reunaviivaan.
 
+Valitse uusinnasta **Ajolinja kaarteessa**. Yhtenäinen viiva seuraa auton kulkemaa reittiä ja katkoviiva näyttää tallennetun ajon jatkon. Voit palata ensimmäiseen ohjausliikkeeseen, jarrutukseen tai poistumissuoran alkuun. Jos auto osuu reunaviivaan, ympyröity rasti näyttää kosketuskohdan yläkuvassa. Palaute erottaa lähestymissuoran, itse kaarteen ja poistumissuoran toisistaan myös silloin, kun puskuri ja auton keskikohta ovat eri osuuksilla.
+
 Valitse harjoitusvalikosta **Väistöharjoitus** ja aja sama kartiorata kuivalla asfaltilla, lumella tai jäällä. Uusinnan **Näytä väistön alku** vie ensimmäiseen ohjausliikkeeseen. Vertaa lähestymisnopeutta ja kartioriviin jäänyttä matkaa eri ajokerroilla.
 
 Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen läheltä. Palautteesta näet mitatun välin ja ajonopeuden. Valitse uusinnassa **Läheltä piti suojatiellä**, niin näet jalankulkijan ja auton sijainnin kyseisellä hetkellä. Koeajossa sama vaaratilanne keskeyttää ajon.

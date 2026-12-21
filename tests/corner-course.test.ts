@@ -33,7 +33,7 @@ it('compares the same fast approach on dry asphalt and ice', () => {
   expect(drive('cornerDry',fast).s.outcome).toBe('finished')
   const {s, record} = drive('cornerIce',fast)
   expect(s).toMatchObject({outcome:'off-route', cornerRun:{edge:'outside'}, eventTick:s.tick})
-  expect(eventsFor(s)).toMatchObject([{title:'Kaarteen ulkoreuna ylittyi', tick:s.tick}])
+  expect(eventsFor(s)).toMatchObject([{title:'Kosketus kaarteen ulkoreunaan', tick:s.tick}])
   expect(reconstruct(unpackReplay(packReplay(record))).at(-1)).toEqual(s)
 })
 

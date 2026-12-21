@@ -71,6 +71,17 @@
       <div id="junction-paths" hidden aria-hidden="true">
         <svg width="100%" height="100%" preserveAspectRatio="none" focusable="false">
           <g id="junction-routes" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g id="bend-routes" display="none" stroke="#90efff" stroke-width=".22">
+              <path id="bend-trace-past"/>
+              <path id="bend-trace-future" stroke-dasharray=".65 .48"/>
+              <path id="bend-trace-arrow"/>
+              <g id="bend-contact" display="none">
+                <circle r=".78" stroke="#192925" stroke-width=".42"/>
+                <circle r=".78" stroke="#ffca52"/>
+                <path d="M-.3 -.3 L.3 .3 M-.3 .3 L.3 -.3" stroke="#192925" stroke-width=".34"/>
+                <path d="M-.3 -.3 L.3 .3 M-.3 .3 L.3 -.3" stroke="#fff" stroke-width=".16"/>
+              </g>
+            </g>
             <g id="stopping-routes" display="none" stroke-width=".15">
               <rect id="stop-bay" stroke="#ffcb61" fill="#ffcb61" fill-opacity=".12"/>
               <path id="stop-trace" stroke="#8ee8ff" stroke-width=".24"/>

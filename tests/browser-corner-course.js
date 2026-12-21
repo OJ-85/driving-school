@@ -50,7 +50,7 @@ async root => {
     await click('primary')
     await drive(false)
     await click('review')
-    await page.getByRole('button',{name:/Kaarteen ulkoreuna ylittyi/}).evaluate(button => button.click())
+    await page.locator('#rule-events').getByRole('button',{name:/Kosketus kaarteen ulkoreunaan/}).evaluate(button => button.click())
     const errorTick = Number(await page.locator('#timeline').inputValue())
     if (errorTick !== 295) throw Error('Wrong outside-edge frame: ' + errorTick)
     await page.reload()

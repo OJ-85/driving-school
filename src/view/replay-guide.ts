@@ -1,4 +1,5 @@
 import type {PerspectiveCamera} from 'three'
+import {bendGuide} from './bend-guide'
 import {cycleTurnGuide} from './cycle-turn-guide'
 import {cycleCrossingGuide} from './cycle-crossing-guide'
 import {freeDriveGuide} from './free-drive-guide'
@@ -66,7 +67,8 @@ function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:reado
     schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
     ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
     cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language) ??
-    inspectionGuide(frames,language) ?? manoeuvreGuide(frames,language) ?? stoppingGuide(frames,language,inputs)
+    inspectionGuide(frames,language) ?? manoeuvreGuide(frames,language) ?? stoppingGuide(frames,language,inputs) ??
+    bendGuide(frames,language,inputs)
 }
 
 export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,redraw:()=>void) {
@@ -108,7 +110,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     el('junction-guide-title').textContent=guide.title
     const course='courseOverlay' in guide ? guide : undefined
     el('paths-label').textContent=course?.paths ?? junctionReplayText[language].paths
-    for(const overlay of ['manoeuvre','stopping']) {
+    for(const overlay of ['manoeuvre','stopping','bend']) {
       el(overlay+'-routes').setAttribute('display',course?.courseOverlay===overlay ? 'inline' : 'none')
     }
     el('recorded-routes').setAttribute('display',!course && guide.world!=='crossing' ? 'inline' : 'none')

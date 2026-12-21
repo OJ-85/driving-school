@@ -4,6 +4,7 @@ import { examRoadText } from '../content/exam-road-text'
 import { handlingText, reverseCornerText } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
 import { brakeMoments } from './braking-coaching'
+import { bendMoments } from './bend-guide'
 import { startedBraking } from './replay-brake'
 import { threePointText } from '../content/three-point-text'
 import { turnLabels } from './kallio-replay'
@@ -27,6 +28,10 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
   }
   // Existing observations include gaze, switches and door events. Keep one option per frame.
   for (const {tick,label} of checks) add(tick,label)
+  if(end.cornerRun) for(const {tick,label} of bendMoments(frames,language,inputs)) {
+    add(tick,label)
+    overhead.add(tick)
+  }
   // Keep the first intervention selectable even if the assist cycles on and off.
   if (end.assists) for (const key of assistIndicators) {
     const first=frames.find(f=>f.world==='course' && f.assists?.[key])
@@ -54,7 +59,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       if (before.gear!==frame.gear) add(tick,copy.gear(frame.gear))
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
       const brake=before.speed!==0 && startedBraking(inputs,i)
-      if (brake) add(tick,copy.braking)
+      if (brake && !frame.cornerRun) add(tick,copy.braking)
       if (frame.drill==='stop' && (brake || frame.contact || frame.outcome==='finished' ||
         (before.speed!==0 && frame.speed===0))) overhead.add(tick)
       if (frame.turn && before.turn) {
@@ -93,13 +98,8 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
           frame.outcome!=='driving') overhead.add(tick)
       }
       if (course) {
-        const corner=frame.cornerRun
         if (frame.avoidanceStart?.tick===tick) add(tick,risk.steer)
-        if (corner?.entry?.tick===tick) add(tick,risk.entry)
-        if (corner?.ruts?.firstChange===tick) add(tick,risk.contact)
-        if (corner?.entry && before.x<0 && frame.x>=0) add(tick,risk.straight)
         if (frame.speed===0 && before.speed!==0) add(tick,copy.stop)
-        if (corner && frame.outcome==='finished') add(tick,risk.finish)
         continue
       }
       if (!before.reverseEntry && frame.reverseEntry) add(tick,copy.blue)
