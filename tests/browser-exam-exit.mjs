@@ -71,6 +71,14 @@ export default async function examExit(page,base) {
       const first=by(last+'-event-0')
       assert.match(await first.textContent(),/Peili jäi tarkistamatta/)
       assert.match(await by(last+'-event-1').textContent(),/Havainnointi jäi puutteelliseksi/)
+      // Equal grades in this area must lead to the first finding, even in a restored report.
+      const improvement=by('history-exam-evidence-replay-2')
+      assert.match(await improvement.textContent(),/Peili jäi tarkistamatta/)
+      await improvement.press('Enter')
+      await by('timeline').waitFor()
+      assert.equal(Number(await by('timeline').inputValue()),offset+parking.uncheckedReverseTick)
+      await by('primary').press('Enter')
+      await page.locator('#history-exam-evidence-replay-2:focus').waitFor()
       if(process.env.ROUTE_SCREENSHOTS){
         await first.evaluate(node=>node.scrollIntoView({block:'center'}))
         await page.screenshot({path:'output/exam-depot-feedback.png'})

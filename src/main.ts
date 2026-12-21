@@ -289,13 +289,13 @@ const renderExamResume = setupExamResume((saved,stages)=>{
 })
 let currentAttempt: ExamAttempt | undefined
 let examReplayOrigin: string | undefined
-function openExamPractice(id: string, attemptId: string, pack?: FailurePackId) {
+function openExamPractice(id: string, attemptId: string, returnFocus = 'history-exam-selection', pack?: FailurePackId) {
   if (pack) picker.openPack(pack, id)
   path.openStandalone(id)
-  picker.linkExam(() => { void history.open(undefined, attemptId, 'history-exam-selection') }, pack)
+  picker.linkExam(() => { void history.open(undefined, attemptId, returnFocus) }, pack)
 }
 function openFailurePack(pack: FailurePackId, attemptId: string) {
-  openExamPractice(failurePacks[pack].exercises[0], attemptId, pack)
+  openExamPractice(failurePacks[pack].exercises[0], attemptId, undefined, pack)
 }
 const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),openExamPractice,
   (id,origin,record,summary,language,finding) => openSavedReplay(record,summary.assessment,language,
@@ -1047,7 +1047,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
       el('title').lang = language
       el('title').textContent = displayExamStage(record.scenarioId,language)
       el('play').focus()
-    }, pack => openFailurePack(pack, attempt.id), language, id => openExamPractice(id, attempt.id))
+    }, pack => openFailurePack(pack, attempt.id), language, (id,focus) => openExamPractice(id, attempt.id, focus))
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     showExamBriefing(examStages,examKind,examSeed,language)

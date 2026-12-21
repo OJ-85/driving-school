@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { assess } from '../src/learning/assessment'
-import { examAttempt, examReadiness, examRecommendation, examStages, examVerdict, finishExamStage, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
+import { examAttempt, examImprovement, examReadiness, examRecommendation, examStages, examVerdict, finishExamStage, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
 import { failurePacks } from '../src/content/failure-packs'
 import { examUploads, packExam, unpackExam, validSharedExam } from '../src/learning/exam-sync'
 import { exerciseChoices } from '../src/view/exercises'
@@ -159,6 +159,33 @@ describe('fixed residential exam', () => {
 })
 
 describe('practice after a failed exam', () => {
+  it('links each improvement to its own recorded event only after reflection', () => {
+    const inspection = drive(0), impact = drive(1, () => ({gas:true}))
+    const attempt = examAttempt([inspection,impact])
+    const summaries = [inspection,impact].map(stage => ({
+      scenarioId:stage.record.scenarioId, assessment:JSON.parse(JSON.stringify(stage.assessment)) as typeof stage.assessment,
+    }))
+    const advice = attempt.evidence!.find(item => item.kind==='improvement' && item.area===areas[1])!
+    expect(examImprovement(attempt,advice,summaries)).toBeUndefined()
+    attempt.answers = new Map(areas.map(area=>[area,null]))
+    const match = examImprovement(attempt,advice,summaries)!
+    expect(match).toMatchObject({index:1,practiceId:'koivula-pedestrian'})
+    const events = summaries[1].assessment.events
+    expect(match.event).toBe(events[match.eventIndex])
+    expect(match.event.tip).toBe(advice.fi)
+    expect(examImprovement(attempt,{...advice,kind:'strength'},summaries)).toBeUndefined()
+    expect(examImprovement(attempt,{...advice,fi:'Older wording'},summaries)).toBeUndefined()
+    expect(examImprovement(attempt,{...advice,scenarioId:summaries[0].scenarioId},summaries)).toBeUndefined()
+    expect(examImprovement(attempt,advice,[summaries[0]])).toBeUndefined()
+    events.unshift({...match.event,title:'Other event at the same tick'})
+    expect(examImprovement(attempt,advice,summaries)?.event).toBe(match.event)
+    events.push({...match.event})
+    expect(examImprovement(attempt,advice,summaries)).toBeUndefined()
+    events.pop()
+    attempt.scores.find(row=>row.area===advice.area)!.grade=3
+    expect(examImprovement(attempt,advice,summaries)).toBeUndefined()
+  })
+
   it('keeps both practice topics when two different area grades cause the failure', () => {
     const road = startRoad()
     road.outcome = 'finished'
