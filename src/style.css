@@ -201,12 +201,21 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #issue-form summary{cursor:pointer;font-weight:600}
 #issue-form button{margin:.25rem .25rem .25rem 0}
 #issue-context{white-space:pre-line;overflow-wrap:anywhere}
-:is(#issue-dialog,#history) .history-heading{flex-wrap:wrap;overflow-wrap:anywhere}
+:is(#issue-dialog,#history,#settings) .history-heading{flex-wrap:wrap;overflow-wrap:anywhere}
 #issue-form button{max-width:100%;white-space:normal}
 #settings details{border-top:1px solid #c6d1c6;margin-top:.85rem;padding-top:.7rem}
-#settings summary{font-weight:650;cursor:pointer}
+#settings summary{font-weight:650;cursor:pointer;overflow-wrap:anywhere}
 #settings details>label{display:block;margin:.75rem 0 .25rem}
 #settings details>button{margin-top:.65rem}
+#lesson-sync{overflow-wrap:anywhere}
+#lesson-sync fieldset{margin:1rem 0 0;min-width:0;border:1px solid #bccbbd;border-radius:.5rem;padding:.75rem}
+#lesson-sync legend{font-weight:650;max-width:100%}
+#lesson-sync input,#lesson-sync button{width:100%;min-width:0;overflow-wrap:anywhere}
+#lesson-sync input{padding:.5rem;font:inherit;border:1px solid var(--control-border);border-radius:.35rem}
+#lesson-sync fieldset button,#sync-share-result>*{display:block;margin-top:.65rem}
+#lesson-sync button[aria-busy=true]{background:#e5ebe3;color:#244b3e}
+#settings #sync-status:not(:empty){border-left:.22rem solid #315f48;background:#e5ebe3;color:#172d29;padding:.65rem .75rem;margin:.75rem 0}
+#sync-status:empty{margin:0}
 #settings .range-row{display:flex;align-items:center;gap:.6rem}#settings .range-row input{flex:1}#settings .range-row output{min-width:3.5rem;font-variant-numeric:tabular-nums}
 #settings details p,#wheel-live,#media-status{font-size:.875rem;color:#42594b}
 #wheel-message,#gamepad-status{overflow-wrap:anywhere}

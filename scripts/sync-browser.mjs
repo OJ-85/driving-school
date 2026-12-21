@@ -11,6 +11,7 @@ import { createLessonSyncServer } from './lesson-sync.mjs'
 import { smokeOptions } from './smoke-options.mjs'
 
 const suite = [
+  'tests/browser-sharing-controls.mjs',
   'tests/browser-live-instructor.js',
   'tests/browser-lesson-sync.js',
   'tests/browser-drive-sync.js',

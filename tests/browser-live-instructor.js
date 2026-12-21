@@ -21,7 +21,7 @@ async root => {
     teacher.on('request',req => requests.push(req.url()))
     await learner.goto(root.url())
     await settings()
-    await learner.locator('[data-sync="instructorHelp"]').filter({hasText:'koeajon'}).waitFor()
+    await learner.locator('[data-sync="instructorExam"]').filter({hasText:'koeajon'}).waitFor()
     await field('sync-create').click()
     await status('Tili luotu')
     const account = await field('sync-code').inputValue()

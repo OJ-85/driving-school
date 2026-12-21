@@ -79,9 +79,13 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   const create = button('sync-create'), merge = button('sync-merge'), remove = button('sync-delete'), reveal = button('sync-reveal')
   const status = document.getElementById('sync-status')!
   const share = button('sync-share'), revoke = button('sync-revoke'), copyLink = button('sync-copy-share')
+  const shareResult = document.getElementById('sync-share-result')!
   const shareField = document.getElementById('sync-share-url') as HTMLInputElement
   const preview = document.getElementById('sync-preview') as HTMLAnchorElement
   const manageLink = button('manage-instructor-link')
+  const actions = { create, merge, delete:remove, share, revoke }
+  type Action = keyof typeof actions
+  let pending: Action | undefined
   manageLink.hidden = false
   function openFromHistory(target:HTMLButtonElement) {
     (document.getElementById('history') as HTMLDialogElement).close()
@@ -92,17 +96,27 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   }
   manageLink.addEventListener('click',() => openFromHistory(share))
   let readerCode = ''
-  let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
+  let lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
   let theoryCount: number | undefined, exams: Awaited<ReturnType<typeof syncExams>> | undefined
   let drives: Awaited<ReturnType<typeof syncDrives>> | undefined
   panel.hidden = false
 
   function controls() {
-    code.readOnly = busy
+    code.readOnly = !!pending
     const hasCode = code.value.trim().length > 0
-    create.disabled = busy || hasCode
-    merge.disabled = remove.disabled = share.disabled = revoke.disabled = busy || !hasCode
-    copyLink.disabled = busy || !readerCode
+    for (const control of Object.values(actions)) {
+      // Disabling the triggering button natively drops keyboard focus.
+      const current = pending && control === actions[pending]
+      control.disabled = pending ? !current : control === create ? hasCode : !hasCode
+      if (current) {
+        control.setAttribute('aria-disabled','true')
+        control.setAttribute('aria-busy','true')
+      } else {
+        control.removeAttribute('aria-disabled')
+        control.removeAttribute('aria-busy')
+      }
+    }
+    copyLink.disabled = !!pending || !readerCode
     reveal.disabled = !hasCode
     reveal.textContent = lessonSyncText[language()][code.type === 'password' ? 'show' : 'hide']
   }
@@ -114,7 +128,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       const label = copy[node.dataset.sync as keyof typeof copy]
       if (typeof label === 'string') node.textContent = label
     }
-    document.getElementById('sync-share-result')!.hidden = !readerCode
+    shareResult.hidden = !readerCode
     if (readerCode) {
       const url = new URL('opettaja.html',location.href)
       url.searchParams.set('lang',language())
@@ -124,7 +138,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       shareField.value = ''
       preview.removeAttribute('href')
     }
-    status.textContent = notice === 'done'
+    code.setAttribute('aria-invalid',String(notice === 'invalid'))
+    code.setAttribute('aria-describedby',notice === 'invalid' ? 'sync-status sync-secret' : 'sync-secret')
+    status.textContent = pending ? copy.pending[pending] : notice === 'done'
       ? clipCount === undefined ? copy.lessonsOnly(lessonCount) : copy.done(lessonCount,clipCount)
       : notice ? copy[notice] : ''
     if (notice === 'done' && clipCount !== undefined) {
@@ -137,18 +153,43 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     }
     controls()
   }
+  function showStatusAfter(control: HTMLElement) {
+    if (status.previousElementSibling !== control) control.after(status)
+  }
+  function finish(trigger: HTMLButtonElement) {
+    pending = undefined
+    // Keep the learner's new focus unless this reply removes its control.
+    const active = document.activeElement
+    const disappearing = (!readerCode && shareResult.contains(active)) || (!code.value && active === reveal)
+    const restore = panel.open && (active === trigger || disappearing)
+    const field = notice === 'linkReady' ? shareField
+      : notice === 'created' || notice === 'invalid' ? code : undefined
+    if (field) showStatusAfter(field)
+    render()
+    if (restore) {
+      const target = field ?? status
+      target.focus()
+      if (target === shareField) shareField.select()
+      // Firefox may leave the lower lines of a multi-line result offscreen
+      // when the first line was already visible before focus moved.
+      target.scrollIntoView({block:field ? 'center' : 'start'})
+    }
+  }
   code.addEventListener('input', () => { readerCode = ''; notice = undefined; render() })
   copyLink.addEventListener('click',async () => {
     const link = shareField.value
-    if (!link) return
+    if (!link || pending) return
+    const active = document.activeElement
     try {
       await navigator.clipboard.writeText(link)
-      if (shareField.value === link) notice = 'copied'
+      if (shareField.value !== link || pending) return
+      notice = 'copied'
     } catch {
-      if (shareField.value !== link) return
-      shareField.focus(); shareField.select()
+      if (shareField.value !== link || pending) return
+      if (document.activeElement === active && panel.open) { shareField.focus(); shareField.select() }
       notice = 'manualCopy'
     }
+    showStatusAfter(copyLink)
     render()
   })
   reveal.addEventListener('click', () => {
@@ -162,15 +203,22 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   document.getElementById('settings')!.addEventListener('close', () => { code.type = 'password'; controls() })
 
   let recoveryId: string | undefined
-  async function run(action: 'create' | 'merge' | 'delete' | 'share' | 'revoke') {
-    if (busy) return
+  async function run(action: Action) {
+    if (pending) return
     const verifyId = recoveryId
     const token = code.value.trim()
-    if (action !== 'create' && !/^[A-Za-z0-9_-]{32}$/.test(token)) { notice = 'invalid'; render(); return }
+    const trigger = actions[action]
+    if (action !== 'create' && !/^[A-Za-z0-9_-]{32}$/.test(token)) {
+      notice = 'invalid'
+      readerCode = ''
+      finish(trigger)
+      return
+    }
     if (action === 'delete' && !window.confirm(lessonSyncText[language()].confirm)) return
     if (action === 'revoke' && !window.confirm(lessonSyncText[language()].confirmRevoke)) return
     const deleting = action === 'delete' || action === 'revoke'
-    busy = true
+    pending = action
+    showStatusAfter(trigger)
     notice = undefined
     render()
     let received = false
@@ -209,7 +257,6 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         if (typeof result.code !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(result.code)) throw Error()
         code.value = result.code
         notice = 'created'
-        code.focus()
       } else {
         const result = await response.json()
         const lessons = knownMarks(result.keys,lessonCompletionKeys)
@@ -236,13 +283,14 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         notice = 'done'
       }
     } catch { notice = received ? 'local' : 'failed' }
-    finally { busy = false; render() }
+    finally { finish(trigger) }
   }
   share.addEventListener('click', () => void run('share'))
   revoke.addEventListener('click', () => void run('revoke'))
   create.addEventListener('click', () => void run('create'))
   let merging: Promise<void> | undefined
   merge.addEventListener('click', () => {
+    if (pending) return
     merging = run('merge').finally(() => { merging = undefined })
   })
   remove.addEventListener('click', () => void run('delete'))
