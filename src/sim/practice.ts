@@ -23,6 +23,7 @@ export interface Cabin {
   seat: 'seat-low' | 'seat-middle' | 'seat-high' | null
   technical?: TechnicalCheck[]
   mirrors: string[]
+  mirrorResetTick?: number
 }
 export function uncheckedMirrors(cabin: Cabin) {
   return inspectionMirrors.filter(id => !cabin.mirrors.includes(id))
@@ -116,7 +117,10 @@ function inspect(previous: PracticeState, input: Input): PracticeState {
   const action = input.cabin
   if (action === 'door' || action === 'belt') cabin[action] = true
   if (action === 'seat-low' || action === 'seat-middle' || action === 'seat-high') {
-    if (action !== cabin.seat) cabin.mirrors = []
+    if (action !== cabin.seat && cabin.mirrors.length) {
+      cabin.mirrorResetTick = tick
+      cabin.mirrors = []
+    }
     cabin.seat = action
   }
   if (cabin.seat && inspectionMirrors.some(mirror => mirror === gaze) && !cabin.mirrors.includes(gaze)) {
