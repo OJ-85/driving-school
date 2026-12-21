@@ -9,7 +9,8 @@ import {sectionLabel} from '../src/content/law-reviews'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
 import {playRecording} from '../src/sim/headless'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {HZ,neutral,type Input} from '../src/sim/vehicle'
+import {peltotieText} from '../src/content/peltotie-text'
 import {readOvertakingRoads} from '../src/content/overtaking-road'
 import {overtaking,startOvertaking,type OvertakingState} from '../src/sim/overtaking'
 import {attentionPhase,type DistractionKind} from '../src/sim/distraction'
@@ -54,10 +55,44 @@ function follow(s:OvertakingState) {
 describe.each(['phone','passenger'] as const)('Peltotie %s',kind=>{
   it('lets the learner ignore or defer the request and follow the braking lead car safely',()=>{
     for (const action of [undefined,'defer'] as const) {
-      const {state,d}=drive(kind,s=>({...follow(s),attention:s.tick===158?action:undefined}))
+      const {state,d,record}=drive(kind,s=>({...follow(s),attention:s.tick===158?action:undefined}))
       expect(state).toMatchObject({outcome:'finished',events:[]})
       expect(d.deferredAt).toBe(action ? 159 : null)
       expect(d.awayMetres).toBe(0)
+      const frames=reconstruct(record)
+      const choices=peltotieGuide(frames,'en',record.inputs)!.observations.filter(m=>m.key==='ignored' || m.key==='deferred')
+      expect(choices).toEqual([action ? {key:'deferred',tick:159,label:'Reading postponed until a break'} :
+        {key:'ignored',tick:d.cueTick+5*HZ,label:'The prompt closed without a response'}])
+    }
+  })
+  it('distinguishes a timeout from an explicit return on the last tick of a saved replay',()=>{
+    for (const manual of [false,true]) {
+      const {record}=drive(kind,s=>({...follow(s),attention:s.tick===158?'engage':manual && s.tick===398?'return':undefined}),450)
+      const saved=unpackReplay(packReplay(record))
+      const frames=reconstruct(saved)
+      for (const lang of ['fi','sv','en'] as const) {
+        const guide=peltotieGuide(frames,lang,saved.inputs)!
+        const copy=peltotieText[lang]
+        expect(guide.observations.find(m=>m.key==='returned')).toEqual({key:'returned',tick:399,label:manual ? copy.returned : copy.expired})
+        expect(guide.observations.some(m=>m.key==='ignored')).toBe(false)
+      }
+    }
+  })
+  it('keeps the normal following and braking cues outside the offer and preserves instructor levels',()=>{
+    const {record}=drive(kind,follow,450)
+    const frames=reconstruct(record) as OvertakingState[]
+    const short=peltotieGuide(frames.slice(0,450),'en',record.inputs.slice(0,449))!
+    expect(short.observations.some(m=>m.key==='ignored')).toBe(false)
+    for(const language of ['fi','sv','en'] as const){
+      const cue=(tick:number,coach=true)=>overtakingCue(frames[tick],(key,lang)=>lang+'-'+key,language,coach)
+      const copy=peltotieText[language]
+      expect(cue(149)).not.toContain('spotHazard')
+      expect(cue(150)).toContain(copy.defer[kind]+' ('+language+'-spotHazard)')
+      expect(cue(150,false)).toBe(cue(149,false))
+      expect(cue(239)).not.toContain(copy.braking)
+      expect(cue(240)).toContain(language+'-brake')
+      expect(cue(240)).toContain(copy.braking)
+      expect(cue(450)).not.toContain('spotHazard')
     }
   })
   it('records the actual duration, distance and gaze while controls and traffic keep moving',async()=>{

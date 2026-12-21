@@ -28,6 +28,7 @@ const smoke = [
   'tests/browser-passing-coach.mjs',
   'tests/browser-rest-area-coaching.mjs',
   'tests/browser-distractions.js',
+  'tests/browser-attention-controls.mjs',
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-signals.mjs',
   'tests/browser-signed-junctions.mjs',

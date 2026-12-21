@@ -2,6 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { peltotieText } from '../content/peltotie-text'
 import { ruralReview } from '../content/rural-feedback'
 import { secondCarText } from '../content/second-car-text'
+import { offerTicks, readingTicks } from '../sim/distraction'
 import { crossesRestEdge, overtaking, secondCarId, type OvertakingState } from '../sim/overtaking'
 import type { Session } from '../sim/replay'
 import { HZ, type Input } from '../sim/vehicle'
@@ -74,7 +75,12 @@ export function peltotieMoments(end:OvertakingState,frames:readonly Session[],la
     add(d.cueTick,'cue',copy.cue[d.kind])
     add(d.deferredAt,'deferred',copy.deferred)
     add(d.engagedAt,'engaged',d.kind==='phone' ? copy.phone : copy.passenger)
-    add(d.returnedAt,'returned',copy.returned)
+    if (d.kind!=='fatigue' && d.deferredAt===null && d.engagedAt===null)
+      add(d.cueTick+offerTicks,'ignored',copy.ignored)
+    // At the four-second boundary an explicit return still belongs to the learner.
+    const automatic=d.returnedAt!==null && d.engagedAt!==null && d.returnedAt-d.engagedAt===readingTicks &&
+      inputs[d.returnedAt-1]?.attention!=='return'
+    add(d.returnedAt,'returned',automatic ? copy.expired : copy.returned)
     add(d.enteredAt,'rest-area',copy.restArea)
     if (d.kind==='fatigue' && end.outcome==='finished') add(end.tick,'parked',copy.stopped)
   }

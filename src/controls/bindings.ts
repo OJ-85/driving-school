@@ -19,7 +19,7 @@ export const actionNames: Record<Action, string> = {
   lookLeft: 'Katse vasemmalle', lookRight: 'Katse oikealle',
   'mirror-left': 'Vasen sivupeili', 'mirror-center': 'Taustapeili', 'mirror-right': 'Oikea sivupeili',
   'shoulder-left': 'Vasen olkatarkistus', 'shoulder-right': 'Oikea olkatarkistus',
-  signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku', hazardLights:'Hätävilkut', horn:'Äänimerkki', parkingBrake:'Seisontajarru', frontFog:'Etusumuvalot', rearFog:'Takasumuvalo', demister:'Huurteenpoisto', wipers:'Tuulilasinpyyhkimet', headlights:'Kauko- ja lähivalot', spotHazard:'Ilmoita vaarahavainto',
+  signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku', hazardLights:'Hätävilkut', horn:'Äänimerkki', parkingBrake:'Seisontajarru', frontFog:'Etusumuvalot', rearFog:'Takasumuvalo', demister:'Huurteenpoisto', wipers:'Tuulilasinpyyhkimet', headlights:'Kauko- ja lähivalot', spotHazard:'Ilmoita vaarahavainto tai palauta huomio tiehen',
   second: 'Kakkosvaihde', third: 'Kolmosvaihde', clutchDown: 'Kytkin pohjaan', clutchLift: 'Nosta kytkintä', restart: 'Käynnistä moottori',
   park: 'Pysäköintivaihde P', reverse: 'Peruutusvaihde R', neutral: 'Vapaa N', drive: 'Ajovaihde D / ykkönen', pause: 'Tauko', retry: 'Aloita harjoitus alusta',
 }

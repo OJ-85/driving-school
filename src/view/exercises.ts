@@ -37,6 +37,7 @@ import { curbDepartureText } from '../content/curb-departure-text'
 import { driveGearCue } from './handling-cues'
 import { besideTrafficPath, departureConflict, departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { secondCarText } from '../content/second-car-text'
+import { attentionPhase } from '../sim/distraction'
 import { overtaking, secondCarId,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
 import { followingMotion, passPreparation, passingMotion, passPedal, passSteering, restMotion } from '../sim/peltotie-guidance'
@@ -385,7 +386,8 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   const road = peltotieText[language]
   const city = cityCueText[language]
   const d = s.distraction
-  if (d?.engagedAt != null && d.returnedAt===null) return road.distracted
+  const attention=d && attentionPhase(d,s.tick)
+  if (attention==='reading') return road.distracted+' ('+key('spotHazard',language)+').'
   const direct=steering==='direct'
   const steerCue=(steer:number)=>direct && steer
     ? road.gentle(steer<0,key(steer<0?'steerLeft':'steerRight',language))
@@ -430,6 +432,8 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   const hint=steer ? steerCue(steer)+' ' : ''
   if (start) return hint+pedalCue(passPedal(s,direct))+' '+copy.outbound
   const lead=hint+pedalCue(action)+' '
+  if (d && d.kind!=='fatigue' && attention==='offered')
+    return lead+road.defer[d.kind]+' ('+key('spotHazard',language)+'). '+gap
   if (s.hardBrake) return lead+(s.gapAtBrake===undefined ? road.follow : road.moving)+' '+gap
   if (s.solid) return lead+copy.meet+' '+gap
   if (prep==='follow' || action==='slow') return lead+road.follow+' '+gap
