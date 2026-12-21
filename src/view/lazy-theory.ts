@@ -7,6 +7,7 @@ type Practice = ReturnType<typeof createTheoryPractice>
 
 export function lazyTheoryPractice(language: () => LessonLanguage, initialize: () => Promise<Practice>) {
   const practice = document.getElementById('open-theory')!, exam = document.getElementById('open-theory-exam')!
+  const review = document.getElementById('open-theory-review')!
   const dialog = document.getElementById('theory-loading') as HTMLDialogElement
   const status = document.getElementById('theory-loading-status')!
   const reload = document.getElementById('theory-loading-reload')!
@@ -21,11 +22,12 @@ export function lazyTheoryPractice(language: () => LessonLanguage, initialize: (
   function setLanguage() {
     if (real) { real.setLanguage(); return }
     const locale = language(), copy = theoryEntryText[locale]
-    practice.lang = exam.lang = locale
+    practice.lang = review.lang = exam.lang = locale
     practice.textContent = copy.practice
+    review.textContent = copy.review
     exam.textContent = copy.exam
   }
-  async function open(mode: 'practice' | 'exam') {
+  async function open(mode: 'practice' | 'review' | 'exam') {
     const request = ++latest
     let controller = real
     if (!controller) {
@@ -44,10 +46,11 @@ export function lazyTheoryPractice(language: () => LessonLanguage, initialize: (
       if (!dialog.open || request !== latest) return
       dialog.close()
     }
-    if (mode === 'practice') controller.openPractice()
-    else controller.openExam()
+    if (mode === 'exam') controller.openExam()
+    else controller.openPractice(mode==='review')
   }
   practice.addEventListener('click', () => void open('practice'))
+  review.addEventListener('click', () => void open('review'))
   exam.addEventListener('click', () => void open('exam'))
   reload.addEventListener('click', () => location.reload())
   setLanguage()

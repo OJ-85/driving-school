@@ -55,20 +55,27 @@ export interface TheoryItem {
 interface RoundOptions {
   pool?: TheoryQuestion[]
   reviews?: ReadonlyMap<string,TheoryReview>
+  dueOnly?: boolean
   day?: number
   random?: () => number
 }
 
 export function theoryRound(passed: ReadonlySet<string>, {
-  pool = theoryBank, reviews = new Map<string,TheoryReview>(), day = reviewDay(), random = Math.random,
+  pool = theoryBank, reviews = new Map<string,TheoryReview>(), day = reviewDay(), random = Math.random, dueOnly = false,
 }: RoundOptions = {}): TheoryItem[] {
-  const eligible = shuffled(pool,random).filter(q => (reviews.get(q.id)?.dueDay ?? day) <= day)
+  const eligible = shuffled(pool,random).filter(q => {
+    const review=reviews.get(q.id)
+    return review ? review.dueDay<=day : !dueOnly
+  })
   eligible.sort((a,b) => {
     const first = reviews.get(a.id), second = reviews.get(b.id)
     if (first && second) return first.dueDay-second.dueDay
     if (first || second) return first ? -1 : 1
     return Number(passed.has(theoryPassKey(a.id)))-Number(passed.has(theoryPassKey(b.id)))
   })
+  // A review session can consist entirely of one format. Keep the oldest
+  // appointments first, with random order only among questions due on the same day.
+  if(dueOnly) return eligible.slice(0,6).map(question=>theoryItem(question,random))
   const decks = theoryKinds.map(kind => eligible.filter(q => q.kind === kind).slice(0,2))
   const selected = [0,1].flatMap(i => shuffled(decks.flatMap(deck => deck[i] ? [deck[i]] : []),random))
   // Fill a missing format's places with eligible cards instead of showing an upcoming review early.

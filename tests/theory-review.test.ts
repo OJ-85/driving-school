@@ -31,6 +31,22 @@ describe('spaced theory review',() => {
     const round = theoryRound(new Set([theoryPassKey(c.id)]),{reviews,day:4,random:() => 0})
     expect(round.filter(item => item.question.kind === 'picture').map(item => item.question.id)).toEqual([c.id,b.id])
   })
+  it('reviews overdue questions across formats in date order without filling the round with new cards',()=>{
+    const pictures=theoryBank.filter(q=>q.kind==='picture').slice(0,8)
+    const text=theoryBank.find(q=>q.kind==='text')!,risk=theoryBank.find(q=>q.kind==='risk')!
+    const ordered=[text,risk,...pictures]
+    const reviews=new Map(ordered.map((q,i)=>[q.id,{id:q.id,step:1,dueDay:i+1}]))
+    reviews.set('retired',{id:'retired',step:0,dueDay:0})
+    const passed=new Set([theoryPassKey(text.id),theoryPassKey(pictures[2].id)])
+    const due=(day:number)=>theoryRound(passed,{reviews,day,dueOnly:true,random:()=>0.42}).map(item=>item.question)
+    expect(due(0)).toEqual([])
+    expect(due(1)).toEqual([text])
+    expect(due(8)).toEqual(ordered.slice(0,6))
+    for(const q of due(8)) reviews.delete(q.id)
+    expect(due(8)).toEqual(pictures.slice(4,6))
+    expect(due(9)).toEqual(pictures.slice(4,7))
+    expect(reviews.size).toBe(5)
+  })
   it('keeps waiting cards out of ordinary rounds and admits them to an explicit immediate retry',() => {
     const pool = theoryBank.filter(q => q.kind === 'risk')
     const reviews = new Map(pool.map(q => [q.id,{id:q.id,step:0,dueDay:11}]))
