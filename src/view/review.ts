@@ -27,6 +27,7 @@ import { assess, missingInspectionItems, translateSavedAssessment, type RatedEve
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { steeringFinding } from '../content/steering-feedback'
+import { bendFinding } from '../content/bend-feedback'
 import { stoppingContact } from '../content/stopping-feedback'
 import { junctionFeedback } from '../content/junction-feedback'
 import { emptyScanSummary, winterScanSummary } from '../content/junction-replay-text'
@@ -527,6 +528,7 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
       const corner = final.variant === 'reverseCorner' ? reverseCornerText[language] : undefined
       const missedTurn = corner && final.outcome === 'off-route' ? reverseCornerFailure(final,language) : undefined
       const steering = steeringFinding(final,language)
+      const boundary = bendFinding(final.cornerRun,language)
       const summary = corner ? corner.summary : language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
       body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
         steering ? steering.title :
@@ -535,7 +537,7 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
         final.manual?.shift ? manualCopy.shiftReport(final.manual.shift.engagedAt.length) :
         final.manual?.hill ? manualCopy.hillReport :
         final.manual ? manualCopy.launchReport(final.manual.stalls.length) :
-        final.cornerRun ? risk.cornerReview :
+        final.cornerRun ? boundary?.title ?? risk.cornerReview :
         missedTurn ? missedTurn.title :
         final.uncheckedReverseTick !== null && (final.sawMirror || final.sawShoulder) ? reverseFinding(final,language)+'.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
@@ -559,8 +561,10 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
         source.hidden=false
       }
       if (final.cornerRun?.entry) el('feedback-tip').textContent = risk.entrySpeed(final.cornerRun.entry.speedKmh.toLocaleString(language,{maximumFractionDigits:1}))
+      else if (boundary) el('feedback-tip').textContent = ''
       if (final.cornerRun?.ruts?.firstChange != null) el('feedback-tip').textContent +=
         ' ' + risk.rutTime(seconds(final.cornerRun.ruts.firstChange,language))
+      if (boundary) el('feedback-tip').textContent = [el('feedback-tip').textContent,boundary.tip].filter(Boolean).join(' ')
       if (final.drill === 'avoidance') {
         const first = final.avoidanceStart
         el('feedback-tip').textContent = first
@@ -858,7 +862,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   jump.addEventListener('click', () => {
     const end = playback!.last
-    if(end.world==='departure') driver=false
+    if(end.world==='departure' || (end.world==='course' && end.cornerRun)) driver=false
     seekTo((end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0)
     explainReplayEvent()
   })

@@ -3,6 +3,7 @@ import courseFile from './practice-course.json'
 export const corner = courseFile.map.corner
 type Point = { x: number, z: number }
 export type CornerEdge = 'inside' | 'outside' | 'start' | 'end'
+export type BendSection = 'approach' | 'bend' | 'exit'
 const { radius, laneWidth, approach, finishX } = corner
 const half = laneWidth / 2
 const arcSegments = 32
@@ -49,7 +50,10 @@ export function rutCoverage({x,z}: Point) {
 export const cornerInner = boundary(radius - half), cornerOuter = boundary(radius + half)
 export const cornerPavement = [...cornerInner, ...[...cornerOuter].reverse()]
 function edge(points: Point[], side: CornerEdge) {
-  return points.slice(1).map((next, i) => ({ ...strip(points[i], next, 0.12), side }))
+  return points.slice(1).map((next, i) => {
+    const section: BendSection = side==='end' ? 'exit' : i===0 ? 'approach' : i===points.length-2 ? 'exit' : 'bend'
+    return { ...strip(points[i], next, 0.12), side, section }
+  })
 }
 export const cornerEdges = [...edge(cornerInner, 'inside'), ...edge(cornerOuter, 'outside'),
   ...edge([cornerInner[0], cornerOuter[0]], 'start'), ...edge([cornerInner.at(-1)!, cornerOuter.at(-1)!], 'end')]

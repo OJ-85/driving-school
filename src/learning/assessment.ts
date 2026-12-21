@@ -52,6 +52,7 @@ import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { reverseCornerFailure } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
+import { bendFinding } from '../content/bend-feedback'
 import { stoppingContact } from '../content/stopping-feedback'
 import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
@@ -474,9 +475,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, reverseFinding(s,language), copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         stoppingContact(s,language)?.tip ?? copy.contactTip, handling, 'vakava virhe'))
-      if (s.cornerRun?.edge) {
-        const risk = riskReview[language]
-        events.push(courseEvent(s.tick,risk.cornerEdge[s.cornerRun.edge],risk.cornerAdvice,handling,'virhe'))
+      const boundary=bendFinding(s.cornerRun,language)
+      if (boundary) {
+        events.push(courseEvent(s.tick,boundary.title,boundary.tip,handling,'virhe'))
       } else if (s.manual?.shift && s.outcome === 'off-route') events.push(courseEvent(s.tick, manualCopy.sequence,
         manualCopy.sequenceTip, handling, 'virhe'))
       else if (s.outcome === 'off-route' && s.variant === 'reverseCorner') {
@@ -770,6 +771,8 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }
       if (row.section !== event.section) return false
+      if (end.world==='course' && end.cornerRun?.edge && row.tick===end.tick &&
+        event.title===riskReview.fi.cornerEdge[end.cornerRun.edge] && event.tip===riskReview.fi.cornerAdvice) return true
       if (end.world==='street' && end.junction==='winterYield' && row.title===event.title) {
         const key=end.events[i].rule
         if ((key==='scan' || key==='snowbank') && event.tip===reviewedJunction(key).tip) {
