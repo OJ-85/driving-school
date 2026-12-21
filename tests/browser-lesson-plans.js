@@ -71,6 +71,10 @@ async root => {
       'Replay did not open at the inspection feedback tick')
     await learner.locator('#rule-events').filter({hasText:labels.event}).waitFor()
     await button(labels.back).click()
+    // The hidden picker still holds the previous drive while IndexedDB reloads the plans.
+    await jump.waitFor()
+    check(await jump.evaluate(el=>el===document.activeElement),'Return lost the recurring observation')
+    await learner.locator('#saved-events').filter({hasText:labels.event}).waitFor()
     const reportId = await learner.locator('#history-drive').inputValue()
     await plan.selectOption('20')
     check(await learner.locator('#plan-tasks button').count() === 4, 'Incomplete stopping-distance lesson')

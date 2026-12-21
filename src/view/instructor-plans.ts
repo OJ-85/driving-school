@@ -3,6 +3,7 @@ import { instructorNotes } from '../content/instructor-plan-translations'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
 import type { DriveReport } from '../learning/history'
+import type { RatedEvent } from '../learning/assessment'
 import type { Lesson } from '../learning/lessons'
 import { lessonEvidence } from '../learning/lesson-evidence'
 import { exerciseChoices } from './exercises'
@@ -50,7 +51,7 @@ function action(label: string, click: () => void) {
 type ReadAssessment = (report: DriveReport, language: LessonLanguage, needed: () => boolean) => Promise<DriveReport['assessment']>
 
 export function createInstructorPlans(practice: (task: Lesson['tasks'][number], lesson: number) => void,
-  replay: (id: string, tick: number, lesson: number) => void, readAssessment: ReadAssessment,
+  replay: (report: DriveReport, index: number, lesson: number) => void, readAssessment: ReadAssessment,
   canReplay: (id: string) => boolean) {
   let reports: readonly DriveReport[] = []
   let language: LessonLanguage = 'fi'
@@ -62,6 +63,7 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number], 
   function render() {
     const current = ++revision
     if (!picker.value) return
+    const buttons = new Map<RatedEvent, HTMLButtonElement>()
     const copy = labels[language], lesson = planLessons[picker.selectedIndex]
     const notes = instructorNotes[language][lesson.number]
     el('plan-goal').textContent = lessonOverview(lesson, language).goal
@@ -83,7 +85,10 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number], 
     el('plan-observations').replaceChildren(...recurring.map(({ event, reportId, count }) => {
       const item = document.createElement('li'), tip = document.createElement('p')
       const title = document.createElement('span'), replayTitle = document.createElement('span')
-      const jump = action((canReplay(reportId) ? copy.replay : copy.feedback) + ' · ', () => replay(reportId, event.tick, lesson.number))
+      const report = recent.find(row => row.id === reportId)!
+      const index = report.assessment.events.indexOf(event)
+      const jump = action((canReplay(reportId) ? copy.replay : copy.feedback) + ' · ', () => replay(report, index, lesson.number))
+      buttons.set(event, jump)
       function show(text: typeof event) {
         title.textContent = replayTitle.textContent = text.title
         title.lang = replayTitle.lang = text.title === event.title ? 'fi' : language
@@ -93,15 +98,14 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number], 
       show(event)
       jump.append(replayTitle)
       item.append(title, ' · ' + copy.frequency(count, recent.length), tip, jump)
-      const report = recent.find(row => row.id === reportId)!
       if (needed() && language !== 'fi' && lesson.tasks.some(task => task.id === report.scenarioId)) {
         const reading = readings.get(reportId) ?? readAssessment(report, language, needed)
         readings.set(reportId, reading)
-        const index = report.assessment.events.indexOf(event)
         void reading.then(assessment => { if (needed()) show(assessment.events[index]) })
       }
       return item
     }))
+    return buttons
   }
   picker.addEventListener('change', render)
   panel.addEventListener('toggle', () => { if (panel.open) render() })
@@ -120,6 +124,6 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number], 
       panel.querySelectorAll('h3')[1].textContent = copy.observations
       el('plan-no-repeat').textContent = copy.noRepeat
     }
-    render()
+    return render()
   }
 }
