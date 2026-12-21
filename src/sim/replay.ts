@@ -40,7 +40,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-import { freeDestinations, freeDriveId, freeNavigationVersion, supportsFreeNavigation, type FreeDestination } from '../content/free-driving'
+import { freeDestinations, freeDriveId, type FreeNavigationVersion, supportsFreeNavigation, type FreeDestination } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
 import { stationRecordingIds, stationVersions } from '../content/kamppi-station'
 import { startKamppi, stepKamppi, type KamppiState } from './kamppi'
@@ -171,7 +171,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeNavigationVersion | typeof freeDriveVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion | typeof priorityScanVersion | typeof editedPriorityScanVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | FreeNavigationVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion | typeof priorityScanVersion | typeof editedPriorityScanVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario

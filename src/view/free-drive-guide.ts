@@ -4,6 +4,7 @@ import {junctionFeedback} from '../content/junction-feedback'
 import {freeDriveId,freeLanes,freeStops,freeText,freeTurn} from '../content/free-driving'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {schoolZoneText} from '../content/school-zone-text'
+import {freeSignalEvidence} from '../content/turn-signal-feedback'
 import {eventsFor} from '../learning/assessment'
 import {freeCue,freeDirection,type FreeDriveState} from '../sim/free-driving'
 import {frontGap} from '../sim/free-stop'
@@ -32,6 +33,7 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
   const text=freeGuideText[language],copy=freeText[language]
   const moments=new Map<number,Moment>(),observations:Moment[]=[]
   const advice=new Map<number,string[]>(),turns=new Map<number,string>()
+  const signals=new Map<number,string>()
   const changes=new Map<number,RouteChange>()
   let change:RouteChange|undefined
   const own=positionTrace(frames),traffic=freeTrafficTraces(frames)
@@ -113,6 +115,14 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
       turns.set(bend.tick,report)
       mark(bend.tick,'turn',text[bend.side]+' · '+street)
       mark(tick,'exit',text.exit+' · '+street)
+      const finding=frame.events.find(e=>e.rule==='signal' && e.tick===tick)
+      // A signal can change on the exit frame itself. Prefer the confirmed evidence.
+      const timing=finding?.rule==='signal' ? finding.timing : turn.timing
+      if(timing && timing.side===bend.side) {
+        const evidence=freeSignalEvidence(timing,finding?.rule==='signal' ? finding.signalFault : undefined,language)
+        signals.set(timing.started,evidence)
+        if(timing.changedAt!==undefined && timing.changedAt!==tick) signals.set(timing.changedAt,evidence)
+      }
     } else if(street!==freeLanes[prev.lane].street.name) mark(tick,'street',street)
 
     // The car keeps its approach lane inside the junction. Compare only connected
@@ -136,6 +146,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const event=end.events[index]
     mark(tick,event.rule,title,false)
     advice.set(tick,[...(advice.get(tick)??[]),tip])
+    if(event.rule==='signal' && event.timing?.changedAt!==undefined && event.timing.changedAt!==tick)
+      mark(event.timing.changedAt,'signal',title,false)
     if(event.rule==='turnObservation' && event.checkedAt!==undefined && event.checkedAt!==tick) {
       mark(event.checkedAt,'late',text.late,false)
       advice.set(event.checkedAt,[...(advice.get(event.checkedAt)??[]),tip])
@@ -166,6 +178,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     }
     const report=turns.get(frame.turnObservation?.bend?.tick ?? tick)
     if(report) {lines.push(report);message=text.check}
+    const signalEvidence=signals.get(tick)
+    if(signalEvidence) lines.push(signalEvidence)
     if(priority?.car.braking) lines.push(text.other)
     message=advice.get(tick)?.join(' ') ?? message
     const reroute=changes.get(tick)

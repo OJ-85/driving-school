@@ -24,7 +24,8 @@ import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText 
 import { kallioText } from '../content/kallio-approach'
 import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationSpeedLimit, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
+import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, streetName, turnCheckTiming, turnPositionText } from '../content/kallio-route-drive'
+import { freeSignalEvidence, turnSignalTiming } from '../content/turn-signal-feedback'
 import { speedReading } from '../content/speed-feedback'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
 import type { TurnObservationFault } from '../sim/observation'
@@ -310,7 +311,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         return {...rated(e.tick,reviewedCrossing(rule,pass,language),suffix),practiceId:crossings.scenarios.walking.id}
       }
       if (e.rule === 'signal') {
-        return {...turnSignalEvent(e.tick,e.signalFault,suffix,language),practiceId:signposted.scenarios.koskela.id}
+        const event=turnSignalEvent(e.tick,e.signalFault,suffix,language)
+        if (e.timing) event.tip=freeSignalEvidence(e.timing,e.signalFault,language)+' '+event.tip
+        return {...event,practiceId:signposted.scenarios.koskela.id}
       }
       if (e.rule === 'contact') {
         const copy = freeText[language]

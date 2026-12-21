@@ -85,6 +85,8 @@ async root => {
         throw Error('Missing turn path')
       if(await field('cycle-exercise').getAttribute('display')!=='none') throw Error('Unexpected cycle practice overlay')
       const reading=await field('shared-reading').textContent()
+      const signalDelay=language==='en' ? '0.82 s' : '0,82 s'
+      if(!reading.includes(signalDelay)) throw Error('Missing signal timing at turn onset '+reading)
       if(language==='en' && (!reading.includes('Mirror · checked') || !reading.includes('Blind spot · too late')))
         throw Error('Wrong confirmed observations '+reading)
       if(process.env.ROUTE_SCREENSHOTS) {
@@ -97,7 +99,9 @@ async root => {
       const delay=language==='en' ? '0.65 s' : '0,65 s'
       if(!(await field('junction-phase').textContent()).includes(delay)) throw Error('Missing turn check delay in '+language)
       await jump('indicator',820)
+      if(!(await field('shared-reading').textContent()).includes(signalDelay)) throw Error('Missing signal timing at activation')
       await jump('exit',863)
+      if(!(await field('junction-phase').textContent()).includes(signalDelay)) throw Error('Missing signal timing at confirmed exit')
       await jump('limit',932)
       if(!/40 km\/h/.test(await field('shared-reading').textContent())) throw Error('Higher speed limit missing')
       await jump('limit',1260)

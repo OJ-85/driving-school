@@ -298,15 +298,6 @@ export const turnPositionText={
     rightFault:'Too far left before a right turn',strength:'You positioned the car correctly before turning.',
     evidence:(metres:number,right:string)=>`With ${metres} m to the junction, the centre of your car was ${right} m to the right of the centreline.`},
 }
-export function turnSignalTiming(leadSeconds:number,language:LessonLanguage) {
-  const seconds=Math.abs(leadSeconds).toLocaleString(language,{maximumFractionDigits:2})
-  if (!leadSeconds) return {fi:'Vilkun ja käännöksen alku osuivat samalle hetkelle.',sv:'Blinkersen slogs på när svängen började.',en:'The signal came on as the turn began.'}[language]
-  return {
-    fi:leadSeconds>0 ? `Vilkku syttyi ${seconds} s ennen käännöksen alkua. Harjoituksen vähimmäisennakko on 0,5 s.` : `Vilkku syttyi ${seconds} s käännöksen alkamisen jälkeen.`,
-    sv:leadSeconds>0 ? `Blinkersen slogs på ${seconds} s innan svängen började. Övningen kräver minst 0,5 s framförhållning.` : `Blinkersen slogs på ${seconds} s efter att svängen började.`,
-    en:leadSeconds>0 ? `The signal came on ${seconds} s before the turn began. This exercise requires at least 0.5 s of advance notice.` : `The signal came on ${seconds} s after the turn began.`,
-  }[language]
-}
 export function plannedLesson(language:LessonLanguage='fi') {
   const t=plannedText[language]
   return {...t,id:plannedKallioId,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street,scene:t.title,finished:t.finish,collision:t.kerb,other:''}

@@ -1,5 +1,6 @@
 import {cockpitGaze} from '../content/cockpit-language'
-import {approachPosition,turnObservationBrief,turnPositionText,turnSignalTiming} from '../content/kallio-route-drive'
+import {approachPosition,turnObservationBrief,turnPositionText} from '../content/kallio-route-drive'
+import {turnSignalTiming} from '../content/turn-signal-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import type {KallioState} from '../sim/kallio'
 import {turnCheck} from '../sim/observation'

@@ -22,17 +22,23 @@ function drive(direction:'left'|'right'|'straight', actions:Readonly<Record<numb
 }
 
 it.each([
-  ['missing',{}],
-  ['late',{820:{signal:'right'}}],
-  ['wrong',{700:{signal:'left'}}],
-  ['cancelled',{700:{signal:'right'},825:{signal:'off'}}],
-  ['cancelled',{700:{signal:'right'},858:{signal:'off'}}],
-  ['missing',{700:{signal:'right',hazardLights:true}}],
-] as const)('assesses a %s signal once on the street actually taken',(fault,actions) => {
+  ['missing',{},undefined,'You turned right without signalling.'],
+  ['late',{763:{signal:'right'}},763,'0.48 s before'],
+  ['late',{792:{signal:'right'}},792,'as the turn began'],
+  ['late',{820:{signal:'right'},829:{signal:'off'},830:{signal:'right'}},820,'0.47 s after'],
+  ['late',{861:{signal:'right'}},861,'1.15 s after'],
+  ['wrong',{700:{signal:'left'},810:{signal:'right'}},700,'You signalled left and turned right.'],
+  ['wrong',{700:{signal:'right'},805:{signal:'left'},817:{signal:'right'}},805,'You signalled left and turned right.'],
+  ['cancelled',{700:{signal:'right'},825:{signal:'off'},830:{signal:'right'}},825,'went off 0.55 s after'],
+  ['cancelled',{700:{signal:'right'},858:{signal:'off'}},858,'went off 1.1 s after'],
+  ['missing',{700:{signal:'right',hazardLights:true}},undefined,'You turned right without signalling.'],
+] as const)('assesses a %s signal once on the street actually taken',(fault,actions,changedAt,tip) => {
   const end=reconstruct(drive('right',{690:{check:'mirror-right'},695:{check:'shoulder-right'},...actions})).at(-1)!
   if (end.world!=='free-drive') throw Error('Wrong world')
   expect(end.outcome).toBe('finished')
-  expect(end.events).toEqual([{tick:expect.any(Number),rule:'signal',street:'Torikatu',signalFault:fault}])
+  const timing={started:792,side:'right',...(changedAt!==undefined && {changedAt})}
+  expect(end.events).toStrictEqual([{tick:861,rule:'signal',street:'Torikatu',signalFault:fault,timing}])
+  expect(assess(end,'en').events[0].tip).toContain(tip)
   for (const language of ['fi','sv','en'] as const) {
     const report=assess(end,language)
     expect(report.events[0]).toMatchObject({title:freeSignalText[language][fault]+' · Torikatu',section:'Tieliikennelaki 48 §'})
