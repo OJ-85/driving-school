@@ -1,9 +1,41 @@
 import { describe,expect,it } from 'vitest'
-import { answerLabel, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
-import { signGroups, speedSigns, type SignId } from '../src/content/traffic-signs'
+import { answerLabel, retrySigns, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
+import { signGroups, signUrl, speedSigns, type SignId } from '../src/content/traffic-signs'
 import { signStudyCard } from '../src/content/sign-library-text'
 
 describe('traffic sign recognition',() => {
+  it.each(['fi','sv','en'] as const)('keeps the confused sign in a fresh set of four distinct pictures and names in %s', language => {
+    for (const id of signIds) {
+      const [original] = signRound([id],new Set(),() => .24,language)
+      const wrong = original.choices.find(choice => choice !== id)!
+      const [retry] = retrySigns([{...original,answer:wrong}],language,() => .78)
+      expect(retry.id).toBe(id)
+      expect(retry.answer).toBeUndefined()
+      expect(retry.choices).toContain(wrong)
+      for (const question of [original,retry]) {
+        expect(question.choices).toHaveLength(4)
+        expect(question.choices).toContain(id)
+        expect(new Set(question.choices.map(choice => answerLabel(choice,language))).size).toBe(4)
+        expect(new Set(question.choices.map(choice => signStudyCard(choice,language).alt)).size).toBe(4)
+        expect(new Set(question.choices.map(signUrl)).size).toBe(4)
+      }
+    }
+  })
+
+  it('only retries answered mistakes and follows the latest selection on a repeated mistake', () => {
+    const round = signRound(['B5','B6','B7'],new Set())
+    round[0].answer = round[0].id
+    const missed = round[1]
+    missed.answer = missed.choices.find(choice => choice !== missed.id)
+    const retry = retrySigns(round,'fi')
+    expect(retry).toHaveLength(1)
+    expect(retry[0].id).toBe(missed.id)
+    retry[0].answer = retry[0].choices.find(choice => choice !== missed.id && choice !== missed.answer)
+    expect(retrySigns(retry,'fi')[0].choices).toContain(retry[0].answer)
+    retry[0].answer = missed.id
+    expect(retrySigns(retry,'fi')).toEqual([])
+  })
+
   it('covers the entire library with visual descriptions and sign-specific sources',() => {
     expect(Object.keys(signCards).sort()).toEqual([...signIds].sort())
     for (const id of signIds) {

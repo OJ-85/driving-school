@@ -3,7 +3,7 @@ import { shuffled } from './shuffle'
 import cards from '../content/sign-practice.json'
 import names from '../content/traffic-signs.json'
 import { signName, type SignId } from '../content/traffic-signs'
-import { libraryText } from '../content/sign-library-text'
+import { libraryText, signStudyCard } from '../content/sign-library-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 
 export const signCards: Record<SignId,{alt:string,explanation:string}> = cards
@@ -72,21 +72,32 @@ export interface SignQuestion {
   choices: SignId[]
   answer?: SignId
 }
+
+function questionFor(id: SignId, random: () => number, language: LessonLanguage, confusedWith?: SignId): SignQuestion {
+  const near = similar.flatMap(group => group.includes(id) ? group : [])
+  const category = signIds.filter(other => other[0] === id[0])
+  const choices = [id], labels = new Set([answerLabel(id, language)])
+  const descriptions = new Set([signStudyCard(id,language).alt])
+  for (const other of [confusedWith,...shuffled(near,random),...shuffled(category,random),...shuffled(signIds,random)]) {
+    if (!other) continue
+    const label = answerLabel(other, language), description = signStudyCard(other,language).alt
+    if (labels.has(label) || descriptions.has(description)) continue
+    choices.push(other)
+    labels.add(label)
+    descriptions.add(description)
+    if (choices.length === 4) break
+  }
+  return {id,choices:shuffled(choices,random)}
+}
+
 export function signRound(pool: SignId[], passed: ReadonlySet<string>, random = Math.random, language: LessonLanguage = 'fi'): SignQuestion[] {
   const deck = shuffled([...new Set(pool)],random)
   const learned = (id: SignId) => passed.has(signPassKey(id))
   const questions = [...deck.filter(id => !learned(id)),...deck.filter(learned)].slice(0,8)
-  return questions.map(id => {
-    const near = similar.flatMap(group => group.includes(id) ? group : [])
-    const category = signIds.filter(other => other[0] === id[0])
-    const choices = [id], labels = new Set([answerLabel(id, language)])
-    for (const other of [...shuffled(near,random),...shuffled(category,random),...shuffled(signIds,random)]) {
-      const label = answerLabel(other, language)
-      if (labels.has(label)) continue
-      choices.push(other)
-      labels.add(label)
-      if (choices.length === 4) break
-    }
-    return {id,choices:shuffled(choices,random)}
-  })
+  return questions.map(id => questionFor(id,random,language))
+}
+
+export function retrySigns(previous: readonly SignQuestion[], language: LessonLanguage, random = Math.random) {
+  const missed = previous.filter(q => q.answer && q.answer !== q.id)
+  return shuffled(missed,random).map(q => questionFor(q.id,random,language,q.answer))
 }

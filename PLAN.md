@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Liikennemerkin tunnistaminen nimen perusteella (5.1 ja 14.7).** Oppilas voi valita nimeä vastaavan kuvan neljästä vaihtoehdosta. Molemmat harjoitustavat käyttävät samoja hakurajauksia ja tunnistettujen merkkien laskuria. Väärän vastauksen palaute näyttää oikean ja valitun merkin kuvineen, selityksineen ja lähteineen. Kertauksessa aiempi väärä valinta pysyy mukana ja vaihtoehtojen järjestys arvotaan uudelleen. Jos kuva puuttuu, vaihtoehdon voi tunnistaa kuvaselosteesta.
+
 **Koeajon kehityskohteesta suoraan uusintaan ja harjoitukseen (8.3–8.4, 8.7, 11.8 ja 15.2).** Itsearvioinnin jälkeen oppilas voi avata kunkin kehityskohteen arvioidun tapahtuman koeajon palautteesta ja koehistoriasta. Osa-alueen oma harjoitus näkyy, jos se eroaa pääsuosituksesta. Uusinnasta ja harjoituksesta paluu palauttaa näppäimistökohdistuksen samaan kohtaan. Jos tallenne puuttuu tai tapahtumaa ei voi yksilöidä, neuvo säilyy luettavana ilman uusintapainiketta.
 
 **Uuden yrityksen arvosana ja palaute (8.1, 8.3, 15.1–15.2 ja 15.5).** Torikadun pysäytysviivan ylitys peitti aiemmin Puistokadun käännöksen uudet havainnointivirheet, kun oppilas jatkoi ajoa viivan jälkeen. Koko ajon arvosana säilyy. Palaute ja ajohistoria näyttävät erikseen uuden osuuden arvion, ja sen vakavin virhe ohjaa harjoitussuositusta. Oppilaan ja opettajan kehitystaulukoihin päätyy sama arvosana. Jos aiemman virheen jälkeen ei syntynyt uutta virhettä samalla osa-alueella, siihen ei lisätä uutta arvosanaa.

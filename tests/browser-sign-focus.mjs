@@ -79,6 +79,10 @@ async function practise(page,base) {
       await key('Tab')
       await focused(by('sign-source'))
       await key('Tab')
+      if(await by('sign-chosen').isVisible()){
+        await focused(by('sign-choice-source'))
+        await key('Tab')
+      }
       await focused(by('sign-next'))
       await key('Enter')
       await focused(by('sign-question'))

@@ -3,7 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { libraryText, signStudyCard } from '../content/sign-library-text'
 import { trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
-import { answerLabel, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
+import { answerLabel, retrySigns, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
 
 export function signSource(link: HTMLAnchorElement, language: LessonLanguage) {
   const act = trafficActEditions[language]
@@ -19,6 +19,8 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
   const form = dialog.querySelector<HTMLFormElement>('#sign-answer-form')!
   const options = dialog.querySelector<HTMLFieldSetElement>('#sign-answers')!
   const start = button('sign-start'), submit = button('sign-submit'), next = button('sign-next')
+  const find = button('sign-find')
+  let launcher = start
   const repeat = button('sign-repeat'), again = button('sign-new')
   const passed = new Set<string>()
   let questions: SignQuestion[] = [], index = 0
@@ -27,12 +29,12 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
   const copy = () => libraryText[language()]
   function updateMastery() {
     const ids = pool(), count = ids.filter(id => passed.has(signPassKey(id))).length
-    start.disabled = loading || ids.length === 0
+    find.disabled = start.disabled = loading || ids.length === 0
     el('sign-mastery').textContent = ids.length ? copy().progress(count, ids.length) : copy().empty
   }
   async function readMastery() {
     loading = true
-    start.disabled = true
+    find.disabled = start.disabled = true
     try { for (const key of await readProgress()) passed.add(key) }
     catch { el('sign-storage').hidden = false }
     finally { loading = false; updateMastery() }
@@ -41,25 +43,36 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     heading.focus({preventScroll:true})
     el('sign-counter').scrollIntoView({block:'start',behavior:'instant'})
   }
+  function signImage(id: SignId) {
+    const image = new Image(144,144)
+    if (id.startsWith('F') && parseInt(id.slice(1),10) <= 27) image.className = 'guide-board'
+    image.lang = language()
+    image.alt = signStudyCard(id, language()).alt
+    // Let the description wrap instead of clipping it inside a broken image.
+    image.onerror = () => { image.replaceWith(image.alt) }
+    image.src = signUrl(id)
+    return image
+  }
   function showQuestion() {
-    const question = questions[index]
+    const question = questions[index], pictures = launcher === find
     form.hidden = false
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = true
     el('sign-counter').textContent = copy().counter + ' ' + (index+1) + '/' + questions.length
-    const guide = question.id.startsWith('F')
-    heading.textContent = guide ? copy().guide : copy().question
-    const image = new Image(144,144)
-    if (guide && parseInt(question.id.slice(1),10) <= 27) image.className = 'guide-board'
-
-    image.lang = language()
-    image.alt = signStudyCard(question.id, language()).alt
-    // Let the description wrap instead of clipping it inside a broken image.
-    image.onerror = () => { image.replaceWith(image.alt) }
-    image.src = signUrl(question.id)
-    picture.replaceChildren(image)
-    heading.setAttribute('aria-describedby', picture.id)
+    form.classList.toggle('picture-choices',pictures)
+    picture.hidden = pictures
+    if (pictures) {
+      heading.textContent = answerLabel(question.id,language())
+      heading.removeAttribute('aria-describedby')
+      options.setAttribute('aria-describedby',heading.id)
+      picture.replaceChildren()
+    } else {
+      heading.textContent = question.id.startsWith('F') ? copy().guide : copy().question
+      heading.setAttribute('aria-describedby',picture.id)
+      options.removeAttribute('aria-describedby')
+      picture.replaceChildren(signImage(question.id))
+    }
     const legend = document.createElement('legend')
-    legend.textContent = copy().choose
+    legend.textContent = pictures ? copy().pickImage : copy().choose
     options.replaceChildren(legend,...question.choices.map(id => {
       const row = document.createElement('label')
       const radio = document.createElement('input')
@@ -67,7 +80,7 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
       radio.name = 'sign-answer'
       radio.value = id
       radio.required = true
-      row.append(radio,document.createTextNode(answerLabel(id, language())))
+      row.append(radio,pictures ? signImage(id) : answerLabel(id, language()))
       return row
     }))
     options.disabled = false
@@ -75,17 +88,29 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     submit.disabled = true
     focusQuestion()
   }
-  function begin(ids: SignId[]) {
-    questions = signRound(ids,passed,Math.random,language())
+  function begin(round: SignQuestion[]) {
+    questions = round
     index = 0
     catalog.hidden = true
     panel.hidden = false
     showQuestion()
   }
-  start.addEventListener('click',() => begin(pool()))
-  again.addEventListener('click',() => begin(pool()))
-  repeat.addEventListener('click',() => begin(questions.filter(q => q.answer !== q.id).map(q => q.id)))
+  function newRound() { begin(signRound(pool(),passed,Math.random,language())) }
+  for (const control of [start,find]) control.addEventListener('click',() => {
+    launcher = control
+    newRound()
+  })
+  again.addEventListener('click',newRound)
+  repeat.addEventListener('click',() => begin(retrySigns(questions,language())))
   options.addEventListener('change',() => { submit.disabled = false })
+  function explain(id: SignId, prefix: string) {
+    const explanation = el(prefix+'-explanation')
+    explanation.lang = language()
+    explanation.textContent = signStudyCard(id, language()).explanation
+    const source = el(prefix+'-source') as HTMLAnchorElement
+    source.textContent = signReference(id, language())
+    signSource(source, language())
+  }
   form.addEventListener('submit',event => {
     event.preventDefault()
     const question = questions[index]
@@ -110,11 +135,15 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     const label = answerLabel(question.id, language())
     verdict.textContent = correct ? copy().correct + label + '.' : copy().answer + label + '.'
 
-    el('sign-explanation').lang = language()
-    el('sign-explanation').textContent = signStudyCard(question.id, language()).explanation
-    const source = el('sign-source') as HTMLAnchorElement
-    source.textContent = signReference(question.id, language())
-    signSource(source, language())
+    explain(question.id,'sign')
+    el('sign-chosen').hidden = correct
+    el('sign-correct-picture').replaceChildren()
+    if (!correct) {
+      el('sign-correct-picture').append(signImage(question.id))
+      el('sign-choice-title').textContent = copy().chosen + ' · ' + answerLabel(answer,language())
+      el('sign-choice-picture').replaceChildren(signImage(answer))
+      explain(answer,'sign-choice')
+    }
     verdict.focus({preventScroll:true})
     verdict.scrollIntoView({block:'start',behavior:'instant'})
   })
@@ -137,7 +166,7 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     questions = []
     updateMastery()
   }
-  el('sign-back').addEventListener('click',() => { browse(); start.focus() })
+  el('sign-back').addEventListener('click',() => { browse(); launcher.focus() })
   dialog.addEventListener('close',browse)
   return {updateMastery,readMastery}
 }
