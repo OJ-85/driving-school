@@ -89,7 +89,7 @@ import { railwayText } from './content/railway-text'
 import { roadworksText } from './content/roadworks-text'
 
 import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, junctionCue, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
-import { createReview, feedback, type RetryControls } from './view/review'
+import { createReview, feedback, type RetryControls, type RetryPrompt } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedTranslatedTask } from './view/saved-lesson'
 import { savedDriveTitle } from './learning/saved-drive-title'
@@ -482,6 +482,7 @@ signImages.onLoad = () => {
 }
 let recording = newRecording()
 let practiceCheckpoint = -1
+let retryPrompt: RetryPrompt | undefined
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {
   const { createDeveloperView } = await import('./view/developer-view')
@@ -510,7 +511,7 @@ const history = createDriveHistory((record, report, onClose, tick, lessonNumber 
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    onClose,{tick,retry:retryControls(record,language,report.retryFromTick),dailyDay:report.dailyDay})
+    onClose,{tick,retry:retryControls(record,report.retryFromTick),dailyDay:report.dailyDay})
   return tick!==undefined ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
@@ -626,6 +627,7 @@ el('retry-physics').addEventListener('click',async () => {
 })
 
 function show(next: Mode, preloadPhysics = true) {
+  if (next!=='paused') retryPrompt=undefined
   if(next!=='paused' && next!=='drive') freePreview=undefined
   // A paused drive can change language, instructor level or route. Let the
   // resumed frame select a fresh caption alongside the restarted audio.
@@ -975,6 +977,13 @@ function show(next: Mode, preloadPhysics = true) {
     if (kallio.turnObservation && route.hasTurns) brief.push(turnObservationBrief[sceneLanguage])
     el('description').textContent=brief.join(' · ')
   }
+  if (retryPrompt) {
+    const copy=assessmentText[language]
+    const seconds=(ticks:number)=>(ticks/HZ).toLocaleString(language,{maximumFractionDigits:1})
+    el('title').lang = el('description').lang = language
+    el('title').textContent = copy.retry
+    el('description').textContent = copy.retryCue(seconds(state.tick),retryPrompt.titles[language],seconds(retryPrompt.tick-state.tick))
+  }
   if (preloadPhysics) void preparePhysics()
 }
 
@@ -1247,7 +1256,7 @@ primary.addEventListener('click', async () => {
     show('drive')
   }
 })
-function retryPractice(source:Recording, tick:number, title:string, language = feedbackLanguage()) {
+function retryPractice(source:Recording, prompt:RetryPrompt) {
   if ((exam && !externalReplay) || !render || (mode !== 'result' && mode !== 'replay')) return
   if (externalReplay || daily) {
     externalReplay = undefined
@@ -1266,19 +1275,15 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
   }
   developerView?.reset()
   live.pitch = 0
-  const retry = retryBeforeEvent(source,tick,(frame,previousSpeed)=>{
+  const retry = retryBeforeEvent(source,prompt.tick,(frame,previousSpeed)=>{
     live.pitch = nextPitch(live.pitch, previousSpeed, frame.speed)
     developerView?.capture(frame)
   })
   recording = retry.record
   state = retry.state
   practiceCheckpoint = state.tick
+  retryPrompt = prompt
   show('paused')
-  const copy = assessmentText[language]
-  el('title').lang = el('description').lang = language
-  el('title').textContent = copy.retry
-  const seconds = (ticks: number) => (ticks/HZ).toLocaleString(language, {maximumFractionDigits:1})
-  el('description').textContent = copy.retryCue(seconds(state.tick), title, seconds(tick-state.tick))
   primary.focus()
 }
 
@@ -1294,13 +1299,13 @@ function feedbackLanguage() {
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
-function retryControls(record:Recording,language:LessonLanguage,fromTick = -1):RetryControls {
-  return {fromTick:fromTick>=0 ? fromTick : undefined,run:(tick,title)=>retryPractice(record,tick,title,language)}
+function retryControls(record:Recording,fromTick = -1):RetryControls {
+  return {fromTick:fromTick>=0 ? fromTick : undefined,run:prompt=>retryPractice(record,prompt)}
 }
 
 function renderPracticeFeedback() {
   const language=feedbackLanguage()
-  feedback(state, undefined, undefined, recording, retryControls(recording,language,practiceCheckpoint), language)
+  feedback(state, undefined, undefined, recording, retryControls(recording,practiceCheckpoint), language)
 }
 
 function openReview(sample: boolean) {
@@ -1308,7 +1313,7 @@ function openReview(sample: boolean) {
   const language = preview ? path.preferredLanguage() : feedbackLanguage()
   const copy = junctionPractice[language]
   if (sample) review.open(exampleConflict(),preview ? 0 : undefined,undefined,undefined,language,copy.exampleCar)
-  else review.open(recording,undefined,undefined,retryControls(recording,language,practiceCheckpoint),language)
+  else review.open(recording,undefined,undefined,retryControls(recording,practiceCheckpoint),language)
   if (preview) externalReplay={source:'example',previous:'ready',language,onClose:()=>touchExample.focus()}
   show('replay')
   if (sample) {

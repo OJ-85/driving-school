@@ -121,7 +121,8 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export type RetryControls = {fromTick?:number,run:(tick:number,title:string)=>void}
+export type RetryPrompt = {tick:number,titles:Record<LessonLanguage,string>}
+export type RetryControls = {fromTick?:number,run:(prompt:RetryPrompt)=>void}
 type World = Session['world']
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
@@ -241,7 +242,8 @@ const worldVerdicts: { [W in World]?: Verdict<W> } = {
 }
 
 export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
-  const report = savedReport ?? assess(final, language)
+  const reportIn = (lang:LessonLanguage) => savedReport ? translateSavedAssessment(savedReport,final,lang) : assess(final,lang)
+  const report = reportIn(language)
   const copy = assessmentText[language]
   const city = cityReview[language]
   const rural = ruralReview[language]
@@ -262,7 +264,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   showAssessment(report, !!seek, language, recording?.scenarioId)
   showStoppingComparison(final.world === 'course' && final.outcome === 'finished' ? final.braking : null,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
-  for (const entry of report.events) {
+  for (const [index,entry] of report.events.entries()) {
     const { tick } = entry
     const item = document.createElement('li')
     const title = document.createElement(seek ? 'button' : 'strong')
@@ -279,7 +281,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       button.textContent = copy.retry
       title.id = 'rule-event-' + list.childElementCount
       button.setAttribute('aria-describedby',title.id)
-      button.addEventListener('click', () => retry.run(tick,entry.title))
+      button.addEventListener('click', () => {
+        // Several findings can share a tick. Keep the selected row even in
+        // older saved reports, whose findings may differ from a fresh drive.
+        const label = (lang:LessonLanguage) => lang===language ? entry.title : reportIn(lang).events[index]?.title ?? entry.title
+        retry.run({tick,titles:{fi:label('fi'),sv:label('sv'),en:label('en')}})
+      })
       item.append(button)
     }
     list.append(item)
@@ -1099,7 +1106,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         seekTo(tick)
         explainReplayEvent()
-      }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
+      }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry, language)
       update()
     },
     reportContext(language: LessonLanguage) {

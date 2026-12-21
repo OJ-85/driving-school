@@ -282,6 +282,8 @@ Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STO
 
 Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** palauttaa ajon tauolle neljä sekuntia ennen tapahtumaa tai aivan varhaisessa virheessä ajon alkuun. Valitse **Jatka ajoa** ja kokeile toista ratkaisua. Aiemmat havainnot ja ajolinja säilyvät. Uudesta loppuun ajetusta yrityksestä syntyy oma palaute ja tallenne. Myös edistymisnäkymän tallennetusta harjoitusajosta voi jatkaa näin.
 
+Voit käydä **Asetuksissa** ennen kuin jatkat ajoa. Taukonäkymässä säilyvät valitsemasi tapahtuma, ajon jatkokohta ja aika alkuperäiseen virheeseen. Jos vaihdat kieltä, ohje ja tapahtuman nimi näkyvät uudella kielellä, kun käännös on saatavilla. Kun jatkat ajoa, seuraava tauko näyttää tavallisen taukonäkymän.
+
 Ajohistoriassa **Uusi yritys** kertoo, mistä ajankohdasta jatkoit ja montako uutta tapahtumaa ajoon tuli. **Aiemmasta ajosta** merkitsee tapahtumia, jotka näet edelleen uusinnassa. Opettajan yhteenvedossa ne eivät lisää tapahtumamäärää tai toistuvien virheiden määrää. Ennen tämän tiedon tallentamista tehdyt ajot näkyvät entiseen tapaan.
 
 Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä uuden yrityksen alku** palauttaa aikajanan tähän kohtaan. Jos ajossa tuli uusia tapahtumia, **Näytä ensimmäinen uusi tapahtuma** vie niistä ensimmäiseen. Voit edelleen valita myös aiemman osuuden tapahtumia.
