@@ -1240,7 +1240,12 @@ playwright-cli close
 
 Avaa pelin **Asetukset → Grafiikka → Mittaa laitteen suorituskyky uudessa välilehdessä** tai lisää pelin osoitteen loppuun `?benchmark=1`. Kohdelaitteelle riittää selain. Valitse **Aloita mittaus** ja pidä välilehti näkyvissä. Ikkunan koon muuttaminen, välilehden vaihtaminen tai Esc keskeyttää mittauksen. Keskeytyneestä mittauksesta ei synny raporttia.
 
-Peli ajaa harjoitusradalla, Koulukadulla ja Harjuntiellä tavallisella kuvanlaadulla. Se mittaa jokaista ajoa viisi sekuntia kummallakin peiliasetuksella. Mittaus käyttää pelin simulaatiota ja 3D-näkymää ilman oppitunnin käyttöliittymää. Näytölle sovitetun kuvan piirtoresoluutio on 1280 × 720. Hitain sekunti näyttää, täyttyykö 30 kuvan tavoite joka sekunti. Jokaisen peilin pitää päivittyä joka sekunti ja keskimäärin vähintään 10 kertaa sekunnissa tavallisella asetuksella tai 5 kertaa kevyellä. Jos selain ei tunnista integroitua näytönohjainta, tulos on suuntaa antava.
+Valitse mittaus ennen käynnistystä. Molemmissa vaihtoehdoissa peli käyttää tavallista kuvanlaatua ja ajaa reitin kummallakin peiliasetuksella.
+
+- **Kolme harjoitusta** mittaa harjoitusrataa, Koulukatua ja Harjuntietä viisi sekuntia kutakin.
+- **Koeajo Koivukadulla** mittaa lyhyen koeajon toista tehtävää 20 sekuntia. Mittaus alkaa kahdeksan metrin kohdalla. Taulukosta näet, mihin asti auto ehti. Hyväksytty mittaus edellyttää, että auto pysyy Koivukadulla, saavuttaa vähintään 80 metrin kohdan ja kohtaa vastaantulevan auton. Raportin `exam.metOncoming` kertoo, näkyikö sama auto alussa edessä ja lopussa takana. Kokeesta ei kerry pisteitä eikä merkintää ajohistoriaan.
+
+Mittaus käyttää pelin simulaatiota ja 3D-näkymää ilman oppitunnin käyttöliittymää. Näytölle sovitetun kuvan piirtoresoluutio on 1280 × 720. Hitain sekunti näyttää, täyttyykö 30 kuvan tavoite joka sekunti. Jokaisen peilin pitää päivittyä joka sekunti ja keskimäärin vähintään 10 kertaa sekunnissa tavallisella asetuksella tai 5 kertaa kevyellä. Jos selain ei tunnista integroitua näytönohjainta, tulos on suuntaa antava.
 
 Valitse **Lataa raportti (JSON)**. Tiedostossa on mittauksen ajankohta, mittausmoduulin tiedostonimi, selaimen ilmoittama versio, näytönohjain sekä kuvat ja peilipäivitykset sekunneittain. Mittaus ei tallenna harjoituksia, muuta asetuksia eikä lähetä tuloksia palvelimelle. Kirjaa testilaitteen malli erikseen. Windowsin WebKit-testi ei osoita Safarin suorituskykyä Macissa. Aja mittaus erikseen fyysisellä Chromebookilla ja Macin Safarissa.
 

@@ -83,7 +83,7 @@ it('requires a moving short exam through the first crossing and oncoming traffic
   const check=(patch:Partial<DriveSample>)=>checkDrive([{...baseline,...patch},examSample('low')],drives.exam)
   expect(check({})).toEqual([])
   for(const change of [{active:false},{stage:'Tehtävä 1/2'},{stage:'Tehtävä 2/6'},
-    {street:'Koulukatu'},{from:35,to:123},{from:8,to:90}])
+    {street:'Koulukatu'},{from:35,to:123},{from:8,to:90},{metOncoming:false}])
     expect(check({exam:{...baseline.exam,...change}})).not.toEqual([])
   expect(check({exam:{...baseline.exam,to:79},metres:71})).not.toEqual([])
   expect(check({exam:undefined})).not.toEqual([])

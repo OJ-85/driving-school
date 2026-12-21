@@ -7,10 +7,10 @@ export default async function deviceSettings(page,base) {
   await page.locator('#open-settings').click()
   const link=page.locator('#open-device-test')
   assert.ok(!transfers.some(url=>url.includes('/assets/device-test-')))
-  for(const [language,label,title] of [
-    ['fi','Mittaa laitteen suorituskyky','Laitteen suorituskyky'],
-    ['sv','Mät enhetens prestanda','Enhetens prestanda'],
-    ['en','Test device performance','Device performance'],
+  for(const [language,label,title,exam] of [
+    ['fi','Mittaa laitteen suorituskyky','Laitteen suorituskyky','Koeajo Koivukadulla'],
+    ['sv','Mät enhetens prestanda','Enhetens prestanda','Körprov på Koivukatu'],
+    ['en','Test device performance','Device performance','Koivukatu exam drive'],
   ]) {
     await page.locator('#settings-language').selectOption(language)
     assert.ok((await link.innerText()).includes(label))
@@ -24,6 +24,8 @@ export default async function deviceSettings(page,base) {
       assert.equal(await test.locator('h1').innerText(),title)
       assert.equal(new URL(test.url()).search,'?benchmark=1&lang='+language)
       await test.setViewportSize({width:320,height:670})
+      await test.getByRole('radio',{name:exam}).check()
+      assert.ok(await test.locator('#device-exam').isChecked())
       await test.locator('#device-start').click()
       assert.ok(await test.locator('#device-result').innerText())
       assert.ok(await test.locator('#device-save').isHidden())

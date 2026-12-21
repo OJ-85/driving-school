@@ -25,7 +25,8 @@ export interface DriveSample {
   night?:{active:boolean,street:string,dipped:boolean,mainBeam:boolean,spotted:boolean,mirrorLinks:number}
   free?:{active:boolean,street:string,traffic:string,from:number,to:number}
   kamppi?:{active:boolean,street:string,minimumTiles:number,from:number,to:number}
-  exam?:{active:boolean,stage:string,street:string,from:number,to:number}
+  // Only the standalone device test has direct access to the traffic simulation.
+  exam?:{active:boolean,stage:string,street:string,from:number,to:number,metOncoming?:boolean}
   frames:number
   milliseconds:number
   seconds:number[]
@@ -90,7 +91,7 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
       const exam=s.exam
       if(!exam?.active || !exam.stage.endsWith('2/2') || exam.street!=='Koivukatu')
         problem('Expected the active residential stage of the short exam')
-      if(!exam || !Number.isInteger(exam.from) || !Number.isInteger(exam.to) ||
+      if(!exam || exam.metOncoming===false || !Number.isInteger(exam.from) || !Number.isInteger(exam.to) ||
         exam.from<0 || exam.from>=35 || exam.to<80 || exam.to-exam.from!==s.metres)
         problem('Incomplete Koivukatu approach and pass')
     }

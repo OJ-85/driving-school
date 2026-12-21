@@ -2,7 +2,7 @@ import '../style.css'
 import './device.css'
 import {adapterType,drives} from '../../scripts/gpu-budget'
 import {deviceText} from './text'
-import {routes,qualities} from './drive'
+import {deviceTests,routes,qualities} from './drive'
 import {deviceRunner} from './run'
 
 export function openDeviceCheck() {
@@ -19,6 +19,13 @@ export function openDeviceCheck() {
     <section id="device-info">
       <h1>${t.title}</h1>
       <p>${t.intro}</p><p>${t.goal}</p>
+      <fieldset id="device-choice">
+        <legend>${t.choose}</legend>
+        <label><input type="radio" name="device-test" value="standard" checked>
+          <span>${t.basic}<small>${t.practice}</small></span></label>
+        <label><input type="radio" name="device-test" value="exam" id="device-exam">
+          <span>${t.exam}<small>${t.meeting}</small></span></label>
+      </fieldset>
       <p id="device-result" role="status"></p>
       <div id="device-table" hidden>
         <p id="device-system"></p>
@@ -41,6 +48,7 @@ export function openDeviceCheck() {
   const road=shell.querySelector<HTMLElement>('#device-road')!
   const canvas=road.querySelector('canvas')!
   const start=shell.querySelector<HTMLButtonElement>('#device-start')!
+  const exam=shell.querySelector<HTMLInputElement>('#device-exam')!
   const stop=shell.querySelector<HTMLButtonElement>('#device-stop')!
   const save=shell.querySelector<HTMLAnchorElement>('#device-save')!
   const quality=by('mirror-quality')
@@ -80,11 +88,13 @@ export function openDeviceCheck() {
       road.style.width=16*unit+'px'
       road.style.height=9*unit+'px'
       run??=deviceRunner(canvas,language)
-      const report=await run(controller.signal,(route,quality,index)=>{
-        step.textContent=index+' / '+routes.length*qualities.length+' · '+t.routes[route]+' · '+t[quality]
+      const test=exam.checked?'exam':'standard'
+      const report=await run(test,controller.signal,(route,quality,index)=>{
+        step.textContent=index+' / '+deviceTests[test].length*qualities.length+' · '+t.routes[route]+' · '+t[quality]
       })
       const integrated=report.samples.every(s=>adapterType(s.renderer)==='integrated')
-      status.textContent=report.passed?t.pass:!integrated?t.gpu:t.fail
+      const pass=test==='exam'?t.examPass:t.pass
+      status.textContent=report.passed?pass:!integrated?t.gpu:t.fail
       status.classList.toggle('passed',report.passed)
       by('device-system').textContent=report.browser+' · '+report.samples[0].renderer
       rows.replaceChildren()
@@ -93,7 +103,7 @@ export function openDeviceCheck() {
         const row=rows.insertRow()
         const label=document.createElement('th')
         label.scope='row'
-        label.textContent=t.routes[name]
+        label.textContent=t.routes[name]+(sample.exam?' · '+sample.exam.from+'–'+sample.exam.to+' m':'')
         const quality=document.createElement('small')
         quality.textContent=t[sample.quality]
         label.append(quality)

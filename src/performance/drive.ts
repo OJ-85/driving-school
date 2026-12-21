@@ -3,8 +3,14 @@ import {advanceSession,newRecording,startRecording,type Session} from '../sim/re
 import {postedLimit} from '../sim/school-zone'
 import {HZ,neutral,type Input} from '../sim/vehicle'
 import {nextPitch} from '../view/body-pitch'
+import {examStages} from '../learning/short-exam'
+import {route as examRoad,streetIndex} from '../sim/exam-road'
+import {visibleOncoming} from '../sim/exam-route'
+import {activeExam} from '../content/road-scenarios'
 
-export const routes=['course','school','rural'] as const
+export const deviceTests={standard:['course','school','rural'],exam:['exam']} as const
+export type DeviceTest=keyof typeof deviceTests
+export const routes=[...deviceTests.standard,...deviceTests.exam] as const
 export type Route=typeof routes[number]
 export const qualities=['standard','low'] as const
 export type Quality=typeof qualities[number]
@@ -26,12 +32,13 @@ export function browserVersion(agent:string,platform:string) {
 // opens the learner account or adds these inputs to a saved practice drive.
 export function deviceDrive(route:Route) {
   const exercise=drives[route]
-  const recording=newRecording(85,exercise)
+  const recording=newRecording(route==='exam'?undefined:85,exercise)
   let state=startRecording(recording),pitch=0,accumulator=0
   let launched=false
   function ready() {
     if(state.world==='course') return launched
     if(state.world==='rural-tour') return state.distance>=20
+    if(state.world==='exam-road') return state.distance>=8
     return state.tick>=15
   }
   function advance(milliseconds:number) {
@@ -41,6 +48,8 @@ export function deviceDrive(route:Route) {
       if(state.world==='course' && !launched) {
         input=state.gear==='P' ? {...neutral,brake:true,selectGear:'D'} : {...neutral,gas:true}
       }
+      // Match the short-exam GPU fixture through the crossing and first meeting.
+      if(state.world==='exam-road' && state.speed*3.6<16) input={...neutral,gas:true}
       const speed=state.speed
       state=advanceSession(state,input,recording.version)
       if(state.outcome!=='driving') throw Error('Drive ended before the sample was complete')
@@ -53,12 +62,27 @@ export function deviceDrive(route:Route) {
   return {advance,version:recording.version,exercise}
 }
 
-const progress=(s:Session)=>s.world==='rural-tour'?s.distance:-s.z
+const progress=(s:Session)=>s.world==='exam-road'?Math.round(s.distance):s.world==='rural-tour'?s.distance:-s.z
+const street=(s:Session)=>s.world==='exam-road'?examRoad.streets[streetIndex(s.distance+2.2)].name:''
+
+// Exam traffic moves at a fixed speed. Match by lane and route position
+// at the same tick, since the visible list can change order as cars enter it.
+function metOncoming(initial:Session,end:Session) {
+  if(initial.world!=='exam-road' || end.world!=='exam-road') return false
+  const elapsed=(end.tick-initial.tick)/HZ
+  const behind=visibleOncoming(end).filter(car=>car.at<end.distance)
+  return visibleOncoming(initial).some(car=>car.at>initial.distance && behind.some(other=>
+    car.lateral===other.lateral && car.speed===other.speed && Math.abs(car.at-elapsed*car.speed-other.at)<.01))
+}
 
 export function measureDrive(route:Route,quality:Quality,renderer:string,initial:Session,start:number) {
   const exercise=drives[route],duration=sampleSeconds(exercise)
   const frames:number[]=[],updates=mirrors.map(()=>[] as number[])
   let minimumKmh=Infinity,visibleMirrors=3
+  const stage=examStages.findIndex(task=>task.id===exercise)
+  const onRoad=(s:Session)=>s.world==='exam-road' && s.variant===activeExam && s.outcome==='driving' && !s.parking
+  const exam=route==='exam'?{stage:(stage+1)+'/'+examStages.length,street:street(initial),
+    active:stage>=0 && onRoad(initial),from:progress(initial)}:undefined
   // The warm-up frame defines time zero. Count the next second's completed
   // renders through its end, including a frame finishing exactly at 1000 ms.
   const bins=(times:number[])=>Array.from({length:duration},(_,i)=>
@@ -67,6 +91,7 @@ export function measureDrive(route:Route,quality:Quality,renderer:string,initial
     updates[mirrors.indexOf(id)].push(time)
   }
   function frame(state:Session,time:number,visible:number) {
+    if(exam) exam.active &&= onRoad(state) && street(state)===exam.street
     frames.push(time)
     minimumKmh=Math.min(minimumKmh,state.speed*3.6)
     visibleMirrors=Math.min(visibleMirrors,visible)
@@ -78,6 +103,7 @@ export function measureDrive(route:Route,quality:Quality,renderer:string,initial
     const school=route==='school'
     return {exercise,quality,renderer,pixels,minimumKmh,foreground,contextLost,
       metres:progress(state)-progress(initial),
+      exam:exam?{...exam,to:progress(state),metOncoming:metOncoming(initial,state)}:undefined,
       schoolLimits:school?[postedLimit(initial.z),postedLimit(state.z)]:undefined,
       frames:frames.length,milliseconds,seconds:bins(frames),fps:frames.length*1000/milliseconds,
       p95Milliseconds:intervals[Math.ceil(intervals.length*.95)-1],

@@ -1,7 +1,7 @@
 import {prepareCollisions} from '../sim/collisions'
 import {createStreet} from '../view/street'
 import {checkDrive,drives,type DriveSample} from '../../scripts/gpu-budget'
-import {browserVersion,deviceDrive,measureDrive,mirrors,qualities,routes,type Route,type Quality} from './drive'
+import {browserVersion,deviceDrive,deviceTests,measureDrive,mirrors,qualities,type DeviceTest,type Route,type Quality} from './drive'
 import type {LessonLanguage} from '../content/lesson-translations'
 
 function visibleMirrors() {
@@ -56,8 +56,9 @@ export function deviceRunner(canvas:HTMLCanvasElement,language:LessonLanguage) {
       request=requestAnimationFrame(frame)
     })
   }
-  return async (signal:AbortSignal,announce:(route:Route,quality:Quality,index:number)=>void)=>{
+  return async (test:DeviceTest,signal:AbortSignal,announce:(route:Route,quality:Quality,index:number)=>void)=>{
     await prepareCollisions()
+    const routes=deviceTests[test]
     const samples:DriveSample[]=[]
     const started=new Date().toISOString()
     for(const route of routes) for(const quality of qualities) {
@@ -66,7 +67,7 @@ export function deviceRunner(canvas:HTMLCanvasElement,language:LessonLanguage) {
       samples.push(await sample(route,quality,signal))
     }
     const issues=routes.flatMap(route=>checkDrive(samples,drives[route]))
-    return {started,browser:browserVersion(navigator.userAgent,navigator.platform),
+    return {started,test,browser:browserVersion(navigator.userAgent,navigator.platform),
       build:new URL(import.meta.url).pathname.split('/').at(-1),mirrorOrder:mirrors,samples,issues,passed:!issues.length}
   }
 }
