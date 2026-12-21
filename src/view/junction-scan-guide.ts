@@ -2,10 +2,32 @@ import {emptyScanSummary,junctionReplayText} from '../content/junction-replay-te
 import {visibilityText} from '../content/cockpit-language'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialCueText} from '../content/residential-cue-text'
+import {junctionWinter,leftViewBlocked} from '../content/winter-junction'
+import {junctionNetwork} from '../content/road-scenarios'
+import {carHalfSize} from '../sim/collisions'
 import type {State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import {HZ} from '../sim/vehicle'
 import type {JunctionReplay} from './junction-replay'
+import {replayUnits} from './replay-units'
+
+const winterStops={
+  fi:{
+    hidden:'Pysähdys lumivallin katveessa',open:'Pysähdys näkyvyyden avauduttua',
+    hiddenNote:'Lumivalli peitti vielä vasemman sivukadun. Vertaa pysähdystä hetkeen, jolloin näit vallin ohi.',
+    openNote:'Pysähdyit kohtaan, josta näki vallin ohi. Vertaa pysähdystä molempien sivukatujen tarkistuksiin.',
+  },
+  sv:{
+    hidden:'Stopp med skymd sikt',open:'Stopp med fri sikt förbi snövallen',
+    hiddenNote:'Snövallen skymde fortfarande sidogatan till vänster. Jämför stoppet med när sikten blev fri.',
+    openNote:'Du stannade där du kunde se förbi snövallen. Jämför stoppet med kontrollerna åt båda hållen.',
+  },
+  en:{
+    hidden:'Stopped with view blocked',open:'Stopped with view past the snowbank',
+    hiddenNote:'The snowbank still hid the street on the left. Compare this stop with the moment the view opened.',
+    openNote:'You stopped where you could see past the snowbank. Compare this stop with your checks in both directions.',
+  },
+}
 
 const sides=['left','right'] as const
 type Side=typeof sides[number]
@@ -17,10 +39,30 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction}:J
   const late:Partial<Record<Side,number>>={}
   const wipers:Partial<Record<Side,string>>={}
   const timeline:{tick:number,key:string,label:string}[]=[]
+  const winter=junctionWinter(junction)
+  const stops=winterStops[language]
+  const distance=winter && replayUnits(language).distance
+  let hiddenStop:number|undefined,openStop:number|undefined
+  let moving=false
   let previous:State['gaze']|undefined
   for(const frame of frames) {
     if(frame.world!=='street') continue
     const {gaze,tick}=frame
+    // Keep only the first full stop in each sight condition. Being able to
+    // see past the bank and actually checking the side street are distinct.
+    if(winter && distance && moving && !frame.speed && (entry===undefined || tick<entry)){
+      const gap=distance(frame.z-carHalfSize.y-junctionNetwork.entryZ)
+      const hidden=leftViewBlocked(frame.x,frame.z,winter)
+      if(hidden && hiddenStop===undefined){
+        hiddenStop=tick
+        timeline.push({tick,key:'hiddenStop',label:stops.hidden+' · '+gap})
+      }
+      if(!hidden && openStop===undefined){
+        openStop=tick
+        timeline.push({tick,key:'openStop',label:stops.open+' · '+gap})
+      }
+    }
+    moving=frame.speed>0
     const newLook=gaze!==previous
     previous=gaze
     if(gaze!=='left' && gaze!=='right') continue
@@ -58,6 +100,8 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction}:J
   function describe(frame:State,reading:string,message:string) {
     const {tick,sawLeft,sawRight}=frame
     if(entry===undefined || tick<entry) {
+      if(tick===hiddenStop) message=stops.hiddenNote
+      if(tick===openStop) message=stops.openNote
       if(junction==='empty') message=sawLeft && sawRight ? residentialCueText[language].checked :
         sawLeft ? scan.lookRight : sawRight ? scan.lookLeft : copy.phase.emptyApproach
       for(const {look,approach} of checks) {

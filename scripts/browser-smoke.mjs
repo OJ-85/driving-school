@@ -176,6 +176,7 @@ const smoke = [
   'tests/browser-scenario-filters.js',
   'tests/browser-junction-practice.mjs',
   'tests/browser-winter-junction.js',
+  'tests/browser-snowbank-coaching.mjs',
   'tests/browser-free-itinerary.mjs',
   'tests/browser-free-reroute.mjs',
   'tests/browser-free-destination.mjs',

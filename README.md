@@ -346,6 +346,10 @@ Jarrutus-, väistö- ja kaarreharjoitusten uusinnassa voit valita tapahtumavalik
 
 Harjoituksessa **Kärkikolmio ja lumivalli** lumi peittää väistämisviivan ja lumivalli estää näkyvyyden vasemmalle. Lähesty hitaasti. Jos katsot vasemmalle liian aikaisin, tarkista suunta uudelleen, kun näet vallin ohi. Voit myös pitää katseen vasemmalla näkyvyyden avautuessa.
 
+Tunnin 19 lumivalliharjoituksessa saat jarrutusohjeen nopeuden, jäljellä olevan matkan ja lumisen tien pidon mukaan, kun opettajan kaikki huomautukset ovat käytössä. Jos pysähdyt katveeseen, napauta kaasua kerran ja vapauta se. Kun näet vallin ohi, ohje näyttää vielä puuttuvat katseen suunnat yksi kerrallaan omilla näppäimilläsi. Jos valitsit jatkuvan liikennevirran, arvioi itse, riittääkö väli risteyksen ylittämiseen.
+
+Uusinnasta voit valita ensimmäisen pysähdyksen lumivallin katveessa ja ensimmäisen pysähdyksen paikassa, josta näki vallin ohi. Kummankin vieressä näet etäisyyden auton keulasta risteyksen reunaan. Vertaa pysähdyksiä näkyvyyden avautumiseen ja hetkeen, jolloin tarkistit vasemman sivukadun.
+
 Jos tarkistus jäi kesken, palaute kertoo kummalta puolelta. Avaa uusinta ja valitse tapahtuman kellonaika. Vertaa ensimmäistä katsetta hetkeen, jolloin vasen sivukatu tuli näkyviin. Jos myös oikea sivukatu jäi tarkistamatta, näet molemmat puutteet samalla hetkellä.
 
 Kun **Kaikki huomautukset** on valittu, opettaja näyttää vielä tarkistamatta olevien suuntien näppäimet. Kun olet katsonut molempiin suuntiin, seuraa risteävää liikennettä ja arvioi itse sopiva väli. Uusinnassa voit verrata ensimmäistä katsettasi hetkeen, jolloin näit vallin ohi.

@@ -44,6 +44,7 @@ import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightGuidance } from './view/night-coaching'
 import { crossingAction } from './view/crossing-coaching'
+import { snowbankGuidance } from './view/snowbank-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -1940,14 +1941,17 @@ function drawFrame(time: number) {
     let drivingHint: string | undefined, driveAction: string | undefined
     if (!exam || state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted') {
       const direct=pad.connected && !keyboardSteering
-      const night=state.world==='night-road' && practiceInstructor.allRemarks
-        ? nightGuidance(state,cockpitLanguage(),controls.label) : undefined
-      drivingHint = night?.hint ?? drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
-      driveAction=night?.action
-      if (state.world==='crossing' && practiceInstructor.allRemarks)
-        driveAction=crossingAction(state,cockpitLanguage(),controls.label)
-      if (state.world==='course' && practiceInstructor.allRemarks && state.tick>=live.rejectedGearUntil)
-        driveAction=riskTrackAction(state,cockpitLanguage(),controls.label,direct)
+      if (practiceInstructor.allRemarks) {
+        const language=cockpitLanguage()
+        const guidance=state.world==='night-road' ? nightGuidance(state,language,controls.label) :
+          state.world==='street' ? snowbankGuidance(state,language,controls.label) : undefined
+        drivingHint=guidance?.hint
+        driveAction=guidance?.action
+        if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
+        if (state.world==='course' && state.tick>=live.rejectedGearUntil)
+          driveAction=riskTrackAction(state,language,controls.label,direct)
+      }
+      drivingHint ??= drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
       const description = el('description')
       const detail=driveAction ? driveAction+' '+drivingHint : drivingHint
       if (description.textContent !== detail) description.textContent = detail
