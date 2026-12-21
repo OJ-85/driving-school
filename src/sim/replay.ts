@@ -22,6 +22,7 @@ import { startBusStop, stepBusStop, type BusStopState } from './bus-stop'
 import { startLaneChange, stepLaneChange, type LaneChangeState } from './lane-change'
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
+import { clearWeatherFogLights } from './fog-light-use'
 
 import { cycleSpeedVersion, leftSpeedVersion } from './turn-route'
 import { startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn'
@@ -125,7 +126,13 @@ export function advanceSession(state: Session, input: Input, version: Recording[
     state = { ...state, ...(input.frontFog !== undefined && {frontFog:input.frontFog}),
       ...(input.rearFog !== undefined && {rearFog:input.rearFog}) }
   }
-  const next = advanceWorld(state,input,version)
+  let next = advanceWorld(state,input,version)
+  // Derived coaching evidence only. Rebuild it from inputs in saved replays
+  // without changing the recorded controls, assessment or exam decision.
+  if (!next.firstFogUseInClearWeather && (next.frontFog || next.rearFog)) {
+    const lights = clearWeatherFogLights(next)
+    if (lights) next = {...next,firstFogUseInClearWeather:{tick:next.tick,lights}}
+  }
   // Cabin checks and exit phases may leave the stalk untouched.
   return active && next.signal !== 'off' ? {...next,signal:'off'} : next
 }

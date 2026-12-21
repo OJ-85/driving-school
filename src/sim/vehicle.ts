@@ -43,6 +43,7 @@ export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
 export interface DriveFrame extends Pose, FogLights {
+  firstFogUseInClearWeather?: {tick:number, lights:'front'|'rear'|'both'}
   parkingBrake?: boolean
   horn?: boolean
   hazardsSince?: number | null

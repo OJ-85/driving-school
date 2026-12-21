@@ -71,6 +71,7 @@ async root => {
     for (const [key,label,front,rear] of changes) {
       await page.keyboard.press(key)
       readings.push(await sample())
+      if ((await page.locator('#instructor-remark').textContent()).includes('Sumuvalot selkeällä säällä')) throw Error('Clear-weather reminder in fog')
       await status(front,rear)
     }
     if (readings[0].road < base.road+2 || readings[2].road > base.road+1)
@@ -81,6 +82,7 @@ async root => {
     await page.keyboard.up('ArrowUp')
     await click('review')
     const verify = async () => {
+      if (await page.locator('#fog-light-feedback').isVisible()) throw Error('Clear-weather advice in fog replay')
       const log = page.getByLabel('Havainnot ja hallintalaitteet')
       await log.waitFor()
       if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')

@@ -117,6 +117,7 @@ import { setupDataControls } from './view/data-controls'
 import { setupPracticeStatistics } from './view/practice-statistics'
 import { setupLessonSync } from './view/lesson-sync'
 import { createInstructor } from './view/instructor'
+import { showFogLightAdvice } from './view/fog-light-advice'
 import { createMediaSettings } from './view/media-settings'
 import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
@@ -201,7 +202,6 @@ function rumble(slip: number) {
     actuator?.playEffect?.('dual-rumble', { duration: 110, strongMagnitude: 0.35 * slip, weakMagnitude: 0.8 * slip })?.catch(() => undefined)
   }
 }
-const practiceInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
   // The dialog queues its close event. A drive started or resumed since then
@@ -211,6 +211,7 @@ const controls = createSettings(() => { if (mode === 'drive') show('paused') }, 
   // Closing settings must not start a new download or dismiss a failed one.
   show(mode,false)
 })
+const practiceInstructor = createInstructor(controls.label)
 const audioPanel = el('audio-panel') as HTMLDetailsElement
 audioPanel.addEventListener('toggle', () => {
   if (!audioPanel.open && controls.open) {
@@ -1315,6 +1316,10 @@ function retryControls(record:Recording,fromTick = -1):RetryControls {
 function renderPracticeFeedback() {
   const language=feedbackLanguage()
   feedback(state, undefined, undefined, recording, retryControls(recording,practiceCheckpoint), language)
+  showFogLightAdvice(state,language,practiceCheckpoint,tick => {
+    openReview(false)
+    review.inspectLights(tick)
+  })
 }
 
 function openReview(sample: boolean) {

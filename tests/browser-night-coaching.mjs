@@ -15,6 +15,7 @@ export default async function nightCoaching(page,base) {
     if(remap){
       await page.locator('#keyboard-panel summary').evaluate(n=>{if(!n.parentElement.open)n.click()})
       for(const [action,letter] of Object.entries(keys))await by('binding-'+action).selectOption('Key'+letter)
+      await by('binding-frontFog').selectOption('KeyL')
     }
     await page.locator('#settings form[method=dialog] button').evaluate(n=>n.click())
   }
@@ -110,12 +111,26 @@ export default async function nightCoaching(page,base) {
   const animal=await moments(['spotted','brake-','moved','cleared'])
   await click('primary')
   await reload()
-  for(const level of ['serious','off']){
+  for(const level of ['all','serious','off']){
     await settings(level)
     await start('night-meeting')
+    await page.keyboard.press('j')
+    await page.evaluate(()=>window.advance())
+    if(level==='all')assert.match(await text('instructor-remark'),/Switch off the rear fog light \(J\)/)
+    else assert.equal(await text('instructor-remark'),'')
+    await page.keyboard.press('l')
+    await page.evaluate(()=>window.advance())
+    if(level==='all')assert.match(await text('instructor-remark'),/front and rear fog lights \(L, J\)/)
+    else assert.equal(await text('instructor-remark'),'')
+    await page.keyboard.down('m')
     await page.evaluate(()=>{for(let i=0;i<60;i++)window.advance(6)})
-    assert.equal(await by('road-caption').locator('.drive-action').textContent(),'')
-    assert.doesNotMatch(await text('description'),/Dip your headlights/)
+    await page.keyboard.up('m')
+    if(level!=='all'){
+      assert.equal(await by('road-caption').locator('.drive-action').textContent(),'')
+      assert.doesNotMatch(await text('description'),/Dip your headlights/)
+    }
+    if(level==='off')assert.equal(await text('instructor-remark'),'')
+    else assert.match(await text('instructor-remark'),/dazzled an oncoming driver/)
     await click('primary')
     await click('leave')
   }

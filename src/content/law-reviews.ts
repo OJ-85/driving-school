@@ -64,6 +64,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '24 § ja liite 3.2, B1 ja B2': {sv:'24 § och bilaga 3.2, B1 och B2', en:'section 24 and Annex 3.2, B1 and B2'},
   '24 § 1 mom. ja liite 3.2, B2': {sv:'24 § 1 mom. och bilaga 3.2, B2', en:'section 24, subsection 1 and Annex 3.2, B2'},
   '49 § 3 mom. 2 kohta': {sv:'49 § 3 mom. 2 punkten', en:'section 49, subsection 3, point 2'},
+  '49 § 4 mom.': {sv:'49 § 4 mom.', en:'section 49, subsection 4'},
   'Harjoituksen havaintotehtävä': {sv:'Övningens observationsuppgift', en:'Observation task in this exercise'},
   '3, 5, 19 ja 48 § sekä merkki B5': {sv:'3, 5, 19 och 48 § samt märke B5', en:'sections 3, 5, 19 and 48 and sign B5'},
   'B5 ja harjoituksen havainnointitavoite': {sv:'B5 och övningens observationsmål', en:'B5 and the observation objective in this exercise'},
