@@ -1,8 +1,5 @@
-import { HZ } from '../sim/vehicle'
+import { fullLock, HZ, wheelbase } from '../sim/vehicle'
 
-// The simulation turns the front wheels up to 0.52 rad at full input on a 2.65 m wheelbase.
-const fullLock = 0.52
-const wheelbase = 2.65
 // Lateral acceleration a held key aims for. Real cars hold far more, but a key has no
 // feel, so the budget leaves room for a short tap without crossing the lane.
 const lateralBudget = 4.5

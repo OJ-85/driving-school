@@ -43,7 +43,9 @@ import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingText } from '../content/parking-text'
-import { parkingPosition, type ParkingState } from '../sim/parking'
+import { rearCheckCurrent, type ParkingState } from '../sim/parking'
+import { bayMotion } from '../sim/parking-guidance'
+import { guidedTaskText } from '../content/guided-task-translations'
 import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, laneChangeConflict, lanePreparation, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
@@ -417,27 +419,55 @@ export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, la
   return hint + (s.entered ? copy.turn(side) : copy.check(side))
 }
 
-export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+const bayMetres = {
+  fi:new Intl.NumberFormat('fi',{maximumFractionDigits:1}),
+  sv:new Intl.NumberFormat('sv',{maximumFractionDigits:1}),
+  en:new Intl.NumberFormat('en',{maximumFractionDigits:1}),
+}
+
+export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi',
+  coach=true, steering:'keyboard'|'direct'='keyboard') {
   const copy = cityCueText[language]
   const curb=parkingText[language]
   if (s.disc?.arrival !== undefined) return curb.setDisc
   const {target,reverseEntry,crosswalk,signedCurb,junction} = parkingRoads.get(s.scenarioId)!
-  if (junction || signedCurb || crosswalk) {
-    if (!s.beganTurn && s.signal !== 'right') return curb.signal(key('signalRight',language))
+  const street=!!(junction || signedCurb || crosswalk)
+  const task=reverseEntry ? copy.parallel : copy.bay
+  if (!coach) return street ? guidedTaskText(steeredLessons.get(s.scenarioId)!,language).title : task
+  const brake=copy.brake(key('brake',language))
+  const motion=street ? undefined : bayMotion(s,steering==='direct')
+  if (motion?.action==='park') return driveGearCue(language,key,'P')
+  if (motion?.action==='brake' || (reverseEntry && s.speed>0 && !s.reversedIntoSpace)) return brake
+  if (motion?.action==='adjust') return copy.align
+  if (motion?.action==='approach') return copy.approachBay
+  if (motion?.action==='reenter') return copy.reenter
+  if (!s.beganTurn) {
+    if (s.hazardsSince!=null) return copy.hazards(key('hazardLights',language))
+    if (s.signal!=='right') return (street ? curb.signal : copy.signalPark)(key('signalRight',language))
+  }
+  // The simulator checks the frame before the first backwards movement.
+  const backing=reverseEntry && (!s.beganTurn || s.gear==='N')
+  if (!s.speed && (backing || s.gear==='R') && !rearCheckCurrent(s.rearCheckTick,s.tick+1))
+    return copy.rear(key('mirror-center',language),s.rearCheckTick!==null)
+  if (s.parkingBrake) return copy.releaseHandbrake(key('parkingBrake',language))
+  if (!motion) {
     const park=key('park',language)
     if (junction) return curb.junction(park)
     if (signedCurb) return curb.signed(park,signedCurb.task==='passenger')
     return curb.crossing(park)
   }
-  const {inside,aligned} = parkingPosition(s)
-  if (inside && aligned && (!reverseEntry || s.reversedIntoSpace)) return s.speed === 0
-    ? copy.park(key('park', language))
-    : copy.brake(key('brake', language))
-  if (inside) return copy.align
-  if (reverseEntry && !s.reversedIntoSpace && s.gear !== 'R') return copy.reverse(key('reverse', language))
-  if (!s.beganTurn && s.signal !== 'right') return copy.signalPark(key('signalRight', language))
-  const distance = Math.hypot(s.x-target.x,s.z-target.z).toLocaleString(language, {maximumFractionDigits:1})
-  return (reverseEntry ? copy.parallel : copy.bay) + ' ' + copy.centre(distance)
+  const gear=reverseEntry ? 'R' : 'D'
+  if (s.gear!==gear) {
+    if (s.speed) return brake
+    if (s.beganTurn && s.gear!=='N') return copy.align
+    return driveGearCue(language,key,gear)
+  }
+  const guide=residentialCueText[language]
+  const steer=motion.steer===1 ? guide.steerRight(key('steerRight',language)) :
+    motion.steer===-1 ? guide.steerLeft(key('steerLeft',language)) : guide.release
+  const pedal=motion.action==='gas' ? copy.gas(key('gas',language)) : copy.coast
+  const distance = bayMetres[language].format(Math.hypot(s.x-target.x,s.z-target.z))
+  return [steer,pedal,s.speed ? '' : task,copy.centre(distance)].filter(Boolean).join(' ')
 }
 
 export function turnLightCaption(s: LeftTurnState, language: LessonLanguage = 'fi') {

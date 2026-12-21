@@ -2,6 +2,8 @@ import type { Check, Gaze, HeadPose } from './observation'
 import type { FreeDestination } from '../content/free-driving'
 
 export const HZ = 60
+export const wheelbase = 2.65
+export const fullLock = 0.52
 export const halfWheelTrack = 0.86
 export const axlePositions = [-1.32, 1.35] as const
 export type Gear = 'P' | 'R' | 'N' | 'D'
@@ -80,7 +82,7 @@ export interface Vehicle extends Pose {
 
 export function steerToLane(s: Vehicle, targetX: number) {
   const desired = Math.max(-0.22, Math.min(0.22,(targetX-s.x)*0.22))
-  const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/2.65
+  const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/wheelbase
   return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
 }
 
@@ -89,7 +91,7 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
   if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
-  const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * (input.analog ? 0.35 : 0.065)
+  const steering = previous.steering + ((input.steer ?? 0) * fullLock - previous.steering) * (input.analog ? 0.35 : 0.065)
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
   // A slipping clutch transmits a fraction of first gear's idle and accelerator torque.
   const transmitted = manual ? manual.coupling * (0.28 + 0.72 * pedal) : pedal
@@ -99,14 +101,14 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   const heldOnSlope = downhill !== 0 && Math.abs(accelerated) <= slowing
   let speed = gear === 'P' || heldOnSlope ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
-  let turn = speed * Math.tan(steering) / (2.65 * HZ)
+  let turn = speed * Math.tan(steering) / (wheelbase * HZ)
   if (grip !== undefined) {
     // Limit acceleration first, then use the remaining friction for the turn (a = v × yaw rate).
     const longitudinal = Math.max(-grip, Math.min(grip, (speed - previous.speed) * HZ))
     if (Math.abs(speed - previous.speed) * HZ > grip) speed = previous.speed + longitudinal / HZ
     const lateral = Math.sqrt(Math.max(0, grip * grip - longitudinal * longitudinal))
     const turnLimit = speed === 0 ? 0 : lateral / (Math.abs(speed) * HZ)
-    turn = Math.max(-turnLimit, Math.min(turnLimit, speed * Math.tan(steering) / (2.65 * HZ)))
+    turn = Math.max(-turnLimit, Math.min(turnLimit, speed * Math.tan(steering) / (wheelbase * HZ)))
   }
   const bearing = previous.heading + turn / 2
   return {

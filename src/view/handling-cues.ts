@@ -59,8 +59,9 @@ export function rejectedGearCue(language: LessonLanguage) {
   return cues[language].rejected
 }
 
-export function driveGearCue(language:LessonLanguage, key:KeyLabel) {
-  return cues[language].gear(key('brake',language),'D',key('drive',language))
+export function driveGearCue(language:LessonLanguage, key:KeyLabel, gear:'D'|'R'|'P'='D') {
+  const action = gear==='P' ? 'park' : gear==='R' ? 'reverse' : 'drive'
+  return cues[language].gear(key('brake',language),gear,key(action,language))
 }
 
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
