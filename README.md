@@ -981,6 +981,8 @@ Oletusvalinta `chromium` käyttää ohjelmistopiirtoa. Windowsissa se käyttää
 
 Windowsin Playwright WebKit 26.6 saattoi jättää videokysymyksen tai 3D-kartan tyhjäksi koonmuutoksen jälkeen, vaikka WebGL piirsi kuvan. Windowsin WebKitissä peli kopioi valmiin kuvan näyttöön erilliselle piirtoalueelle. Tarkista näkyvä kuva komennolla `npm run test:smoke -- --browser=webkit tests/browser-webgl-resize.mjs`. Testi tutkii kuvakaappauksista ajon, uusinnan, teoriakysymysten ja kartan näkyvyyden ikkunan koon muuttuessa. Se tarkistaa myös, että harjoituksen kuva muuttuu toiston aikana. Tarkista Safari erikseen macOS:ssä.
 
+Tarkista myös peilien sisältö komennolla `npm run test:smoke -- --browser=webkit tests/browser-mirror-presentation.mjs`. Testi vertaa jokaisen peilin keskiosaa näkyvästä kuvakaappauksesta saman hetken valmiiseen WebGL-kuvaan kolmella ikkunan leveydellä. Se havaitsee myös tilanteen, jossa peilit on laskettu mutta näyttöön on kopioitu pelkkä etunäkymä.
+
 Valitse selaimen moottori valitsimella `--browser`. Oletus on `chromium`. Voit verrata kulmaperuutusta ja sen tallennettua uusintaa kolmella moottorilla paikallisesti, kun olet tehnyt tuotantokäännöksen.
 
 ```sh

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Peilien näkyminen valmiissa kuvassa (3.2, 16.3 ja 16.4).** Windowsin WebKitissä etunäkymä kopioitiin näyttöön ennen peilejä. Kopiointi tehdään nyt viimeisen piirron jälkeen. Selainkoe vertaa vasenta peiliä, taustapeiliä ja oikeaa peiliä saman ruudun WebGL-kuvaan kuvakaappauksesta ennen koonmuutosta ja kahden koonmuutoksen jälkeen.
+
 **Väistöharjoituksen portit ja osumat (7.9, 7.11, 8.4, 8.6, 13.1 ja 13.5).** Arviointi ja uusinta erottavat esterivin, porttien kartiot, radan reunat ja portin ohituksen. Yläkuva seuraa ajolinjaa ja näyttää tavoiteportin sekä osumakohdan. Auton keskikohdan saapuminen portille ja takaosan poistuminen ovat erillisiä hetkiä. Kuivalla, lumella, jäällä ja ajoavustimien vertailussa verrataan puhdasta suoritusta 13 virheelliseen ajoon. Selainkoe tarkistaa myös ensimmäisen portin kartioon osuvan takakulman, paluuportin ohituksen ja tallennetun uusinnan kolmella kielellä.
 
 **Kaarreharjoituksen reunakosketukset (7.9, 7.11, 8.4, 8.6 ja 13.1).** Palaute tunnistaa osutun reunaviivan ja rataosuuden törmäystarkistuksesta. Yläkuvaan piirtyvät toteutunut ajolinja, tallenteen jatko ja kosketuskohta. Uusinnasta voi valita ohjausliikkeen, jarrutuksen, kaarteen alun, urakosketuksen muutoksen, poistumissuoran ja lopputilanteen. Kuivalla, lumella, jäällä ja polanneurissa verrataan puhdasta ajoa kahdeksaan eri reunakosketukseen. Selainkoe tarkistaa kamerat, kapean näkymän ja tallennetun ajon kolmella kielellä.
