@@ -848,9 +848,11 @@
     </aside>
     <aside id="theory-exam-panel" aria-label="B-luokan teorian harjoituskoe" hidden>
       <p id="te-counter" hidden></p>
-      <p id="te-clock" role="timer" aria-label="Aikaa jäljellä" hidden></p>
-      <div id="te-time-warning" role="alert"></div>
-      <button type="button" class="secondary" id="te-extend" data-te-copy="extend" hidden>Lisää 5 minuuttia</button>
+      <div id="te-countdown">
+        <p id="te-clock" role="timer" aria-label="Aikaa jäljellä" hidden></p>
+        <div id="te-time-warning" class="sr-only" role="alert"></div>
+        <button type="button" id="te-extend" data-te-copy="extend" hidden>Lisää 5 minuuttia</button>
+      </div>
       <h1 id="te-title" tabindex="-1">B-luokan teorian harjoituskoe</h1>
       <div id="te-intro">
         <p data-te-copy="instructions">Vastausaika on 30 minuuttia. Aikavaroituksen yhteydessä voit lisätä aikaa viisi minuuttia kerrallaan. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
