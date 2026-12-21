@@ -41,7 +41,7 @@ import { overtaking, secondCarId, overtakingSteering,type OvertakingState } from
 import { peltotieText } from '../content/peltotie-text'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
-import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
+import { entryCheck, entryPedal, entryTraffic, ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingText } from '../content/parking-text'
 import { signName } from '../content/sign-name'
 import { parkingClearance } from '../learning/parking-feedback'
@@ -413,12 +413,47 @@ export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, langua
   return hint + (upcoming ? copy.variableSign(upcoming) : copy.motorway)
 }
 
-export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi',
+  coach=true, steering:'keyboard'|'direct'='keyboard') {
   const copy = ruralCueText[language]
-  const hint = ruralSteeringCue(ruralEntrySteering(s,keyboardSteeringDelay(s.speed)), key, language) + ' '
-  if (s.establishedTick !== null) return hint + copy.established(Math.max(0, Math.ceil(ruralEntry.triggers.finishDistance - Math.abs(s.x))))
-  const side = s.turn === 'right' ? copy.directions.oikealle : copy.directions.vasemmalle
-  return hint + (s.entered ? copy.turn(side) : copy.check(side))
+  const city = cityCueText[language]
+  const direction=(side:'left'|'right')=>side==='right' ? copy.directions.oikealle : copy.directions.vasemmalle
+  const remaining=Math.max(0,Math.ceil(ruralEntry.triggers.finishDistance-Math.abs(s.x)))
+  if (!coach) return s.establishedTick===null ? copy.route(direction(s.turn)) : city.finish(remaining)
+  const delay=steering==='keyboard' ? keyboardSteeringDelay(s.speed) : 0
+  const hint=ruralSteeringCue(ruralEntrySteering(s,delay,steering),key,language)+' '
+  const stop=city.brake(key('brake',language))
+  const pending=!s.entered && entryTraffic(s)
+  if (pending && s.speed) {
+    const gap=s.z-ruralEntry.map.mainHalfWidth-2.2
+    const brakingDistance=s.speed*(.6+s.speed/14)
+    return (gap>brakingDistance ? '' : hint)+stop+' '+copy.wait
+  }
+  if (s.establishedTick===null) {
+    if (s.hazardsSince!=null) return hint+city.hazards(key('hazardLights',language))
+    if (s.signal!==s.turn) {
+      const signal=city.laneSignal(city.side[s.turn],key(s.turn==='left'?'signalLeft':'signalRight',language))
+      return hint+signal+(s.entered ? '' : ' '+copy.check)
+    }
+  }
+  if (!s.entered) {
+    if (pending) {
+      const watch=residentialCueText[language]
+      return copy.wait+' '+(pending==='left'?watch.watchLeft:watch.watchRight)
+    }
+    const check=entryCheck(s,steering)
+    if (check) {
+      const again=(check==='left' ? s.leftTick : s.rightTick)!==null
+      return hint+copy.look(direction(check),key(check==='left'?'lookLeft':'lookRight',language),again)
+    }
+  }
+  if (s.gear!=='D') return s.speed ? stop : driveGearCue(language,key)
+  if (s.parkingBrake) return city.releaseHandbrake(key('parkingBrake',language))
+  const pedal=entryPedal(s,steering)
+  const gas=s.establishedTick===null ? city.gas : copy.accelerate
+  const action=pedal==='gas' ? gas(key('gas',language)) : pedal==='slow' ? copy.slow(key('brake',language)) : city.coast
+  return hint+action+' '+(s.establishedTick!==null ? copy.established(remaining) :
+    s.entered ? copy.turn(direction(s.turn)) : copy.route(direction(s.turn)))
 }
 
 const bayMetres = {
