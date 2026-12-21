@@ -1,6 +1,6 @@
 import {course} from '../content/course-scenarios'
 import {carHalfSize} from './collisions'
-import {bodyPoint,HZ,moveVehicle,neutral,type Pose,type Vehicle} from './vehicle'
+import {bodyPoint,HZ,moveVehicle,neutral,wheelbase,type Pose,type Vehicle} from './vehicle'
 
 export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay,corner:course.reverseCorner.bay}
 type Target=keyof typeof stopTargets
@@ -18,6 +18,21 @@ export function stopMargins(car:Pose,target:Target='yellow') {
   const near=space-remaining,far=space+remaining
   const side=across ? bay.length/2-halfZ-Math.abs(dz) : bay.width/2-halfX-Math.abs(dx)
   return {near,far,side,inside:Math.min(near,far,side)>=0}
+}
+
+// Small steering errors early on the straight can miss the bay by several
+// metres. Aim down the centre line, reversing the heading target in R.
+export function bayApproach(car:Vehicle,target:'yellow'|'blue') {
+  const bay=stopTargets[target]
+  const direction=car.gear==='R' ? -1 : 1
+  const offset=car.x-bay.x
+  const ahead=Math.max(3,Math.min(7,Math.abs(car.z-bay.z)))
+  const desired=Math.atan2(-direction*offset,ahead)
+  const predicted=car.heading+.48*car.speed*Math.tan(car.steering)/wheelbase
+  const error=direction*(predicted-desired)
+  const steer=error>.055 ? -1 : error<-.055 ? 1 : 0
+  const correcting=!!steer || Math.abs(offset)>.25 || Math.abs(car.heading)>.025 || Math.abs(car.steering)>.04
+  return {steer,correcting}
 }
 
 // Project the nearest point of the rotated car onto a line of the blue bay.
