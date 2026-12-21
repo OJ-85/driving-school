@@ -24,6 +24,12 @@ async function enableResourceCache() {
 async function start() {
   await enableResourceCache().catch(() => {})
   try {
+    if (new URLSearchParams(location.search).get('benchmark') === '1') {
+      const {openDeviceCheck}=await import('./performance/device-test')
+      openDeviceCheck()
+      delete document.documentElement.dataset.startup
+      return
+    }
     const game = await import('./main')
     if (new URLSearchParams(location.search).get('debug') === '1') await game.enableDeveloperView()
   } catch (error) {

@@ -1236,6 +1236,16 @@ playwright-cli run-code --filename tests/browser-moving-performance.js
 playwright-cli close
 ```
 
+### Suorituskyvyn mittaus kohdelaitteella
+
+Avaa pelin **Asetukset → Grafiikka → Mittaa laitteen suorituskyky uudessa välilehdessä** tai lisää pelin osoitteen loppuun `?benchmark=1`. Kohdelaitteelle riittää selain. Valitse **Aloita mittaus** ja pidä välilehti näkyvissä. Ikkunan koon muuttaminen, välilehden vaihtaminen tai Esc keskeyttää mittauksen. Keskeytyneestä mittauksesta ei synny raporttia.
+
+Peli ajaa harjoitusradalla, Koulukadulla ja Harjuntiellä tavallisella kuvanlaadulla. Se mittaa jokaista ajoa viisi sekuntia kummallakin peiliasetuksella. Mittaus käyttää pelin simulaatiota ja 3D-näkymää ilman oppitunnin käyttöliittymää. Näytölle sovitetun kuvan piirtoresoluutio on 1280 × 720. Hitain sekunti näyttää, täyttyykö 30 kuvan tavoite joka sekunti. Jokaisen peilin pitää päivittyä joka sekunti ja keskimäärin vähintään 10 kertaa sekunnissa tavallisella asetuksella tai 5 kertaa kevyellä. Jos selain ei tunnista integroitua näytönohjainta, tulos on suuntaa antava.
+
+Valitse **Lataa raportti (JSON)**. Tiedostossa on mittauksen ajankohta, mittausmoduulin tiedostonimi, selaimen ilmoittama versio, näytönohjain sekä kuvat ja peilipäivitykset sekunneittain. Mittaus ei tallenna harjoituksia, muuta asetuksia eikä lähetä tuloksia palvelimelle. Kirjaa testilaitteen malli erikseen. Windowsin WebKit-testi ei osoita Safarin suorituskykyä Macissa. Aja mittaus erikseen fyysisellä Chromebookilla ja Macin Safarissa.
+
+### Kehittäjän suorituskykytestit
+
 Aja liikkuvan auton suorituskykytesti (`browser-moving-performance.js`) tuotantoversion esikatselussa kohdelaitteella, yksi selain kerrallaan. Testi avaa Harjuntien ajon ja mittaa viisi sekuntia kummallakin peiliasetuksella. Tuloksissa näkyvät näytönohjain, todellinen piirtoresoluutio, ajomatka, hitain sekunti ja kunkin peilin päivitysmäärä. Mittauksen hyväksymiseen tarvitaan vähintään 30 ajonäkymän kuvaa jokaisessa mitatussa sekunnissa, 1280 × 720 pikselin piirtoalue ja kolme päivittyvää peiliä.
 
 Voit mitata saman ajon paikallisesti ilman GitHub Actionsia. Tee ensin `npm run release:local`. Sulje muut raskaat sovellukset ja aja `npm run test:gpu -- --browser=chrome` tai `npm run test:gpu -- --browser=edge` asennetulla selaimella. Lisävalinta `--headed` näyttää ikkunan. Pidä silloin peli etualalla. Komento tarkistaa paketin tiivisteen ja palvelee samaa käännöstä vain paikallisesti. Jokainen ajo kirjoittaa oman tiedoston `output/gpu-*.json`. Siinä näkyvät selainversio, näytönohjain, sekuntikohtaiset piirto- ja peilimäärät, vähintään 100 ms:n kuvavälit ja selaimen ilmoittamat pitkät tehtävät. Tarkistus epäonnistuu myös, jos integroitua näytönohjainta ei voi tunnistaa. Tavalliset selaintestit käyttävät Chromiumissa ohjelmistorenderöintiä.

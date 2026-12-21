@@ -12,8 +12,9 @@ const mounts = [
   { id: 'mirror-right', x: 0.98, y: 1.06, z: -0.6, yaw: 0.36, aspect: 2.55 },
 ] as const
 
-/** `lowGraphics` is the overall graphics setting: when it is low, the mirrors are lightweight too. */
-export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGraphics: () => boolean = () => false) {
+export type MirrorRendered=(id:typeof mounts[number]['id'])=>void
+/** Low graphics also switches the mirrors to lightweight rendering. */
+export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGraphics: () => boolean = () => false, measured?:MirrorRendered) {
   const size = new T.Vector2()
   const layer = document.getElementById('mirrors')!
   const gazeReadout = document.getElementById('gaze')!
@@ -112,6 +113,7 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
           camera.lookAt(point.x + Math.sin(direction), camera.position.y - 0.06 - grade * Math.cos(direction), point.z + Math.cos(direction))
           renderer.setRenderTarget(target)
           renderer.render(scene, camera)
+          measured?.(mount.id)
         }
         renderer.setRenderTarget(null)
         lastTick = state.tick
