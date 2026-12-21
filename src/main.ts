@@ -10,6 +10,7 @@ import { roundaboutStreet } from './sim/roundabout'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { ruralTourText } from './content/rural-tour-text'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
+import { signedPreparation } from './view/signposted-practice'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { renderFreeItinerary } from './view/free-itinerary'
@@ -622,7 +623,10 @@ function show(next: Mode, preloadPhysics = true) {
   if(next!=='paused' && next!=='drive') freePreview=undefined
   // A paused drive can change language, instructor level or route. Let the
   // resumed frame select a fresh caption alongside the restarted audio.
-  if (next !== 'drive') roadCaptions.reset()
+  if (next !== 'drive') {
+    roadCaptions.reset()
+    el('sign-preparation').hidden=true
+  }
   skipTarget = undefined
   const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
@@ -1935,6 +1939,16 @@ function drawFrame(time: number) {
       drivingHint = drivingCue(freePreview ?? state, pad.connected && !keyboardSteering ? 'direct' : 'keyboard')
       const description = el('description')
       if (description.textContent !== drivingHint) description.textContent = drivingHint
+      if (state.world==='signposted' && !exam && !freeDriving) {
+        const panel=el('sign-preparation')
+        const language=cockpitLanguage()
+        const hint=practiceInstructor.allRemarks ? signedPreparation(state,controls.label,language) : undefined
+        if (panel.lang!==language) panel.lang=language
+        if (panel.textContent!==(hint ?? '')) panel.textContent=hint ?? ''
+        if (panel.hidden===!!hint) panel.hidden=!hint
+        // Keep all sign arrows in the road caption until the driver chooses a side.
+        if (hint && state.signal!=='off') drivingHint=hint
+      }
     }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
     if (state.tick !== previousFrame.tick || state.outcome !== 'driving') live.dirty = true
