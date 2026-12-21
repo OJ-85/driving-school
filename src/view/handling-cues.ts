@@ -6,6 +6,11 @@ import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
 import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
 import { stopMargins, stopPrompt } from '../sim/stop-bay'
+import { avoidanceMotion, bendMotion } from '../sim/risk-track-guidance'
+import { cityCueText } from '../content/city-cue-text'
+import { ruralCueText } from '../content/rural-cue-text'
+import { riskCueText } from '../content/risk-cue-text'
+import { peltotieText } from '../content/peltotie-text'
 
 const cues = {
   fi: {
@@ -62,6 +67,21 @@ export function rejectedGearCue(language: LessonLanguage) {
 export function driveGearCue(language:LessonLanguage, key:KeyLabel, gear:'D'|'R'|'P'='D') {
   const action = gear==='P' ? 'park' : gear==='R' ? 'reverse' : 'drive'
   return cues[language].gear(key('brake',language),gear,key(action,language))
+}
+
+export function riskTrackAction(s:PracticeState,language:LessonLanguage,key:KeyLabel,direct:boolean) {
+  if ((!s.cornerRun && s.drill!=='avoidance') || s.outcome!=='driving') return
+  const city=cityCueText[language]
+  if (s.gear!=='D') return s.speed ? city.brake(key('brake',language)) : driveGearCue(language,key)
+  if (s.parkingBrake) return city.releaseHandbrake(key('parkingBrake',language))
+  const {steer,pedal}=s.cornerRun ? bendMotion(s,direct) : avoidanceMotion(s,direct)
+  const action=pedal==='slow' ? ruralCueText[language].slow(key('brake',language)) :
+    pedal==='gas' ? city.gas(key('gas',language)) : riskCueText[language].coast
+  const copy=cues[language]
+  if (!steer) return copy.release+' '+action
+  const button=key(steer<0?'steerLeft':'steerRight',language)
+  const turn=direct ? peltotieText[language].gentle(steer<0,button) : (steer<0 ? copy.left : copy.right)+' ('+button+').'
+  return turn+' '+action
 }
 
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {

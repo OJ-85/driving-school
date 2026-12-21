@@ -2,7 +2,7 @@ import { fullLock, HZ, wheelbase } from '../sim/vehicle'
 
 // Lateral acceleration a held key aims for. Real cars hold far more, but a key has no
 // feel, so the budget leaves room for a short tap without crossing the lane.
-const lateralBudget = 4.5
+export const lateralBudget = 4.5
 const keyboardBuildRate = 3
 
 /** Largest steering input, as a fraction of full lock, that keeps a held key within the lateral budget. */

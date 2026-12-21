@@ -7,6 +7,7 @@ import voice from '../content/instructor-voice.json'
 import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { alignedAfterCycleTurn } from '../sim/cycle-turn'
+import { bendPace } from '../sim/risk-track-guidance'
 
 // Practice paces for the steering model. Road signs and scoring are independent.
 const bendText = {
@@ -17,6 +18,7 @@ const bendText = {
 
 export function bendSpeed(practice: Session | undefined, level: InstructorLevel) {
   if (level !== 'all' || practice?.outcome !== 'driving') return
+  if (practice.world==='course' && practice.cornerRun && !practice.cornerRun.entry) return Math.round(bendPace(practice)*3.6)
   if ((practice.world === 'cycle-turn' && !alignedAfterCycleTurn(practice)) ||
       (practice.world === 'left-turn' && !practice.turnComplete)) return 14
   if (practice.world === 'roundabout' && !practice.dual && practice.phase !== 'exit') return 18

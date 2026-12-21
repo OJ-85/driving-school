@@ -32,10 +32,14 @@ export function createRoadCaptions(enabled: () => boolean) {
   const strip = document.getElementById('road-caption')!
   const speakerTag = strip.querySelector<HTMLElement>('.speaker')!
   const line = strip.querySelector<HTMLElement>('.caption-text')!
+  const action = strip.querySelector<HTMLElement>('.track-action')!
   const siren = document.getElementById('siren-direction')!
   let shown: DrivingSpeech | undefined, until = -1, spokenUntil = -1
   return {
-    say(cue: DrivingSpeech | undefined, tick: number, language: LessonLanguage, hint?: string) {
+    say(cue: DrivingSpeech | undefined, tick: number, language: LessonLanguage, hint?: string, trackAction='') {
+      // The slippery track starts in motion. Keep steering and pedals visible
+      // even during the instructor's opening line and its reading time.
+      if (action.textContent!==trackAction) action.textContent=trackAction
       if (cue && cue.recording === shown?.recording && cue.approach === shown.approach && cue.text === shown.text && strip.lang === language) return
       shown = cue
       // Give a spoken line its reading time before returning to the visual driving instructions.
@@ -49,7 +53,7 @@ export function createRoadCaptions(enabled: () => boolean) {
     },
     render(state: Session | undefined, language: LessonLanguage) {
       const on = enabled() && !!state
-      strip.hidden = !on || !state || state.tick > until || !line.textContent
+      strip.hidden = !on || !state || (state.tick > until && !action.textContent) || !line.textContent
       const direction = on && state ? sirenDirection(state) : undefined
       siren.hidden = !direction
       if (direction) {
@@ -58,6 +62,6 @@ export function createRoadCaptions(enabled: () => boolean) {
         if (siren.textContent !== text) siren.textContent = text
       }
     },
-    reset() { shown = undefined; spokenUntil = until = -1; line.textContent = ''; strip.hidden = siren.hidden = true },
+    reset() { shown = undefined; spokenUntil = until = -1; action.textContent = line.textContent = ''; strip.hidden = siren.hidden = true },
   }
 }
