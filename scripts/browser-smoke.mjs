@@ -70,6 +70,7 @@ const smoke = [
   'tests/browser-launch-coaching.mjs',
   'tests/browser-parking-brake.js',
   'tests/browser-teacher-path.mjs',
+  'tests/browser-teacher-plans.mjs',
   'tests/browser-share-progress.js',
   'tests/browser-share-progress.js?language=sv',
   'tests/browser-share-progress.js?language=en',
@@ -261,7 +262,13 @@ try {
   }
   for (const [index,file] of files.entries()) {
     console.log('Running',file,`(${index + 1}/${files.length})`)
-    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const viewport = { width: 1280, height: 900 }
+    // Chromium rejects PWA installation in incognito contexts. Use a fresh
+    // temporary profile for the installability probe, including locale runs.
+    const installTest = file.split('?')[0] === 'tests/browser-offline.js'
+    const context = installTest && options
+      ? await chromium.launchPersistentContext('', { ...options, viewport })
+      : await browser.newContext({ viewport })
     const page = await context.newPage()
     /** @type {string[]} */
     const errors = []

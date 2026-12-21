@@ -76,13 +76,15 @@ async root => {
       const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
       const urls = new Set((await cache.keys()).map(request => request.url))
-      // Only the chosen language's translated pictures are saved.
-      const other = file => (file.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1] ?? language) !== language
+      // The base pack includes the Kamppi street network. Its 3D layers
+      // and the other Helsinki maps require a separate download.
+      const optionalMap = /^assets\/(?:kamppi-(?:landscape|details|parts)|kallio-hakaniemi|keha-i|lansisatama)-.*\.js$/
+      const other = file => optionalMap.test(file) || (file.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1] ?? language) !== language
       const files = Object.keys(build.offline).filter(file => !other(file))
       const missing = files.filter(file => !urls.has(new URL(file, location.href).href))
       if (missing.length) throw Error('Missing ' + missing.join(', '))
       const extra = Object.keys(build.offline).filter(file => other(file) && urls.has(new URL(file, location.href).href))
-      if (extra.length) throw Error('Saved other-language pictures: ' + extra.length)
+      if (extra.length) throw Error('Saved unselected pictures or maps: ' + extra.join(', '))
       return files.length
     }, language)
 
@@ -144,12 +146,20 @@ async root => {
     if (!await page.getByRole('button', {name:copy.saved}).isDisabled()) throw Error('Ready download remained enabled')
     await page.goto(base + 'opettaja.html')
     await page.locator('#report-help').filter({ hasText: 'Jaa edistyminen opettajalle' }).waitFor()
-    const fragment = await page.evaluate(() => btoa(JSON.stringify({version:1,created:123,drives:1,grades:[[5],[],[],[]],observations:[]})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))
+    const fragment = await page.evaluate(() => btoa(JSON.stringify({
+      version:1,created:123,drives:1,grades:[[5],[],[],[]],observations:[],
+      recent:[{title:'Harjoitus 12',ended:120,lesson:12,outcome:'finished',faults:0}],
+    })).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))
     await page.goto(base + 'opettaja.html?lang=sv#' + fragment)
     await page.locator('#report-status').filter({hasText:'Sparade körningar · 1'}).waitFor()
     await page.locator('#report-language').selectOption('en')
     await page.reload()
     await page.locator('#report-status').filter({hasText:'Total saved drives · 1'}).waitFor()
+    const openPlan = page.locator('#report-recent button')
+    await openPlan.press('Enter')
+    if (await page.locator('#report-plan').inputValue() !== '12') throw Error('Wrong offline lesson plan')
+    await page.locator('#report-back').press('Enter')
+    if (!await openPlan.evaluate(button => button === document.activeElement)) throw Error('Offline return lost focus')
     return { installabilityErrors: 0, files: count, repairedAssets: damaged.length, unchangedAssetTransfers: requested.length, downloadRetried: true, oldPackPreserved: true, offlineLaunch: true, drive: true, theoryPicture: true, instructorPage: true }
   } finally { await context.close() }
 }

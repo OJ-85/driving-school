@@ -220,7 +220,9 @@ Synkronointitilillä voit jakaa myös päivittyvän yhteenvedon. Avaa **Asetukse
 
 Koeajon tulos näkyy sekä ajohistoriassa että opettajan yhteenvedossa vasta, kun olet lähettänyt itsearvioinnin kaikista neljästä osa-alueesta. Myös **En osaa arvioida** on vastaus. Voit viimeistellä kesken jääneen itsearvioinnin ajohistoriassa. Opettaja näkee siihen asti, että itsearviointi on kesken. Vastauksiasi ei näytetä opettajalle. Luo lähettämisen jälkeen uusi päivätty linkki tai synkronoi tiedot, jos käytät päivittyvää linkkiä.
 
-Jaettu raportti avautuu oppilaan valitsemalla kielellä. Opettaja voi vaihtaa raportin kieltä sivun yläreunasta. Jos linkki on vanha tai oppilaan uusintatallenne puuttuu, havainto näkyy alkuperäisessä muodossaan. Jos offline-paketti on tallennettu opettajan selaimeen, koko lukulinkki avautuu myös ilman verkkoyhteyttä.
+Jaettu raportti avautuu oppilaan valitsemalla kielellä. Opettaja voi vaihtaa raportin kieltä sivun yläreunasta. Jos linkki on vanha tai oppilaan uusintatallenne puuttuu, havainto näkyy alkuperäisessä muodossaan. Jos offline-paketti on tallennettu opettajan selaimeen, päivätty lukulinkki avautuu myös ilman verkkoyhteyttä. Päivittyvä lukulinkki tarvitsee verkkoyhteyden.
+
+Jos oppilas jakaa viimeisimmät ajot, opettaja voi avata ajon riviltä tuntisuunnitelman, kun ajon tuntinumero vastaa jotakin pelin 20 tunnista. Suunnitelman alta pääsee takaisin samaan ajoon. Jos ajo on päivityksessä pudonnut listalta tai sitä ei voi enää tunnistaa yksiselitteisesti, paluu vie ajolistan otsikkoon. Opettaja voi selata kaikkia tuntisuunnitelmia myös ilman oppilaan linkkiä.
 
 Viiden viimeisimmän ajon harjoitusnimet seuraavat opettajan kielivalintaa sekä päivätyssä että päivittyvässä yhteenvedossa. Jarrutusharjoituksessa nimen lopussa näkyy lähtönopeus. Jos käännöstä ei ole mukana esimerkiksi aiemmin jaetussa päivätyssä linkissä, opettaja näkee tallennetun nimen.
 
