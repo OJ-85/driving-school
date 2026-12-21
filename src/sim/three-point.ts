@@ -1,6 +1,6 @@
 import {course} from '../content/course-scenarios'
 import type {Gaze} from './observation'
-import {wheelbase,type Signal,type Vehicle} from './vehicle'
+import {slowManoeuvreGas,wheelbase,type Signal,type Vehicle} from './vehicle'
 
 export type TurnLeg = 'first' | 'back' | 'last'
 export type TurnFault = 'mirror' | 'shoulder' | 'signal' | 'sequence' | 'finish'
@@ -61,12 +61,11 @@ export function advanceThreePoint(previous:ThreePoint, car:Vehicle, tick:number,
   return {turn,outcome:'driving' as const}
 }
 
-// Only the displayed cues use these estimates. Leave room for pedal lag and
-// the driver's reaction. After a burst of gas, coast before asking for more.
+// Only the displayed cues use these estimates. Leave room for pedal lag and the driver's reaction.
 export function threePointGuide(car:Vehicle, leg:TurnLeg) {
   const speed = Math.abs(car.speed)
   const travel = speed * speed / 15 + speed * 0.18
-  const gas = speed < (car.pedal > 0.1 ? 1.15 : 0.65)
+  const gas = slowManoeuvreGas(car)
   if (leg !== 'last') {
     const backing = leg === 'back'
     const aim = backing ? 1.83 : 1.31

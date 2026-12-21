@@ -65,7 +65,7 @@ import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
 import { residentialCueText } from './content/residential-cue-text'
-import { handlingCue, rejectedGearCue, riskTrackAction, threePointGuidance } from './view/handling-cues'
+import { handlingCue, rejectedGearCue, reverseCornerGuidance, riskTrackAction, threePointGuidance } from './view/handling-cues'
 import { clearedBypass } from './sim/risk-track-guidance'
 import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
@@ -1945,8 +1945,9 @@ function drawFrame(time: number) {
             const cue=brakingCue(state.braking,language)
             drivingHint=cue.hint
             driveAction=cue.action
-          } else if (state.manual || state.turn) {
-            const cue=state.turn ? threePointGuidance(state,language,controls.label) : manualGuidance(state,language,controls.label)
+          } else if (state.manual || state.turn || state.variant==='reverseCorner') {
+            const guide=state.turn ? threePointGuidance : state.manual ? manualGuidance : reverseCornerGuidance
+            const cue=guide(state,language,controls.label)
             drivingHint=cue.hint
             driveAction=cue.action
           } else driveAction=riskTrackAction(state,language,controls.label,direct)

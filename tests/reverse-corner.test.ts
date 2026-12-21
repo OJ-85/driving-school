@@ -1,4 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
+import type {Action} from '../src/controls/bindings'
+import {keyboardSteer} from '../src/controls/steering'
 import {courseFile,drills,readCourseScenarios,reverseTrack} from '../src/content/course-scenarios'
 import {assessmentText} from '../src/content/assessment-translations'
 import {reverseCornerText} from '../src/content/handling-text'
@@ -8,10 +10,12 @@ import {driveReport} from '../src/learning/history'
 import {prepareCourseCollisions} from '../src/sim/course-collisions'
 import {startPractice,stepPractice,type PracticeState} from '../src/sim/practice'
 import {reverseCornerGuide} from '../src/sim/reverse-corner'
+import {stopMargins} from '../src/sim/stop-bay'
 import {newRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {debugNetwork} from '../src/view/debug-network'
 import {handlingReplay} from '../src/view/handling-review'
+import {handlingCue,reverseCornerGuidance} from '../src/view/handling-cues'
 import {manoeuvreGuide} from '../src/view/manoeuvre-guide'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {checkFinding,replayDrive} from './rule-pair'
@@ -19,6 +23,66 @@ import {checkFinding,replayDrive} from './rule-pair'
 beforeAll(prepareCourseCollisions)
 const task=drills.reverseCorner
 const languages=['fi','sv','en'] as const
+
+// Follow the displayed keys with the same steering ramp and one-shot gear
+// selection as the cockpit. No speed or heading targets are supplied to the driver.
+function follow(language:typeof languages[number],pedal:true|number,interval:number,delay:number,exercise?:'pause'|'overshoot') {
+  const pending:string[]=[],gears:string[]=[]
+  const analog=typeof pedal==='number'
+  let s=startPractice('reverseCorner'),last='',cue='',steer=0,paused=false,passed=false
+  while (s.outcome==='driving' && s.tick<3600) {
+    if (s.tick%interval===0) {
+      cue=reverseCornerGuidance(s,language,(action,locale)=>{
+        if (locale!==language) throw Error('Wrong binding language')
+        return action
+      }).action
+      if (cue.includes('(park)')) {
+        expect(s).toMatchObject({reverseEntry:true,gatesPassed:2})
+        expect(Math.abs(s.speed)).toBe(0)
+        expect(cue).toContain('(brake)')
+        expect(handlingCue(s,language,a=>a)).toContain('(park)')
+      }
+      if (s.reverseEntry && s.speed && handlingCue(s,language,a=>a).includes('(park)'))
+        throw Error('Reduced guidance offered Park while moving')
+      if (exercise==='pause' && !paused && s.heading<-.65) {
+        cue='(brake)'
+        paused=s.speed===0
+      }
+      if (exercise==='overshoot' && !passed && s.x>8 && cue.includes('(brake)')) {
+        passed=stopMargins(s,'corner').far<0
+        if (!passed) cue=-s.speed<.56 ? '(gas)' : ''
+      }
+    }
+    pending.push(cue)
+    const now=pending.length>delay ? pending.shift()! : ''
+    const on=(key:Action)=>now.includes('('+key+')')
+    const press=(key:Action)=>on(key) && !last.includes('('+key+')')
+    const direction=on('steerRight') ? 1 : on('steerLeft') ? -1 : 0
+    steer=analog ? direction : keyboardSteer(steer,direction,s.speed)
+    const before=s.gear
+    s=stepPractice(s,{...neutral,gas:on('gas') && pedal,brake:on('brake'),steer,analog:analog||undefined,
+      selectGear:press('reverse')?'R':press('drive')?'D':press('park')?'P':undefined,
+      check:on('mirror-center')?'mirror-center':on('shoulder-right')?'shoulder-right':undefined})
+    if (before!==s.gear) gears.push(s.gear)
+    last=now
+  }
+  expect(s,JSON.stringify({pedal,interval,delay,last})).toMatchObject({
+    outcome:'finished',gear:'P',gatesPassed:2,sawMirror:true,sawShoulder:true,eventTick:null,reverseEntry:true,
+  })
+  expect(stopMargins(s,'corner').inside).toBe(true)
+  expect(gears).toEqual(exercise==='overshoot'?['R','D','R','P']:['R','P'])
+  if(exercise==='overshoot') expect(passed).toBe(true)
+  if(exercise==='pause') expect(paused).toBe(true)
+}
+
+it.each(languages)('guides both gates and a stationary shift to P in %s',language=>{
+  for (const pedal of [true,1,.5] as const) for (const interval of [1,6,12])
+    for (const delay of [0,6,12,18,21,24,27,30]) follow(language,pedal,interval,delay)
+},15000)
+
+it.each(['pause','overshoot'] as const)('resumes the corner exercise after a deliberate %s',exercise=>{
+  follow('en',true,6,24,exercise)
+})
 
 function drive(control:(s:PracticeState)=>Partial<Input>,check=true) {
   const record=newRecording(85,task.id)
