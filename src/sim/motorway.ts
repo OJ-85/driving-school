@@ -1,4 +1,4 @@
-import { motorway, motorwayBoardLimit, motorwayLaneX, onMotorway, rampShift, winterMotorway } from '../content/motorway-road'
+import { motorway, motorwayBoardLimit, motorwayLaneX, onMotorway, winterMotorway } from '../content/motorway-road'
 import type { FileVariant } from '../content/scenario-file'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -57,14 +57,24 @@ export function motorwayLimitChanges(frames:readonly MotorwayState[]) {
   return changes
 }
 
-export function motorwaySteering(s:MotorwayState) {
-  const openingExit = s.phase==='main' && s.z<map.exitFullZ && s.signal==='right'
-  const aux = s.phase==='entry' && s.signal!=='left' || openingExit || s.phase==='leaving' || s.phase==='exit'
-  const target=(aux ? 1.5 : 0.5)*map.laneWidth + (aux ? rampShift(s.z-0.45*s.speed) : 0)
-  const lookAhead=Math.max(10,0.55*s.speed)
-  const desired=Math.max(-0.2,Math.min(0.24,(target-s.x)/lookAhead))
-  const predicted=s.heading+0.25*s.speed*Math.tan(s.steering)/2.65
-  return predicted > desired+0.012 ? -1 : predicted < desired-0.012 ? 1 : 0
+export type MotorwayNeighbour={index:number,gap:number,speed:number,braking:boolean}
+
+// Only the right through lane supplies the merging gap. Keep every car on
+// its own recorded path when the nearest car passes the learner.
+export function motorwayGap(frame:MotorwayState) {
+  let front:MotorwayNeighbour|undefined,rear:MotorwayNeighbour|undefined,beside=false
+  const lane=motorwayLaneX('right')
+  const half=motorwayHalfLength(frame.heading)
+  for(const [index,car] of frame.traffic.entries()) {
+    if(car.x!==lane || car.direction!==-1) continue
+    const gap=Math.abs(frame.z-car.z)-half-2.2
+    const item={index,gap,speed:car.speed,braking:car.braking}
+    if(gap<0) beside=true
+    else if(car.z<frame.z) {
+      if(!front || gap<front.gap) front=item
+    } else if(!rear || gap<rear.gap) rear=item
+  }
+  return {front,rear,beside,half}
 }
 
 export function freshMotorwayCheck(tick:number,at:number|null) {

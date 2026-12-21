@@ -41,7 +41,8 @@ import { attentionPhase } from '../sim/distraction'
 import { overtaking, secondCarId,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
 import { followingMotion, passPreparation, passingMotion, passPedal, passSteering, restMotion } from '../sim/peltotie-guidance'
-import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
+import { upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
+import { motorwayMotion } from '../sim/motorway-guidance'
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { entryCheck, entryPedal, entryTraffic, ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingText } from '../content/parking-text'
@@ -454,14 +455,46 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   return lead+city.laneSignal(city.side.left,key('signalLeft',language))
 }
 
-export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
-  const copy = ruralCueText[language]
-  const hint = ruralSteeringCue(motorwaySteering(s), key, language) + ' '
-  const upcoming = upcomingMotorwayLimit(s)
-  if (s.phase === 'entry' || s.phase === 'merging') return hint + copy.merge + (upcoming ? ' ' + copy.variableSign(upcoming) : '')
-  if (s.phase === 'exit') return hint + copy.exit
-  if (s.z <= motorway.map.exitBoardZ) return hint + copy.exitBoard
-  return hint + (upcoming ? copy.variableSign(upcoming) : copy.motorway)
+export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi',
+  coach=true, steering:'keyboard'|'direct'='keyboard') {
+  const copy=ruralCueText[language]
+  const city=cityCueText[language]
+  const upcoming=upcomingMotorwayLimit(s)
+  const left=s.phase==='entry' || s.phase==='merging'
+  const board=s.z<=motorway.map.exitBoardZ
+  const route=upcoming ? copy.variableSign(upcoming) : s.phase==='exit' ? copy.ramp :
+    board ? copy.exitBoard : left ? copy.merge : copy.motorway
+  if (!coach) return upcoming || board ? route : guidedTaskText(steeredLessons.get(s.scenarioId)!,language).title
+  if (s.gear!=='D') return s.speed ? city.brake(key('brake',language)) : driveGearCue(language,key)
+  if (s.parkingBrake) return city.releaseHandbrake(key('parkingBrake',language))
+
+  const direct=steering==='direct'
+  const {stage,space,steer,pedal}=motorwayMotion(s,direct)
+  const turn=direct && steer
+    ? peltotieText[language].gentle(steer<0,key(steer<0?'steerLeft':'steerRight',language))
+    : ruralSteeringCue(steer,key,language)
+  const action=pedal==='gas' ? copy.accelerate(key('gas',language)) :
+    pedal==='slow' ? copy.slow(key('brake',language)) : city.coast
+  const side=left?'left':'right'
+  const signal=()=>city.laneSignal(city.side[side],key(left?'signalLeft':'signalRight',language))
+  const detail=()=>{
+    switch(stage) {
+      case 'rear': return copy.rear+' '+Math.floor(space.rear!.gap)+' m.'
+      case 'beside': return copy.beside
+      case 'front': return copy.front+' '+Math.floor(space.front!.gap)+' m.'
+      case 'mirror': return city.laneMirror(city.side[side],key(left?'mirror-left':'mirror-right',language),s.mirrorAt!==null)
+      case 'shoulder': return city.laneShoulder(left,key(left?'shoulder-left':'shoulder-right',language),s.shoulderAt!==null)
+      case 'hazards': return city.hazards(key('hazardLights',language))
+      case 'signal': return signal()
+      case 'crossing': return s.hazardsSince!=null ? city.hazards(key('hazardLights',language)) : s.signal!==side ? signal() : ''
+      case 'approach': case 'wait': return copy.waitForExit
+      case 'missed': return left ? peltotieText[language].missed(key('retry',language)) : copy.missed
+      case 'main': case 'ramp': return s.signal==='off' ? '' : copy.cancel(key(s.signal==='left'?'signalLeft':'signalRight',language))
+      case 'build': case 'change': return ''
+    }
+  }
+  const heading=stage==='ramp' && pedal==='slow' ? copy.exit : route
+  return [turn,action,heading,detail()].filter(Boolean).join(' ')
 }
 
 export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi',

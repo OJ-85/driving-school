@@ -5,7 +5,7 @@ import {motorway,motorwayLaneX,motorwayRampSign,winterMotorway} from '../content
 import {peltotieGuideText} from '../content/peltotie-guide-text'
 import {ruralReview} from '../content/rural-feedback'
 import {eventsFor} from '../learning/assessment'
-import {freshMotorwayCheck,motorwayHalfLength,motorwayLimit,motorwayLimitChanges,upcomingMotorwayLimit,type MotorwayState} from '../sim/motorway'
+import {freshMotorwayCheck,motorwayGap,type MotorwayNeighbour as Neighbour,motorwayLimit,motorwayLimitChanges,upcomingMotorwayLimit,type MotorwayState} from '../sim/motorway'
 import type {Session} from '../sim/replay'
 import {bodyPoint,driverEye,type Input} from '../sim/vehicle'
 import {turnLabels} from './kallio-replay'
@@ -16,25 +16,7 @@ const {map,triggers}=motorway
 const lane=motorwayLaneX('right')
 type Moment={tick:number,key:string,label:string}
 type Check={key:string,tick?:number,label:string,missing?:string,status:'valid'|'expired'|'late'|'missing'}
-type Neighbour={index:number,gap:number,speed:number,braking:boolean}
 const path=(id:string,d:string)=>document.getElementById(id)!.setAttribute('d',d)
-
-// Only the right through lane supplies the merging gap. Keep every car on
-// its own recorded path when the nearest car passes the learner.
-export function motorwayGap(frame:MotorwayState) {
-  let front:Neighbour|undefined,rear:Neighbour|undefined,beside=false
-  const half=motorwayHalfLength(frame.heading)
-  for(const [index,car] of frame.traffic.entries()) {
-    if(car.x!==lane || car.direction!==-1) continue
-    const gap=Math.abs(frame.z-car.z)-half-2.2
-    const item={index,gap,speed:car.speed,braking:car.braking}
-    if(gap<0) beside=true
-    else if(car.z<frame.z) {
-      if(!front || gap<front.gap) front=item
-    } else if(!rear || gap<rear.gap) rear=item
-  }
-  return {front,rear,beside,half}
-}
 
 export function motorwayGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const end=frames.at(-1)
