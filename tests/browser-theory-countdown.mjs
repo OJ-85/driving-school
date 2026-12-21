@@ -52,6 +52,11 @@ export default async function theoryCountdown(page,base) {
     await page.keyboard.press('ArrowDown')
     await visible(labels.nth(1))
     if(index===65){
+      // Height-only changes leave the countdown bar the same size.
+      await labels.nth(1).evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}))
+      await visible(labels.nth(1))
+      await page.setViewportSize({width:390,height:480})
+      await visible(labels.nth(1))
       await page.setViewportSize({width:320,height:480})
       await page.waitForFunction(()=>document.getElementById('viewport').clientWidth<=320)
       await visible(labels.nth(1))

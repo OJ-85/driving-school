@@ -11,6 +11,7 @@ export const sections: Record<TheoryKind,{count:number,minimum:number}> = {
 export interface TheoryExam {
   ended?: 'expired' | 'submitted'
   items: TheoryItem[]
+  marked?: number[]
   deadline: number
   index: number
 }
@@ -36,14 +37,27 @@ export function nextUnanswered({items,index}: TheoryExam) {
     if (items[next].answer === undefined) return next
   }
 }
+// Marks belong to this attempt, independently of answers and spaced review.
+export function markCurrentQuestion(exam:TheoryExam,checked:boolean) {
+  if(exam.ended) return
+  const marks=new Set(exam.marked)
+  if(checked) marks.add(exam.index)
+  else marks.delete(exam.index)
+  if(marks.size) exam.marked=[...marks].sort((a,b)=>a-b)
+  else delete exam.marked
+}
+export function nextMarked({marked,index}:TheoryExam) {
+  return marked?.find(i=>i>index) ?? marked?.find(i=>i<index)
+}
 export function gradeTheoryExam(items: TheoryItem[]) {
   return theoryKinds.map(kind => {
     const correct = items.filter(item => item.question.kind === kind && item.answer === item.question.correct).length
     return {kind,correct,...sections[kind],passed:correct >= sections[kind].minimum}
   })
 }
-export function theoryExamRecord({items,deadline,index,ended}: TheoryExam) {
-  return {deadline,index,ended,items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))}
+export function theoryExamRecord({items,deadline,index,ended,marked}: TheoryExam) {
+  return {deadline,index,ended,...(!ended && marked?.length && {marked:[...marked]}),
+    items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))}
 }
 export function packTheoryExam(exam: TheoryExam, reset?: string | null) {
   return JSON.stringify({...theoryExamRecord(exam), ...(reset && {reset})})
@@ -67,6 +81,10 @@ export function readTheoryExam(raw: string | null): TheoryExam | undefined {
       items.push({question,order:row.order,answer:row.answer})
     }
     if (record.ended !== undefined && record.ended !== 'submitted' && record.ended !== 'expired') return
-    return {items,deadline:record.deadline,index:record.index,...(record.ended && {ended:record.ended})}
+    const marked=record.marked
+    if(marked!==undefined && (!Array.isArray(marked) || marked.length>items.length ||
+      !marked.every((i:number,j:number)=>Number.isInteger(i) && i>=0 && i<items.length && (j===0 || i>marked[j-1])))) return
+    return {items,deadline:record.deadline,index:record.index,...(record.ended && {ended:record.ended}),
+      ...(!record.ended && marked?.length && {marked})}
   } catch { return }
 }

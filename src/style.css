@@ -74,6 +74,18 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 html:has(body.clips-open){scroll-padding-top:calc(var(--sticky-playback,0px) + var(--countdown-height,0px))}
 #te-questions .sign-actions,#te-finish,#te-leave,#te-again{margin:.75rem 0}
 #te-go,#te-next-open{margin-top:.5rem}
+#te-mark-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin:.75rem 0 1rem}
+#te-mark-controls label{display:flex;align-items:center;gap:.65rem;min-height:2.9rem;padding:.4rem .65rem;cursor:pointer;border:1px solid var(--control-border);border-radius:.4rem}
+#te-mark-controls label:has(:checked){background:#e6eee6;border-color:#214c3f}
+#te-mark-controls input{flex:none;width:1.15rem;height:1.15rem;margin:0;accent-color:#214c3f}
+#te-marked{margin:1rem 0}
+#te-marked summary{cursor:pointer;padding:.7rem 0;font-weight:650}
+#te-marked ul{list-style:none;padding:0;display:grid;gap:.5rem;margin:.4rem 0 1rem}
+#te-marked button{width:100%;text-align:left}
+@media(max-width:34rem){
+  #te-questions button,#te-mark-controls label,#te-confirm button{width:100%}
+  #te-mark-controls label{justify-content:center}
+}
 #te-sections{padding:0;list-style:none}
 #te-sections li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;padding:.65rem 0;border-top:1px solid #cdd5cd}
 #te-sections strong{display:block}

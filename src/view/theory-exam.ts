@@ -1,6 +1,6 @@
 import { localizedTheoryQuestion, theoryCitation, theoryExplanation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
-import { examProgress, gradeTheoryExam, newTheoryExam, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
+import { examProgress, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { currentDataReset } from '../controls/storage-keys'
@@ -23,6 +23,8 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   let missedIndices:number[] = [], reviewPosition = 0
   let resumePosition:number | undefined
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
+  const mark = el('te-mark') as HTMLInputElement, markedList = el('te-marked') as HTMLDetailsElement
+  const nextMark = button('te-next-marked')
   const clock = el('te-clock'), counter = el('te-counter'), notice = el('te-storage')
   let exam: TheoryExam | undefined, timer: number | undefined
   const reset = currentDataReset()
@@ -35,6 +37,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   } catch { /* The tab can still run an exam in memory. */ }
 
   const copy = () => theoryExamText[language()]
+  function focusHeading() {
+    heading.focus()
+    heading.scrollIntoView({block:'nearest',behavior:'instant'})
+  }
   const answerLabels = (q:TheoryQuestion) => q.kind === 'picture' ? copy().yesNo : answers(q)
   const answerLanguage = (q:TheoryQuestion, contentLanguage:LessonLanguage) => q.kind === 'picture' ? language() : contentLanguage
   let noticeKey: 'storage' | 'reviewStorage' | undefined
@@ -62,6 +68,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     const latestReset = currentDataReset()
     if (reset !== undefined && latestReset !== undefined && latestReset !== reset) return
     exam.ended = expired ? 'expired' : 'submitted'
+    delete exam.marked
     persist()
     updateOpen()
     stopTimer()
@@ -120,7 +127,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       },
       resume:openExam,
     })
-    heading.focus()
+    focusHeading()
   }
   previous.onclick = () => showReview(reviewPosition-1)
   next.onclick = () => showReview(reviewPosition+1)
@@ -133,6 +140,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     mistakes.querySelectorAll('button')[reviewPosition]?.focus()
   }
   function showResult(attempt: TheoryExam) {
+    heading.removeAttribute('aria-describedby')
     const {items} = attempt
     showMedia()
     intro.hidden = true
@@ -182,14 +190,14 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       li.append(title,learner,correction,reason,law,link)
       return li
     }))
-    heading.focus()
+    focusHeading()
   }
   // Warnings at five and one minute, each with a one-press extension (WCAG 2.2.1).
   const warning = el('te-time-warning'), extend = button('te-extend')
   // The clock and translated button may wrap. Keep the currently visible answer
   // below them without stealing focus or pulling a reader back to an old question.
   const countdown = el('te-countdown')
-  new ResizeObserver(() => {
+  function fitCountdown(previousHeight=innerHeight) {
     const root = document.documentElement
     if (extend.hidden || panel.hidden) {
       root.style.removeProperty('--countdown-height')
@@ -201,9 +209,17 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     if (!active || !panel.contains(active) || countdown.contains(active)) return
     const target = active.closest('label') ?? active
     const box = target.getBoundingClientRect()
-    if (box.bottom > bar.top && box.top < innerHeight + bar.height)
+    if (box.bottom > bar.top && box.top < Math.max(previousHeight,innerHeight) + bar.height)
       target.scrollIntoView({block:'nearest',behavior:'instant'})
-  }).observe(countdown)
+  }
+  new ResizeObserver(()=>fitCountdown()).observe(countdown)
+  // The keyboard or a shorter window can hide an answer without changing
+  // the warning bar's dimensions. Allow for the answer's previous position.
+  let windowHeight=innerHeight
+  window.addEventListener('resize',()=>{
+    fitCountdown(windowHeight)
+    windowHeight=innerHeight
+  })
   function setWarning(minutes: number) {
     const message = minutes ? copy().warning(minutes) : ''
     if (warning.textContent !== message) warning.textContent = message
@@ -214,7 +230,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     exam.deadline += 5 * 60 * 1000
     persist()
     checkTime()
-    heading.focus()
+    focusHeading()
   })
   function checkTime() {
     if (!exam || exam.ended) return false
@@ -226,8 +242,49 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     setWarning(due)
     return true
   }
-  function optionLabel(item: TheoryItem,index: number) {
-    return (index+1) + '. ' + copy().kinds[item.question.kind] + ' · ' + (item.answer === undefined ? copy().unanswered : copy().answered)
+  function questionStatus(item:TheoryItem,index:number,marked=false) {
+    const text=copy(),kind=text.kinds[item.question.kind]
+    const answer=item.answer===undefined ? text.unanswered : text.answered
+    // Keep both states visible at the start of a narrow native picker.
+    const parts=marked ? [text.marked,answer,kind] : [kind,answer]
+    return (index+1)+'. '+parts.join(' · ')
+  }
+  function optionLabel(item:TheoryItem,index:number) {
+    return questionStatus(item,index,exam?.marked?.includes(index))
+  }
+  function updateMarks(attempt:TheoryExam) {
+    const {index,items}=attempt
+    mark.checked = attempt.marked?.includes(index) ?? false
+    counter.textContent = copy().kinds[items[index].question.kind]+' · '+(index+1)+'/'+items.length+(mark.checked ? ' · '+copy().marked : '')
+    nextMark.hidden = nextMarked(attempt)===undefined
+  }
+  mark.addEventListener('change',()=>{
+    if(!exam || !checkTime()) return
+    mark.focus({preventScroll:true})
+    markCurrentQuestion(exam,mark.checked)
+    jump.options[exam.index].text=optionLabel(exam.items[exam.index],exam.index)
+    updateMarks(exam)
+    persist()
+  })
+  nextMark.onclick=()=>{
+    if(!exam) return
+    const index=nextMarked(exam)
+    if(index!==undefined) move(index)
+  }
+  function showMarked(attempt:TheoryExam) {
+    const marked=attempt.marked ?? []
+    markedList.hidden=!marked.length
+    markedList.open=marked.length>0 && marked.length<=5
+    markedList.querySelector('summary')!.textContent=copy().markedList+' ('+marked.length+')'
+    markedList.querySelector('ul')!.replaceChildren(...marked.map(index=>{
+      const row=document.createElement('li'),link=document.createElement('button')
+      link.type='button'
+      link.className='secondary'
+      link.textContent=questionStatus(attempt.items[index],index)
+      link.onclick=()=>move(index)
+      row.append(link)
+      return row
+    }))
   }
   const nextOpen = button('te-next-open')
   function updateShortcut(attempt:TheoryExam) {
@@ -245,7 +302,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     const {items,index} = exam, item = items[index]
     confirm.hidden = true
     counter.hidden = questions.hidden = false
-    counter.textContent = copy().kinds[item.question.kind] + ' · ' + (index+1) + '/' + items.length
+    heading.setAttribute('aria-describedby','te-counter')
     const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
     heading.lang = contentLanguage
     heading.textContent = question.prompt
@@ -254,9 +311,9 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     button('te-prev').disabled = index === 0
     button('te-next').hidden = index === items.length-1
     updateShortcut(exam)
+    updateMarks(exam)
     showMedia(question,contentLanguage)
-    heading.focus()
-    heading.scrollIntoView({block:'nearest',behavior:'instant'})
+    focusHeading()
   }
   function enterAttempt() {
     if (!exam) return
@@ -301,7 +358,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     questions.hidden = confirm.hidden = result.hidden = review.hidden = counter.hidden = clock.hidden = true
     heading.lang = language()
     heading.textContent = copy().title
-    heading.focus()
+    focusHeading()
     if (exam?.ended) {
       showResult(exam)
       if (resumePosition !== undefined) {
@@ -316,9 +373,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   button('te-again').addEventListener('click',start)
   options.addEventListener('change',event=>{
     if (!exam || !checkTime()) return
-    const answer = Number((event.target as HTMLInputElement).value)
+    const radio = event.target as HTMLInputElement
+    const answer = Number(radio.value)
     const item = exam.items[exam.index]
     if (!item.order.includes(answer)) return
+    // WebKit can leave focus on the body after a pointer selection. The
+    // countdown needs the active label to keep the selected answer visible.
+    radio.focus({preventScroll:true})
     item.answer = answer
     jump.options[exam.index].text = optionLabel(item,exam.index)
     persist()
@@ -336,9 +397,11 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     confirm.hidden = false
     heading.lang = language()
     heading.textContent = copy().confirm
+    heading.removeAttribute('aria-describedby')
     const progress = examProgress(exam.items)
     const missing = progress.reduce((total,row)=>total+row.remaining.length,0)
     el('te-count').textContent = copy().confirmCount(missing,exam.items.length)
+    showMarked(exam)
     el('te-sections').replaceChildren(...progress.map(({kind,count,remaining})=>{
       const row = document.createElement('li'), summary = document.createElement('span')
       const title = document.createElement('strong')
@@ -355,11 +418,12 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       }
       return row
     }))
-    heading.focus()
+    focusHeading()
   })
   button('te-back').addEventListener('click',showQuestion)
   button('te-submit').addEventListener('click',()=>{ if(checkTime()) finish(false) })
   function hidePanel() {
+    heading.removeAttribute('aria-describedby')
     review.hidden = true
     showMedia()
     el('theory-form').before(el('theory-media'))
