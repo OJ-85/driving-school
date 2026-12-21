@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest'
 import {smokeBatch,smokeOptions} from './smoke-options.mjs'
+import {browserChecks} from './verify-browsers.mjs'
 
 const files=['tests/browser-pedestrian-guide.mjs','tests/browser-issue-report.js?language=sv']
 const configured={executablePath:'custom-chromium.exe',fallbackToEdge:true}
@@ -55,4 +56,28 @@ it('rejects typos and competing browser flags before opening a preview',()=>{
   for(const flags of [['--browser='],['--browser=safari'],['--browser=edge','--browser=chrome'],['--browser','chrome'],['--unknown']]) {
     expect(()=>smokeOptions(flags)).toThrow('--browser=edge')
   }
+})
+
+it.each(['edge','chrome','chromium','firefox','webkit'])('uses %s for startup, offline and smoke with the selected files',engine=>{
+  const flag='--browser='+engine
+  const [startup,offline,preview]=browserChecks([files[0],flag,files[1]],true)
+  expect(startup).toEqual(['--import','tsx','scripts/verify-local.ts','--startup',flag])
+  expect(offline).toEqual(['--import','tsx','scripts/verify-local.ts','--release',flag])
+  expect(preview).toEqual(['scripts/browser-smoke.mjs',flag,...files])
+})
+
+it('resolves one default browser and passes the shard only to the preview',()=>{
+  for(const useEdge of [true,false]){
+    const commands=browserChecks(['--shard=2/3'],useEdge)
+    for(const command of commands)expect(command).toContain(useEdge?'--browser=edge':'--browser=chromium')
+    expect(commands.filter(command=>command.includes('--shard=2/3'))).toEqual([commands[2]])
+  }
+  const requested=smokeOptions(['--browser=chromium'],{executablePath:'',fallbackToEdge:true})
+  expect(requested.launch?.channel).toBeUndefined()
+  expect(requested.label).toBe('chromium')
+})
+
+it('rejects contradictory arguments before running the first ZIP check',()=>{
+  expect(()=>browserChecks(['--browser=webkit','--browser=chrome'])).toThrow('--browser')
+  expect(()=>browserChecks(['--shard=1/2',...files])).toThrow('--shard')
 })

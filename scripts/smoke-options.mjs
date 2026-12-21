@@ -32,7 +32,7 @@ export function smokeOptions(args, {
     const channel=engine==='edge'?'msedge':'chrome'
     return {engine,requested,batch,label:engine==='edge'?'Edge':'Chrome',launch:{channel,args:['--enable-gpu']}}
   }
-  const useEdge=!executablePath && fallbackToEdge
+  const useEdge=!flags.length && !executablePath && fallbackToEdge
   return {engine,requested,batch,label:useEdge?'Edge':'chromium',launch:{
     executablePath,channel:useEdge?'msedge':undefined,
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],

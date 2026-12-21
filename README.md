@@ -805,7 +805,9 @@ Tarkista valmis ZIP-paketti samalla koneella.
 npm run test:release
 ```
 
-Komento valitsee nykyistä `dist/`-käännöstä vastaavan ZIP-tiedoston, tarkistaa sen tiivisteen ja palvelee sisältöä paikallisesti polussa `/driving-school/`. Kun selain on ladannut offline-paketin, testi sammuttaa palvelimen ja katkaisee testiselaimen verkkoyhteyden. Se avaa opettajan sivun, lähtee ajamaan, päättää ajon ja avaa palautteen ja uusinnan. Jos muutat käännöstä, aja ensin `npm run release:local` uudelleen.
+Komento valitsee nykyistä `dist/`-käännöstä vastaavan ZIP-tiedoston, tarkistaa sen tiivisteen ja palvelee sisältöä paikallisesti polussa `/driving-school/`. Kun selain on ladannut offline-paketin, testi sammuttaa palvelimen. Se avaa opettajan sivun, lähtee ajamaan ja avaa palautteen sekä uusinnan. Sivun uudelleenlatauksen jälkeen testi avaa saman ajon historiasta, vertaa tallenteen pituutta ja tarkistaa, että toisto etenee. Onnistuneesta ajosta syntyy `output/offline-*.json`, joka sisältää selainversion, paketin tiivisteen, testitavan ja tallenteen pituuden simulaatioaskelina. Jos muutat käännöstä, aja ensin `npm run release:local` uudelleen.
+
+Playwright katkaisee testiselaimen verkkoyhteyden. Windowsin WebKitissä tämä asetus estää myös välimuistista avattavan sivun latauksen. Siinä testi estää muiden palvelimien HTTP- ja HTTPS-pyynnöt, pitää pelin palvelimen suljettuna ja tarkistaa jokaisen sivulatauksen vastauksen tulleen palvelutyöntekijältä. Raportissa näkyy silloin `offlineEmulation: false`.
 
 Windowsissa testi käyttää asennettua Edgeä. Muissa järjestelmissä asenna testiselain kerran komennolla `npx playwright install chromium`. Voit valita oman Chrome- tai Chromium-asennuksesi asettamalla ympäristömuuttujan `PLAYWRIGHT_CHROMIUM` arvoksi selaimen ohjelmatiedoston polun.
 
@@ -817,7 +819,7 @@ Aja `npm run release:local` ja sen jälkeen `npm run test:startup`. Paikallinen 
 
 Testi avaa tyhjän selainprofiilin jokaista mittausta varten. Ruotsin ja englannin mittauksissa kielivalinta on tallennettu etukäteen. Ensimmäisellä oppitunnilla mittaus päättyy, kun ovi sulkeutuu. Risteysharjoituksessa se päättyy, kun nopeus nousee nollasta. Jokaisen kuuden käynnistyksen on kestettävä alle 15 sekuntia ja siirrettävä enintään 10 000 000 tavua. Onnistuneen ajon tulokset, selainversio ja paketin SHA-256-tiiviste tallentuvat tiedostoon `output/startup-*.json`.
 
-Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Voit valita selaimen esimerkiksi komennolla `npm run test:startup -- --browser=chrome`. Vaihtoehdot ovat `chrome`, `edge`, `firefox` ja `webkit`. Asenna kaksi viimeistä tarvittaessa komennolla `npx playwright install firefox webkit`. Varsinaisen Safarin yhteensopivuus tarkistetaan erikseen macOS:ssä.
+Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Voit valita selaimen esimerkiksi komennolla `npm run test:startup -- --browser=chrome` tai `npm run test:release -- --browser=firefox`. Vaihtoehdot ovat `chromium`, `chrome`, `edge`, `firefox` ja `webkit`. Asenna kaksi viimeistä tarvittaessa komennolla `npx playwright install firefox webkit`. Varsinaisen Safarin yhteensopivuus tarkistetaan erikseen macOS:ssä.
 
 ### Staattinen julkaisu GitHub Pagesiin
 
@@ -843,6 +845,13 @@ npm run verify:local
 ```
 
 Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion sekä tarkistaa ZIP-paketin käynnistymisen ja offline-käytön. Lopuksi se ajaa selaintestien oletussarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
+
+Valinta `--browser` koskee sekä ZIP-paketin mittauksia ja offline-testiä että lopun selaintestejä. Voit tarkistaa saman käännöksen toisessa selaimessa ilman uutta rakennusta komennolla `npm run verify:browsers`. Esimerkiksi seuraavat komennot tarkistavat koko käynnistymisen ja offline-käytön ensin Edgessä ja sitten Firefoxissa. Tiedostonimi rajaa vain viimeisen vaiheen selaintestejä.
+
+```sh
+npm run verify:local -- --browser=edge tests/browser-flow.js
+npm run verify:browsers -- --browser=firefox tests/browser-flow.js
+```
 
 Valinnaisen synkronoinnin ja harjoitustilastojen selaintestit voi ajaa erikseen. Komento rakentaa väliaikaisen version, luo koekäyttäjät koneen muistissa toimivaan SQLite-tietokantaan ja sulkee paikallisen palvelimen ajon jälkeen. Komento jättää `dist`-hakemiston, julkaisupaketin ja oman synkronointitilin rauhaan. Palvelinta ei tarvitse käynnistää itse.
 
@@ -922,7 +931,7 @@ npm run test:smoke -- --browser=edge tests/browser-crosswalk-near-miss.js tests/
 npm run test:smoke -- --browser=chrome tests/browser-crosswalk-near-miss.js tests/browser-seasonal-crossings.js
 ```
 
-Valitse asennetun selaimen komento. Nämä valinnat pyytävät selainta käyttämään grafiikkasuoritinta. Tarkista tulosteen `Renderer`-riviltä, mitä selain käyttää. Esimerkiksi SwiftShader tarkoittaa ohjelmistopiirtoa. Jos valittu selain puuttuu, asenna se tai valitse toinen selain. Samat valinnat toimivat paikallisen tarkistuksen viimeisessä vaiheessa, esimerkiksi `npm run verify:local -- --browser=edge tests/browser-pedestrian-guide.mjs`.
+Valitse asennetun selaimen komento. Nämä valinnat pyytävät selainta käyttämään grafiikkasuoritinta. Tarkista tulosteen `Renderer`-riviltä, mitä selain käyttää. Esimerkiksi SwiftShader tarkoittaa ohjelmistopiirtoa. Jos valittu selain puuttuu, asenna se tai valitse toinen selain. Sama valinta koskee paikallisen tarkistuksen kaikkia selainvaiheita, esimerkiksi `npm run verify:local -- --browser=edge tests/browser-pedestrian-guide.mjs`.
 
 Oletusvalinta `chromium` käyttää ohjelmistopiirtoa. Windowsissa se käyttää ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
 
