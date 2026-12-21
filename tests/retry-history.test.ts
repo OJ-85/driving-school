@@ -13,6 +13,7 @@ import {reconstruct,retryBeforeEvent} from '../src/sim/replay'
 import {ReplayFrames} from '../src/sim/replay-frames'
 import {HZ} from '../src/sim/vehicle'
 import {freeRoute,torikatu} from './free-route'
+import {retryGrades} from './retry-grades'
 
 beforeAll(prepareCollisions)
 
@@ -93,6 +94,51 @@ it('counts repeating the STOP mistake, using the new event and its translated ti
   expect(snapshot.observations[0].titles?.en).toContain('Stop line')
   expect(snapshot.recent?.map(r=>r.faults)).toEqual([1,4])
   expect(snapshot.grades).toContainEqual([2,2])
+})
+
+it.each(['none','mirror','both'] as const)('grades the part driven after the STOP mistake with %s checks',async checks=>{
+  const {original,report,replay}=await retryGrades(checks)
+  expect(validSharedDrive({report,replay})).toBe(true)
+  expect(report.retryFromTick).toBe(1897)
+  const stored=JSON.stringify(report)
+  const saved=JSON.parse(stored) as typeof report
+  const [stop,turn]=saved.assessment.events
+  expect(saved.assessment.weakest).toMatchObject({grade:2,practiceId:'koivula-stop',worst:{tick:1743}})
+  const trend=progressByArea([saved,original]).weakest
+  const summary=summarizeProgress([saved,original],123)!
+  const grades=checks==='both' ? [2] : [2,3]
+  expect(trend.samples.map(s=>s.grade)).toEqual(grades)
+  expect(summary.grades[2]).toEqual(grades)
+  expect(summary.recent![0].faults).toBe(checks==='both'?0:checks==='mirror'?1:2)
+  expect(summary.observations.some(note=>note.title===stop.title)).toBe(false)
+  if(checks==='both'){
+    expect(turn).toBeUndefined()
+    expect(trend.practiceReport).toBe(original)
+    expect(progressByArea([saved]).weakest).toBeUndefined()
+  }else{
+    expect(turn.tick).toBe(2137)
+    expect(turn.title).toMatch(checks==='mirror' ? /katve/ : /sivupeili/)
+    expect(trend.practiceEvent).toBe(turn)
+    expect(trend.practiceId).toBe('koivula-cycle-turn')
+    expect(trend.practiceReport).toBe(saved)
+    expect(trend.average).toBe(2.5)
+    expect(summary.observations[0].title).toBe(turn.title)
+    const older=structuredClone(saved)
+    delete older.assessment.events[1].practiceId
+    expect(progressByArea([older]).trends[2].practiceId).toBeUndefined()
+  }
+  expect(JSON.stringify(saved)).toBe(stored)
+})
+
+it('uses the worst fresh finding even when a milder one came first',async()=>{
+  const {report}=await retryGrades()
+  const [stop,turn]=report.assessment.events
+  const note={...turn,tick:report.retryFromTick!+1,severity:'huomio' as const,practiceId:'earlier'}
+  report.assessment.events=[stop,note,turn]
+  const trend=progressByArea([report]).weakest
+  expect(trend.samples.map(sample=>sample.grade)).toEqual([3])
+  expect(trend.practiceEvent).toBe(turn)
+  expect(trend.practiceId).toBe(turn.practiceId)
 })
 
 it('uses an inclusive checkpoint and keeps tied mistakes made after taking control',()=>{

@@ -1,4 +1,4 @@
-import { areas, assess, eventsFor, type Grade, type RatedEvent } from './assessment'
+import { areas, assess, eventsFor, severityGrades, worstFinding, type Grade, type RatedEvent } from './assessment'
 import { hasAdjustableTraffic, supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { JunctionTraffic } from '../sim/junction-flow'
 import type { AssistSettings } from '../sim/driver-assists'
@@ -40,7 +40,7 @@ export function newReportId() {
 export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number, retryFromTick = -1): DriveReport {
   if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
   const id = newReportId()
-  const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+  const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s, 'fi', retryFromTick) }
   if (retryFromTick >= 0) report.retryFromTick = retryFromTick
   if (s.world === 'street' && hasAdjustableTraffic(scenarioId)) report.junctionTraffic = s.flow?.density ?? 'scripted'
   if (report.assessment.events.length) {
@@ -66,6 +66,15 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
 export function attemptEvents(report: Pick<DriveReport,'retryFromTick'|'assessment'>) {
   const start = report.retryFromTick ?? 0
   return start > 0 ? report.assessment.events.filter(event => event.tick > start) : report.assessment.events
+}
+
+/** Leave the saved drive intact. Only replace a grade based on a carried-over finding. */
+export function attemptScore(row: DriveReport['assessment']['scores'][number], events: readonly RatedEvent[], start = 0) {
+  if (start <= 0 || !row.worst || row.worst.tick > start) return row
+  const worst = worstFinding(events.filter(event => event.area === row.area && event.tick > start))
+  const practiceId = worst?.practiceId ?? (worst && worst.title === row.worst.title && worst.severity === row.worst.severity
+    ? row.practiceId : undefined)
+  return { area: row.area, grade: worst ? severityGrades[worst.severity] : null, worst, practiceId }
 }
 
 export interface SavedReplay extends Omit<Recording,'inputs'> {
@@ -103,13 +112,9 @@ export function progressByArea(reports: readonly DriveReport[]) {
     for (const report of ordered) {
       const row = report.assessment.scores.find(item => item.area === area)
       if (!row?.grade) continue
-      if (row.worst && report.retryFromTick && row.worst.tick <= report.retryFromTick) {
-        // A tie can still provide fresh evidence for the saved grade.
-        const repeated = attemptEvents(report).find(event => event.area === area && event.severity === row.worst!.severity)
-        if (!repeated) continue
-        samples.push({report, grade:row.grade, event:repeated,
-          practiceId:repeated.practiceId ?? (repeated.title===row.worst.title ? row.practiceId : undefined)})
-      } else samples.push({ report, grade: row.grade, practiceId: row.practiceId, event: row.worst })
+      const score = attemptScore(row, report.assessment.events, report.retryFromTick)
+      if (!score.grade) continue
+      samples.push({ report, grade: score.grade, practiceId: score.practiceId, event: score.worst })
       if (samples.length === 5) break
     }
     const average = samples.length ? samples.reduce((sum, item) => sum + item.grade, 0) / samples.length : null

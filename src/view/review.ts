@@ -243,7 +243,7 @@ const worldVerdicts: { [W in World]?: Verdict<W> } = {
 }
 
 export function feedback(final: Session, seek?: (tick: number, eventIndex?: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
-  const reportIn = (lang:LessonLanguage) => savedReport ? translateSavedAssessment(savedReport,final,lang) : assess(final,lang)
+  const reportIn = (lang:LessonLanguage) => savedReport ? translateSavedAssessment(savedReport,final,lang) : assess(final,lang,retry?.fromTick)
   const report = reportIn(language)
   const copy = assessmentText[language]
   const city = cityReview[language]
@@ -262,7 +262,7 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
   list.hidden = true
   source.removeAttribute('hreflang')
   source.hidden = final.world === 'course'
-  showAssessment(report, !!seek, language, recording?.scenarioId)
+  const improvement = showAssessment(report, !!seek, language, recording?.scenarioId, start)
   showStoppingComparison(final.world === 'course' && final.outcome === 'finished' ? final.braking : null,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
   for (const [index,entry] of report.events.entries()) {
@@ -352,7 +352,7 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
       final.outcome==='timeout' && practice ? practice.timeout : practice?.finished ?? copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
     el('feedback-tip').textContent = final.cyclist?.entry ? unsignedCycleText[language].priority+' '+unsignedCycleText[language].tip :
-      practice ? freeCue(final,language) : report.weakest?.worst?.tip ?? (final.arrived ? copy.arrived+' · '+copy.places[final.destination] : copy.review)
+      practice ? freeCue(final,language) : improvement?.tip ?? (final.arrived ? copy.arrived+' · '+copy.places[final.destination] : copy.review)
     source.hidden = !practice
     if (exercise) trafficActSource('Tieliikennelaki 729/2018, '+exercise.section,language)
     return
@@ -885,7 +885,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const end = frames[frames.length - 1]
       const guideChecks=replayGuide.open(frames,language,record.inputs,exampleCar)
       recording = record
-      assessment = savedReport ?? assess(end)
+      assessment = savedReport ?? assess(end, 'fi', retry?.fromTick)
       const copy = assessmentText[language]
       const toolbar = el('replay-tools')
       toolbar.lang = language

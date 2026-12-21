@@ -300,6 +300,8 @@ Voit käydä **Asetuksissa** ennen kuin jatkat ajoa. Taukonäkymässä säilyvä
 
 Ajohistoriassa **Uusi yritys** kertoo, mistä ajankohdasta jatkoit ja montako uutta tapahtumaa ajoon tuli. **Aiemmasta ajosta** merkitsee tapahtumia, jotka näet edelleen uusinnassa. Opettajan yhteenvedossa ne eivät lisää tapahtumamäärää tai toistuvien virheiden määrää. Ennen tämän tiedon tallentamista tehdyt ajot näkyvät entiseen tapaan.
 
+Jos osa-alueen vakavin virhe tapahtui jo ennen kuin jatkoit ajoa, näet palautteessa erikseen **Koko ajo** ja **Uusi yritys**. Esimerkiksi pysähtymättä jääminen voi antaa koko ajosta arvosanan 2. Jos uudella osuudella jää katve tarkistamatta, Edistyminen ja opettajan yhteenveto saavat tästä osa-alueesta uuden arvosanan 3. Harjoitusvinkki kohdistuu katveen tarkistamiseen. Jos samalla osa-alueella ei tullut uusia virheitä, sille ei lisätä uutta arvosanaa.
+
 Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä uuden yrityksen alku** palauttaa aikajanan tähän kohtaan. Jos ajossa tuli uusia tapahtumia, **Näytä ensimmäinen uusi tapahtuma** vie niistä ensimmäiseen. Voit edelleen valita myös aiemman osuuden tapahtumia.
 
 Kun jatkat ajoa kesken harjoituksen, opettaja reagoi vain jatkokohdan jälkeen syntyneisiin tapahtumiin. Tunnin aloitusohjeen kuulet, kun aloitat alusta.

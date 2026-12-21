@@ -290,6 +290,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #saved-grades>div{align-items:flex-start;border-top:1px solid #d7dfd4;padding:.45rem 0;gap:.65rem}
 #saved-grades dt,#saved-grades dd{flex:1}
 #saved-grades dd{font-size:.88rem;color:#42594b}
+.retry-grade{display:block;margin-top:.25rem;font-weight:600;color:#214c3f}
 #saved-events{list-style:none;padding:0}
 #saved-events li{margin:.75rem 0}
 #saved-events button{min-height:2rem;padding:.3rem .6rem;text-align:left}
