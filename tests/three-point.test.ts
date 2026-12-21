@@ -1,4 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
+import {keyboardSteer} from '../src/controls/steering'
+import type {Action} from '../src/controls/bindings'
 import {courseFile,drills,readCourseScenarios,threePointTrack} from '../src/content/course-scenarios'
 import {lessonExtras} from '../src/content/lesson-extras'
 import {threePointText} from '../src/content/three-point-text'
@@ -11,6 +13,7 @@ import {threePointGuide,type TurnLeg} from '../src/sim/three-point'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {debugNetwork} from '../src/view/debug-network'
 import {handlingReplay} from '../src/view/handling-review'
+import {threePointGuidance} from '../src/view/handling-cues'
 import {manoeuvreGuide} from '../src/view/manoeuvre-guide'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {checkFinding,replayDrive} from './rule-pair'
@@ -20,6 +23,43 @@ const task=drills.threePoint
 const languages=['fi','sv','en'] as const
 const anticipation='Liikennetilanteiden ennakointi ja hallinta'
 const section='Harjoitusradan tavoite'
+
+// Use only the controls shown in the caption, including the observations and
+// accelerator. Let previous commands run until the new command reaches the driver.
+it.each(languages)('guides all three moves in %s with delayed keys and direct controls',language=>{
+  const checks=['mirror-left','mirror-right','shoulder-left','shoulder-right'] as const
+  for(const pedal of [true,1,.5])for(const interval of [1,6,12])for(const delay of [0,6,12,18,24,30]){
+    const analog=typeof pedal==='number'
+    let s=startPractice('threePoint')
+    const pending:string[]=[],stops:string[]=[]
+    let cue='',last='',steer=0
+    while(s.outcome==='driving' && s.tick<2400){
+      if(s.tick%interval===0)cue=threePointGuidance(s,language,(name,locale)=>{
+        if(locale!==language)throw Error('Incorrect key language')
+        return name
+      }).action
+      pending.push(cue)
+      const current=pending.length>delay ? pending.shift()! : ''
+      const on=(name:Action)=>current.includes('('+name+')')
+      const press=(name:Action)=>on(name) && !last.includes('('+name+')')
+      const direction=on('steerLeft') ? -1 : on('steerRight') ? 1 : 0
+      steer=analog ? direction : keyboardSteer(steer,direction,s.speed)
+      const previous=s.turn!.leg
+      s=stepPractice(s,{...neutral,check:checks.find(on),signal:press('signalLeft')?'left':undefined,
+        selectGear:press('drive')?'D':press('reverse')?'R':undefined,
+        brake:on('brake'),gas:on('gas') && pedal,steer,analog:analog||undefined})
+      if(s.turn!.leg!==previous || s.outcome==='finished'){
+        expect(Math.abs(s.speed)).toBe(0)
+        stops.push(s.gear)
+      }
+      last=current
+    }
+    expect(s.outcome,JSON.stringify({pedal,interval,delay,last})).toBe('finished')
+    expect(stops).toEqual(['D','R','D'])
+    expect(s.turn!.events).toEqual([])
+    expect(s.eventTick).toBeNull()
+  }
+},15000)
 
 // Respond to the same steering and brake prompts as the player. A changed
 // input must travel through the gearbox and the vehicle model before grading.
