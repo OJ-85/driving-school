@@ -2,7 +2,7 @@ import {attentionGuideText} from '../content/attention-guide-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {peltotieText} from '../content/peltotie-text'
 import {attentionPhase} from '../sim/distraction'
-import {inRestArea,overlapsLeadLane,overtaking,passBody,passDistances,type OvertakingState} from '../sim/overtaking'
+import {crossesRestEdge,inRestArea,overlapsLeadLane,overtaking,passBody,passDistances,type OvertakingState} from '../sim/overtaking'
 import type {Session} from '../sim/replay'
 import {HZ,type Input} from '../sim/vehicle'
 import {brakePressed} from './replay-brake'
@@ -50,6 +50,9 @@ export function attentionGuide(end:OvertakingState,frames:readonly Session[],lan
     if(d?.kind==='fatigue') {
       const inside=inRestArea(frame)
       lines.push(inside ? text.bay : text.outside,text.gear+' · '+frame.gear)
+      const previous=frames[tick-1]
+      if(previous?.world==='overtaking' && crossesRestEdge(previous.x,frame))
+        lines.push(previous.signal==='right' ? text.signalled : text.unsignalled)
       return frame.outcome==='finished' ? copy.parked : inside ? text.park : text.pullOver
     }
     lines.push(text.lead+' · '+Math.round(frame.lead.speed*3.6)+'\u00a0km/h')

@@ -2,7 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { peltotieText } from '../content/peltotie-text'
 import { ruralReview } from '../content/rural-feedback'
 import { secondCarText } from '../content/second-car-text'
-import { overtaking, secondCarId, type OvertakingState } from '../sim/overtaking'
+import { crossesRestEdge, overtaking, secondCarId, type OvertakingState } from '../sim/overtaking'
 import type { Session } from '../sim/replay'
 import { HZ, type Input } from '../sim/vehicle'
 import { startedBraking } from './replay-brake'
@@ -87,6 +87,7 @@ export function peltotieMoments(end:OvertakingState,frames:readonly Session[],la
     const before=frames[i-1],frame=frames[i]
     if (before.world!=='overtaking' || frame.world!=='overtaking' || frame.tick===before.tick) continue
     if (frame.signal!==before.signal) add(frame.tick,'signal-'+frame.tick,turnLabels[language].signal[frame.signal])
+    if (d?.kind==='fatigue' && crossesRestEdge(before.x,frame)) add(frame.tick,'rest-edge-'+frame.tick,copy.edge)
     // Cars that leave the map behind the driver drop out of the traffic array.
     const ahead=frame.oncoming.filter(a=>a.z<frame.z).length
     if (ahead < before.oncoming.filter(a=>a.z<before.z).length) {

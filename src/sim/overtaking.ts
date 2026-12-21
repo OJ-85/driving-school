@@ -84,9 +84,14 @@ export function overlapsLeadLane(x:number,halfX:number) {
   return Math.abs(x-overtaking.spawn.x)<halfX+0.9
 }
 
-function besideRestArea(z:number,halfZ:number) {
+export function besideRestArea(z:number,halfZ:number) {
   const bay=overtaking.map.restArea
   return z+halfZ<=bay.southZ && z-halfZ>=bay.northZ
+}
+
+export function crossesRestEdge(previousX:number,car:Pick<Vehicle,'x'|'z'|'heading'>,body=passBody(car.heading)) {
+  const {roadHalfWidth}=overtaking.map
+  return previousX<=roadHalfWidth && car.x>roadHalfWidth && besideRestArea(car.z,body.halfZ)
 }
 
 export function inRestArea(car:Pick<Vehicle,'x'|'z'|'heading'>,body=passBody(car.heading)) {
@@ -175,7 +180,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   if (overLimitTicks>=HZ) record('speed')
   const besideBay = bay && besideRestArea(car.z,halfZ)
   const insideBay = bay && inRestArea(car,body)
-  if (besideBay && prev.x <= map.roadHalfWidth && car.x > map.roadHalfWidth && prev.signal!=='right') record('restSignal')
+  if (bay && crossesRestEdge(prev.x,car,body) && prev.signal!=='right') record('restSignal')
   if (insideBay && distraction && distraction.enteredAt === null) distraction = {...distraction,enteredAt:tick}
   let outcome:OvertakingState['outcome']='driving'
   if (roadUserContact(car,laneX,lead.z,'car',2) || oncoming.some(a=>roadUserContact(car,-laneX,a.z,'car',2,Math.PI))) {

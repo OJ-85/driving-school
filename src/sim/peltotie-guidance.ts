@@ -1,4 +1,4 @@
-import {meetingBrakeSeconds,overtaking,passBody,passDistances,passWindow,recentPassCheck,type OvertakingState} from './overtaking'
+import {besideRestArea,inRestArea,meetingBrakeSeconds,overtaking,passBody,passDistances,passWindow,recentPassCheck,type OvertakingState} from './overtaking'
 import {HZ,wheelbase} from './vehicle'
 
 const {map,triggers}=overtaking
@@ -65,17 +65,49 @@ export function passPreparation(s:OvertakingState) {
 }
 
 export function passSteering(s:OvertakingState,left:boolean,direct:boolean) {
-  // Aim for a lateral speed in m/s. Ease off before the lane centre and
-  // allow for the remaining turn as the stick or keyboard returns to zero.
   // Leave a little more room by the centre line for corrections after the return.
-  const sideways=s.heading*s.speed
   const droppingBack=s.signal==='right' && s.z>s.lead.z
   const centre=overtaking.spawn.x+(direct || droppingBack ? .14 : 0)
-  const error=centre*(left ? -1 : 1)-s.x
-  const desired=Math.max(-2.5,Math.min(2.5,direct ? 1.16*(error-.06*sideways) : error-.2*sideways))
+  return steerTowards(s,centre*(left ? -1 : 1),direct)
+}
+
+function steerTowards(s:OvertakingState,target:number,direct:boolean,maxLateral=2.5) {
+  // Aim for a lateral speed in m/s. Ease off before the lane centre and
+  // allow for the remaining turn as the stick or keyboard returns to zero.
+  const sideways=s.heading*s.speed
+  const error=target-s.x
+  const desired=Math.max(-maxLateral,Math.min(maxLateral,direct ? 1.16*(error-.06*sideways) : error-.2*sideways))
   const predicted=sideways+(direct ? .18 : .42)*s.speed**2*Math.tan(s.steering)/wheelbase
   const band=direct ? .49 : .43
   return predicted>desired+band ? -1 : predicted<desired-band ? 1 : 0
+}
+
+export function restMotion(s:OvertakingState,direct:boolean) {
+  const {restArea,roadHalfWidth}=map
+  const body=passBody(s.heading)
+  const inside=inRestArea(s,body)
+  const available=s.z-body.halfZ-restArea.northZ
+  const before=s.z+body.halfZ-restArea.southZ
+  const committed=s.x>roadHalfWidth
+  const signal=!committed && (s.signal!=='right' || s.hazardsSince!=null)
+  // Allow for the lateral move, pedal response and a stop short of the far edge.
+  const stop=s.speed*.5+s.speed**2/(2*7.2)
+  // Reserve time to react before the first steering input. Once the turn
+  // starts, only budget for the remaining lateral distance to the edge.
+  const turning=s.steering>0 || s.heading>0
+  const remaining=Math.max(0,roadHalfWidth-s.x)/(roadHalfWidth-overtaking.spawn.x)
+  const shift=turning ? Math.max(10,s.speed*2)*remaining : Math.max(14,s.speed*3.5)
+  const missed=(!committed && available<stop+shift) || (!inside && available<2 && !s.speed)
+  const enter=!signal && !missed && besideRestArea(s.z,body.halfZ)
+  const centre=roadHalfWidth+restArea.width/2
+  // Start braking near the middle of the bay. Keep braking as the car
+  // straightens, even if a small correction changes its heading again.
+  const stopping=inside && (s.x>=centre-.5 || Math.abs(s.heading)<.09 || s.brake>.05 || s.speed<5)
+  // When setting off again, build forward speed before asking for a turn.
+  const steer=steerTowards(s,stopping ? s.x : enter ? centre : overtaking.spawn.x,direct,Math.min(2.5,s.speed*.38))
+  const action=inside && s.speed===0 ? 'park' : stopping || (committed && available<stop+2) ? 'stop' :
+    s.speed>11.5 ? 'slow' : !inside && s.speed<(enter ? 5 : 8) ? 'gas' : 'coast'
+  return {action,steer,signal,missed,before} as const
 }
 
 export function passPedal(s:OvertakingState,direct:boolean) {
