@@ -43,7 +43,7 @@ import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
 import { lessons } from '../learning/lessons'
 import { ruleDetail } from './rule-detail'
-import { reconstruct, type Recording, type Session } from '../sim/replay'
+import { reconstruct, yieldExample, type Recording, type Session } from '../sim/replay'
 import { ReplayFrames } from '../sim/replay-frames'
 import { observationLog } from '../sim/observation'
 import { cockpitGaze, visibilityText } from '../content/cockpit-language'
@@ -882,6 +882,216 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const end=playback!.last
     if (end.world==='school' || end.world==='departure' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
   })
+  function loadReplay(record: Recording, at?: number | RatedEvent, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
+    replayLanguage = language
+    // Analyse every tick once, then keep only keyframes for playback.
+    const frames = reconstruct(record)
+    const end = frames[frames.length - 1]
+    const guideChecks=replayGuide.open(frames,language,record.inputs,exampleCar)
+    recording = record
+    assessment = savedReport ?? assess(end, 'fi', retry?.fromTick)
+    const copy = assessmentText[language]
+    const toolbar = el('replay-tools')
+    toolbar.lang = language
+    toolbar.setAttribute('aria-label', copy.replayControls)
+    timeline.labels![0].textContent = copy.timeline
+    el('own-car-label').textContent = exampleCar ?? copy.ownCar
+    // Route guides snapshot the checks when grouping their own moments by tick.
+    const controls = replayControls(frames,language)
+    const hasControls = controls.length > 0
+    const gazeChecks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
+    const checks = hasControls ? gazeChecks.concat(controls).sort((a,b) => a.tick-b.tick) : gazeChecks
+    observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
+    if (end.world === 'course' && end.manual) {
+      const manualCopy = manualReview[language]
+      observations.labels![0].textContent = manualCopy.observations
+      if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:manualCopy.rollback})
+      for (const [index, frame] of frames.entries()) {
+        const prior = frames[index - 1]
+        if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue
+        if (frame.manual.shift && (frame.gear !== prior.gear || frame.manual.shift.selected !== prior.manual.shift?.selected))
+          checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.selected(frame.manual.shift.selected)})
+        if (frame.manual.shift && frame.manual.shift.engagedAt.at(-1) === frame.tick)
+          checks.push({tick:frame.tick, label:manualCopy.engaged(frame.manual.shift.selected)})
+        if (!frame.manual.shift && frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.first})
+        if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
+          label:frame.manual.running ? manualCopy.restarted : manualCopy.stall})
+        if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
+      }
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    const signedChecks=end.world==='signposted' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(signedChecks) observations.labels![0].textContent=signGuideText[language].title
+    const schoolChecks=end.world==='school' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(schoolChecks) observations.labels![0].textContent=schoolZoneText[language].observations
+    if (end.world==='narrow-street') {
+      const copy=narrowStreetText[language]
+      observations.labels![0].textContent=copy.observations
+      checks.push(...guideChecks)
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    cityChecks=end.world==='kallio' || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
+    if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
+    if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
+    if(end.world==='roundabout' && end.dual) {
+      const ring = residentialReview[language]
+      observations.labels![0].textContent=ring.laneObservations
+      checks.push(...guideChecks)
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
+    if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
+    const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language,guideChecks) : undefined
+    if (tourChecks) observations.labels![0].textContent=tourChecks.heading
+    if ('rain' in end && end.rain) {
+      const visibility=visibilityText[language]
+      observations.labels![0].textContent = visibility.wiperLog
+      let active = false
+      for (const frame of frames) {
+        if ('rain' in frame && frame.rain && active !== frame.rain.wipers) {
+          active = frame.rain.wipers
+          checks.push({tick:frame.tick,label:active ? visibility.wipersStarted : visibility.wipersOff})
+        }
+      }
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    const examChecks=end.world==='exam-road' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(examChecks) observations.labels![0].textContent=residentialExamText[language].title
+    const freeChecks=end.world==='free-drive' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(end.world==='free-drive') observations.labels![0].textContent=cyclePractice(end.scenarioId)?.text[language].title ?? freeGuideText[language].title
+    const parked=end.world==='course'?end:null
+    if(parked?.exit){
+      const copy = examRoadText[language]
+      observations.labels![0].textContent=copy.exitChecks
+      const offset=end.tick-parked.tick
+      const {openedAt,leftAt}=parked.exit
+      if(openedAt!==null) checks.push({tick:offset+openedAt,label:copy.openedDoor})
+      if(leftAt!==null) checks.push({tick:offset+leftAt,label:copy.exitMarker})
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    if(end.world==='course' && end.cabin.technical){
+      checks.push(...guideChecks)
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    const motorwayChecks=end.world==='motorway' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(motorwayChecks) observations.labels![0].textContent=ruralReview[language].checks
+    peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,guideChecks,checks,language) : undefined
+    if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
+    if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
+      const text = junctionPractice[language]
+      observations.labels![0].textContent = text.ambulanceEvents
+      const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
+      if (cleared) checks.push({tick:cleared.tick,label:text.ambulancePassed})
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if(end.world==='shared-street') {
+      observations.labels![0].textContent=sharedStreetReplayText[language].observations
+      checks.push(...guideChecks)
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    if (end.world === 'roadworks') {
+      const text=roadworksText[language]
+      observations.labels![0].textContent = text.events
+      checks.push(...guideChecks)
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if (end.world === 'railway') {
+      observations.labels![0].textContent = end.train ? railwayText[language].events : railwayReplayText[language].events
+      checks.push(...guideChecks)
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if (end.world === 'street' && end.tram) {
+      const text = junctionPractice[language]
+      observations.labels![0].textContent = text.tramEvents
+      const cleared = frames.find(frame => frame.world === 'street' && frame.tram && tramCleared(frame.tram,frame.x))
+      if (cleared) checks.push({tick:cleared.tick,label:text.tramPassed})
+      if (end.tram.arrivedAt !== null) checks.push({tick:end.tram.arrivedAt,label:text.tramStopped})
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if (end.world === 'street' && end.turner?.turnStartedAt != null) {
+      const text = junctionPractice[language]
+      observations.labels![0].textContent = text.turnEvents
+      checks.push({tick:end.turner.turnStartedAt,label:text.turnStarted})
+      const brake = frames.find(frame => startedBraking(record.inputs,frame.tick))
+      if (brake) checks.push({tick:brake.tick,label:text.brake})
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if (end.world==='cycle-turn' || end.world==='left-turn') {
+      const turn=end.world==='cycle-turn' ? cycleTurnReplayText : leftTurnReplayText
+      observations.labels![0].textContent=turn[language].observations
+      checks.push(...guideChecks)
+      checks.sort((a,b)=>a.tick-b.tick)
+    }
+    if (end.world === 'crossing' && guideChecks.length) {
+      const text=crossingPracticeText[language]
+      observations.labels![0].textContent = end.season ? text.surface :
+        crossings.scenarios[end.crossing].stoppedVan ? screenedCrossingText[language].observations : text.events
+    }
+    const nightChecks=end.world==='night-road' ? groupRoadMoments(guideChecks,checks) : undefined
+    if(nightChecks) observations.labels![0].textContent=nightGuideText[language].title
+    if (end.world === 'crossing' && end.glass) {
+      const text = demisterText[language]
+      observations.labels![0].textContent = text.events
+      let blower = false, obscured = true
+      for (const frame of frames) {
+        if (frame.world !== 'crossing' || !frame.glass) continue
+        if (frame.glass.blower !== blower) {
+          blower = frame.glass.blower
+          checks.push({tick:frame.tick,label:blower ? text.on : text.off})
+        }
+        if (viewObscured(frame.glass) !== obscured) {
+          obscured = !obscured
+          checks.push({tick:frame.tick,label:obscured ? text.misted : text.visible})
+        }
+      }
+      checks.sort((a,b) => a.tick-b.tick)
+    }
+    if (hasControls && !parked?.exit) observations.labels![0].textContent = copy.controls
+    if(end.world==='kamppi' || end.world==='kallio') observations.labels![0].textContent=copy.controls
+    entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
+    if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
+    handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))
+      ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
+    // When the drive includes dashboard controls, keep their broader accessible label.
+    if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
+    if(end.world==='crossing' && guideChecks.length) cityChecks=groupRoadMoments(guideChecks,checks)
+    const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+    const labels=grouped ?? (hasControls ? groupRoadMoments([],checks).labels : undefined)
+    const options=labels ? Array.from(labels,([tick,label])=>({tick,label})) : checks
+    observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
+    for (const {tick,label} of options) observations.add(new Option(replayTime(tick,language) + ' · ' + label,String(tick)))
+    observations.disabled = !options.length
+    prepareTimeline(frames.length - 1)
+    playback = ReplayFrames.fromFrames(record, frames)
+    pitches = pitchTrack(frames)
+    const start = retry?.fromTick, history = driveHistoryText[language]
+    retryStart.hidden = start === undefined
+    retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
+    retryStart.onclick = start === undefined ? null : () => seekTo(start)
+    const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
+      : end.world === 'crossing' || end.world === 'roundabout' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick
+      : end.world === 'departure' ? departureIncidentTick(end,start)
+      : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
+      : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined
+    const mistake = end.world === 'street' ? junctionMistakeTick(end,start) : conflict ?? end.eventTick
+    eventJump = start === undefined || end.world==='street' ? mistake : conflict ?? attemptEvents({assessment,retryFromTick:start})
+      .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)
+    const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
+    const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
+    el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
+    const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
+    const risk = riskReview[language]
+    el('rut-change').textContent = risk.rutChange
+    jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
+      start === undefined ? copy.seekError : history.seekNew
+    jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
+    selectedFinding = typeof at === 'number' ? undefined : at
+    cursor.seek(typeof at === 'number' ? at : at?.tick ?? start ?? (mistake ?? 0) - 2 * HZ)
+    driver = end.world==='course' && end.drill==='inspection'
+    return end
+  }
+
   return {
     replayGuide,
     inspectLights,
@@ -892,212 +1102,51 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       else play.focus()
     },
     open(record: Recording, at?: number | RatedEvent, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
-      replayLanguage = language
-      // Analyse every tick once, then keep only keyframes for playback.
-      const frames = reconstruct(record)
-      const end = frames[frames.length - 1]
-      const guideChecks=replayGuide.open(frames,language,record.inputs,exampleCar)
-      recording = record
-      assessment = savedReport ?? assess(end, 'fi', retry?.fromTick)
-      const copy = assessmentText[language]
-      const toolbar = el('replay-tools')
-      toolbar.lang = language
-      toolbar.setAttribute('aria-label', copy.replayControls)
-      timeline.labels![0].textContent = copy.timeline
-      el('own-car-label').textContent = exampleCar ?? copy.ownCar
-      // Route guides snapshot the checks when grouping their own moments by tick.
-      const controls = replayControls(frames,language)
-      const hasControls = controls.length > 0
-      const gazeChecks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
-      const checks = hasControls ? gazeChecks.concat(controls).sort((a,b) => a.tick-b.tick) : gazeChecks
-      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
-      if (end.world === 'course' && end.manual) {
-        const manualCopy = manualReview[language]
-        observations.labels![0].textContent = manualCopy.observations
-        if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:manualCopy.rollback})
-        for (const [index, frame] of frames.entries()) {
-          const prior = frames[index - 1]
-          if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue
-          if (frame.manual.shift && (frame.gear !== prior.gear || frame.manual.shift.selected !== prior.manual.shift?.selected))
-            checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.selected(frame.manual.shift.selected)})
-          if (frame.manual.shift && frame.manual.shift.engagedAt.at(-1) === frame.tick)
-            checks.push({tick:frame.tick, label:manualCopy.engaged(frame.manual.shift.selected)})
-          if (!frame.manual.shift && frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.first})
-          if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
-            label:frame.manual.running ? manualCopy.restarted : manualCopy.stall})
-          if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      const signedChecks=end.world==='signposted' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(signedChecks) observations.labels![0].textContent=signGuideText[language].title
-      const schoolChecks=end.world==='school' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(schoolChecks) observations.labels![0].textContent=schoolZoneText[language].observations
-      if (end.world==='narrow-street') {
-        const copy=narrowStreetText[language]
-        observations.labels![0].textContent=copy.observations
-        checks.push(...guideChecks)
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      cityChecks=end.world==='kallio' || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
-      if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
-      if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
-      if(end.world==='roundabout' && end.dual) {
-        const ring = residentialReview[language]
-        observations.labels![0].textContent=ring.laneObservations
-        checks.push(...guideChecks)
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
-      if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
-      const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language,guideChecks) : undefined
-      if (tourChecks) observations.labels![0].textContent=tourChecks.heading
-      if ('rain' in end && end.rain) {
-        const visibility=visibilityText[language]
-        observations.labels![0].textContent = visibility.wiperLog
-        let active = false
-        for (const frame of frames) {
-          if ('rain' in frame && frame.rain && active !== frame.rain.wipers) {
-            active = frame.rain.wipers
-            checks.push({tick:frame.tick,label:active ? visibility.wipersStarted : visibility.wipersOff})
+      const loadOriginal = () => loadReplay(record, at, savedReport, retry, language, exampleCar)
+      const end = loadOriginal()
+      const start = retry?.fromTick
+      const compare = el('compare-junction'), note = el('comparison-note')
+      const demo = yieldExample(record)
+      note.textContent = ''
+      compare.hidden = !demo
+      compare.onclick = null
+      if (demo) {
+        const labels = junctionPractice[language]
+        compare.textContent = labels.compare
+        // Swap only the timeline and guide. Keep the report and its retry actions intact.
+        compare.onclick = function watchExample() {
+          const title = el('title'), description = el('description')
+          cursor.pause()
+          const original = { cursor, driver, selectedFinding, rate:speed.value, title:title.textContent, description:description.textContent }
+          loadReplay(demo, 0, undefined, undefined, language, labels.exampleCar)
+          speed.value = original.rate
+          title.textContent = labels.comparison
+          description.textContent = labels.example
+          el('feedback').hidden = true
+          note.textContent = labels.comparisonHelp
+          compare.textContent = exampleCar ? labels.backToExample : labels.backToReplay
+          compare.onclick = () => {
+            loadOriginal()
+            cursor = original.cursor
+            driver = original.driver
+            selectedFinding = original.selectedFinding
+            speed.value = original.rate
+            title.textContent = original.title
+            description.textContent = original.description
+            el('feedback').hidden = false
+            note.textContent = ''
+            compare.textContent = labels.compare
+            compare.onclick = watchExample
+            update()
+            compare.focus()
+            compare.scrollIntoView({block:'nearest'})
           }
+          cursor.toggle()
+          playbackChanged()
+          compare.focus()
+          compare.scrollIntoView({block:'nearest'})
         }
-        checks.sort((a,b) => a.tick-b.tick)
       }
-      const examChecks=end.world==='exam-road' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(examChecks) observations.labels![0].textContent=residentialExamText[language].title
-      const freeChecks=end.world==='free-drive' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(end.world==='free-drive') observations.labels![0].textContent=cyclePractice(end.scenarioId)?.text[language].title ?? freeGuideText[language].title
-      const parked=end.world==='course'?end:null
-      if(parked?.exit){
-        const copy = examRoadText[language]
-        observations.labels![0].textContent=copy.exitChecks
-        const offset=end.tick-parked.tick
-        const {openedAt,leftAt}=parked.exit
-        if(openedAt!==null) checks.push({tick:offset+openedAt,label:copy.openedDoor})
-        if(leftAt!==null) checks.push({tick:offset+leftAt,label:copy.exitMarker})
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      if(end.world==='course' && end.cabin.technical){
-        checks.push(...guideChecks)
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      const motorwayChecks=end.world==='motorway' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(motorwayChecks) observations.labels![0].textContent=ruralReview[language].checks
-      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,guideChecks,checks,language) : undefined
-      if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
-      if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
-        const text = junctionPractice[language]
-        observations.labels![0].textContent = text.ambulanceEvents
-        const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
-        if (cleared) checks.push({tick:cleared.tick,label:text.ambulancePassed})
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if(end.world==='shared-street') {
-        observations.labels![0].textContent=sharedStreetReplayText[language].observations
-        checks.push(...guideChecks)
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      if (end.world === 'roadworks') {
-        const text=roadworksText[language]
-        observations.labels![0].textContent = text.events
-        checks.push(...guideChecks)
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (end.world === 'railway') {
-        observations.labels![0].textContent = end.train ? railwayText[language].events : railwayReplayText[language].events
-        checks.push(...guideChecks)
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (end.world === 'street' && end.tram) {
-        const text = junctionPractice[language]
-        observations.labels![0].textContent = text.tramEvents
-        const cleared = frames.find(frame => frame.world === 'street' && frame.tram && tramCleared(frame.tram,frame.x))
-        if (cleared) checks.push({tick:cleared.tick,label:text.tramPassed})
-        if (end.tram.arrivedAt !== null) checks.push({tick:end.tram.arrivedAt,label:text.tramStopped})
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (end.world === 'street' && end.turner?.turnStartedAt != null) {
-        const text = junctionPractice[language]
-        observations.labels![0].textContent = text.turnEvents
-        checks.push({tick:end.turner.turnStartedAt,label:text.turnStarted})
-        const brake = frames.find(frame => startedBraking(record.inputs,frame.tick))
-        if (brake) checks.push({tick:brake.tick,label:text.brake})
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (end.world==='cycle-turn' || end.world==='left-turn') {
-        const turn=end.world==='cycle-turn' ? cycleTurnReplayText : leftTurnReplayText
-        observations.labels![0].textContent=turn[language].observations
-        checks.push(...guideChecks)
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      if (end.world === 'crossing' && guideChecks.length) {
-        const text=crossingPracticeText[language]
-        observations.labels![0].textContent = end.season ? text.surface :
-          crossings.scenarios[end.crossing].stoppedVan ? screenedCrossingText[language].observations : text.events
-      }
-      const nightChecks=end.world==='night-road' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(nightChecks) observations.labels![0].textContent=nightGuideText[language].title
-      if (end.world === 'crossing' && end.glass) {
-        const text = demisterText[language]
-        observations.labels![0].textContent = text.events
-        let blower = false, obscured = true
-        for (const frame of frames) {
-          if (frame.world !== 'crossing' || !frame.glass) continue
-          if (frame.glass.blower !== blower) {
-            blower = frame.glass.blower
-            checks.push({tick:frame.tick,label:blower ? text.on : text.off})
-          }
-          if (viewObscured(frame.glass) !== obscured) {
-            obscured = !obscured
-            checks.push({tick:frame.tick,label:obscured ? text.misted : text.visible})
-          }
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (hasControls && !parked?.exit) observations.labels![0].textContent = copy.controls
-      if(end.world==='kamppi' || end.world==='kallio') observations.labels![0].textContent=copy.controls
-      entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
-      if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))
-        ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
-      // When the drive includes dashboard controls, keep their broader accessible label.
-      if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      if(end.world==='crossing' && guideChecks.length) cityChecks=groupRoadMoments(guideChecks,checks)
-      const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
-      const labels=grouped ?? (hasControls ? groupRoadMoments([],checks).labels : undefined)
-      const options=labels ? Array.from(labels,([tick,label])=>({tick,label})) : checks
-      observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
-      for (const {tick,label} of options) observations.add(new Option(replayTime(tick,language) + ' · ' + label,String(tick)))
-      observations.disabled = !options.length
-      prepareTimeline(frames.length - 1)
-      playback = ReplayFrames.fromFrames(record, frames)
-      pitches = pitchTrack(frames)
-      const start = retry?.fromTick, history = driveHistoryText[language]
-      retryStart.hidden = start === undefined
-      retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
-      retryStart.onclick = start === undefined ? null : () => seekTo(start)
-      const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
-        : end.world === 'crossing' || end.world === 'roundabout' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick
-        : end.world === 'departure' ? departureIncidentTick(end,start)
-        : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
-        : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined
-      const mistake = end.world === 'street' ? junctionMistakeTick(end,start) : conflict ?? end.eventTick
-      eventJump = start === undefined || end.world==='street' ? mistake : conflict ?? attemptEvents({assessment,retryFromTick:start})
-        .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)
-      const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
-      const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
-      el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
-      const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
-      const risk = riskReview[language]
-      el('rut-change').textContent = risk.rutChange
-      jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
-        start === undefined ? copy.seekError : history.seekNew
-      jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
-      selectedFinding = typeof at === 'number' ? undefined : at
-      cursor.seek(typeof at === 'number' ? at : at?.tick ?? start ?? (mistake ?? 0) - 2 * HZ)
-      driver = end.world==='course' && end.drill==='inspection'
       feedback(end, (tick,eventIndex) => {
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         seekTo(tick)

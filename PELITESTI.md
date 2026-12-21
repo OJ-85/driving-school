@@ -21,6 +21,7 @@ Oletusportit ovat 41900–41909. Aloita uusi kierros uusilla profiileilla tai ai
 2. Anna tehtävä *”Aja tämän risteyksen läpi niin kuin itse ajaisit. Katso sen jälkeen pelin palaute ja uusinta.”* Anna oppijan käyttää pelin omia ohjeita ja kuvakulmia.
 3. Jos oikealta tullut auto joutui jarruttamaan tai autot törmäsivät, valitse **Katso uusinta**. Muussa tapauksessa valitse **Katso esimerkkivirhe**. Tämä koskee myös ajoa, jossa autot ohittivat toisensa läheltä tai sivukatu jäi tarkistamatta. Valinnalla **Näytä virhehetki** pääset suoraan tilanteeseen. Pidä kirjaa siitä, kumman ajon oppija näki. Jos uusinta jäi katsomatta, kirjaa syy.
 4. Kysy *”Mitä tässä ajossa tapahtui? Miksi? Mitä tekisit vastaavassa tilanteessa?”* Kirjaa ensimmäinen vastaus ennen lisäkysymyksiä tai palautetta. Esimerkkiajossa kysymys koskee esimerkin kuljettajaa.
+5. Ensimmäisen vastauksen jälkeen voit näyttää valinnalla **Vertaa toiseen ajoon**, miten sama lähtötilanne etenee, kun keltainen auto hidastaa. Jos oppija avasi vertailun itse jo ennen vastaustaan, merkitse se muistiin. Kirjaa mahdollinen uusi selitys erikseen.
 
 **Arviointi ohjaajalle.** Onnistuneesta selityksestä käy ilmi, että kuljettaja meni oikealta lähestyneen auton eteen, vaikka hänen piti antaa sen kulkea ensin. Hyväksy sama ajatus oppijan omin sanoin. Jos oppija mainitsee vain törmäyksen tai puuttuneen katseen, merkitse syy avoimeksi. Kirjaa seuraavaksi ehdotettu toiminta ja mahdollinen vihjeen jälkeinen vastaus erikseen.
 

@@ -5,6 +5,9 @@ export const junctionLabels = {
 
 export const junctionPractice = {
   fi:{
+    compare:'Vertaa toiseen ajoon',backToExample:'Takaisin esimerkkivirheeseen',backToReplay:'Takaisin omaan uusintaan',
+    comparison:'Väistäminen samassa risteyksessä',
+    comparisonHelp:'Sama lähtötilanne. Kuljettaja katsoo molempiin suuntiin ja päästää oikealta tulevan liikenteen ensin. Sinun tuloksesi ei muutu.',
     sample:'Katso esimerkkivirhe',example:'Esimerkkiajo',
     preview:'Katso esimerkkiajo risteyksessä',close:'Sulje esimerkkiajo',exampleCar:'Keltainen auto',
     loading:'Ladataan esimerkkiajoa…',failed:'Esimerkkiajoa ei voitu ladata. Yritä uudelleen.',
@@ -22,6 +25,9 @@ export const junctionPractice = {
     turnEvents:'Havainnot ja vastaantulijan käännös',turnStarted:'Vastaantulija aloitti käännöksen',brake:'Ensimmäinen jarrutus',
   },
   sv:{
+    compare:'Jämför med en annan körning',backToExample:'Tillbaka till misstaget',backToReplay:'Tillbaka till din repris',
+    comparison:'Väjning i samma korsning',
+    comparisonHelp:'Samma utgångsläge. Föraren tittar åt båda hållen och låter trafiken från höger köra först. Ditt resultat ändras inte.',
     sample:'Visa ett exempel på ett misstag',example:'Exempelkörning',
     preview:'Se ett exempel i en korsning',close:'Stäng exempelkörningen',exampleCar:'Den gula bilen',
     loading:'Laddar exempelkörningen…',failed:'Det gick inte att ladda exempelkörningen. Försök igen.',
@@ -39,6 +45,9 @@ export const junctionPractice = {
     turnEvents:'Observationer och den mötande bilens sväng',turnStarted:'Den mötande bilen började svänga',brake:'Första inbromsningen',
   },
   en:{
+    compare:'Compare another drive',backToExample:'Back to the example mistake',backToReplay:'Back to your replay',
+    comparison:'Giving way at the same junction',
+    comparisonHelp:'Same starting traffic. The driver looks both ways and lets traffic from the right go first. Your result stays the same.',
     sample:'Watch an example mistake',example:'Example drive',
     preview:'Watch an example at a junction',close:'Close example drive',exampleCar:'Yellow car',
     loading:'Loading example drive…',failed:'Could not load the example drive. Try again.',
