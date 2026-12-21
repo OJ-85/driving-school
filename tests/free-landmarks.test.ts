@@ -2,6 +2,7 @@ import {expect,it,vi} from 'vitest'
 import {Mesh,MeshBasicMaterial,Raycaster,Texture,TextureLoader,Vector3} from 'three'
 import {freeCrossing,freeCycleCrossing,freeDestinations,freeLanes,freeText} from '../src/content/free-driving'
 import {freeNeighbourhood} from '../src/view/free-neighbourhood'
+import {solidPaint} from '../src/view/free-model'
 import {driverEye} from '../src/sim/vehicle'
 import {freeDrivingGround} from '../src/view/street'
 
@@ -50,7 +51,13 @@ it('keeps both approaches to every Koivula landmark open with its name facing th
     const ground=freeDrivingGround()
     ground.updateMatrixWorld(true)
     const meshes=ground.children as Mesh[]
-    expect(meshes.filter(m=>m.geometry.hasAttribute('color'))).toHaveLength(2)
+    const coloured=meshes.filter(m=>m.geometry.hasAttribute('color'))
+    const solids=coloured.filter(m=>m.material===solidPaint)
+    expect(solids.map(m=>m.castShadow).sort()).toEqual([false,true])
+    const crowns=coloured.filter(m=>m.material!==solidPaint)
+    expect(crowns).toHaveLength(1)
+    expect(crowns[0].castShadow).toBe(true)
+    expect(Array.isArray(crowns[0].material) ? '' : crowns[0].material.customProgramCacheKey()).toBe('sway')
     for(const [i,destination] of freeDestinations.entries()) {
       if(!i) continue
       const label=freeText.fi.places[i].toUpperCase()

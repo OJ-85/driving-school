@@ -47,6 +47,13 @@ export default async function passingMirrors(page,base) {
     await click('primary')
   }
   async function check(start,end) {
+    // Drain queued frames before navigating away from this WebGL context.
+    // The manual clock can otherwise get far ahead of a software renderer.
+    await page.evaluate(()=>{
+      const gl=document.querySelector('.viewport > canvas').getContext('webgl2')
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      if(gl.isContextLost()) throw Error('Lost mirror render context')
+    })
     for(const id of ['mirror-left','mirror-right','mirror-center']) assert.ok(await by(id).isVisible(),id)
     const [sides,centre]=end.updates.map((count,i)=>count-start.updates[i])
     assert.ok(centre>=40 && sides===2*centre,'Missing mirror renders '+JSON.stringify({sides,centre}))

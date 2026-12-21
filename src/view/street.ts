@@ -67,6 +67,7 @@ import { roadLabel } from './road-label'
 import { freeStreetSigns } from './free-street-signs'
 import { freeLandmarks } from './free-landmarks'
 import { freeNeighbourhood } from './free-neighbourhood'
+import { paintVertices, solidPaint } from './free-model'
 import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
@@ -82,6 +83,10 @@ import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
+// Only opaque, uniform paints created here are interchangeable. Glass,
+// textured surfaces, signs and vehicle materials keep their own shaders.
+const foliagePaint = swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
+const batchPaint = new Map<T.Material,T.MeshStandardMaterial>()
 const windowGlass = 0x54737a
 const crownColours = new Set([0x2f5340, 0x3a5f45, 0x426a4b, 0x4b7352, 0x527a57, 0x6f9450, 0x86a65d, 0x7a9c55, 0xb47c32, 0xce9742, 0xa8692a, 0x878668, 0xa3a384, 0x8f8f72])
 function material(color: number) {
@@ -91,6 +96,7 @@ function material(color: number) {
     if (crownColours.has(color)) swaying(plain)
     // Window glass reflects the sky by day and some windows light up after dark (B-91).
     if (color === windowGlass) plain.roughness = 0.15
+    if (!kind && color !== windowGlass) batchPaint.set(plain,crownColours.has(color)?foliagePaint:solidPaint)
     paint.set(color, kind ? surfaceDetail(plain, kind, color === brakingSurfaces.wet.color) :
       color === windowGlass ? litWindows(reflectSky(plain), 'cell') : plain)
   }
@@ -1712,8 +1718,13 @@ function batchWorld(world: T.Group) {
     if (!(item instanceof T.Mesh)) return
     const shape = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone()
     shape.applyMatrix4(item.matrixWorld)
-    if (!batches.has(item.material)) batches.set(item.material, new Map())
-    const byShadow = batches.get(item.material)!
+    // Keep overlapping road markings in their original material order.
+    // Bake building and tree colours into the transformed copy only.
+    const palette = item.castShadow ? batchPaint.get(item.material) : undefined
+    if (palette) paintVertices(shape,item.material.color)
+    const mat = palette ?? item.material
+    if (!batches.has(mat)) batches.set(mat, new Map())
+    const byShadow = batches.get(mat)!
     if (!byShadow.has(item.castShadow)) byShadow.set(item.castShadow, [])
     byShadow.get(item.castShadow)!.push(shape)
   })
@@ -2643,6 +2654,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       // The first street sign and crossing enter the mirrors before the oncoming car.
       if (state.world === 'exam-road' && examRoad) mirrors.prepare(examRoad.group)
       if (state.world === 'school' && school) mirrors.prepare(school.scenery)
+      // The unbatched bay markings first appear behind the car after launch.
+      const practice = layout && practiceLayouts.get(layoutKey)
+      if (practice) mirrors.prepare(practice)
     }
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
