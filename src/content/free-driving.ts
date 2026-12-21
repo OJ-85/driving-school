@@ -5,8 +5,10 @@ import { shortestPath } from './shortest-path'
 export const freeDriveId = 'koivula-free-drive-v1'
 export const freeNavigationVersion = 66
 export const freeTurnTimingVersion = 83
-export function supportsFreeNavigation(version:unknown): version is typeof freeNavigationVersion | typeof freeTurnTimingVersion {
-  return version===freeNavigationVersion || version===freeTurnTimingVersion
+export const freeSignalTimingVersion = 84
+export type FreeNavigationVersion = typeof freeNavigationVersion | typeof freeTurnTimingVersion | typeof freeSignalTimingVersion
+export function supportsFreeNavigation(version:unknown): version is FreeNavigationVersion {
+  return version===freeNavigationVersion || version===freeTurnTimingVersion || version===freeSignalTimingVersion
 }
 export const freeCrossing = {z:-45,halfWidth:5,startX:6.5,endX:-6.5}
 export const freeCrossingPaint = crossingPaint(-freeCrossing.halfWidth,freeCrossing.halfWidth,freeCrossing.z,3)

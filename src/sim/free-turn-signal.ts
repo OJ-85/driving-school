@@ -4,12 +4,19 @@ import { indicators, type Indicators, type Signal, type Vehicle } from './vehicl
 import { signalAtTurnStart, signalDuringTurn, type SignalFault } from './turn-signal'
 
 export type { SignalFault } from './turn-signal'
+export interface SignalTiming {
+  side:Exclude<Signal,'off'>
+  started:number
+  changedAt?:number
+}
 interface Turn {
   approachLane: number
   side: Exclude<Signal,'off'>
   fault?: SignalFault
+  timing?: SignalTiming
 }
 export interface TurnSignals {
+  timed?:true
   since: number
   demonstrated: boolean
   turn?: Turn
@@ -43,22 +50,26 @@ export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:V
     if (turn?.side!==side) {
       started=side
       turn={approachLane,side,fault:signalAtTurnStart(lights.signal,side,tick-since)}
+      if (tracker.timed) turn.timing={started:tick,side,...(lights.signal!=='off' && {changedAt:since})}
     } else {
       const fault=signalDuringTurn(turn.fault,lights.signal,side,aligned)
-      if (turn.fault!==fault) turn={...turn,fault}
+      // Remember the change that caused the finding, even if the driver corrects it before the exit.
+      if (turn.fault!==fault) turn={...turn,fault,...(turn.timing && {timing:{...turn.timing,changedAt:since}})}
     }
   } else if (current===approach && (!nearJunction || Math.abs(angle)<startAngle/2)) {
     turn=undefined
   }
   let fault:SignalFault | undefined, demonstrated=tracker.demonstrated
+  let timing:SignalTiming | undefined
   if (current!==approach && (aligned || !bending || !turn)) {
     const side=confirmedTurn(approach,current,car.speed)
     if (side) {
       confirmed=side
       fault=turn?.side===side ? turn.fault : 'missing'
+      if (turn?.side===side) timing=turn.timing
       if (!fault) demonstrated=true
     }
     turn=undefined
   }
-  return {lights,tracker:{since,demonstrated,turn},fault,approachLane,started,confirmed}
+  return {lights,tracker:{...tracker,since,demonstrated,turn},fault,timing,approachLane,started,confirmed}
 }

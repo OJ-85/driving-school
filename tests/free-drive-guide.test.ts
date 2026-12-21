@@ -1,6 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
 import {freeGuideText} from '../src/content/free-guide-text'
-import {freeCrossing,freeCycleCrossing,freeDriveId} from '../src/content/free-driving'
+import {freeCrossing,freeCycleCrossing,freeDriveId,freeSignalText} from '../src/content/free-driving'
 import {neutral} from '../src/sim/vehicle'
 import {cycleCrossingId,unsignedCycleId} from '../src/content/cycle-crossing-practice'
 import {eventsFor} from '../src/learning/assessment'
@@ -97,6 +97,49 @@ for(const [side,onset,exit,brake] of [['right',792,861,1695],['left',843,964,181
     }
   })
 }
+
+it.each([
+  [813,'left',undefined,'0.5 s before',undefined],
+  [814,'left',undefined,'0.48 s before','late'],
+  [843,'left',undefined,'as the turn began','late'],
+  [858,'left',undefined,'0.25 s after','late'],
+  [858,'right','left','You signalled right and turned left.','wrong'],
+  [858,'off','left','went off 0.25 s after','cancelled'],
+] as const)('compares the turn with the signal change at %i to %s, including a later correction',(at,signal,early,evidence,fault)=>{
+  const drive=freeRoute('left',1000,t=>({signal:t===at ? signal : t===700 ? early : t===870 && early ? 'left' : undefined}))
+  const frames=replayDrive(drive)
+  expect(frames[964].events.map(e=>e.rule)).toEqual(fault ? ['signal'] : [])
+  for(const lang of ['fi','sv','en'] as const) {
+    const guide=freeDriveGuide(frames,lang,drive.record.inputs)!
+    const reading=guide.describe(frames[at]).reading
+    const turn=guide.describe(frames[843]).reading
+    if(lang==='en') {
+      expect(reading).toContain(evidence)
+      expect(turn).toContain(evidence)
+    }
+    const buttons=guide.timeline.filter(m=>m.tick===at)
+    expect(buttons).toHaveLength(1)
+    if(fault) {
+      expect(buttons[0].label).toContain(freeSignalText[lang][fault])
+      const tip=guide.describe(frames[964]).message
+      expect(tip).toBe(eventsFor(drive.state,lang)[0].tip)
+      const detail=tip.split('. ')[0]
+      expect(reading).toContain(detail)
+      expect(turn).toContain(detail)
+      expect(guide.describe(frames[870]).reading).not.toContain(detail)
+    }
+  }
+})
+
+it('preserves version 83 turn observations and the original signal advice from the saved exit',()=>{
+  const drive=freeRoute('right',1000,t=>({signal:t===820?'right':undefined,check:t===793?'mirror-right':undefined}))
+  const frames=reconstruct({...drive.record,version:83}) as FreeDriveState[]
+  const guide=freeDriveGuide(frames,'en',drive.record.inputs)!
+  expect(guide.describe(frames[792]).reading).toContain('Mirror · too late')
+  expect(guide.describe(frames[820]).reading).not.toContain('0.47 s')
+  expect(guide.describe(frames[861]).message).toBe('Signal before turning and keep the indicator on through the turn.')
+  expect(frames[861].events.find(e=>e.rule==='signal')).not.toHaveProperty('timing')
+})
 
 it('distinguishes a late mirror from a missing shoulder check at one turn and preserves the version 66 report',()=>{
   const drive=freeRoute('right',1000,t=>({check:t===793?'mirror-right':undefined}))

@@ -83,7 +83,9 @@ for(const [side,onset,exit,firstStop,lastStop] of [['right',792,861,1685,1707],[
       expect(cleanFrames[onset].turnSignals?.since).toBe(first)
       expect(cleanFrames[exit].turnSignals?.demonstrated).toBe(true)
       expect(feedback.tick).toBe(exit)
-      expect(faultFrames[exit].events[0]).toMatchObject({signalFault:fault})
+      const changedAt=fault==='late' ? first+1 : fault==='cancelled' ? onset+5 : first
+      const timing={started:onset,side,...(fault!=='missing' && {changedAt})}
+      expect(faultFrames[exit].events[0]).toMatchObject({signalFault:fault,timing})
       for(const lang of languages) expect(eventsFor(bad.state,lang)[0]).toMatchObject({
         title:freeSignalText[lang][fault]+' · Torikatu',practiceId:signposted.scenarios.koskela.id,
       })
