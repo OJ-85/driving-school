@@ -3,7 +3,7 @@ import {roadUserContact} from './collisions'
 import {gazeTarget} from './observation'
 import type {RoundaboutState} from './roundabout'
 import {circulatingPose,innerBodyRadius,roundabout} from './roundabout-road'
-import {bodyPoint,HZ,indicators,moveVehicle,type Input} from './vehicle'
+import {bodyPoint,HZ,indicators,moveVehicle,type Input,type Vehicle} from './vehicle'
 
 export interface TwoLaneDrive {
   changing:boolean
@@ -15,6 +15,53 @@ export interface TwoLaneDrive {
 }
 export function startTwoLaneDrive():TwoLaneDrive {
   return {changing:false,mirrorAt:null,shoulderAt:null,changeAt:null,outerAt:null,exiting:false}
+}
+
+function recent(at:number|null,tick:number) {
+  return at!==null && tick-at<=5*HZ
+}
+
+function outerTraffic(car:Vehicle,s:RoundaboutState) {
+  const {laneRadius}=twoLaneRoundabout.map
+  const angle=Math.atan2(car.x,car.z)
+  const actor=circulatingPose(s.trafficDistance,s.scenarioId)
+  const delta=angle-Math.atan2(actor.x,actor.z)
+  // Signed arc round the outer lane, including across the ±π seam.
+  const separation=laneRadius*Math.atan2(Math.sin(delta),Math.cos(delta))
+  const tangent=car.speed*Math.sin(car.heading+angle)
+  const closing=s.trafficSpeed-tangent
+  const gapNeeded=1+closing*.85+Math.max(0,closing)**2/8
+  return {separation,tangent,closing,gapNeeded}
+}
+
+export function outerLanePreparation(s:RoundaboutState) {
+  const {map}=twoLaneRoundabout
+  const {mirrorAt,shoulderAt}=s.dual!
+  const {separation,tangent,closing,gapNeeded}=outerTraffic(s,s)
+  // Leave time for steering to carry the front corner to the divider.
+  // Only the actual crossing tick counts for assessment.
+  const lead=2
+  const crossing=s.tick+lead*HZ
+  const mirror=recent(mirrorAt,crossing), shoulder=recent(shoulderAt,crossing)
+  const gap=Math.abs(separation)-4.4
+  // While we are still on the smaller circle we can catch a car ahead
+  // faster than our speed along the outer lane would suggest.
+  const gaining=tangent*map.laneRadius/Math.hypot(s.x,s.z)-s.trafficSpeed
+  const conflict=gap<=0 ? 'beside' :
+    separation>0 && gap<Math.max(2,gapNeeded+lead*closing) ? 'behind' :
+    separation<0 && gap<2+lead*Math.max(0,gaining) ? 'ahead' : undefined
+  // Keep the pace reminder while checking the gap. Accelerating back to
+  // the limit on the smaller circle could immediately close it again.
+  const maxGain=map.limit/3.6*map.laneRadius/map.innerLaneRadius-s.trafficSpeed
+  const easeOff=gaining > -1.5 && (!!conflict || (separation<0 && gap<2+lead*Math.max(0,maxGain)))
+  return {mirror,shoulder,conflict,easeOff,ready:mirror && shoulder && !conflict} as const
+}
+
+export function followingOuterCar(s:RoundaboutState) {
+  const {separation,tangent}=outerTraffic(s,s)
+  // Keep the gap open while settling into the outer lane or taking another lap.
+  const pace=tangent*twoLaneRoundabout.map.laneRadius/Math.hypot(s.x,s.z)
+  return separation<0 && -separation-4.4<s.speed*1.5 && pace>s.trafficSpeed-1.5
 }
 
 export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2,measureBody:boolean):RoundaboutState {
@@ -36,16 +83,12 @@ export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2,
       dual.changing=true
       dual.changeAt=tick
       if(s.signal!=='right') record('outerSignal')
-      if([s.dual!.mirrorAt,s.dual!.shoulderAt].some(at=>at===null || tick-at>5*HZ)) record('outerCheck')
+      if(!recent(s.dual!.mirrorAt,tick) || !recent(s.dual!.shoulderAt,tick)) record('outerCheck')
     }
   }
-  const actor=circulatingPose(s.trafficDistance,s.scenarioId)
-  const delta=angle-Math.atan2(actor.x,actor.z)
-  const gap=map.laneRadius*Math.atan2(Math.sin(delta),Math.cos(delta))-4.4
-  const tangent=car.speed*Math.sin(car.heading+angle)
-  const closing=s.trafficSpeed-tangent
+  const {separation,tangent,closing,gapNeeded}=outerTraffic(car,s)
+  const gap=separation-4.4
   const sharesLane=dual.changing || dual.outerAt!==null
-  const gapNeeded=1+closing*.85+Math.max(0,closing)**2/8
   const braking=sharesLane && !dual.exiting && gap>=-2 && closing>0 && gap<gapNeeded
   if(braking && dual.changing) record('outerGap')
   const trafficSpeed=braking ? Math.max(0,s.trafficSpeed-4/HZ) : Math.min(s.trafficCruise,s.trafficSpeed+2/HZ)

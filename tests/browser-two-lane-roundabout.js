@@ -17,6 +17,10 @@ async root=>{
       await page.locator('#open-settings').evaluate(node=>node.click())
       await page.locator('#settings-language').selectOption(language)
       await page.locator('#graphics-quality').selectOption('low')
+      await page.locator('#keyboard-panel summary').evaluate(node=>{if(!node.parentElement.open) node.click()})
+      await page.locator('#binding-mirror-right').selectOption('KeyM')
+      await page.locator('#binding-shoulder-right').selectOption('KeyP')
+      await page.locator('#binding-signalRight').selectOption('KeyY')
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     }
     const drives=[
@@ -45,19 +49,33 @@ async root=>{
         }
         let exitSignalled=false
         const gl=document.querySelector('canvas').getContext('webgl2')
-        const change=early ? 0 : 400
-        // Keep the checks and indicator on their exact ticks. Render at 15 fps between actions.
-        const actions=[change+8,change+20,change+26]
+        const actions=early ? [8,20,26] : []
+        const observations=[],positions=new Set()
         for(let t=0,frames=0;t<5000 && el('review').hidden;){
           const cue=el('description').textContent
-          hold('Digit3',t===change+8)
-          hold('KeyE',t===change+20)
+          if(!early) {
+            for(const position of ['close behind','alongside you','ahead is too close']) {
+              if(!cue.includes(position))continue
+              positions.add(position)
+              if(cue.includes('(Y)') || cue.includes('(P)'))throw Error('Premature lane change: '+cue)
+            }
+          } else if(t===27 && (!cue.includes('bakom dig') || cue.includes('Byt till'))) {
+            throw Error('Early signal suppressed the warning: '+cue)
+          }
+          const mirror=early ? t===8 : cue.includes('(M)')
+          const shoulder=early ? t===20 : cue.includes('(P)')
           const exit=!exitSignalled && cue.includes(exitCue)
-          hold('KeyX',t===change+26 || exit)
+          const indicate=early ? t===26 || exit : cue.includes('(Y)')
+          if(mirror || shoulder || indicate) observations.push(mirror?'mirror':shoulder?'shoulder':exit?'exit':'change')
+          hold('KeyM',mirror)
+          hold('KeyP',shoulder)
+          hold('KeyY',indicate)
           if(exit) exitSignalled=true
           hold('ArrowUp',Number(el('speed').textContent)<15)
-          hold('KeyA',cue.startsWith(left))
-          hold('KeyD',cue.startsWith(right))
+          // Reproduce the original deliberate cut-in against the instructor's advice.
+          const cut=early && t>=27 && t<99
+          hold('KeyA',cut ? t>=55 && t<71 || t>=79 && t<95 : cue.startsWith(left))
+          hold('KeyD',cut ? t<47 : cue.startsWith(right))
           const next=actions.find(at=>at>t)
           const step=actions.includes(t) || exit ? 1 : Math.min(4,(next??5000)-t)
           window.advanceFrame(step)
@@ -67,6 +85,8 @@ async root=>{
         if(gl.isContextLost()) throw Error('Roundabout WebGL context lost')
         for(const code of held)hold(code,false)
         if(el('review').hidden) throw Error('Roundabout drive did not end')
+        if(!early && (positions.size!==3 || observations.join()!=='mirror,mirror,shoulder,change,exit'))
+          throw Error('Missing traffic or observation cues: '+[...positions]+' / '+observations)
         return [el('feedback-title').textContent,el('feedback-body').textContent,el('rule-events').textContent]
       },drive)
       if(!early && (feedback[0]!=='Roundabout passed safely' || !feedback[1].includes('safe gap in the outer lane')))throw Error(feedback.join(' '))
@@ -79,6 +99,7 @@ async root=>{
       }
       const select=page.locator('#observations'),change=select.locator('option').filter({hasText:changeLabel})
       const tick=await change.getAttribute('value')
+      if(early && tick!=='99')throw Error('Deliberate cut-in moved to tick '+tick)
       await select.selectOption(tick)
       if(Number(tick)<=0 || await page.locator('#timeline').inputValue()!==tick)throw Error('Missing lane-change replay frame')
       if(!early){

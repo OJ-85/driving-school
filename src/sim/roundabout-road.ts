@@ -118,17 +118,17 @@ interface GuidedCar extends Vehicle {
   signal?:string
   dual?:{changing:boolean,outerAt:number|null,exiting:boolean}
 }
-function dualTargetPoint(car:GuidedCar) {
+function dualTargetPoint(car:GuidedCar,allowLaneChange:boolean) {
   const {map}=twoLaneRoundabout
   const angle=Math.atan2(car.x,car.z), radius=Math.hypot(car.x,car.z)
   if(car.dual!.exiting || car.dual!.outerAt!==null && car.signal==='right' && nearPuistotieExit(car))
     return routeTarget(car,dualExitGuide)
-  const target=car.dual!.changing || car.dual!.outerAt!==null || car.signal==='right' ? map.laneRadius : map.innerLaneRadius
+  const target=car.dual!.changing || car.dual!.outerAt!==null || (allowLaneChange && car.signal==='right') ? map.laneRadius : map.innerLaneRadius
   const look=3.2+.19*Math.abs(car.speed)
   return circularPose(radius+Math.max(-1,Math.min(1,target-radius)),angle+look/radius)
 }
-export function roundaboutSteering(car:GuidedCar) {
-  const target=car.dual ? dualTargetPoint(car) : routeTarget(car,routes.get(car.scenarioId ?? roundabout.scenarios.standard.id)!.guide)
+export function roundaboutSteering(car:GuidedCar,allowLaneChange=true) {
+  const target=car.dual ? dualTargetPoint(car,allowLaneChange) : routeTarget(car,routes.get(car.scenarioId ?? roundabout.scenarios.standard.id)!.guide)
   const desired = Math.atan2(target.x - car.x, car.z - target.z)
   const predicted = car.heading + 0.22 * car.speed * Math.tan(car.steering) / 2.65
   const difference = Math.atan2(Math.sin(desired-predicted), Math.cos(desired-predicted))

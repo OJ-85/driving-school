@@ -16,13 +16,12 @@ it('distinguishes the lane-change indicator from the later exit signal',()=>{
   const key=(action:string)=>'test-'+action
   expect(roundaboutCue({...s,hazardsSince:0},key,'en')).toContain('hazard lights (test-hazardLights)')
   expect(roundaboutCue(s,key,'en',false)).toBe('Leave from the outer lane onto Puistotie heading north.')
-  let changeHeld=false,reset=false,exitPrompts=0,exitHeld=false
+  let changeHeld=false,reset=false,changePrompts=0,exitPrompts=0,exitHeld=false
   while(s.outcome==='driving'){
     const cue=roundaboutCue(s,key,'en')
     const input:Input={...neutral,gas:s.speed<4.2,steer:roundaboutSteering(s)}
     if(s.tick===408) input.check='mirror-right'
     if(s.tick===420) input.check='shoulder-right'
-    if(s.tick===426) input.signal='right'
     if(s.signal==='right' && !s.dual!.exiting) {
       expect(cue).toContain('Keep the right indicator on')
       expect(cue).not.toContain('test-signalRight')
@@ -31,13 +30,19 @@ it('distinguishes the lane-change indicator from the later exit signal',()=>{
     }
     if(s.tick===s.dual!.outerAt) reset=s.signal==='off'
     if(cue.includes('(test-signalRight)')) {
-      expect(cue).toContain('Puistotie is the next exit')
+      if(s.dual!.outerAt===null) {
+        expect(cue).toContain('Prepare to move into the outer lane')
+        changePrompts++
+      } else {
+        expect(cue).toContain('Puistotie is the next exit')
+        exitPrompts++
+      }
       input.signal='right'
-      exitPrompts++
     }
     s=stepRoundabout(s,input)
   }
   expect(s).toMatchObject({outcome:'finished',events:[]})
+  expect(changePrompts).toBe(1)
   expect({changeHeld,reset,exitPrompts,exitHeld}).toEqual({changeHeld:true,reset:true,exitPrompts:1,exitHeld:true})
 })
 function drive(change:number,observe=true,signalExit=true) {

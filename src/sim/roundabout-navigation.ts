@@ -2,6 +2,7 @@ import type voiceText from '../content/roundabout-voice.json'
 import { residentialCueText } from '../content/residential-cue-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { RoundaboutState } from './roundabout'
+import { outerLanePreparation } from './two-lane-roundabout'
 import { beforeRoundaboutExit, circulatingAtEntry, circulatingPose, nearPuistotieExit, roundaboutExitProgress, roundaboutRoute } from './roundabout-road'
 
 export type RoundaboutVoice = keyof typeof voiceText
@@ -25,9 +26,13 @@ export function roundaboutNavigation(state: RoundaboutState, lookKey?: string, l
       const next = angle>Math.PI/2 && angle<3*Math.PI/4 || nearPuistotieExit(state)
       instruction=next ? copy.twoLane.nextExit : copy.twoLane.outer
       signal=next ? 'due' : 'early'
-    } else if(state.signal==='right' || state.hazardsSince!=null) {
-      instruction=copy.twoLane.check
-      signal='due'
+    } else {
+      const preparation=outerLanePreparation(state)
+      if(preparation.conflict) instruction=copy.twoLane[preparation.conflict]
+      else if(preparation.ready && state.hazardsSince==null)
+        instruction=state.signal==='right' ? copy.twoLane.move : copy.twoLane.prepare
+      if(preparation.ready || state.hazardsSince!=null) signal='due'
+      return {exitNumber,destination,instruction,voice:undefined,signal,preparation}
     }
     return {exitNumber,destination,instruction,voice:undefined,signal}
   }
