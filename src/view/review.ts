@@ -20,7 +20,7 @@ import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, rightJunctionIncident, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
-import { assess, missingInspectionItems, translateSavedAssessment } from '../learning/assessment'
+import { assess, missingInspectionItems, translateSavedAssessment, type RatedEvent } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { steeringFinding } from '../content/steering-feedback'
@@ -241,7 +241,7 @@ const worldVerdicts: { [W in World]?: Verdict<W> } = {
   },
 }
 
-export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
+export function feedback(final: Session, seek?: (tick: number, eventIndex?: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
   const reportIn = (lang:LessonLanguage) => savedReport ? translateSavedAssessment(savedReport,final,lang) : assess(final,lang)
   const report = reportIn(language)
   const copy = assessmentText[language]
@@ -271,7 +271,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + replayTime(tick, language) + ' · ' + entry.title
     if (seek) {
       title.className = 'secondary'
-      title.addEventListener('click', () => seek(tick))
+      title.addEventListener('click', () => seek(tick,index))
     }
     item.append(title, ruleDetail(entry, language))
     if (retry && recording && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
@@ -724,6 +724,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   const frameAt = (index: number) => playback!.at(index)!
   let recording: Recording
   let assessment: ReturnType<typeof assess>
+  let selectedFinding: RatedEvent | undefined
   let cursor = new ReplayCursor(0)
   let eventJump:number|null=null
   const retryStart = el('retry-start')
@@ -791,6 +792,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function update(passedHorn = false) {
     const {tick:index,playing,target} = cursor
+    // Keep an explicit selection through camera changes and the lead-up
+    // back to that frame, but not after playback moves past it.
+    if (selectedFinding && selectedFinding.tick !== index && selectedFinding.tick !== target) selectedFinding = undefined
     timeline.value = String(index)
     const frame = frameAt(index)
     replayGuide.update(frame,driver,replayLanguage)
@@ -814,6 +818,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     redraw()
   }
   function seekTo(tick:number, announce=false) {
+    selectedFinding = undefined
     cursor.seek(tick)
     update()
     seekStatus.textContent = announce ? timeline.getAttribute('aria-valuetext') : ''
@@ -871,7 +876,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         end.junction==='empty' || end.junction==='priority' || junctions[end.junction].control==='B5'))) explainReplayEvent()
       else play.focus()
     },
-    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
+    open(record: Recording, at?: number | RatedEvent, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
       replayLanguage = language
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
@@ -1100,11 +1105,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
         start === undefined ? copy.seekError : history.seekNew
       jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
-      cursor.seek(atTick ?? start ?? (mistake ?? 0) - 2 * HZ)
+      selectedFinding = typeof at === 'number' ? undefined : at
+      cursor.seek(typeof at === 'number' ? at : at?.tick ?? start ?? (mistake ?? 0) - 2 * HZ)
       driver = end.world==='course' && end.drill==='inspection'
-      feedback(end, tick => {
+      feedback(end, (tick,eventIndex) => {
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         seekTo(tick)
+        if (eventIndex !== undefined) selectedFinding = assessment.events[eventIndex]
         explainReplayEvent()
       }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry, language)
       update()
@@ -1113,7 +1120,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       cursor.pause()
       update()
       const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, playback!.last, language).events
-      return { record: recording, tick: cursor.tick, events: assessment.events, displayEvents }
+      return { record: recording, tick: cursor.tick, events: assessment.events, displayEvents, selectedFinding }
     },
     pause() {
       if (cursor.playing) { cursor.pause(); update() }
