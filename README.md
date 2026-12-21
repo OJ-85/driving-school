@@ -1249,7 +1249,11 @@ Valitse mittaus ennen käynnistystä. Molemmissa vaihtoehdoissa peli käyttää 
 
 Mittaus käyttää pelin simulaatiota ja 3D-näkymää ilman oppitunnin käyttöliittymää. Näytölle sovitetun kuvan piirtoresoluutio on 1280 × 720. Hitain sekunti näyttää, täyttyykö 30 kuvan tavoite joka sekunti. Jokaisen peilin pitää päivittyä joka sekunti ja keskimäärin vähintään 10 kertaa sekunnissa tavallisella asetuksella tai 5 kertaa kevyellä. Jos selain ei tunnista integroitua näytönohjainta, tulos on suuntaa antava.
 
-Valitse **Lataa raportti (JSON)**. Tiedostossa on mittauksen ajankohta, mittausmoduulin tiedostonimi, selaimen ilmoittama versio, näytönohjain sekä kuvat ja peilipäivitykset sekunneittain. Mittaus ei tallenna harjoituksia, muuta asetuksia eikä lähetä tuloksia palvelimelle. Kirjaa testilaitteen malli erikseen. Windowsin WebKit-testi ei osoita Safarin suorituskykyä Macissa. Aja mittaus erikseen fyysisellä Chromebookilla ja Macin Safarissa.
+Tulostaulukon **Mittaus**-sarakkeesta näet, missä ajossa ja millä peiliasetuksella tavoite jäi täyttymättä. Näytönohjaimen tunnistusta koskeva ilmoitus näkyy erikseen. Jos peli ehdottaa toista peiliasetusta, voit vaihtaa sen pelin grafiikka-asetuksissa.
+
+Avaa **Tulokset sekunneittain**. Peli valitsee aluksi ensimmäisen ajon, jossa mittaus havaitsi puutteen. Voit vaihtaa ajoa ja peiliasetusta valikosta. Jokainen rivi kertoo sekunnin aikana piirrettyjen kuvien määrän sekä vasemman, keskimmäisen ja oikean peilin päivitykset. Alleviivaus osoittaa alle 30 kuvan sekunnin tai peilin, joka ei päivittynyt lainkaan kyseisen sekunnin aikana. Myös koko ajon keskiarvo vaikuttaa tulokseen.
+
+Valitse **Lataa raportti (JSON)**. Tiedostossa on mittauksen ajankohta, mittausmoduulin tiedostonimi, selaimen ilmoittama versio, näytönohjain sekä kuvat ja peilipäivitykset sekunneittain. Raportin `findings` yhdistää havainnon tunnuksen ajoon ja peiliasetukseen. Mittaus ei tallenna harjoituksia, muuta asetuksia eikä lähetä tuloksia palvelimelle. Kirjaa testilaitteen malli erikseen. Windowsin WebKit-testi ei osoita Safarin suorituskykyä Macissa. Aja mittaus erikseen fyysisellä Chromebookilla ja Macin Safarissa.
 
 ### Kehittäjän suorituskykytestit
 
