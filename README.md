@@ -332,6 +332,10 @@ Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitse
 
 Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
 
+Kun opettajan kaikki huomautukset ovat käytössä, näet omat kaasu- ja jarrunäppäimesi Koivukadun suojatietä lähestyessäsi. Ohje huomioi nopeuden, auton keulan etäisyyden ja tienpinnan. Hämärässä ja muissa näkyvyysharjoituksissa tarkista itse, milloin suojatie on vapaa. Kehote pysyy samana jalankulkijan päästessä vastakkaiselle jalkakäytävälle. Jos pysähdyt viimeisten seitsemän metrin aikana ennen suojatietä, voit valita uusinnan havaintovalikosta **Pysähdys ennen suojatietä** ja verrata sitä jarrutuksen alkuun. Tämä on harjoittelun apu. Pysähdys ei vaikuta tavallisen suojatieharjoituksen pisteisiin.
+
+Tunnin 19 pakettiautoharjoituksessa pysähdy auton rinnalle ennen sen keulan ohittamista. Jos pysähdyt liian aikaisin, ohje auttaa siirtymään rinnalle. Tarkista katve ja odota, että jalankulkija pääsee yli. Uusinnassa voit verrata pysähdyksen, näkyvyyden palautumisen ja pakettiauton ohittamisen ajankohtia.
+
 Ajotunnilla 17 ja radan erillisissä väistö- ja kaarreharjoituksissa saat ohjaus- ja poljinohjeet tienäkymään, kun opettajan kaikki huomautukset ovat käytössä. Ohjeet näyttävät omat näppäinvalintasi myös opettajan puhuessa. Väistössä odota, että auton takaosa on ohittanut ensimmäisen portin, ennen kuin palaat ajolinjalle. Kaarteeseen lähestyessä näet mittaristossa harjoituksen tavoitenopeuden. Se poistuu näkyvistä kaarteen alussa. Voit tarkistaa uusinnasta molempien porttien ohitukset tai verrata kaarteeseen tulon ja ulostulosuoran ajolinjoja.
 
 Harjoituksessa **Kaarreajo polanneurissa** tien jäiset urat näkyvät ohjaamosta. Näyttö kertoo, kuinka monta rengasta on uran pohjalla. Valitse uusinnassa **Näytä urakosketuksen muutos** ja vertaa ajolinjaa samaan kaarteeseen tasaisella lumipinnalla.

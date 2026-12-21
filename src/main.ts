@@ -43,6 +43,7 @@ import { crossingWeather } from './content/crossing-weather'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightGuidance } from './view/night-coaching'
+import { crossingAction } from './view/crossing-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -1943,6 +1944,8 @@ function drawFrame(time: number) {
         ? nightGuidance(state,cockpitLanguage(),controls.label) : undefined
       drivingHint = night?.hint ?? drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
       driveAction=night?.action
+      if (state.world==='crossing' && practiceInstructor.allRemarks)
+        driveAction=crossingAction(state,cockpitLanguage(),controls.label)
       if (state.world==='course' && practiceInstructor.allRemarks && state.tick>=live.rejectedGearUntil)
         driveAction=riskTrackAction(state,cockpitLanguage(),controls.label,direct)
       const description = el('description')

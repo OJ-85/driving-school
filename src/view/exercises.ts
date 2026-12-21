@@ -30,7 +30,7 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import { riderCrossing, riderCrossingDistance, type CycleTurnState } from '../sim/cycle-turn'
 import { screenedCrossingText } from '../content/screened-crossing-text'
-import { crossings, crossingEdge, crossingPosition, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
+import { crossings, crossingDistance, crossingEdge, crossingPosition, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
 import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
@@ -273,7 +273,7 @@ export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi', c
     return s.walkerX > crossingRoad.endX ? text.running : text.clear
   }
   const screened = crossings.scenarios[s.crossing].stoppedVan
-  const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
+  const distance = Math.ceil(crossingDistance(s))
   const copy = riskCueText[language]
   const guidance = screenedCrossingText[language]
   if (s.z + 2.2 < crossingEdge - crossings.map.depth) return guidance.behind
