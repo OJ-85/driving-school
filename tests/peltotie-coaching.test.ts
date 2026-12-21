@@ -24,7 +24,10 @@ it('requires space for both vehicles, the approach and the return before guiding
     {...ready,lead:{...ready.lead,z:ready.z-50}},
   ])expect(cue(s)).not.toContain('(steerLeft)')
   expect(passPreparation({...ready,oncoming:[{...car,z:ready.z+4.41}]})).toBe('outbound')
-  const open={...ready,oncoming:[{...car,z:-850}]}
+  // Enough time at the theoretical limit can still force the oncoming
+  // driver to brake when accelerating and following the displayed cues.
+  expect(passPreparation({...ready,oncoming:[{...car,z:-850}]})).toBe('wait')
+  const open={...ready,oncoming:[{...car,z:-1000}]}
   expect(passPreparation(open)).toBe('outbound')
   expect(passPreparation({...open,speed:5})).toBe('wait')
   expect(passPreparation({...ready,oncoming:[{...car,z:-760}]})).toBe('wait')

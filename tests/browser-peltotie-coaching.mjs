@@ -44,10 +44,13 @@ export default async function peltotieCoaching(page,base) {
     return text('description')
   }
   assert.doesNotMatch(await press('n'),/Steer left/)
-  await page.evaluate(()=>{for(let i=0;i<42;i++)window.advance(8)})
+  await page.evaluate(()=>{for(let i=0;i<38;i++)window.advance(8)})
   assert.match(await text('description'),/left mirror \(Y/)
   assert.match(await press('y'),/left shoulder \(O/)
   assert.match(await press('o'),/^Steer left/)
+  // Let the opportunity lapse without accelerating or changing lanes.
+  await page.evaluate(()=>{for(let i=0;i<12;i++)window.advance(8)})
+  assert.match(await text('description'),/Stay in your lane. There is no room to pass/)
   await click('primary')
   await click('leave')
 

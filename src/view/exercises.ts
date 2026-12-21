@@ -37,9 +37,9 @@ import { curbDepartureText } from '../content/curb-departure-text'
 import { driveGearCue } from './handling-cues'
 import { besideTrafficPath, departureConflict, departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { secondCarText } from '../content/second-car-text'
-import { overtaking, secondCarId, overtakingSteering,type OvertakingState } from '../sim/overtaking'
+import { overtaking, secondCarId,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
-import { followingMotion, passPreparation } from '../sim/peltotie-guidance'
+import { followingMotion, passPreparation, passingMotion, passPedal, passSteering } from '../sim/peltotie-guidance'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { entryCheck, entryPedal, entryTraffic, ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
@@ -378,7 +378,8 @@ function ruralSteeringCue(steer: number, key: KeyLabel, language: LessonLanguage
   return ruralCueText[language].straight
 }
 
-export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi', coach=true) {
+export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi',
+  coach=true, steering:'keyboard'|'direct'='keyboard') {
   if (!coach) return guidedTaskText(steeredLessons.get(s.scenarioId)!,language).title
   const copy = ruralCueText[language]
   const road = peltotieText[language]
@@ -388,11 +389,23 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
     return s.x>overtaking.map.roadHalfWidth+1 ? road.park(key('park',language)) : road.pullOver(key('signalRight',language))
   }
   if (d?.engagedAt != null && d.returnedAt===null) return road.distracted
+  const direct=steering==='direct'
+  const steerCue=(steer:number)=>direct && steer
+    ? road.gentle(steer<0,key(steer<0?'steerLeft':'steerRight',language))
+    : ruralSteeringCue(steer,key,language)
+  const pedalCue=(action:ReturnType<typeof followingMotion>['action'])=>action==='gas'
+    ? copy.accelerate(key('gas',language)) : action==='coast' ? city.coast : copy.slow(key('brake',language))
   if (!s.solid && (s.passed || s.phase!=='home')) {
-    const hint = ruralSteeringCue(s.passed ? overtakingSteering(s,false) : overtakingSteering(s), key, language) + ' '
-    if (s.passed) return hint + copy.passed
-    if (s.phase==='returning') return hint + copy.returning
-    return hint + (s.phase==='passing' ? copy.passing : copy.outbound)
+    const {stage,action,rear,target}=passingMotion(s,direct)
+    const steer=passSteering(s,stage!=='returning' && stage!=='passed',direct)
+    const hint=steerCue(steer)+' '+pedalCue(action)+' '
+    if (stage==='hazards') return hint+city.hazards(key('hazardLights',language))
+    if (stage==='mirror') return hint+city.sideOrCenterMirror(city.side.right,key('mirror-right',language),key('mirror-center',language))
+    if (stage==='signal' || (stage==='returning' && s.reachedLeft && s.signal!=='right'))
+      return hint+city.laneSignal(city.side.right,key('signalRight',language))
+    if (stage==='drop') return hint+road.drop
+    if (stage==='passing') return hint+(rear<0 ? road.stay : copy.passing+' '+Math.floor(rear)+' / '+Math.ceil(target)+' m')
+    return hint+copy[stage]
   }
   const {front,target,action}=followingMotion(s)
   const brake=key('brake',language)
@@ -405,14 +418,13 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   if (s.parkingBrake) return city.releaseHandbrake(key('parkingBrake',language))
   const prep=passPreparation(s)
   const start=prep==='outbound' && action!=='slow'
-  const steer=overtakingSteering(s,start)
-  const hint=steer ? ruralSteeringCue(steer,key,language)+' ' : ''
-  if (start) return hint+copy.outbound
-  const pedal=action==='slow' ? copy.slow(brake) : action==='gas' ? copy.accelerate(key('gas',language)) : city.coast
-  const lead=hint+pedal+' '
+  const steer=passSteering(s,start,direct)
+  const hint=steer ? steerCue(steer)+' ' : ''
+  if (start) return hint+pedalCue(passPedal(s,direct))+' '+copy.outbound
+  const lead=hint+pedalCue(action)+' '
   if (s.hardBrake) return lead+(s.gapAtBrake===undefined ? road.follow : road.moving)+' '+gap
   if (s.solid) return lead+copy.meet+' '+gap
-  if (action==='slow') return lead+road.follow+' '+gap
+  if (prep==='follow' || action==='slow') return lead+road.follow+' '+gap
   const choice=secondCarText[language]
   const ahead=s.oncoming.filter(car=>car.z<s.z).length
   const deciding=s.scenarioId===secondCarId && s.signal!=='left' && s.leftMirror===null && s.leftShoulder===null
