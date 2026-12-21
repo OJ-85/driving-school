@@ -86,6 +86,17 @@ export default async function bendSpeed(page,base) {
   await language('en')
   for(const setting of ['serious','off','all']) {
     await level(setting)
+    await start('koivula-roundabout-first')
+    assert.equal(await tip.isVisible(),setting==='all')
+    const roundabout=await text('description')
+    assert.match(roundabout,/Take the first exit.*Lehmustie/)
+    if(setting==='all') assert.match(roundabout,/Look left.*Signal right \(X\)/)
+    else {
+      assert.match(roundabout,/Give way to traffic already on the roundabout/)
+      assert.doesNotMatch(roundabout,/steer|look left|signal|\(X\)/i)
+    }
+    await click('primary')
+    await click('leave')
     await start('koivula-protected-left')
     assert.equal(await tip.isVisible(),setting==='all')
     const arrow=await text('description')

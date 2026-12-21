@@ -53,6 +53,8 @@ export default async function roundaboutGuide(page,base) {
       let signalled=false, passed=false,cancelAt=-1
       for(let t=0;t<2000 && el('review').hidden;t+=8) {
         const cue=el('description').textContent
+        if(cancel && cancelAt>=0 && t===cancelAt+8 && !cue.includes('Signal right (X)'))
+          throw Error('Cancelled exit signal was not requested again')
         const exit=!signalled && cue.includes(dual?'Puistotie is the next exit':'You have passed the first exit')
         if(exit) {
           signalled=true

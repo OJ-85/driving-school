@@ -6,7 +6,7 @@ import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { carHalfSize, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { stepTwoLaneRoundabout, startTwoLaneDrive, type TwoLaneDrive } from './two-lane-roundabout'
-import { circularPose, dualStartAngle, circulatingPose, innerBodyRadius, onRoundaboutRoad, roundaboutNetworkFor, roundabout, roundaboutRoute } from './roundabout-road'
+import { beforeRoundaboutExit, circularPose, dualStartAngle, circulatingPose, innerBodyRadius, onRoundaboutRoad, roundaboutNetworkFor, roundabout, roundaboutExitProgress, roundaboutRoute } from './roundabout-road'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
@@ -92,9 +92,7 @@ function stepSingleLaneRoundabout(prev:RoundaboutState,input:Input,version:1 | 2
   const angle = Math.atan2(car.x, car.z)
   const {exitNumber,target} = roundaboutRoute(prev.scenarioId)
   const {dx,dz} = target.outgoing
-  const along = car.x*dx + car.z*dz, right = car.z*dx - car.x*dz
-  const alignment = Math.sin(car.heading)*dx - Math.cos(car.heading)*dz
-  const signalFinished = along > roundabout.map.flareStart-1 && alignment > 0.96
+  const {along,right,alignment,signalFinished} = roundaboutExitProgress(car,target.outgoing)
   const lights = indicators(prev, input.signal, car.steering, signalFinished)
   let events = prev.events
   function record(rule: keyof typeof roundabout.rules) {
@@ -111,7 +109,7 @@ function stepSingleLaneRoundabout(prev:RoundaboutState,input:Input,version:1 | 2
     if (prev.signal === 'right' && lights.signal === 'right') record('early')
     phase = 'past-second'
   }
-  const lastPhase = exitNumber === 1 ? 'ring' : exitNumber === 2 ? 'past-first' : 'past-second'
+  const lastPhase = beforeRoundaboutExit(exitNumber)
   if (phase === lastPhase && along > roundabout.map.laneRadius && radius > roundabout.map.outerRadius) phase = 'exit'
   if (phase === 'exit' && !signalFinished && (lights.signal !== 'right' || (prev.phase !== 'exit' && prev.signal !== 'right'))) record('signal')
 

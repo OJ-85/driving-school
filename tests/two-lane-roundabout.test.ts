@@ -5,11 +5,41 @@ import {readTwoLaneRoundabout} from '../src/content/roundabout-network'
 import {prepareCollisions} from '../src/sim/collisions'
 import {newRecording,startRecording,reconstruct} from '../src/sim/replay'
 import {roundaboutSteering,roundabout,circulatingPose,circularPose,nearPuistotieExit} from '../src/sim/roundabout-road'
-import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
+import {startRoundabout,stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
 import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
+import {roundaboutCue} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 const variant=roundabout.scenarios.twoLane
+it('distinguishes the lane-change indicator from the later exit signal',()=>{
+  let s=startRoundabout(85,variant)
+  const key=(action:string)=>'test-'+action
+  expect(roundaboutCue({...s,hazardsSince:0},key,'en')).toContain('hazard lights (test-hazardLights)')
+  expect(roundaboutCue(s,key,'en',false)).toBe('Leave from the outer lane onto Puistotie heading north.')
+  let changeHeld=false,reset=false,exitPrompts=0,exitHeld=false
+  while(s.outcome==='driving'){
+    const cue=roundaboutCue(s,key,'en')
+    const input:Input={...neutral,gas:s.speed<4.2,steer:roundaboutSteering(s)}
+    if(s.tick===408) input.check='mirror-right'
+    if(s.tick===420) input.check='shoulder-right'
+    if(s.tick===426) input.signal='right'
+    if(s.signal==='right' && !s.dual!.exiting) {
+      expect(cue).toContain('Keep the right indicator on')
+      expect(cue).not.toContain('test-signalRight')
+      if(s.dual!.outerAt===null) changeHeld=true
+      else exitHeld=true
+    }
+    if(s.tick===s.dual!.outerAt) reset=s.signal==='off'
+    if(cue.includes('(test-signalRight)')) {
+      expect(cue).toContain('Puistotie is the next exit')
+      input.signal='right'
+      exitPrompts++
+    }
+    s=stepRoundabout(s,input)
+  }
+  expect(s).toMatchObject({outcome:'finished',events:[]})
+  expect({changeHeld,reset,exitPrompts,exitHeld}).toEqual({changeHeld:true,reset:true,exitPrompts:1,exitHeld:true})
+})
 function drive(change:number,observe=true,signalExit=true) {
   const record=newRecording(85,variant.id)
   const start=startRecording(record)
