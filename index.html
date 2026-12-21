@@ -1057,6 +1057,7 @@
       <label for="sign-query" data-sign-text="search">Hae tunnuksella tai nimellä</label>
       <input id="sign-query" type="search">
       <button id="sign-start" type="button" data-sign-text="start">Harjoittele merkkejä</button>
+      <button id="sign-find" type="button" class="secondary" data-sign-text="find">Tunnista merkki nimen perusteella</button>
       <span id="sign-mastery" role="status"></span>
       <ul></ul>
     </div>
@@ -1069,9 +1070,18 @@
         <button id="sign-submit" type="submit" disabled data-sign-text="submit">Tarkista vastaus</button>
       </form>
       <section id="sign-feedback" hidden>
-        <h4 id="sign-verdict" tabindex="-1"></h4>
-        <p id="sign-explanation"></p>
-        <a id="sign-source" href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener"></a>
+        <div>
+          <h4 id="sign-verdict" tabindex="-1"></h4>
+          <div id="sign-correct-picture"></div>
+          <p id="sign-explanation"></p>
+          <a id="sign-source" href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener"></a>
+        </div>
+        <div id="sign-chosen" hidden>
+          <h4 id="sign-choice-title"></h4>
+          <div id="sign-choice-picture"></div>
+          <p id="sign-choice-explanation"></p>
+          <a id="sign-choice-source" target="_blank" rel="noopener"></a>
+        </div>
       </section>
       <div class="sign-actions">
         <button id="sign-next" type="button" hidden>Seuraava merkki</button>
