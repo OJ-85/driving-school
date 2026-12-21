@@ -98,6 +98,7 @@ const smoke = [
   'tests/browser-reverse-bay.mjs',
   'tests/browser-reverse-reposition.mjs',
   'tests/browser-reverse-corner.mjs',
+  'tests/browser-reverse-corner-coaching.mjs',
   'tests/browser-three-point.mjs',
   'tests/browser-three-point-coaching.mjs',
   'tests/browser-inspection-mirrors.mjs',

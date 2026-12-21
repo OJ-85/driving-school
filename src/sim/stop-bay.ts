@@ -2,17 +2,21 @@ import {course} from '../content/course-scenarios'
 import {carHalfSize} from './collisions'
 import {bodyPoint,HZ,moveVehicle,neutral,type Pose,type Vehicle} from './vehicle'
 
-export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay}
+export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay,corner:course.reverseCorner.bay}
 type Target=keyof typeof stopTargets
 
 // Near and far follow the intended approach, even when correcting a stop.
 export function stopMargins(car:Pose,target:Target='yellow') {
   const bay=stopTargets[target]
   const c=Math.abs(Math.cos(car.heading)),s=Math.abs(Math.sin(car.heading))
-  const dz=(car.z-bay.z)*(target==='blue'?-1:1)
-  const near=bay.length/2-(dz+carHalfSize.y*c+carHalfSize.x*s)
-  const far=bay.length/2-(-dz+carHalfSize.y*c+carHalfSize.x*s)
-  const side=bay.width/2-(Math.abs(car.x-bay.x)+carHalfSize.x*c+carHalfSize.y*s)
+  // The corner bay is approached along +x, the other bays along the z axis.
+  const across=target==='corner'
+  const halfX=carHalfSize.x*c+carHalfSize.y*s,halfZ=carHalfSize.y*c+carHalfSize.x*s
+  const dx=car.x-bay.x,dz=car.z-bay.z
+  const remaining=across ? -dx : target==='blue' ? -dz : dz
+  const space=across ? bay.width/2-halfX : bay.length/2-halfZ
+  const near=space-remaining,far=space+remaining
+  const side=across ? bay.length/2-halfZ-Math.abs(dz) : bay.width/2-halfX-Math.abs(dx)
   return {near,far,side,inside:Math.min(near,far,side)>=0}
 }
 
@@ -42,7 +46,8 @@ export function stopPrompt(car:Vehicle,target:Target='yellow',manualGrade?:numbe
     predicted=moveVehicle(predicted,braking,undefined,manual ? Infinity : undefined,undefined,undefined,manual)
   // At 9 m/s the yellow bay allows 2.8 m either side of centre. Aim 2.52 m
   // short so both immediate braking and a half-second response fit.
-  const leadSeconds=target==='blue' ? 0.18 : 0.28
-  return (predicted.z-stopTargets[target].z)*direction<=Math.abs(car.speed)*leadSeconds ||
+  const leadSeconds=target==='blue' || target==='corner' ? 0.18 : 0.28
+  const axis=target==='corner' ? 'x' : 'z'
+  return (predicted[axis]-stopTargets[target][axis])*direction<=Math.abs(car.speed)*leadSeconds ||
     (car.brake>0.05 && stopMargins(predicted,target).inside)
 }

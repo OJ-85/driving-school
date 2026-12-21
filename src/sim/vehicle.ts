@@ -81,6 +81,11 @@ export interface Vehicle extends Pose {
   brake: number
 }
 
+// Manoeuvre prompts only. After a burst of gas, coast before asking for more.
+export function slowManoeuvreGas(car:Vehicle) {
+  return Math.abs(car.speed) < (car.pedal > 0.1 ? 1.15 : 0.65)
+}
+
 export function steerToLane(s: Vehicle, targetX: number) {
   const desired = Math.max(-0.22, Math.min(0.22,(targetX-s.x)*0.22))
   const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/wheelbase

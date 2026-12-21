@@ -10,6 +10,9 @@ export const reverseCornerText = {
   fi: {
     approach: (m:number) => `Peruuta hitaasti suoraan. Kulmaan ${m} m.`,
     bend: 'Seuraa kartioita ja tarkkaile auton etukulmaa.',
+    stop: 'Pysähdy siniseen ruutuun ennen kuin valitset P.',
+    parked: 'Auto on suorassa sinisen ruudun sisällä.',
+    retry: 'Yritä uudelleen',
     halfway: 'Käännöksen puoliväli · 45°',
     route: 'Peruutus kulman ympäri keskeytyi',
     routeTip: 'Peruuta molempien keltaisten viivojen yli kartioiden välistä. Voit pysähtyä kesken käännöksen.',
@@ -22,6 +25,9 @@ export const reverseCornerText = {
   sv: {
     approach: (m:number) => `Backa långsamt rakt bakåt. ${m} m till hörnet.`,
     bend: 'Följ konerna och håll uppsikt över bilens främre hörn.',
+    stop: 'Stanna i den blå rutan innan du väljer P.',
+    parked: 'Bilen står rakt i den blå rutan.',
+    retry: 'Försök igen',
     halfway: 'Halvvägs i svängen · 45°',
     route: 'Backningen runt hörnet avbröts',
     routeTip: 'Backa över båda gula linjerna mellan konerna. Du kan stanna i svängen.',
@@ -34,6 +40,9 @@ export const reverseCornerText = {
   en: {
     approach: (m:number) => `Reverse slowly in a straight line. ${m} m to the corner.`,
     bend: 'Follow the cones and watch the front corner of the car.',
+    stop: 'Stop in the blue bay before selecting P.',
+    parked: 'The car is straight and fully inside the blue bay.',
+    retry: 'Try again',
     halfway: 'Halfway through the turn · 45°',
     route: 'Reverse turn interrupted',
     routeTip: 'Reverse across both yellow lines between the cones. You can stop during the turn.',
