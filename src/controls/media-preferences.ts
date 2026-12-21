@@ -35,6 +35,12 @@ export function createGraphicsQuality() {
     select(value: MediaPreferences['graphics']) {
       if (value !== preference) { preference = value; reduced = false; resetSample() }
     },
+    retryAutomatic() {
+      if (preference !== 'auto' || !reduced) return false
+      reduced = false
+      resetSample()
+      return true
+    },
     resetSample,
     sample(delta: number) {
       if (preference !== 'auto' || reduced) return

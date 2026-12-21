@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+**Automaattisen kuvanlaadun uusi yritys ja peilien päivitys (1.9, 3.2, 16.2 ja 16.10).** Jos peli keventää näkymää ajon aikana, grafiikka-asetukset kertovat syyn ja antavat kokeilla tavallista kuvanlaatua uudelleen. Automaattinen säätö jää käyttöön. Molemmat peilivalikot näyttävät kevyen kuvanlaadun 10 hertsin rajoituksen ja säilyttävät oman peilivalinnan. Selaintesti seuraa kaikkien kolmen peilin piirtoresoluutiota ja päivityskertoja kahden hidastumisen ja uuden yrityksen aikana.
+
 **Koivukadun koeajo laitteen suorituskykymittaukseen (16.3 ja 16.4).** Kolmen harjoituksen rinnalla voi valita lyhyen koeajon tieosuuden. Laite ajaa Koivukadulla 20 sekuntia kummallakin peiliasetuksella. Mittaus seuraa ensimmäisen vastaantulijan siirtymistä auton taakse ja tarkistaa, että auto pysyy samalla kadulla koko otoksen ajan. Paikallinen raportti näyttää matkan, kuvataajuuden ja kolmen peilin päivitykset. Mittaus ei kirjaa koesuoritusta.
 
 **Vähemmän piirtokutsuja rakennuksille ja puille (3.2, 16.3 ja 16.4).** Yhtenäisen väriset, varjoa heittävät maiseman osat käyttävät yhteistä materiaalia ja kärkikohtaisia värejä. Tuulessa liikkuvat latvukset piirretään omana ryhmänään. Harjoituskentän peilien varjostimet valmistellaan ennen liikkeellelähtöä. Paikallinen selaintesti tarkistaa ajonäkymän, varjot ja kolme peiliä kentällä, Koulukadulla ja Harjuntiellä sekä valvoo varjostimien kääntämistä ajon aikana. Laitteiden kuvataajuus mitataan erikseen.

@@ -40,6 +40,26 @@ describe('media preferences', () => {
     quality.select('auto')
     expect(quality.low).toBe(false)
   })
+  it('retries automatic quality only on request and measures two fresh windows', () => {
+    const quality = createGraphicsQuality()
+    const slowWindow = () => { for (let i=0;i<6;i++) quality.sample(.25) }
+    slowWindow()
+    expect(quality.retryAutomatic()).toBe(false)
+    slowWindow()
+    expect(quality.low).toBe(true)
+    expect(quality.retryAutomatic()).toBe(true)
+    expect(quality.low).toBe(false)
+    slowWindow()
+    expect(quality.low).toBe(false)
+    slowWindow()
+    expect(quality.low).toBe(true)
+    for (const setting of ['low','high','standard'] as const) {
+      quality.select(setting)
+      expect(quality.retryAutomatic()).toBe(false)
+      expect(quality.low).toBe(setting==='low')
+      expect(quality.high).toBe(setting==='high')
+    }
+  })
 })
 
 describe('Finnish exam navigation', () => {

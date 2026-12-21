@@ -46,6 +46,7 @@ const smoke = [
   'tests/browser-kallio-restriction.mjs',
   'tests/browser-kallio-cyclist.mjs',
   'tests/browser-media-settings.js',
+  'tests/browser-graphics-retry.mjs',
   'tests/browser-device-settings.mjs',
   'tests/browser-device-check.mjs',
   'tests/browser-device-exam.mjs',
