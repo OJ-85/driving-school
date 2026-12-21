@@ -115,7 +115,9 @@ it.each(['avoidanceDry','avoidanceSnow','avoidanceIce'] as const)('keeps steerin
   expect(labels.get(1)).toBe(riskCourseText.en.steer)
   for(const gate of [1,2]) {
     const tick=frames.findIndex(f=>f.world==='course' && f.gatesPassed===gate)
-    expect(labels.get(tick)).toBe('Passed gate '+gate)
+    expect(labels.get(tick)).toBe('Car centre at gate '+gate)
+    const cleared=[...labels].find(([,label])=>label.startsWith('Passed gate '+gate))
+    expect(cleared?.[0]).toBeGreaterThan(tick)
   }
 })
 
@@ -163,10 +165,10 @@ it('preserves the first intervention and comparison results for all four setting
   expect(compareAssists(replay.saved,'en').some(row=>row.result===riskCourseText.en.incomplete)).toBe(true)
 })
 
-it('omits missed gates and the finish from failed runs',()=>{
+it('marks the obstacle hit without awarding a gate or the finish',()=>{
   const missed=drive('avoidanceIce',()=>({}))
   expect(missed.state.contact).toBe('cone')
-  expect(missed.labels.size).toBe(0)
+  expect([...missed.labels]).toEqual([[missed.state.tick,'Obstacle row · Cone contact']])
   const outside=drive('cornerIce',t=>({gas:t%30<5,steer:t>=238 && t<431 && t%10<3?1:0}))
   expect(outside.state.cornerRun?.edge).toBe('outside')
   expect([...outside.labels.values()]).not.toContain('Finish line crossed')

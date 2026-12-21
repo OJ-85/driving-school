@@ -114,6 +114,7 @@ const smoke = [
   'tests/browser-exit-coaching.mjs',
   'tests/browser-risk-course-languages.mjs',
   'tests/browser-bend-edges.mjs',
+  'tests/browser-avoidance-gates.mjs',
   'tests/browser-risk-track-coaching.mjs',
   'tests/browser-braking-course.js',
   'tests/browser-braking-coaching.mjs',

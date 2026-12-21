@@ -69,6 +69,16 @@ const courseBounds={
 const approachBounds=withCar(courseBounds,courseFile.spawn)
 
 export function courseBayFraming(state:Extract<Session,{world:'course'}>,width:number,height:number,fov:number) {
+  if(state.drill==='avoidance') {
+    const {z}=state
+    // Include both gate openings laterally even when the learner drove wide.
+    const {gates,gateWidth}=course.avoidance
+    // Ease the return gate into view as the car approaches the obstacle row.
+    const progress=Math.max(0,Math.min(1,1-(z-gates[0].z)/14))
+    const target=gates[0].z+(gates[1].z-gates[0].z)*progress
+    return fitManoeuvre({left:gates[1].x-gateWidth/2-2,right:gates[0].x+gateWidth/2+2,
+      top:Math.min(z-14,target-2),bottom:z+7},state,width,height,fov)
+  }
   if(state.cornerRun) {
     const {x,z}=state
     return fitManoeuvre({left:x-11,right:x+11,top:z-11,bottom:z+11},state,width,height,fov)

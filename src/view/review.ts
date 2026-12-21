@@ -570,6 +570,7 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
         el('feedback-tip').textContent = first
           ? risk.firstSteer(Math.round(first.speedKmh),first.distance.toLocaleString(language,{maximumFractionDigits:1}))
           : risk.noSteer
+        if (steering) el('feedback-tip').textContent += ' '+steering.tip
       }
       if (final.assists) {
         source.hidden = false

@@ -32,6 +32,17 @@ export function nearestCone(pose: Pose, cones: readonly number[][]) {
   return {gap, body, edge, x, z}
 }
 
+// A straight impact reaches the boundary with both corners at once.
+export function courseEdgePoint(pose: Pose, length:number) {
+  const {x:halfWidth,y:halfLength}=carHalfSize
+  const corners=[-halfWidth,halfWidth].flatMap(x=>[-halfLength,halfLength].map(z=>bodyPoint(pose,x,z)))
+  const outside=({x,z}:{x:number,z:number})=>Math.max(Math.abs(x)-course.width/2,Math.abs(z)-length/2)
+  const depth=Math.max(...corners.map(outside))
+  if(depth < -1e-5) return
+  const leading=corners.filter(p=>depth-outside(p)<1e-5)
+  return {x:leading.reduce((n,p)=>n+p.x,0)/leading.length,z:leading.reduce((n,p)=>n+p.z,0)/leading.length}
+}
+
 // Locate the touching part of the body on the short course. Use the same
 // recorded pose for current and archived drives without running physics again.
 export function bayContactPoint(pose: Pose, contact: 'cone' | 'edge') {
@@ -43,14 +54,8 @@ export function bayContactPoint(pose: Pose, contact: 'cone' | 'edge') {
     if(!cone || cone.gap>1e-5) return
     point=cone.body
   } else {
-    const corners=[-halfWidth,halfWidth].flatMap(x=>[-halfLength,halfLength].map(z=>bodyPoint(pose,x,z)))
-    const outside=({x,z}:{x:number,z:number})=>
-      Math.max(Math.abs(x)-course.width/2,Math.abs(z)-course.length/2)
-    const depth=Math.max(...corners.map(outside))
-    if(depth < -1e-5) return
-    // A straight impact reaches the boundary with both corners at once.
-    const leading=corners.filter(p=>depth-outside(p)<1e-5)
-    point={x:leading.reduce((n,p)=>n+p.x,0)/leading.length,z:leading.reduce((n,p)=>n+p.z,0)/leading.length}
+    point=courseEdgePoint(pose,course.length)
+    if(!point) return
   }
   const dx=point.x-pose.x, dz=point.z-pose.z
   const lateral=dx*c+dz*s, aft=-dx*s+dz*c

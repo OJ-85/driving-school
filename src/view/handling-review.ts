@@ -5,6 +5,7 @@ import { handlingText, reverseCornerText } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
 import { brakeMoments } from './braking-coaching'
 import { bendMoments } from './bend-guide'
+import { avoidanceMoments } from './avoidance-guide'
 import { startedBraking } from './replay-brake'
 import { threePointText } from '../content/three-point-text'
 import { turnLabels } from './kallio-replay'
@@ -28,7 +29,8 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
   }
   // Existing observations include gaze, switches and door events. Keep one option per frame.
   for (const {tick,label} of checks) add(tick,label)
-  if(end.cornerRun) for(const {tick,label} of bendMoments(frames,language,inputs)) {
+  const moments=end.cornerRun ? bendMoments : end.drill==='avoidance' ? avoidanceMoments : undefined
+  if(moments) for(const {tick,label} of moments(frames,language,inputs)) {
     add(tick,label)
     overhead.add(tick)
   }
@@ -59,7 +61,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       if (before.gear!==frame.gear) add(tick,copy.gear(frame.gear))
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
       const brake=before.speed!==0 && startedBraking(inputs,i)
-      if (brake && !frame.cornerRun) add(tick,copy.braking)
+      if (brake && !moments) add(tick,copy.braking)
       if (frame.drill==='stop' && (brake || frame.contact || frame.outcome==='finished' ||
         (before.speed!==0 && frame.speed===0))) overhead.add(tick)
       if (frame.turn && before.turn) {
@@ -85,7 +87,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
           add(tick,frame.sawMirror || frame.sawShoulder ? reverseFinding(frame,language) : copy.bothMissed)
         }
       }
-      if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
+      if (!moments && frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
       if (frame.drill==='steering' && (frame.gatesPassed>before.gatesPassed || frame.outcome!=='driving')) {
         overhead.add(tick)
         const fault=steeringFinding(frame,language)
@@ -98,7 +100,6 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
           frame.outcome!=='driving') overhead.add(tick)
       }
       if (course) {
-        if (frame.avoidanceStart?.tick===tick) add(tick,risk.steer)
         if (frame.speed===0 && before.speed!==0) add(tick,copy.stop)
         continue
       }

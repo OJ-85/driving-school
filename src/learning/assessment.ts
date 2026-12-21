@@ -454,7 +454,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     }
     case 'course': {
       const copy = assessmentText[language]
-      if (s.drill==='steering') {
+      if (s.drill==='steering' || s.drill==='avoidance') {
         const fault=steeringFinding(s,language)
         return fault ? [courseEvent(s.tick,fault.title,fault.tip,handling,s.contact?'vakava virhe':'virhe')] : []
       }
@@ -785,7 +785,8 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
         archivedTip=assessmentText[language].contactTip
         return true
       }
-      if (end.world==='course' && end.drill==='steering' && row.tick===end.tick) {
+      if (end.world==='course' && (end.drill==='steering' || end.drill==='avoidance') && row.tick===end.tick) {
+        if (end.drill==='avoidance' && end.contact==='edge' && event.title===fi.edgeRule && event.tip===fi.contactTip) return true
         if (end.contact==='cone' && event.title===fi.coneRule && event.tip===fi.contactTip) return true
         if (end.outcome==='off-route' && event.title===fi.gateRule && event.tip===fi.gateTip) return true
       }
