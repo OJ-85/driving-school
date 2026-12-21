@@ -79,6 +79,7 @@ const smoke = [
   'tests/browser-full-exam-resume.mjs',
   'tests/browser-exam-exit.mjs',
   'tests/browser-crossings.js',
+  'tests/browser-crossing-coaching.mjs',
   'tests/browser-demister.js',
   'tests/browser-rural-tour-languages.mjs',
   'tests/browser-passing-mirrors.mjs',

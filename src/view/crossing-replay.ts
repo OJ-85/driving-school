@@ -4,7 +4,7 @@ import {crossings, crossingPosition, vanScreensWalker, walkerOnFarPavement, type
 import type {Session} from '../sim/replay'
 
 type Incident=CrossingState['events'][number]['rule']
-type Observation='stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'|'frontOn'|'allOn'|'rearOn'|'allOff'
+type Observation='approachStop'|'stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'|'frontOn'|'allOn'|'rearOn'|'allOff'
 export type CrossingMoment=Observation|Incident|'lookRight'|'lookClear'|'kerb'|'entry'|'demisted'
 type Marker<K extends CrossingMoment=CrossingMoment>={key:K,tick:number}
 
@@ -44,7 +44,11 @@ export function crossingReplay(frames:readonly Session[]) {
     if(!braked && frame.brake>0) {
       braked=true
       mark('brake')
-      if(child || season) observe('brake')
+      if(child || season || end.approachStop!==undefined) observe('brake')
+    }
+    if(frame.approachStop===tick) {
+      mark('approachStop')
+      observe('approachStop')
     }
     if(season) {
       const axles=axlesOnPatch(season,frame.z)

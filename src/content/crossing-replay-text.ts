@@ -6,6 +6,7 @@ export const crossingReplayText={
     labels:{
       lookClear:'Katse oikealle katveen jälkeen',
       lookRight:'Katse oikealle',kerb:'Jalankulkija astui ajoradalle',entry:'Auto saapui suojatielle',
+      approachStop:'Pysähdys ennen suojatietä',
       stopped:'Pysähdys pakettiauton rinnalla',blocked:'Näkyvyys peittyi',visible:'Näkyvyys palautui',
       passed:'Pakettiauton ohitus',pavement:'Vastakkainen jalkakäytävä',
       pass:'Ohitus pysähtymättä',yield:'Jalankulkija joutui odottamaan',nearMiss:'Läheltä piti',
@@ -23,6 +24,7 @@ export const crossingReplayText={
       blocked:'Pakettiauto peittää jalankulkijan kuljettajan paikalta katsottuna. Yläkuvan punainen rasti näyttää, missä näkölinja katkeaa.',
       visible:'Pakettiauto ei enää peitä jalankulkijaa. Tarkista näkymä ohjaamosta. Näkölinja ei kerro, mihin kuljettaja katsoi.',
       passed:'Auton keula ohitti pakettiauton etureunan. Vertaa hetkeä pysähdykseen ja jalankulkijan sijaintiin.',
+      approachStop:'Auto pysähtyi ennen suojatietä. Vertaa keulan etäisyyttä suojatiehen ja jalankulkijan paikkaa.',
       stopped:'Auto pysähtyi pakettiauton rinnalle. Tarkista peittoon jäävä alue ja anna jalankulkijalle tilaa.',
       demisted:'Tien reunat erottuvat jälleen. Tarkista suojatie ja molemmat jalkakäytävät.',
     },
@@ -34,6 +36,7 @@ export const crossingReplayText={
     labels:{
       lookClear:'Blick åt höger när sikten blev fri',
       lookRight:'Blick åt höger',kerb:'Den gående steg ut på vägen',entry:'Bilen nådde övergångsstället',
+      approachStop:'Stopp före övergångsstället',
       stopped:'Stopp bredvid skåpbilen',blocked:'Sikten skymdes',visible:'Fri sikt förbi skåpbilen',
       passed:'Passage av skåpbilen',pavement:'Gångbanan på andra sidan',
       pass:'Passage utan stopp',yield:'Den gående fick vänta',nearMiss:'Nära ögat',
@@ -51,6 +54,7 @@ export const crossingReplayText={
       blocked:'Skåpbilen skymmer den gående från förarplatsen. Det röda krysset i vyn ovanifrån visar var siktlinjen bryts.',
       visible:'Skåpbilen skymmer inte längre den gående. Kontrollera utsikten från förarplatsen. Siktlinjen visar inte vart föraren tittade.',
       passed:'Bilens front passerade skåpbilens framkant. Jämför med stoppet och den gåendes läge.',
+      approachStop:'Bilen stannade före övergångsstället. Kontrollera avståndet till övergångsstället och var den gående befann sig.',
       stopped:'Bilen stannade bredvid skåpbilen. Kontrollera det skymda området och ge den gående plats.',
       demisted:'Vägkanterna syns igen. Kontrollera övergångsstället och båda gångbanorna.',
     },
@@ -62,6 +66,7 @@ export const crossingReplayText={
     labels:{
       lookClear:'Look right with a clear view',
       lookRight:'Look to the right',kerb:'Pedestrian stepped off the kerb',entry:'Car reached the crossing',
+      approachStop:'Stopped before the crossing',
       stopped:'Stopped beside the van',blocked:'View blocked',visible:'View past the van',
       passed:'Passed the van',pavement:'Far pavement reached',
       pass:'Passed without stopping',yield:'Pedestrian had to wait',nearMiss:'Near miss',
@@ -79,6 +84,7 @@ export const crossingReplayText={
       blocked:'The van hides the pedestrian from the driver’s seat. In the overhead view, the red cross shows where the sight line ends.',
       visible:'The van no longer hides the pedestrian. Check the driver view. The sight line alone cannot tell you where the driver looked.',
       passed:'The front of the car passed the front of the van. Compare this with the stop and the pedestrian’s position.',
+      approachStop:'The car stopped before the crossing. Check how much room you left and where the pedestrian was.',
       stopped:'The car stopped beside the van. Check the hidden area and give the pedestrian room.',
       demisted:'The road edges are visible again. Check the crossing and both pavements.',
     },

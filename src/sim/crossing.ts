@@ -4,7 +4,7 @@ import type { AuthoredCrossing } from '../content/authored-scenario'
 import { seasonalDeceleration, type SeasonalSurface } from '../content/seasonal-crossing'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
-import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
+import { carHalfSize, pedestrianRadius, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
 import { firstSpeedEvent, type SpeedEvent } from './posted-speed'
 import { driverEye, followLane, HZ, type DriveFrame, type Input } from './vehicle'
@@ -28,13 +28,23 @@ export interface CrossingState extends DriveFrame {
   walkSpeed: number
   waitingForCar: boolean
   stoppedBeside: boolean
+  approachStop?: number
   events: ({closePass?:ClosePass} & ({tick:number,rule:Rule} | SpeedEvent))[]
 }
 
-const halfLength = 2.2
+const halfLength = carHalfSize.y
 const bodyClearance = 0.9 + pedestrianRadius // Half car width plus the pedestrian's radius.
 export const vanFront = crossingRoad.vanFront
 export const crossingEdge = crossingRoad.edge
+export const vanStopStart = van.z + van.length / 2 + 2
+// Practice and replay only. A stop back at the spawn is not a stop on the
+// final approach, and stopping at an open crossing is not a scoring rule.
+export const approachRange = 7
+
+export function crossingDistance(s:CrossingState) {
+  const target=crossings.scenarios[s.crossing].stoppedVan ? vanFront : crossingEdge
+  return s.z-halfLength-target
+}
 
 export function crossingEnvironment(frame: CrossingState) {
   return frame.authored?.conditions ?? crossingConditions(crossings.scenarios[frame.crossing])
@@ -129,10 +139,12 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
 
   const glass = previous.glass && advanceCondensation(previous.glass,input.demister)
   if (glass && viewObscured(glass) && motion.speed > 0) record('mist')
-  const besideVan = frontZ >= vanFront && frontZ <= van.z + van.length / 2 + 2
+  const besideVan = frontZ >= vanFront && frontZ <= vanStopStart
   const variant = crossings.scenarios[previous.crossing]
   const screened = variant.stoppedVan
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
+  const approachStop = !screened && previous.approachStop === undefined && previous.speed > 0 && motion.speed === 0 &&
+    frontZ >= crossingEdge && frontZ <= crossingEdge + approachRange
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
   const ahead = crossingRoad.centerZ - motion.z
@@ -156,7 +168,7 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   }
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
-    ...previous, ...(runStartedAt !== undefined && {runStartedAt}), ...(glass && {glass}), ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
+    ...previous, ...(approachStop && {approachStop:tick}), ...(runStartedAt !== undefined && {runStartedAt}), ...(glass && {glass}), ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
     gaze: gazeTarget(input), signal: input.signal ?? previous.signal,
   }
 }
