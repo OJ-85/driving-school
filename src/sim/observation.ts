@@ -17,6 +17,7 @@ export interface TurnObservationFault {
   rule:'turnObservation'
   side:'left'|'right'
   missed:TurnCheck
+  checkedAt?:number
   tick:number
   street:string
   position:{x:number;z:number}

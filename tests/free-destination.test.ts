@@ -16,7 +16,10 @@ it('keeps position, traffic, grades and the original destination while replaying
     gas:true,navigate:tick===49?'park':tick===119?'none':tick===349?'market':undefined,
   }),true,'busy')
   const saved=JSON.parse(JSON.stringify(replay!))
-  expect(saved).toMatchObject({freeDestination:'library',version:66,trafficDensity:'busy'})
+  expect(saved).toMatchObject({freeDestination:'library',version:83,trafficDensity:'busy'})
+  const previous={...saved,version:66}
+  expect(savedReplayTicks(previous)).toBe(420)
+  expect((await playRecording(previous)).state).toMatchObject({destination:3,tick:420})
   expect(savedReplayTicks(saved)).toBe(420)
   const record=unpackReplay(saved)
   const frames=reconstruct(record)

@@ -13,7 +13,6 @@ export interface KallioObservation {
 export interface KallioObservationEvent extends TurnObservationFault {
   junction:string
   sv:string|null
-  checkedAt?:number
 }
 
 export function observeKallioTurn(previous:KallioObservation,turn:ReturnType<typeof kallioTurnSignal>,car:Vehicle,gaze:Gaze,tick:number) {

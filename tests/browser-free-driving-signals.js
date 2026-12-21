@@ -52,12 +52,12 @@ async root => {
     await click('review')
     const seek=async (label)=>{
       const event=field('rule-events').getByRole('button',{name:new RegExp(label)})
-      if (await event.count()!==1) throw Error('Expected one late signal on the actual exit street')
+      if (await event.count()!==1) throw Error('Expected one finding for '+label)
       await event.evaluate(node=>node.click())
       return Number(await field('timeline').inputValue())
     }
     const tick=await seek(label)
-    const shoulder='Right blind spot check missed · Torikatu'
+    const shoulder='Right blind spot checked too late · Torikatu'
     const observationTick=await seek(shoulder)
     const missedMirror=await field('rule-events').getByRole('button',{name:/Right mirror check missed/}).count()
     if (observationTick<=745 || observationTick>=810 || observationTick>=tick || missedMirror) throw Error('Turn observation mismatch '+JSON.stringify({observationTick,tick,missedMirror}))
@@ -85,7 +85,7 @@ async root => {
         throw Error('Missing turn path')
       if(await field('cycle-exercise').getAttribute('display')!=='none') throw Error('Unexpected cycle practice overlay')
       const reading=await field('shared-reading').textContent()
-      if(language==='en' && (!reading.includes('Mirror · checked') || !reading.includes('Blind spot · missed')))
+      if(language==='en' && (!reading.includes('Mirror · checked') || !reading.includes('Blind spot · too late')))
         throw Error('Wrong confirmed observations '+reading)
       if(process.env.ROUTE_SCREENSHOTS) {
         await page.locator('canvas').first().scrollIntoViewIfNeeded()
@@ -94,6 +94,8 @@ async root => {
         await page.screenshot({path:'output/route-guide-'+language+'.png'})
       }
       await jump('look',810)
+      const delay=language==='en' ? '0.65 s' : '0,65 s'
+      if(!(await field('junction-phase').textContent()).includes(delay)) throw Error('Missing turn check delay in '+language)
       await jump('indicator',820)
       await jump('exit',863)
       await jump('limit',932)

@@ -27,7 +27,7 @@ import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { speedReading } from '../content/speed-feedback'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
-import type { TurnCheck } from '../sim/observation'
+import type { TurnObservationFault } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
 import { freeCyclePassText, freeCycleStrength, freePositionTips, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
@@ -160,10 +160,15 @@ function urbanSpeedRule(speedKmh:number,limit:number,language:LessonLanguage) {
     section:'8 § ja liite 3.3, C32 ja C34',lawCheckedOn:ruleReviewDates.get('urban.speed')}
 }
 
-function turnObservationEvent(tick:number,side:'left'|'right',missed:TurnCheck,suffix:string,language:LessonLanguage) {
-  if (side==='left') return rated(tick,cityRule('left-turn',missed,leftTurn.rules[missed],language),suffix)
-  const rule=residentialRule('turn',missed,cycleTurn.rules[missed],language)
-  return rated(tick,{...rule,tip:freeTurnObservationText[language][missed]},suffix)
+function turnObservationEvent({tick,side,missed,checkedAt}:TurnObservationFault,suffix:string,language:LessonLanguage) {
+  const rule=side==='left' ? cityRule('left-turn',missed,leftTurn.rules[missed],language)
+    : {...residentialRule('turn',missed,cycleTurn.rules[missed],language),tip:freeTurnObservationText[language][missed]}
+  const event=rated(tick,rule,suffix)
+  if (checkedAt!==undefined) {
+    event.title=lateTurnChecks[language][missed==='mirror' ? 'mirror' : side]+suffix
+    event.tip=turnCheckTiming((checkedAt-tick)/HZ,language)+' '+event.tip
+  }
+  return event
 }
 
 function turnEvent(s: Extract<Session,{world:'left-turn'|'cycle-turn'}>, e: typeof s.events[number],
@@ -242,12 +247,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         }
         if (e.rule==='turnObservation') {
           const suffix=' · '+((language==='sv' && e.sv) || e.street)
-          const event=turnObservationEvent(e.tick,e.side,e.missed,suffix,language)
-          if (e.checkedAt!==undefined) {
-            event.title=lateTurnChecks[language][e.missed==='mirror' ? 'mirror' : e.side]+suffix
-            event.tip=turnCheckTiming((e.checkedAt-e.tick)/HZ,language)+' '+event.tip
-          }
-          return {...event,practiceId:s.scenarioId}
+          return {...turnObservationEvent(e,suffix,language),practiceId:s.scenarioId}
         }
         if (e.rule==='signal') {
           const street=(language==='sv' && e.sv) || e.street
@@ -285,7 +285,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           practiceId:signposted.scenarios.koskela.id}
       }
       if (e.rule === 'turnObservation') {
-        return {...turnObservationEvent(e.tick,e.side,e.missed,suffix,language),practiceId:e.side==='left' ? leftTurn.scenarios.standard.id : cycleTurn.scenarios.standard.id}
+        return {...turnObservationEvent(e,suffix,language),practiceId:e.side==='left' ? leftTurn.scenarios.standard.id : cycleTurn.scenarios.standard.id}
       }
       if (e.rule === 'carNearMiss' || e.rule==='cycleNearMiss') {
         const cyclist=e.rule==='cycleNearMiss'
