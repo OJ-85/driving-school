@@ -48,6 +48,7 @@ const smoke = [
   'tests/browser-media-settings.js',
   'tests/browser-device-settings.mjs',
   'tests/browser-device-check.mjs',
+  'tests/browser-device-exam.mjs',
   'tests/browser-driving-help.mjs',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',

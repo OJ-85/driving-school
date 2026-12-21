@@ -5,15 +5,12 @@ import { readBackupAnswers } from './save-format'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
-import { activeExam, roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { examStages } from './short-exam'
 import type { Recording, Session } from '../sim/replay'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
 
-export const examRoute = examVariants[activeExam]
-export const examStages = [
-  { id: drills.examInspection.id, title: drills.examInspection.title, instruction: drills.examInspection.brief },
-  { id: examRoute.id, title: examRoute.title, instruction: examRoute.brief },
-]
+export { examRoute, examStages } from './short-exam'
 
 export type ExamKind='short'|'full'
 export const examNames={short:'Lyhyt koeajo',full:'Täysi koeajo'}
