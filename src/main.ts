@@ -151,6 +151,7 @@ const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el
 const live = {
   pitch: 0,
   padBrake: 0,
+  standardPad: false,
   /** Tick until which the grip warning stays shown (-1 when off), and when the gamepad last rumbled (ms). */
   gripHeld: -1, rumbledAt: 0,
   hornPointer: undefined as number | undefined,
@@ -1448,6 +1449,7 @@ function pressDriveAction(action: Action) {
   } else if (action === 'wipers') {
     if ('rain' in state && state.rain) live.pending.wipers = !(live.pending.wipers ?? state.rain.wipers)
   } else if (action === 'headlights' || action === 'spotHazard') {
+    if (action==='spotHazard' && state.world==='overtaking') return attentionPanel.refocus()
     if (state.world !== 'night-road') return
     if (action === 'headlights') live.pending.highBeam = !(live.pending.highBeam ?? state.highBeam)
     else live.pending.spotHazard = true
@@ -1674,7 +1676,9 @@ function instruments(frame: Session) {
     }
   } else discPanel.hidden = true
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
-  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive',language)
+  const distraction=showAttention && frame.world==='overtaking' ? frame.distraction : undefined
+  attentionPanel.render(distraction,frame.tick,mode==='drive',language,
+    distraction ? controls.label('spotHazard',language) : '',live.standardPad)
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive',language)
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
@@ -1839,6 +1843,7 @@ function drawFrame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
+  live.standardPad = pad.connected && !pad.wheel
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
