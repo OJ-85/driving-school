@@ -366,6 +366,8 @@ Hätävilkut kytketään mittariston kolmiopainikkeella, **B**-näppäimellä ta
 
 Harjoituksessa **Suojatie sumussa** voit kokeilla sumuvalojen vaikutusta pysähdyksissä. **G** kytkee matalat, leveät etusumuvalot ja **J** punaisen takasumuvalon. Sama näppäin sammuttaa valon. Mittariston tekstit näyttävät kytketyt valot. Uusinnan havaintovalikosta voit siirtyä kytkentähetkeen ja vaihtaa yläkuvaan nähdäksesi takasumuvalon. Näppäimet voi vaihtaa asetuksissa.
 
+Voit siirtyä uusinnan havaintovalikosta myös hätävilkkujen, äänimerkin ja seisontajarrun käyttöhetkiin. Jos vaihdoit samalla hetkellä esimerkiksi lähivaloille ja kytkit hätävilkut, molemmat muutokset näkyvät samalla rivillä. Valinta palauttaa mittariston kyseisen hetken tilaan myös tallennetussa uusinnassa.
+
 Valitse **Suojatie sumussa** tai **Suojatie lumisateessa**, kun haluat harjoitella jalankulkijan havaitsemista heikossa näkyvyydessä. Sumussa Koivukadun asfaltti on märkä. Lumisateessa ylityspaikan tunnistaa suojatiemerkeistä, ja lumipinta pidentää jarrutusmatkaa. Ohjaamouusinta näyttää sään ajon eri hetkinä.
 
 Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitsemista matalan auringon paistaessa ajosuuntaan. Ohjaamouusinta näyttää, miten häikäisy muuttui katseen mukana. Valitse pysäytetyssä uusinnassa katsehavainto tai siirrä aikajanaa. Näet heti, mihin kuljettaja katsoi ja peittikö jokin auringon. Kun jatkat toistoa, katse kääntyy taas liikkeen mukana.

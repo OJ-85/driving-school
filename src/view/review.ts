@@ -6,7 +6,8 @@ import { driveHistoryText } from '../content/drive-history-text'
 import { isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
-import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
+import {exitConfig} from '../sim/vehicle-exit'
+import { replayControls } from './replay-controls'
 import { inspectionSource } from '../content/technical-checks'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
@@ -892,7 +893,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       toolbar.setAttribute('aria-label', copy.replayControls)
       timeline.labels![0].textContent = copy.timeline
       el('own-car-label').textContent = exampleCar ?? copy.ownCar
-      const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
+      // Route guides snapshot the checks when grouping their own moments by tick.
+      const controls = replayControls(frames,language)
+      const hasControls = controls.length > 0
+      const gazeChecks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
+      const checks = hasControls ? gazeChecks.concat(controls).sort((a,b) => a.tick-b.tick) : gazeChecks
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
       if (end.world === 'course' && end.manual) {
         const manualCopy = manualReview[language]
@@ -1039,37 +1044,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      const hasControls = end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined ||
-        end.horn !== undefined || end.parkingBrake !== undefined
-      if (hasControls || parked?.exit) {
-        if (!parked?.exit) observations.labels![0].textContent = copy.controls
-        let front = false, rear = false, hazards = false, hornHeld = false
-        let brakeApplied = false
-        for (const frame of frames) {
-          const applied = parkingBrakeApplied(frame)
-          if (applied !== brakeApplied) {
-            brakeApplied = applied
-            checks.push({tick:frame.tick,label:applied ? copy.brakeOn : copy.brakeOff})
-          }
-          if (!!frame.horn !== hornHeld) {
-            hornHeld = !!frame.horn
-            checks.push({tick:frame.tick,label:hornHeld ? copy.hornOn : copy.hornOff})
-          }
-          if ((frame.hazardsSince != null) !== hazards) {
-            hazards = frame.hazardsSince != null
-            checks.push({tick:frame.tick,label:hazards ? copy.hazardsOn : copy.hazardsOff})
-          }
-          if (!!frame.frontFog !== front) {
-            front = !!frame.frontFog
-            checks.push({tick:frame.tick,label:front ? copy.frontFogOn : copy.frontFogOff})
-          }
-          if (!!frame.rearFog !== rear) {
-            rear = !!frame.rearFog
-            checks.push({tick:frame.tick,label:rear ? copy.rearFogOn : copy.rearFogOff})
-          }
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
+      if (hasControls && !parked?.exit) observations.labels![0].textContent = copy.controls
       if(end.world==='kamppi' || end.world==='kallio') observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
@@ -1079,7 +1054,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
       if(end.world==='crossing' && guideChecks.length) cityChecks=groupRoadMoments(guideChecks,checks)
       const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
-      const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
+      const labels=grouped ?? (hasControls ? groupRoadMoments([],checks).labels : undefined)
+      const options=labels ? Array.from(labels,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(replayTime(tick,language) + ' · ' + label,String(tick)))
       observations.disabled = !options.length
