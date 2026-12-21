@@ -60,7 +60,8 @@ import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
 import { residentialCueText } from './content/residential-cue-text'
-import { handlingCue, rejectedGearCue } from './view/handling-cues'
+import { handlingCue, rejectedGearCue, riskTrackAction } from './view/handling-cues'
+import { clearedBypass } from './sim/risk-track-guidance'
 import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
@@ -1550,10 +1551,10 @@ function practiceCue(s: PracticeState) {
   }
   if (s.drill === 'avoidance') {
     const gate = course.avoidance.gates[s.gatesPassed]
-    if (!gate) return copy.lastGate
-    const action = s.gatesPassed === 0 ? copy.avoid : copy.returnLane
     const indicator = s.assists ? assistActivity(s.assists,language) : ''
-    return (indicator ? indicator+'. ' : '') + action + ' ' + copy.gate(Math.max(0, Math.round(s.z - gate.z)))
+    const action = !gate ? copy.lastGate : s.gatesPassed && !clearedBypass(s) ? copy.clear :
+      (s.gatesPassed ? copy.returnLane : copy.avoid) + ' ' + copy.gate(Math.max(0, Math.round(s.z - gate.z)))
+    return (indicator ? indicator+'. ' : '') + action
   }
   if (s.braking) {
     const brake = s.braking
@@ -1934,11 +1935,15 @@ function drawFrame(time: number) {
       }
       live.accumulator -= 1 / HZ
     }
-    let drivingHint: string | undefined
+    let drivingHint: string | undefined, trackAction: string | undefined
     if (!exam || state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted') {
-      drivingHint = drivingCue(freePreview ?? state, pad.connected && !keyboardSteering ? 'direct' : 'keyboard')
+      const direct=pad.connected && !keyboardSteering
+      drivingHint = drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
+      if (state.world==='course' && practiceInstructor.allRemarks && state.tick>=live.rejectedGearUntil)
+        trackAction=riskTrackAction(state,cockpitLanguage(),controls.label,direct)
       const description = el('description')
-      if (description.textContent !== drivingHint) description.textContent = drivingHint
+      const detail=trackAction ? trackAction+' '+drivingHint : drivingHint
+      if (description.textContent !== detail) description.textContent = detail
       if (state.world==='signposted' && !exam && !freeDriving) {
         const panel=el('sign-preparation')
         const language=cockpitLanguage()
@@ -1963,7 +1968,7 @@ function drawFrame(time: number) {
       live.liveHorn = sampledHorn ?? live.liveHorn
       sound.horn(live.liveHorn)
       const caption = sound.drive(state, navigationSpeech(freePreview ?? state, language), remark, !exam || spokenExamDirections)
-      roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint)
+      roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint,trackAction)
     } else {
       if (exam) {
         exam.push(finishExamStage(state, recording))

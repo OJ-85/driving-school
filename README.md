@@ -330,6 +330,8 @@ Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitse
 
 Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
 
+Ajotunnilla 17 ja radan erillisissä väistö- ja kaarreharjoituksissa saat ohjaus- ja poljinohjeet tienäkymään, kun opettajan kaikki huomautukset ovat käytössä. Ohjeet näyttävät omat näppäinvalintasi myös opettajan puhuessa. Väistössä odota, että auton takaosa on ohittanut ensimmäisen portin, ennen kuin palaat ajolinjalle. Kaarteeseen lähestyessä näet mittaristossa harjoituksen tavoitenopeuden. Se poistuu näkyvistä kaarteen alussa. Voit tarkistaa uusinnasta molempien porttien ohitukset tai verrata kaarteeseen tulon ja ulostulosuoran ajolinjoja.
+
 Harjoituksessa **Kaarreajo polanneurissa** tien jäiset urat näkyvät ohjaamosta. Näyttö kertoo, kuinka monta rengasta on uran pohjalla. Valitse uusinnassa **Näytä urakosketuksen muutos** ja vertaa ajolinjaa samaan kaarteeseen tasaisella lumipinnalla.
 
 Ohjaamonäkymässä auton keula painuu jarrutuksessa ja nousee kiihdytyksessä. Näet saman kallistuksen myös siirtyessäsi suoraan tiettyyn hetkeen uusinnassa. Liikkeen vähentäminen pitää näkymän vakaana.

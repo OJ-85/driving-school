@@ -2,6 +2,8 @@ import { brakingSurfaces } from './braking-surfaces'
 
 export const riskCueText = {
   fi: {
+    coast: 'Vapauta polkimet.',
+    clear: 'Jatka, kunnes auton takaosa on ohittanut ensimmäisen portin.',
     bend: (m:number) => `Sovita nopeus ennen oikeaa kaarretta. Kaarteeseen ${m} m.`,
     curve: 'Seuraa oikeaa kaarretta reunaviivojen välissä.', straighten: 'Suorista auto ja jatka maaliviivan yli.',
     ruts: (n:number) => `Urapohjalla ${n}/4 rengasta.`,
@@ -22,6 +24,8 @@ export const riskCueText = {
     across: 'Jatka Koivukatua risteyksen läpi.',
   },
   sv: {
+    coast: 'Släpp pedalerna.',
+    clear: 'Fortsätt tills bilens bakdel har passerat den första porten.',
     bend: (m:number) => `Anpassa farten före högerkurvan. ${m} m till kurvan.`,
     curve: 'Följ högerkurvan och håll bilen mellan kantlinjerna.', straighten: 'Räta upp bilen och kör över mållinjen.',
     ruts: (n:number) => `Hjul nere i spåren: ${n}/4.`,
@@ -42,6 +46,8 @@ export const riskCueText = {
     across: 'Fortsätt genom korsningen på Koivukatu.',
   },
   en: {
+    coast: 'Release the pedals.',
+    clear: 'Continue until the rear of the car has cleared the first gate.',
     bend: (m:number) => `Adjust your speed before the right-hand bend. ${m} m to the bend.`,
     curve: 'Follow the right-hand bend between the edge lines.', straighten: 'Straighten up and cross the finish line.',
     ruts: (n:number) => `${n}/4 tyres are in the ruts.`,

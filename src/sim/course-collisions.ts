@@ -4,7 +4,7 @@ import { bodyPoint, type Pose } from './vehicle'
 
 export { prepareCollisions as prepareCourseCollisions } from './collisions'
 export const gateCones = steeringCones(course)
-const coneRadius = 0.24
+export const coneRadius = 0.24
 
 // Project the cone centre onto the car's oriented collision box. Use the
 // nearest point on the sides as well as the corners as the car rotates.

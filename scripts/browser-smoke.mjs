@@ -97,6 +97,7 @@ const smoke = [
   'tests/browser-inspection-mirrors.mjs',
   'tests/browser-vehicle-exit.js',
   'tests/browser-risk-course-languages.mjs',
+  'tests/browser-risk-track-coaching.mjs',
   'tests/browser-braking-course.js',
   'tests/browser-daily-challenge.js',
   'tests/browser-daily-challenge.js?language=sv',
