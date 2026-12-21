@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {accessibilityChecks,checkContrast} from './accessibility.mjs'
 
 // Leave a real failed inspection unanswered. Add a more recent pass to exercise
 // the case where the default picker selection cannot unlock the readiness meter.
@@ -41,6 +42,9 @@ export default async function examReflection(page,base) {
   })
   await page.reload()
   await page.setViewportSize({width:320,height:680})
+  const audit=await accessibilityChecks(page)
+  const detail=by('exam-streak-detail'), links=detail.locator('button')
+  const current=()=>detail.locator('button[aria-current="true"]').getAttribute('value')
 
   const resume=by('history-resume-reflection'), selection=by('history-exam-selection')
   const focus=()=>page.evaluate(()=>document.activeElement.id)
@@ -63,6 +67,18 @@ export default async function examReflection(page,base) {
     await by('settings-language').selectOption(language)
     await page.locator('#settings form[method="dialog"] button').click()
     await open()
+    const summary=detail.locator('summary')
+    assert.equal(await summary.textContent(),{fi:'Mitkä koeajot vaikuttavat mittariin?',sv:'Vilka körprov påverkar mätaren?',en:'Which tests count towards readiness?'}[language])
+    await summary.press('Enter')
+    assert.deepEqual(await links.allTextContents(),(await picker.locator('option').allTextContents()).slice(0,2))
+    assert.ok((await links.last().textContent()).endsWith(pending))
+    assert.equal(await current(),'later')
+    assert.ok(await by('history').evaluate(el=>el.scrollWidth<=el.clientWidth))
+    if(language==='en') {
+      await links.first().scrollIntoViewIfNeeded()
+      const review=await audit('Driving test streak',{recheckContrast:true,measureText:el=>checkContrast(el,true)})
+      assert.ok(!review.includes('color-contrast'))
+    }
     assert.ok((await resume.textContent()).startsWith(action))
     await resume.press('Enter')
     assert.equal(await picker.inputValue(),pendingId)
@@ -71,22 +87,35 @@ export default async function examReflection(page,base) {
     assert.equal(await ratings.first().inputValue(),'')
     assert.ok(await by('history-exam-detail').isHidden())
     await ratings.first().selectOption('3')
+    assert.equal(await current(),pendingId)
+    await links.first().click()
+    assert.equal(await focus(),'history-exam-selection')
+    assert.equal(await picker.inputValue(),'later')
+    assert.ok(await by('history-exam-detail').isVisible())
     await picker.selectOption('older')
+    assert.equal(await detail.locator('[aria-current]').count(),0)
     assert.equal(await ratings.first().inputValue(),'')
     await ratings.first().selectOption('2')
     await picker.selectOption('later')
     assert.ok(await by('exam-streak').isHidden())
-    await resume.press('Enter')
+    await links.last().press('Enter')
+    assert.equal(await current(),pendingId)
     assert.equal(await focus(),'history-reflection-rating-1')
     assert.equal(await ratings.first().inputValue(),'3')
     assert.ok(await by('history-exam-detail').isHidden())
-    if (language!=='fi') await close()
+    if (language!=='fi') {
+      await summary.press('Enter')
+      await close()
+    }
   }
   for(const [i,value] of ['unsure','4','2'].entries()) await ratings.nth(i+1).selectOption(value)
   await form.locator('button').press('Enter')
   await by('saved-exam-run-0').waitFor()
   assert.equal(await focus(),'history-exam-selection')
   assert.equal(await selection.textContent(),'Täysi koeajo · Hylätty')
+  assert.equal(await current(),pendingId)
+  assert.equal(await links.count(),2)
+  assert.match(await links.last().textContent(),/Täysi koeajo · Hylätty$/)
   assert.match(await by('history-exam-summary').textContent(),/Hyväksyit viallisen/)
   assert.match(await by('exam-readiness').textContent(),/1\/3/)
   const grades=by('history-exam-grades')

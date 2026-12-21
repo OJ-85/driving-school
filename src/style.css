@@ -389,6 +389,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #self-assessment button,#history-reflection button{width:100%;margin-top:1rem}
 #exam-readiness{margin-bottom:0;font-weight:650}
 #exam-streak{accent-color:#29563f;width:min(16rem,100%)}
+#exam-streak-detail summary{cursor:pointer;font-weight:650;padding:.65rem 0}
+#exam-streak-detail p{margin:0}
+#exam-streak-detail ol{padding-left:1.55rem;margin:.5rem 0}
+#exam-streak-detail li+li{margin-top:.4rem}
+#exam-streak-detail button{width:100%;text-align:left;padding:.6rem .8rem}
+#exam-streak-detail button[aria-current=true]{border-left:4px solid #29563f;background:#e5f1e8}
 #history-resume-reflection{display:block;margin-top:.65rem}
 #history-exam-selection{margin:.85rem 0 .4rem}
 #history-exam-summary{margin-top:0}

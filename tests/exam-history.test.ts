@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest'
 import {areas} from '../src/learning/areas'
-import {examReadiness,type ExamAttempt} from '../src/learning/exam'
+import {examReadiness,examReadinessDetails,type ExamAttempt} from '../src/learning/exam'
 import {packExam,readableExamHistory,validSharedExam} from '../src/learning/exam-sync'
 
 const pass=(endedAt:number):ExamAttempt=>({
@@ -12,6 +12,20 @@ function streak(...rows:unknown[]) {
   const {attempts,latestDamage}=readableExamHistory(rows)
   return examReadiness(attempts,latestDamage)
 }
+
+it('explains the streak with only the decisive results, newest first',()=>{
+  const failed={...pass(2),reason:'Keskeytys'}
+  const mixed=[pass(1),{...pass(4),kind:'full' as const},failed,pass(3)]
+  expect(examReadinessDetails([])).toEqual({streak:0,ids:[]})
+  expect(examReadinessDetails([failed,pass(1)])).toEqual({streak:0,ids:[failed.id]})
+  expect(examReadinessDetails(mixed)).toEqual({streak:2,ids:['attempt-4','attempt-3',failed.id]})
+  expect(examReadinessDetails([...mixed,pass(5)],2)).toEqual({streak:3,ids:['attempt-5','attempt-4','attempt-3']})
+  expect(examReadinessDetails(mixed,3)).toEqual({streak:'damaged',ids:['attempt-4']})
+  expect(examReadinessDetails(mixed,Infinity)).toEqual({streak:'damaged',ids:[]})
+  const pending={...failed,id:'z',endedAt:3,answers:new Map([[areas[0],4 as const]])}
+  expect(examReadinessDetails([...mixed,pending])).toEqual({streak:null,ids:['attempt-4','z']})
+  expect(mixed.map(row=>row.endedAt)).toEqual([1,4,2,3])
+})
 
 it('does not silently join passes on opposite sides of a damaged result',()=>{
   const broken={...pass(3),scores:[]}
