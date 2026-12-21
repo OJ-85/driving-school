@@ -5,13 +5,43 @@ import {attemptEvents,driveReport,packReplay,progressByArea,unpackReplay} from '
 import {readSnapshot,snapshotFragment} from '../src/learning/instructor-snapshot'
 import {recurringObservations} from '../src/learning/lesson-evidence'
 import {practiceStatistic} from '../src/learning/practice-statistics'
+import {assess} from '../src/learning/assessment'
+import {retryTurnStart} from '../src/learning/turn-retry'
 import {summarizeProgress} from '../src/learning/share-progress'
 import {prepareCollisions} from '../src/sim/collisions'
 import {reconstruct,retryBeforeEvent} from '../src/sim/replay'
+import {ReplayFrames} from '../src/sim/replay-frames'
 import {HZ} from '../src/sim/vehicle'
 import {freeRoute,torikatu} from './free-route'
 
 beforeAll(prepareCollisions)
+
+it.each([23,66,83,84] as const)('hands back a slow Koivula turn before steering, including recording version %i',version=>{
+  // Brake in the bend, wait, then finish the turn. Four seconds before the exit
+  // the missed signal is already locked in and cannot be fixed by the learner.
+  const drive=freeRoute('right',1400,(t,s)=>({signal:undefined,
+    ...(t>=805 && {steer:s.heading<1.46 ? 1 : 0,brake:t<1120,gas:t>=1120}),
+  }))
+  const saved=packReplay({...drive.record,version})
+  const source=unpackReplay(saved)
+  const frames=reconstruct(source),end=frames.at(-1)!
+  const playback=ReplayFrames.fromFrames(source,frames)
+  expect(end).toMatchObject({outcome:'finished',events:[{tick:1238,rule:'signal',signalFault:'missing'}]})
+  expect(frames[998]).toMatchObject({turnSignals:{turn:{fault:'missing'}}})
+  for(const lang of ['fi','sv','en'] as const) {
+    const [entry]=assess(end,lang).events
+    expect(retryTurnStart(source,end,entry,lang,playback)).toBe(792)
+    expect(retryTurnStart(source,end,{...entry,title:'Other saved finding'},lang)).toBeUndefined()
+  }
+  const [event]=assess(end,'en').events
+  const retry=retryBeforeEvent(source,retryTurnStart(source,end,event,'en') ?? event.tick)
+  expect(retry.state.tick).toBe(552)
+  expect(retry.state).toEqual(frames[552])
+  retry.record.inputs.push(...source.inputs.slice(552).map((input,i)=>i===700-552-1 ? {...input,signal:'right' as const} : input))
+  const fixed=reconstruct(unpackReplay(packReplay(retry.record))).at(-1)!
+  expect(fixed).toMatchObject({outcome:'finished',events:[],x:end.x,z:end.z})
+  expect(packReplay(source)).toEqual(saved)
+})
 
 function retry(correct:boolean) {
   const drive=freeRoute('right',1800,(t,s)=>({check:undefined,signal:undefined,...(t>=1000 && {gas:s.speed<5})}))

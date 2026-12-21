@@ -1,6 +1,7 @@
 import { peltotieFeedback, peltotieReplay } from './peltotie-review'
 import { pitchTrack } from './body-pitch'
 import { attemptEvents } from '../learning/history'
+import { retryTurnStart } from '../learning/turn-retry'
 import { driveHistoryText } from '../content/drive-history-text'
 import { isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import { showAssistComparison } from './assist-comparison'
@@ -121,8 +122,8 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export type RetryPrompt = {tick:number,titles:Record<LessonLanguage,string>}
-export type RetryControls = {fromTick?:number,run:(prompt:RetryPrompt)=>void}
+export type RetryPrompt = {tick:number,turnStart?:number,titles:Record<LessonLanguage,string>}
+export type RetryControls = {fromTick?:number,run:(prompt:RetryPrompt)=>void,playback?:ReplayFrames}
 type World = Session['world']
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
@@ -285,7 +286,8 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
         // Several findings can share a tick. Keep the selected row even in
         // older saved reports, whose findings may differ from a fresh drive.
         const label = (lang:LessonLanguage) => lang===language ? entry.title : reportIn(lang).events[index]?.title ?? entry.title
-        retry.run({tick,titles:{fi:label('fi'),sv:label('sv'),en:label('en')}})
+        const turnStart=retryTurnStart(recording,final,entry,language,retry.playback)
+        retry.run({tick,turnStart,titles:{fi:label('fi'),sv:label('sv'),en:label('en')}})
       })
       item.append(button)
     }
@@ -1113,7 +1115,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         seekTo(tick)
         if (eventIndex !== undefined) selectedFinding = assessment.events[eventIndex]
         explainReplayEvent()
-      }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry, language)
+      }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry && {...retry,playback}, language)
       update()
     },
     reportContext(language: LessonLanguage) {
