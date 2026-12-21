@@ -1,5 +1,7 @@
 import type { RatedEvent } from '../learning/assessment'
-import { packReplay } from '../learning/history'
+import { packReplay, type SavedReplay } from '../learning/history'
+import { clipRecording, clipTiming, type HazardClip } from '../learning/hazard-clips'
+import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import type { Recording } from '../sim/replay'
 import { HZ } from '../sim/vehicle'
 import { assessmentText } from '../content/assessment-translations'
@@ -33,6 +35,21 @@ export interface ReportRun {
   selectedFinding?: RatedEvent
 }
 
+interface ClipIssue {
+  id: string
+  title: string
+  frame: number
+  startTick: number
+  onset: number
+  deadline: number
+  cue?: string
+  explanation: string
+  citation: { title: string, url: string }
+}
+
+type ContentIssue = { view: 'theory', question: QuestionIssue }
+  | { view: 'hazard-clip', clip: ClipIssue, tick: number, replay: SavedReplay }
+
 interface Target { run: ReportRun, event?: RatedEvent, displayEvent?: RatedEvent }
 const el = (id: string) => document.getElementById(id)!
 export function labelIssueButton(language: LessonLanguage, feedback: boolean) {
@@ -49,7 +66,7 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
   const description = el('issue-description') as HTMLTextAreaElement
   const build = new URL(import.meta.url).pathname.split('/').pop()!
   const targets: Target[] = []
-  let question: QuestionIssue | undefined
+  let content: ContentIssue | undefined
   let view = '', displayView = ''
   let language: LessonLanguage = 'fi'
   const seconds = (tick: number) => (tick / HZ).toLocaleString(language, { maximumFractionDigits: 2 }) + ' s'
@@ -74,8 +91,17 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
   }
   const selected = () => targets[picker.selectedIndex]
   function draftLines() {
-    if (!question) return contextLines(selected())
+    if (!content) return contextLines(selected())
     const copy = issueReportText[language]
+    if (content.view === 'hazard-clip') {
+      const {clip, tick, replay} = content
+      return [clip.title + ' · ' + clip.id, copy.scenario + ': ' + replay.scenarioId,
+        copy.clipTime + ': ' + seconds(clip.frame) + ' (' + copy.tick + ' ' + clip.frame + ')',
+        copy.time + ': ' + seconds(tick) + ' (' + copy.tick + ' ' + tick + ')',
+        hazardPlayerText[language].interval + ' · ' + seconds(clip.onset) + ' – ' + seconds(clip.deadline),
+        copy.reference + ': ' + clip.citation.title, clip.citation.url, copy.build + ': ' + build]
+    }
+    const {question} = content
     return [question.id + ' · ' + question.contentLanguage, question.prompt,
       copy.reference + ': ' + question.citation.title, copy.build + ': ' + build]
   }
@@ -86,12 +112,13 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
   })
   description.addEventListener('input', () => description.setCustomValidity(''))
 
-  function prepare(issue?: QuestionIssue) {
-    question = issue
+  function prepare(issue?: ContentIssue) {
+    content = issue
     language = preferredLanguage()
     const copy = issueReportText[language]
     dialog.lang = language
-    const labels = issue ? {...copy, open:copy.question, details:copy.questionDetails, sharing:copy.questionSharing} : copy
+    const labels = issue?.view === 'hazard-clip' ? {...copy, open:copy.clip, details:copy.clipDetails, sharing:copy.clipSharing}
+      : issue ? {...copy, open:copy.question, details:copy.questionDetails, sharing:copy.questionSharing} : copy
     for (const item of Array.from(dialog.querySelectorAll<HTMLElement>('[data-issue-text]'))) {
       item.textContent = labels[item.dataset.issueText as keyof typeof labels]
     }
@@ -108,11 +135,26 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
     for (const field of Array.from(form.querySelectorAll<HTMLInputElement>('input[type=hidden]'))) field.value = ''
   })
 
-  function reportQuestion(issue: QuestionIssue) {
+  function reportContent(issue: ContentIssue) {
     prepare(issue)
     refresh()
     dialog.showModal()
     description.focus()
+  }
+
+  function reportQuestion(question: QuestionIssue) {
+    reportContent({view:'theory',question})
+  }
+
+  function reportClip(source: HazardClip, frame: number, citation: ClipIssue['citation']) {
+    const locale = preferredLanguage()
+    const text = locale === 'fi' ? source : hazardClipTranslations[source.id]?.[locale] ?? source
+    // Clip time starts after the trimmed lead-in. The simulator needs the full
+    // original inputs and an absolute tick to reconstruct the selected frame.
+    const {onset,deadline} = clipTiming(source,null)
+    const clip = {id:source.id, title:text.title, frame, startTick:source.start, onset, deadline,
+      cue:text.cue, explanation:text.explanation, citation}
+    reportContent({view:'hazard-clip',clip,tick:source.start+frame,replay:packReplay(clipRecording(source))})
   }
 
   el('open-issue').addEventListener('click', () => {
@@ -157,11 +199,12 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
     if (event.submitter?.id === 'download-issue') {
       event.preventDefault()
       const base = { version: 1, build, description: note, language, context: lines }
-      const report = question ? { ...base, view: 'theory', question } : { ...base, ...driveDetails(selected()) }
+      const report = { ...base, ...(content ?? driveDetails(selected())) }
       const url = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = 'ajovuoro-' + (question?.id ?? selected().run.record.scenarioId) + '-virheraportti.json'
+      const id = content?.view === 'theory' ? content.question.id : content?.clip.id ?? selected().run.record.scenarioId
+      link.download = 'ajovuoro-' + id + '-virheraportti.json'
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
       return
@@ -169,12 +212,13 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
     // Only the two named fields go to the project's issue composer on native form submission.
     const title = el('issue-subject') as HTMLInputElement
     const body = el('issue-body') as HTMLInputElement
-    title.value = question ? issueReportText[language].question + ' · ' + question.id
+    title.value = content?.view === 'theory' ? issueReportText[language].question + ' · ' + content.question.id
+      : content ? issueReportText[language].clip + ' · ' + content.clip.id
       : selected().run.displayTitle + ' · ' + (selected().displayEvent?.title ?? issueReportText[language].subject)
     body.value = note + '\n\n' + lines.join('\n')
   })
   function driveDetails({run, event}: Target) {
     return { view, exercise: run.title, tick: event?.tick ?? run.tick, event, replay: packReplay(run.record) }
   }
-  return {dialog, reportQuestion}
+  return {dialog, reportQuestion, reportClip}
 }

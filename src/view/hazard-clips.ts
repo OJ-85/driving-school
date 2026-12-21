@@ -1,6 +1,7 @@
 import { clipFrames, clipPassKey, clipReviewRange, clipTiming, hazardClips } from '../learning/hazard-clips'
 import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
+import { issueReportText } from '../content/issue-report-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { clipReviewDates, lawReviewLabel, sectionLabel, trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
@@ -12,7 +13,8 @@ import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
 
-export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage) {
+export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage,
+  reportClip: (clip: HazardClip, frame: number, citation: {title:string, url:string}) => void) {
   const copy = () => hazardPlayerText[language()]
   const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:2,maximumFractionDigits:2}) + ' s'
   const translation = (id:string) => {
@@ -28,6 +30,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
   const reviewButton = el('clip-review')
+  const issue = el('clip-issue')
+  const source = el('clip-source') as HTMLAnchorElement
   const start = el('clip-start') as HTMLButtonElement
   const shortcuts = el('clip-keys')
   const next = el('clip-next') as HTMLButtonElement
@@ -173,6 +177,11 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     redraw()
     reviewButton.textContent = copy().resumeReview
   }
+  issue.addEventListener('click', () => {
+    if (phase !== 'result' || panel.hidden) return
+    pauseReview()
+    reportClip(selected, Math.floor(position), {title:source.textContent!, url:source.href})
+  })
   reviewButton.addEventListener('click', () => {
     if (phase !== 'result' || panel.hidden) return
     if (review && !review.paused) return pauseReview()
@@ -192,7 +201,9 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (panel.hidden || !matchMedia('(max-width:760px) and (min-height:480px)').matches) return
     const active = document.activeElement
     let first: HTMLElement, last: HTMLElement
-    if (review) {
+    if (active === issue) {
+      first = last = issue
+    } else if (review) {
       first = el('clip-track')
       last = reviewButton
     } else if (active === react || active === pause) {
@@ -215,7 +226,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (top < min) window.scrollBy({top:top - min,behavior:'instant'})
     else if (bottom > max) window.scrollBy({top:bottom - max,behavior:'instant'})
   }
-  for (const button of [start,react,pause]) {
+  for (const button of [start,react,pause,issue]) {
     button.addEventListener('focus', () => requestAnimationFrame(keepControlsVisible))
   }
   function finish() {
@@ -227,7 +238,6 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     const translated = translation(selected.id)
     el('clip-explanation').lang = translated ? language() : 'fi'
     el('clip-explanation').textContent = translated?.explanation ?? selected.explanation
-    const source = el('clip-source') as HTMLAnchorElement
     const locale = language()
     const law = trafficActEditions[locale]
     const checked = clipReviewDates.get(selected.id)
@@ -312,6 +322,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-pause-label').textContent = copy().pause
     seek.labels![0].textContent = copy().seek
     reviewButton.textContent = copy().review
+    issue.textContent = issueReportText[language()].clip
     el('clip-response').textContent = copy().showResponse
     el('clip-deadline').textContent = copy().showDeadline
     el('clip-storage').textContent = copy().storage

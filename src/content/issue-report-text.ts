@@ -1,6 +1,8 @@
 export const issueReportText = {
   fi: {
     question: 'Ilmoita kysymyksen virheestä', questionDetails: 'Luonnokseen tulevat kysymystiedot',
+    clip: 'Ilmoita riskiklipin virheestä', clipDetails: 'Luonnokseen tulevat klipin tiedot', clipTime: 'Valittu hetki klipissä',
+    clipSharing: 'Luonnos avautuu GitHubissa uuteen välilehteen. Julkaistu ilmoitus on julkinen. Älä kirjoita henkilötietoja. Ladattavassa raportissa on myös klipin alkuperäinen ajo ja pelin selitys. Mukaan tulee valitsemasi hetki. Havaintopainallusta ja tulosta ei kirjata.',
     questionSharing: 'Luonnos avautuu GitHubissa uuteen välilehteen. Julkaistu ilmoitus on julkinen. Älä kirjoita henkilötietoja. Ladattavassa raportissa on lisäksi pelin oikea vastaus ja perustelu. Oma vastauksesi ja tuloksesi jäävät pois.',
     open: 'Ilmoita virheestä', feedback: 'Ilmoita palautteen virheestä', close: 'Sulje',
     target: 'Ajohetki tai arvioitava tapahtuma', description: 'Mitä tapahtui ja mitä odotit?', details: 'Ilmoituksen ajotiedot',
@@ -14,6 +16,8 @@ export const issueReportText = {
   },
   sv: {
     question: 'Rapportera ett fel i frågan', questionDetails: 'Frågeuppgifter i utkastet',
+    clip: 'Rapportera ett fel i riskklippet', clipDetails: 'Klippuppgifter i utkastet', clipTime: 'Vald tidpunkt i klippet',
+    clipSharing: 'Utkastet öppnas i GitHub i en ny flik. En publicerad rapport är offentlig. Skriv inga personuppgifter. Den nedladdade rapporten innehåller också klippets ursprungliga körning och spelets förklaring. Den valda tidpunkten ingår. Din knapptryckning och ditt resultat utelämnas.',
     questionSharing: 'Utkastet öppnas i GitHub i en ny flik. En publicerad rapport är offentlig. Skriv inga personuppgifter. Den nedladdade rapporten innehåller också spelets rätta svar och motivering. Ditt svar och ditt resultat ingår inte.',
     open: 'Rapportera ett fel', feedback: 'Rapportera ett fel i responsen', close: 'Stäng',
     target: 'Tidpunkt eller händelse', description: 'Vad hände och vad förväntade du dig?', details: 'Köruppgifter i rapporten',
@@ -27,6 +31,8 @@ export const issueReportText = {
   },
   en: {
     question: 'Report a question issue', questionDetails: 'Question details included in the draft',
+    clip: 'Report a hazard clip issue', clipDetails: 'Clip details included in the draft', clipTime: 'Selected time in clip',
+    clipSharing: 'GitHub opens a draft in a new tab. Published issues are public. Leave out personal details. The download also includes the original drive behind the clip and the game’s explanation. Both include the frame you selected. Your button press and score are excluded.',
     questionSharing: 'GitHub opens a draft in a new tab. Published issues are public. Leave out personal details. The download also includes the game’s expected answer and explanation. Your answer and score are excluded.',
     open: 'Report an issue', feedback: 'Report a feedback issue', close: 'Close',
     target: 'Driving moment or assessed event', description: 'What happened and what did you expect?', details: 'Driving data in this report',

@@ -324,6 +324,10 @@ Merkkiharjoituksessa pääset sarkaimella vastausvaihtoehtoihin. Valitse vastaus
 
 Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
 
+Jos huomaat klipissä virheen, siirry palautteen aikajanalla haluamaasi hetkeen ja valitse **Ilmoita riskiklipin virheestä**. Hidastus pysähtyy. Tarkista luonnoksesta klipin nimi, valittu hetki, hyväksytty havaintoaika ja sääntöviite. Voit avata luonnoksen GitHubissa tai ladata raportin omalle laitteellesi. Ladattu tiedosto sisältää myös klipin alkuperäisen ajon ja pelin selityksen. Valitsemasi hetki näkyy molemmissa. Peli ei lisää ilmoitukseen havaintopainallustasi, tulostasi tai edistymistäsi.
+
+Klipin alusta laskettu askel on JSON-tiedoston `clip.frame`. Alkuperäisen ajon askel `tick` sisältää myös klippiä edeltävän osuuden `clip.startTick`. Käytä `tick`-arvoa, kun toistat tilanteen komennolla `npm run --silent sim -- replay TIEDOSTO --tick N`.
+
 Ennen käynnistystä näet havainto- ja taukonäppäimet sekä asetuksissa valitsemasi toiset näppäimet. Voit keskeyttää klipin ja jatkaa sitä samalla taukonäppäimellä (oletuksena Esc). Jos käynnistät klipin Enterillä, vapauta näppäin ennen havaintoa. Enterin pitäminen pohjassa ei kirjaa havaintoa. Vaikka valitsisit havaintonäppäimeksi välilyönnin, se toimii edelleen tauko-, jatko- ja paluupainikkeilla, kun siirryt niihin sarkaimella.
 
 Komento `npm run test:smoke -- tests/browser-hazard-keys.mjs tests/browser-hazard-accessibility.mjs tests/browser-hazard-timing.mjs` tarkistaa tuotantokäännöksestä näppäinvalinnat, ohjeiden näkyvyyden, havainnon ajoituksen ja hidastetun toiston.
