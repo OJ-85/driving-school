@@ -1581,7 +1581,7 @@ function drivingCue(s: Session, steering: 'keyboard' | 'direct' = 'keyboard') {
   if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'rural-tour') return ruralTourCue(s,cockpitLanguage())
   if (s.world === 'signposted') return signedDriveCue(s, cockpitLanguage())
-  if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks)
   if (s.world === 'motorway') return motorwayCue(s, controls.label, cockpitLanguage())
   if (s.world === 'rural-entry') return ruralEntryCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks, steering)
   if (s.world === 'parking') return parkingCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks, steering)

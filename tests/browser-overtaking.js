@@ -66,8 +66,10 @@ async root => {
           hold('Digit3',t===wait+1150)
           hold('KeyX',t===wait+1165)
           hold('ArrowUp',speed<(t<wait?46:78))
-          hold('KeyA',cue.startsWith(cues.left))
-          hold('KeyD',cue.startsWith(cues.right))
+          // Deliberately ignore the instruction to wait in the collision exercise.
+          const forceLeft=wait===0 && t>=35 && t<62
+          hold('KeyA',forceLeft || cue.startsWith(cues.left))
+          hold('KeyD',!forceLeft && cue.startsWith(cues.right))
           // Sample every tick while steering back at road speed.
           const next=[wait,...actions].find(at=>at>t)??Infinity
           const ticks=actions.includes(t)||t>=wait+1150 ? 1 : Math.min(wait===0?6:8,next-t)
@@ -119,6 +121,7 @@ async root => {
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-overtaking-pass')
     await drive(0)
+    if((await page.locator('#rule-events li').count())<3)throw Error('Missing collision sequence '+await text('rule-events')+' '+await text('feedback-title'))
     await click('review')
     for (const section of ['32 § 2 mom. 2 ja 3 kohta','30 ja 32 §','20 ja 30–33 §']) {
       const source=page.locator('#rule-events a').filter({hasText:section})

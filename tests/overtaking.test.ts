@@ -68,8 +68,10 @@ it('safely follows a sudden stop, holds position, and resumes after the brake li
     expect(labels.has(startTick)).toBe(true)
     expect(labels.get(startTick+11)).toBe(brake)
     expect(labels.has(releaseTick)).toBe(true)
-    expect(overtakingCue({...s,tick:startTick},undefined,language)).toContain(lights)
-    expect(overtakingCue({...s,tick:releaseTick},undefined,language)).toContain(travel)
+    const braking=frames[startTick],moving=frames[releaseTick]
+    if(braking.world!=='overtaking'||moving.world!=='overtaking') throw Error('Missing Peltotie frames')
+    expect(overtakingCue(braking,undefined,language)).toContain(lights)
+    expect(overtakingCue(moving,undefined,language)).toContain(travel)
     expect(peltotieFeedback(s,language).tip).toContain(s.gapAtBrake!.toLocaleString(language,{maximumFractionDigits:1})+' m')
   }
   expect(frames.at(-1)).toEqual(s)
