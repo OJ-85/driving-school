@@ -46,6 +46,7 @@ import { nightGuidance } from './view/night-coaching'
 import { crossingAction } from './view/crossing-coaching'
 import { brakingGuidance } from './view/braking-coaching'
 import { snowbankGuidance } from './view/snowbank-coaching'
+import { launchGuidance } from './view/launch-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -1953,6 +1954,10 @@ function drawFrame(time: number) {
         if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
           if (state.braking) {
             const cue=brakingCue(state.braking,language)
+            drivingHint=cue.hint
+            driveAction=cue.action
+          } else if (state.manual && !state.manual.shift) {
+            const cue=launchGuidance(state,language,controls.label)
             drivingHint=cue.hint
             driveAction=cue.action
           } else driveAction=riskTrackAction(state,language,controls.label,direct)
