@@ -10,10 +10,11 @@ export interface ClosePass { gap: number, speedKmh: number, otherSpeedKmh?: numb
 export const pedestrianRadius = 0.25
 
 const car = { x: 0.9, y: 2.2 }
-export { car as carHalfSize }
+const bus = { x: 1.25, y: 6 }
+export { car as carHalfSize, bus as busHalfSize }
 export const riderFootprints = { bicycle: {x:0.32,y:0.9}, scooter: {x:0.30,y:0.60} }
 const footprints = {
-  car, train:railway.trainBody, ambulance:ambulanceBody, tram:{x:tramHalfWidth,y:tramHalfLength}, bus: { x: 1.25, y: 6 }, ...riderFootprints,
+  car, train:railway.trainBody, ambulance:ambulanceBody, tram:{x:tramHalfWidth,y:tramHalfLength}, bus, ...riderFootprints,
   meetingSpace: { x: car.x + narrowStreet.map.meetingClearance, y: car.y },
   parkedSpace: { x: car.x + narrowStreet.map.clearanceTarget, y: car.y },
 }

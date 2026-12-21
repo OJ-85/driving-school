@@ -19,7 +19,8 @@ import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad,
 import { HZ, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
-import { busStopCue, cityCueText } from './content/city-cue-text'
+import { cityCueText } from './content/city-cue-text'
+import { busDrivingCue } from './view/bus-stop-cue'
 import { junctionWinter } from './content/winter-junction'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
@@ -1587,7 +1588,7 @@ function drivingCue(s: Session, steering: 'keyboard' | 'direct' = 'keyboard') {
   if (s.world === 'shared-street') return sharedStreetCue(s,cockpitLanguage())
   if (s.world === 'roadworks') return roadworksCue(s,cockpitLanguage())
   if (s.world === 'railway') return railwayCue(s,cockpitLanguage())
-  if (s.world === 'bus-stop') return busStopCue(s,cockpitLanguage())
+  if (s.world === 'bus-stop') return busDrivingCue(s,controls.label,cockpitLanguage(),practiceInstructor.allRemarks)
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage(), practiceInstructor.allRemarks)
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage(), !exam && practiceInstructor.allRemarks)
   const language = cockpitLanguage()
