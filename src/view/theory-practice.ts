@@ -94,6 +94,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   let passed = new Set<string>(), reviews = new Map<string,TheoryReview>()
   let saved = Promise.resolve(), unsaved = false
   const open = button('open-theory'), timedClip = button('theory-clip'), examClip = button('te-review-clip')
+  const openReview = button('open-theory-review'), reviewDue = button('theory-due')
+  let launcher = open, dueOnly = false
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
   let pitches = new Float32Array()
@@ -190,7 +192,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     stopMedia()
     const {question,language} = localizedTheoryQuestion(round[index].question,preferredLanguage())
     form.hidden = false
-    feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
+    feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = reviewDue.hidden = true
     const review = reviews.get(question.id)
     const due = review && review.dueDay <= reviewDay()
     el('theory-counter').textContent = shared().kinds[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · ' + copy().review : '')
@@ -207,14 +209,19 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   function showSchedule() {
     const day = reviewDay()
     const active = theoryBank.flatMap(q => reviews.get(q.id) ?? [])
-    summary.hidden = !active.length
-    if (!active.length) return
     const due = active.filter(review => review.dueDay <= day).length
+    reviewDue.hidden = !due
+    summary.hidden = !active.length && !dueOnly
+    if (!active.length) {
+      summary.textContent = round.length ? copy().reviewed : copy().empty
+      return
+    }
     summary.textContent = due ? copy().due(due)
       : copy().scheduled(dateLabel(Math.min(...active.map(review => review.dueDay))))
   }
   function begin(retryPool?: TheoryQuestion[]) {
-    round = theoryRound(passed,retryPool ? {pool:retryPool} : {reviews})
+    round = theoryRound(passed,retryPool ? {pool:retryPool} : {reviews,dueOnly})
+    again.textContent = dueOnly ? copy().mixed : copy().again
     index = 0
     if (round.length) { showQuestion(); return }
     stopMedia()
@@ -222,13 +229,13 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     again.hidden = false
     el('theory-counter').textContent = copy().review
     heading.lang = preferredLanguage()
-    heading.textContent = copy().done
+    heading.textContent = dueOnly ? copy().noDue : copy().done
     showSchedule()
     heading.focus()
   }
-  async function freshRound() {
+  async function freshRound(review=false) {
     const request = ++generation
-    again.disabled = true
+    again.disabled = reviewDue.disabled = repeat.disabled = true
     try {
       await saved
       if (!unsaved) {
@@ -238,10 +245,13 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
         reviews = progress.reviews
       }
     } catch { el('theory-storage').hidden = false }
-    finally { again.disabled = false }
-    if (generation === request) begin()
+    finally { again.disabled = reviewDue.disabled = repeat.disabled = false }
+    if (generation === request) {
+      dueOnly = review
+      begin()
+    }
   }
-  function openPractice() {
+  function openPractice(review=false) {
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
@@ -256,10 +266,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       }
       return
     }
+    launcher = review ? openReview : open
     heading.lang = preferredLanguage()
-    heading.textContent = copy().title
+    heading.textContent = review ? copy().reviewTitle : copy().title
     heading.focus()
-    void freshRound()
+    void freshRound(review)
   }
   options.addEventListener('change',() => { submit.disabled = false })
   form.addEventListener('submit',event => {
@@ -383,22 +394,26 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     showSchedule()
     heading.focus()
   })
-  again.addEventListener('click',freshRound)
+  again.addEventListener('click',()=>void freshRound())
+  reviewDue.addEventListener('click',()=>void freshRound(true))
   repeat.addEventListener('click',() => begin(round.filter(item => item.answer !== item.question.correct).map(item => item.question)))
   function hidePanel() {
     stopMedia()
+    // A drive or hazard clip can return to this exact question. Keep a single
+    // resume action until the learner has left the unfinished round.
+    openReview.hidden = !!round.length
     panel.hidden = true
     document.body.classList.remove('clips-open','theory-text')
     el('drive-panel').hidden = false
   }
   el('theory-leave').addEventListener('click',() => {
-    hidePanel()
-    form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
-    el('theory-counter').textContent = ''
     round = []
+    hidePanel()
+    form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = reviewDue.hidden = true
+    el('theory-counter').textContent = ''
     open.textContent = copy().title
     restore()
-    open.focus()
+    launcher.focus()
   })
   function pause() {
     if (!playing) return
@@ -442,7 +457,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   },preferredLanguage)
   function setLanguage() {
     exam.setLanguage()
-    panel.lang = open.lang = preferredLanguage()
+    panel.lang = open.lang = openReview.lang = preferredLanguage()
+    openReview.textContent = copy().reviewTitle
+    reviewDue.textContent = copy().reviewNow
     panel.setAttribute('aria-label',copy().title)
     open.textContent = round.length ? copy().resume : copy().title
     options.querySelector('legend')!.textContent = shared().choose

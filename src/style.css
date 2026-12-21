@@ -49,7 +49,7 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #scenario-editor .editor-upload:focus-within{outline:3px solid #247a62;outline-offset:3px}
 #scenario-editor .editor-upload input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
 #settings,#issue-dialog{width:min(36rem,94vw)}
-#open-signs,#open-clips,#open-theory,#open-theory-exam{margin-top:.55rem;font-size:.88rem}
+#open-signs,#open-clips,#open-theory,#open-theory-review,#open-theory-exam{margin-top:.55rem;font-size:.88rem}
 body.theory-text .viewport{display:none}
 body.theory-text main{display:block}
 body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:auto}
