@@ -1,46 +1,6 @@
 import assert from 'node:assert/strict'
-import {accessibilityChecks} from './accessibility.mjs'
+import {accessibilityChecks,checkContrast} from './accessibility.mjs'
 import {checkPlayback,checkReadable} from './playback-visibility.mjs'
-
-// Axe cannot always determine the background of text over a WebGL scene.
-// Check the opaque backdrop of each label and measure control edges separately.
-async function checkContrast(locator,text=false) {
-  const ratios=await locator.evaluate((node,text)=>{
-    const style=getComputedStyle(node)
-    const luminance=color=>{
-      const channels=color.match(/[\d.]+/g).map(Number)
-      if(channels.length!==3) throw Error('Expected an opaque colour: '+color)
-      const [r,g,b]=channels.map(value=>{
-        const c=value/255
-        return c<=0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4
-      })
-      return .2126*r+.7152*g+.0722*b
-    }
-    const edge=luminance(text?style.color:style.borderTopColor)
-    const surfaces=[]
-    const transparent='rgba(0, 0, 0, 0)'
-    if(text){
-      let background=node
-      while(getComputedStyle(background).backgroundColor===transparent) background=background.parentElement
-      for(let el=node;el;el=el.parentElement){
-        const layer=getComputedStyle(el)
-        if(layer.opacity!=='1' || layer.filter!=='none' || layer.mixBlendMode!=='normal')
-          throw Error('Cannot measure blended text on '+node.id)
-      }
-      if(getComputedStyle(background).backgroundImage!=='none') throw Error('Expected a solid text background')
-      surfaces.push(getComputedStyle(background).backgroundColor)
-    }else{
-      if(!parseFloat(style.borderTopWidth)) return [0]
-      surfaces.push(getComputedStyle(document.documentElement).backgroundColor)
-      if(style.backgroundColor!==transparent) surfaces.push(style.backgroundColor)
-    }
-    return surfaces.map(color=>{
-      const fill=luminance(color)
-      return (Math.max(edge,fill)+.05)/(Math.min(edge,fill)+.05)
-    })
-  },text)
-  assert.ok(ratios.every(value=>value>=(text?4.5:3)),locator+' contrast '+ratios)
-}
 
 // A real first visit opens Lesson 1 and leaves the tools disclosure closed.
 // Exercise keyboard navigation with the same defaults and scroll containers.
