@@ -1,4 +1,4 @@
-import {cyclistAlongsideFrom,exitFrame,exitConfig} from '../sim/vehicle-exit'
+import {exitFrame,exitObservation} from '../sim/vehicle-exit'
 import type {Session} from '../sim/replay'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import {inspectionReading,lastInspected} from '../sim/technical-inspection'
@@ -101,9 +101,8 @@ export function createCabinCheck(key: KeyLabel) {
           case 'leave-vehicle': button.hidden=exit.openedAt===null || exit.leftAt!==null;break
         }
       }
-      const message=exit.leftAt!==null ? copy.left : s.gaze==='mirror-left' ?
-        (z>2 ? copy.approaching : copy.clearMirror) :
-        s.gaze==='shoulder-left' ? (z<=cyclistAlongsideFrom && z>=exitConfig.cyclist.clearAt ? copy.alongside : copy.clearShoulder) : ''
+      const observation=exitObservation(s.gaze,z)
+      const message=exit.leftAt!==null ? copy.left : observation ? copy[observation] : ''
       if(traffic.textContent!==message) traffic.textContent=message
     },
     next: () => queue.shift(),

@@ -64,6 +64,7 @@ export function reverseCornerFailure(state:{gatesPassed:number,reverseEntry:bool
 export const handlingText={
   fi:{
     cyclist:'Ohittava pyöräilijä', exitTitle:'Autosta poistuminen',
+    wait:'Odota ja katso uudelleen', doorClosed:'Pidä ovi kiinni pyöräilijän ohituksen ajan.',
     check:(mirror:string,shoulder:string)=>'Vasen sivupeili ('+mirror+') ja vasen katve ('+shoulder+').',
     brake:'Kytke seisontajarru', secured:'Seisontajarru kytketty', engine:'Sammuta moottori', off:'Moottori sammutettu',
     open:'Avaa kuljettajan ovi', leave:'Nouse autosta ja sulje ovi', left:'Poistuit autosta ja suljit oven.',
@@ -80,6 +81,7 @@ export const handlingText={
   },
   sv:{
     cyclist:'Passerande cyklist', exitTitle:'Stiga ur bilen',
+    wait:'Vänta och titta igen', doorClosed:'Håll dörren stängd medan cyklisten passerar.',
     check:(mirror:string,shoulder:string)=>'Vänster sidospegel ('+mirror+') och döda vinkeln till vänster ('+shoulder+').',
     brake:'Dra åt parkeringsbromsen', secured:'Parkeringsbromsen åtdragen', engine:'Stäng av motorn', off:'Motorn avstängd',
     open:'Öppna förardörren', leave:'Stig ur och stäng dörren', left:'Du steg ur och stängde dörren.',
@@ -96,6 +98,7 @@ export const handlingText={
   },
   en:{
     cyclist:'Passing cyclist', exitTitle:'Getting out of the car',
+    wait:'Wait and check again', doorClosed:'Keep the door closed while the cyclist passes.',
     check:(mirror:string,shoulder:string)=>'Left side mirror ('+mirror+') and left blind spot ('+shoulder+').',
     brake:'Apply parking brake', secured:'Parking brake applied', engine:'Switch off engine', off:'Engine off',
     open:'Open driver’s door', leave:'Get out and close the door', left:'You got out and closed the door.',
