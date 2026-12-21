@@ -654,6 +654,8 @@ Avaa uusinnassa vasen vilkku kuljettajan paikalta ja vertaa sitä oman jarrutuks
 
 **Tunti 12 · Pysäköinti keskustassa** alkaa Kauppakadun suorasta ruudusta ja jatkuu vinoruutuun. Kolmannessa tehtävässä peruutat kadunvarsitaskuun kahden auton väliin. Sininen pinta osoittaa tavoiteruudun. Käytä vilkkua, peilejä, ohjausta ja vaihteita. Pysäytä auto ja valitse P jarru pohjassa, kun koko auto on ruudussa. Uusinnan yläkuvassa näet auton asennon valkoisiin viivoihin nähden. Harjoituksen omat tavoitteet ovat enintään 12 asteen suuntauspoikkeama ja havainto taakse viiden sekunnin sisällä ennen peruutuksen alkua. [Tieliikennelaki, 34, 36, 38 ja 48 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+Kun kaikki huomautukset ovat käytössä, opettaja neuvoo, milloin kääntää pyöriä, suoristaa ne ja jarruttaa. Taskupysäköinnissä saat myös ohjeen kääntää pyörät vastakkaiseen suuntaan. Jos pysähdyt ja edellisestä havainnosta on kulunut yli viisi sekuntia, tarkista tila takana uudelleen ennen peruutuksen jatkamista. Voit käyttää taustapeiliä tai katsoa olan yli. Pienemmillä huomautustasoilla näet tehtävän ilman vaiheittaisia ajo-ohjeita.
+
 Kauppakadun uusinnassa näet tavoiteruudun ja molemmat viereiset autot samalla kertaa. Valitse **Pienin väli** ja vertaa auton asentoa siihen, miltä se näyttää pysäköinnin lopussa.
 
 Valitse uusinnassa vilkku tai katse nähdäksesi tilanteen kuljettajan paikalta. Yläkuvan keltainen ruutu muuttuu vihreäksi, kun koko kori on sisällä ja suuntaero on enintään 12 astetta. Pienimmän välin painikkeesta näet, missä kohdassa olit lähimpänä viereistä autoa. Taskussa voit myös palata hetkeen, jolloin taka-akseli ylitti paikan reunan peruuttaessa.
