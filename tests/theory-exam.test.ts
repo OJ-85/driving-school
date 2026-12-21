@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest'
-import { examMinutes, examProgress, gradeTheoryExam, newTheoryExam, nextUnanswered, packTheoryExam, readTheoryExam, sections } from '../src/learning/theory-exam'
+import { examMinutes, examProgress, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, sections } from '../src/learning/theory-exam'
 import { theoryKinds } from '../src/learning/theory'
 
 describe('B-category timed theory exam',()=>{
@@ -38,6 +38,47 @@ describe('B-category timed theory exam',()=>{
     exam.items[0].answer = 0
     expect(nextUnanswered(exam)).toBeUndefined()
     expect(examProgress(exam.items).every(row=>!row.remaining.length)).toBe(true)
+  })
+  it('keeps marks in question order across sections and restores them independently of answers and scoring',()=>{
+    const exam=newTheoryExam(123)
+    exam.items[0].answer=0
+    const before=packTheoryExam(exam),grades=gradeTheoryExam(exam.items),progress=examProgress(exam.items)
+    expect(nextMarked(exam)).toBeUndefined()
+    for(const index of [69,15,0,0]) {
+      exam.index=index
+      markCurrentQuestion(exam,true)
+    }
+    expect(exam.marked).toEqual([0,15,69])
+    const saved=packTheoryExam(exam)
+    expect(readTheoryExam(saved)).toEqual(exam)
+    expect(gradeTheoryExam(exam.items)).toEqual(grades)
+    expect(examProgress(exam.items)).toEqual(progress)
+    expect(nextUnanswered(exam)).toBe(1)
+    expect(nextMarked(exam)).toBe(15)
+    expect(nextMarked({...exam,index:15})).toBe(69)
+    expect(nextMarked({...exam,index:69})).toBe(0)
+    for(const index of [69,15]) {
+      exam.index=index
+      markCurrentQuestion(exam,false)
+    }
+    expect(nextMarked(exam)).toBe(0)
+    exam.index=0
+    expect(nextMarked(exam)).toBeUndefined()
+    markCurrentQuestion(exam,false)
+    expect(packTheoryExam(exam)).toBe(before)
+    for(const ended of ['submitted','expired'] as const) {
+      const completed=readTheoryExam(JSON.stringify({...JSON.parse(saved),ended}))!
+      expect(completed.ended).toBe(ended)
+      markCurrentQuestion(completed,true)
+      expect(completed.marked).toBeUndefined()
+      expect(JSON.parse(packTheoryExam({...exam,marked:[0],ended}))).not.toHaveProperty('marked')
+    }
+  })
+  it('rejects invalid review marks in imported attempts',()=>{
+    const record=JSON.parse(packTheoryExam(newTheoryExam(0)))
+    for(const marked of [null,1,'1',{},[-1],[70],[1.5],['1'],[1,1],[4,2]]) {
+      expect(readTheoryExam(JSON.stringify({...record,marked}))).toBeUndefined()
+    }
   })
   it.each(theoryKinds)('requires the exact minimum in %s even with every other section perfect',kind=>{
     const {items} = newTheoryExam(0)

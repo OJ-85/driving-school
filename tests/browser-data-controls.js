@@ -31,6 +31,7 @@ async root => {
     if (!await page.locator('#tools-menu').evaluate(menu => menu.open)) await page.locator('#tools-summary').click()
     await page.locator('#open-theory-exam').click()
     await page.locator('#te-start').click()
+    await page.locator('#te-mark').check()
     await page.locator('#te-answers input').first().check()
     await page.locator('#te-next').click()
     const theoryExam = await page.evaluate(() => JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')))
@@ -267,6 +268,8 @@ async root => {
     await openRestoredExam()
     check(await page.locator('#te-jump').inputValue() === '1' &&
       Number(await page.locator('#te-answers input:checked').inputValue()) === omitted.items[1].answer, 'The learner could not resume at the restored answer')
+    await page.locator('#te-next-marked').click()
+    check(await page.locator('#te-mark').isChecked() && await page.locator('#te-jump').inputValue()==='0','The restored review mark was lost')
     await page.locator('#te-leave').click()
     await page.locator('#open-settings').click()
     const submitted = {...first,theoryExam:{...omitted,ended:'submitted'}}

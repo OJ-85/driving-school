@@ -268,7 +268,11 @@ Valitse palautteessa **Katso hidastettuna (½×)**. Näet hyväksytyn havaintoaj
 
 Teoriakysymykset ladataan, kun avaat teoriaharjoituksen tai harjoituskokeen. Voit palata latauksen aikana harjoitusvalintaan. Jos yhteys katkeaa, latausikkunasta voi päivittää sivun ja avata teorian uudelleen. Samassa välilehdessä kesken jäänyt koe ladataan sivun käynnistyessä, jotta määräaika säilyy.
 
+Valitse **Merkitse tarkistettavaksi**, jos haluat palata kysymykseen myöhemmin. Voit merkitä myös kysymyksen, johon olet jo vastannut. **Seuraava merkitty kysymys** vie seuraavaan merkintään ja tarvittaessa kokeen alkuun. Poista merkintä samasta valintaruudusta.
+
 Valitse **Tarkista ja palauta** nähdäksesi, montako kysymystä kussakin osiossa on vielä vastaamatta. Osion painike avaa sen ensimmäisen avoimen kysymyksen. **Seuraava avoin kysymys** näkyy, kun voit hypätä vastattujen kysymysten yli tai palata luettelon alkuun. Kello käy myös tarkistuksen aikana. Koe päättyy, kun valitset **Palauta koe** tai aika loppuu.
+
+Tarkistusnäkymän **Tarkistettavaksi merkityt kysymykset** näyttää merkinnät numerojärjestyksessä. Valitse kysymys palataksesi siihen. Merkinnät säilyvät, kun päivität sivun samassa välilehdessä tai palautat keskeneräisen kokeen varmuuskopiosta. Ne poistuvat kokeen päättyessä. Vain vastaukset vaikuttavat pisteisiin.
 
 **Teorian harjoituskoe** arpoo B-luokan 70 kysymystä. Vastausaikaa on 30 minuuttia. Voit ohittaa kysymyksen ja vaihtaa vastaustasi ennen palautusta. Selaa kysymysluetteloa nuolinäppäimillä. Siirry sarkaimella **Avaa kysymys** -painikkeeseen ja paina Enter. Kohdistus siirtyy valitun kysymyksen otsikkoon. Samassa välilehdessä kesken jäänyttä koetta voi jatkaa myös sivun päivityksen jälkeen. Koeohjeet, valikot, kello ja tulokset seuraavat kieliasetusta (suomi, ruotsi tai englanti). Voit tehdä kaikki 300 monivalintakysymystä, 500 kuvakysymystä ja 50 riskikysymystä perusteluineen kaikilla kolmella kielellä sekä kokeessa että teoriaharjoituksessa. Kello käy myös muualla sovelluksessa. Tuloksista näet kunkin osion hyväksymisrajan sekä perustelut virheisiin. [Traficom · Kuljettajantutkinto](https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto)
 

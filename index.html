@@ -866,6 +866,10 @@
           <button type="button" id="te-prev" data-te-copy="previous" class="secondary">Edellinen kysymys</button>
           <button type="button" id="te-next" data-te-copy="next">Seuraava kysymys</button>
         </div>
+        <div id="te-mark-controls">
+          <label><input id="te-mark" type="checkbox"><span data-te-copy="mark">Merkitse tarkistettavaksi</span></label>
+          <button type="button" class="secondary" id="te-next-marked" data-te-copy="nextMarked" hidden>Seuraava merkitty kysymys</button>
+        </div>
         <form id="te-navigation">
           <label data-te-copy="jump" for="te-jump">Valitse kysymys</label>
           <select id="te-jump"></select>
@@ -877,6 +881,10 @@
       <div id="te-confirm" hidden>
         <p id="te-count"></p>
         <ul id="te-sections"></ul>
+        <details id="te-marked" hidden>
+          <summary></summary>
+          <ul></ul>
+        </details>
         <div class="sign-actions">
           <button id="te-back" data-te-copy="back" type="button" class="secondary">Palaa vastauksiin</button>
           <button id="te-submit" data-te-copy="submit" type="button">Palauta koe</button>
