@@ -18,6 +18,14 @@ export async function checkContrast(locator,text=false) {
     const edge=luminance(text?style.color:style.borderTopColor)
     const surfaces=[]
     const transparent='rgba(0, 0, 0, 0)'
+    // The grade bar has a hard stop, so the digit and border touch just
+    // two solid colours. Check both even if one is outside the digit.
+    const grade=node.matches('.history-sample') && style.backgroundImage!=='none'
+    if(grade) {
+      const stops=[...style.backgroundImage.matchAll(/(rgb\([^)]+\)) ([\d.]+)%/g)]
+      if(stops.length!==2 || stops[0][2]!==stops[1][2]) throw Error('Unexpected grade fill '+style.backgroundImage)
+      surfaces.push(stops[0][1],stops[1][1])
+    }
     if(text){
       let background=node
       while(getComputedStyle(background).backgroundColor===transparent) background=background.parentElement
@@ -26,8 +34,10 @@ export async function checkContrast(locator,text=false) {
         if(layer.opacity!=='1' || layer.filter!=='none' || layer.mixBlendMode!=='normal')
           throw Error('Cannot measure blended text on '+node.id)
       }
-      if(getComputedStyle(background).backgroundImage!=='none') throw Error('Expected a solid text background')
-      surfaces.push(getComputedStyle(background).backgroundColor)
+      if(!grade) {
+        if(getComputedStyle(background).backgroundImage!=='none') throw Error('Expected a solid text background')
+        surfaces.push(getComputedStyle(background).backgroundColor)
+      }
     }else{
       if(!parseFloat(style.borderTopWidth)) return [0]
       surfaces.push(getComputedStyle(document.documentElement).backgroundColor)
@@ -59,7 +69,7 @@ export async function accessibilityChecks(page) {
           const el=node.element, panel=el.closest('dialog[open],aside')
           // Measure solid backgrounds directly for arrow glyphs, canvas overlays
           // and sign-library text scrolled behind a pinned sign.
-          if(measureText && el.matches('kbd[data-control],.location #place,.location #district-city,#sign-library *')) {
+          if(measureText && el.matches('kbd[data-control],.location #place,.location #district-city,#sign-library *,.history-sample')) {
             measure.push(node.target[0])
             continue
           }

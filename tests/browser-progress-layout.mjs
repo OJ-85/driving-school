@@ -46,16 +46,20 @@ export default async function progressLayout(page,base) {
     await by('saved-grades').locator('dt').first().waitFor()
     assert.equal(await samples.count(),5)
     assert.ok((await text('history-drive-title')).includes(name))
-    for (const width of [1280,320]){
+    for (const [width,zoom] of [[1280,100],[320,130],[320,100]]){
       await page.setViewportSize({width,height:640})
+      await page.evaluate(percent=>{document.documentElement.style.fontSize=percent+'%'},zoom)
       const layout=await dialog.evaluate(node=>{
         const grades=[...node.querySelectorAll('.history-sample')].map(button=>button.getBoundingClientRect())
         const table=node.querySelector('#history-trends').getBoundingClientRect()
         const bounds=node.getBoundingClientRect()
+        const group=node.querySelector('.history-grades').getBoundingClientRect()
         return {overflow:node.scrollWidth-node.clientWidth,lines:new Set(grades.map(rect=>rect.top)).size,
+          contained:grades.every(rect=>rect.right<=group.right+1 && rect.left>=group.left-1),
           inside:table.left>bounds.left && table.right<bounds.right}
       })
-      assert.deepEqual(layout,{overflow:0,lines:1,inside:true},locale+' at '+width)
+      assert.ok(layout.overflow===0 && layout.inside && layout.contained && (zoom>100 || layout.lines===1),
+        locale+' at '+width+' and '+zoom+'% '+JSON.stringify(layout))
       const table=by('history-trends')
       assert.equal(await table.getByRole('columnheader').count(),3)
       assert.equal(await table.getByRole('rowheader').count(),4)
@@ -64,6 +68,32 @@ export default async function progressLayout(page,base) {
     await by('history-practice').focus()
     await page.keyboard.press('Tab')
     assert.equal(await samples.first().evaluate(node=>node===document.activeElement),true)
+    const original=await picker.inputValue()
+    const compare=async (key,index)=>{
+      await page.keyboard.press(key)
+      const sample=samples.nth(index)
+      assert.ok(await sample.evaluate(node=>node===document.activeElement),locale+' '+key+' should focus grade '+(index+1))
+      const id=await sample.getAttribute('data-drive')
+      const label=await picker.evaluate((node,id)=>[...node.options].find(option=>option.value===id).text,id)
+      assert.equal(await picker.inputValue(),original,'Browsing grades changed the opened report')
+      assert.equal(await sample.getAttribute('aria-pressed'),String(id===original))
+      assert.ok((await sample.getAttribute('aria-label')).includes(label))
+      const preview=by('history-trends').locator('.history-preview:visible')
+      assert.equal(await preview.textContent(),label)
+      assert.ok(await preview.evaluate(node=>{
+        const dialog=node.closest('dialog'),bounds=dialog.getBoundingClientRect()
+        const row=node.closest('tr').getBoundingClientRect()
+        return row.top>=bounds.top && row.bottom<=bounds.bottom && dialog.scrollWidth===dialog.clientWidth
+      }),locale+' '+key+' preview or grade row clipped')
+    }
+    await compare('ArrowRight',1)
+    await compare('End',4)
+    await compare('ArrowLeft',3)
+    await page.keyboard.press('Tab')
+    assert.ok(await picker.evaluate(node=>node===document.activeElement))
+    assert.equal(await by('history-trends').locator('.history-preview:visible').count(),0)
+    await compare('Shift+Tab',3)
+    await compare('Home',0)
     await page.keyboard.press('Enter')
     await checkDetail(selected)
     await page.keyboard.press('Tab')
@@ -99,5 +129,5 @@ export default async function progressLayout(page,base) {
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'hidden'})
   }
-  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], replayReturn:true, practiceEvidence:true}
+  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], compare:true, replayReturn:true, practiceEvidence:true}
 }
