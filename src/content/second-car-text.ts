@@ -1,7 +1,7 @@
 export const secondCarText={
   fi:{
     approach:'Säilytä turvaväli. Tarkkaile myös ensimmäisen vastaantulijan takana näkyvää tietä.',
-    decide:'Arvioi väli toiseen vastaantulijaan. Jos päätät ohittaa, tarkista peili ja katve ja näytä vasenta vilkkua.',
+    decide:'Arvioi väli toiseen vastaantulijaan. Voit jäädä taakse.',
     follow:'Jatka edellä ajavan takana ja säilytä turvaväli.',
     success:'Pidit turvallisen välin edellä ajavaan',
     stayed:'Jäit hitaamman auton taakse ja annoit molempien vastaantulijoiden ajaa esteettä.',
@@ -11,7 +11,7 @@ export const secondCarText={
   },
   sv:{
     approach:'Håll säkerhetsavstånd. Se också efter hur vägen ser ut bakom den första mötande bilen.',
-    decide:'Bedöm avståndet till den andra mötande bilen. Om du kör om, kontrollera spegeln och döda vinkeln och blinka vänster.',
+    decide:'Bedöm avståndet till den andra mötande bilen. Du kan stanna bakom.',
     follow:'Fortsätt bakom bilen framför dig och håll säkerhetsavstånd.',
     success:'Du höll ett säkert avstånd till bilen framför',
     stayed:'Du stannade bakom den långsammare bilen och lät båda mötande bilarna passera obehindrat.',
@@ -21,7 +21,7 @@ export const secondCarText={
   },
   en:{
     approach:'Keep a safe following distance. Look down the road behind the first oncoming car.',
-    decide:'Judge the gap to the second car. If you choose to pass, check your mirror and blind spot and signal left.',
+    decide:'Judge the gap to the second car. You can stay behind.',
     follow:'Stay behind the car ahead and keep a safe following distance.',
     success:'You kept a safe following distance',
     stayed:'You stayed behind the slower car and left both oncoming cars room to pass.',

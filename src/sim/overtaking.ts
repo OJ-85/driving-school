@@ -45,8 +45,8 @@ export function startOvertaking(seed:number,variant:FileVariant<typeof overtakin
 }
 
 // The learner selects the intended lane with the signal and operates the steering.
-export function overtakingSteering(s:OvertakingState) {
-  const aimLeft = s.signal === 'left' || (s.signal !== 'right' && (s.phase === 'outbound' || s.phase === 'passing'))
+export function overtakingSteering(s:OvertakingState, aimLeft = s.signal === 'left' ||
+  (s.signal !== 'right' && (s.phase === 'outbound' || s.phase === 'passing'))) {
   const target = overtaking.spawn.x*(aimLeft ? -1 : 1)
   const desired = Math.max(-0.15,Math.min(0.15,(target-s.x)*0.12))
   const predicted = s.heading+0.25*s.speed*Math.tan(s.steering)/2.65
