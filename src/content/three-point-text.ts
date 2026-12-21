@@ -5,6 +5,8 @@ import {drills} from './course-scenarios'
 export const threePointText = {
   fi: {
     legs:{first:'1/3 · Ajo vasemmalle',back:'2/3 · Peruutus oikealle',last:'3/3 · Paluu toiseen suuntaan'},
+    firstGoal:'Pysähdy radan vasemmalle puolelle ennen peruuttamista.',
+    backGoal:'Pysähdy radan oikealle puolelle ennen kuin ajat jälleen eteenpäin.',
     signal:'Näytä vasenta vilkkua', slow:'Aja hitaasti.', stop:'Pysähdy nyt', target:'Pysähdy keltaiseen ruutuun.',
     leftMirror:'Tarkista vasen sivupeili', rightMirror:'Tarkista oikea sivupeili',
     leftShoulder:'Katso vasemman olan yli', rightShoulder:'Katso oikean olan yli',
@@ -20,6 +22,8 @@ export const threePointText = {
   },
   sv: {
     legs:{first:'1/3 · Framåt åt vänster',back:'2/3 · Backa åt höger',last:'3/3 · Tillbaka i motsatt riktning'},
+    firstGoal:'Stanna på vänster sida av banan innan du backar.',
+    backGoal:'Stanna på höger sida av banan innan du kör framåt igen.',
     signal:'Blinka vänster',slow:'Kör långsamt.',stop:'Stanna nu',target:'Stanna i den gula rutan.',
     leftMirror:'Kontrollera vänster sidospegel',rightMirror:'Kontrollera höger sidospegel',
     leftShoulder:'Se över vänster axel',rightShoulder:'Se över höger axel',
@@ -35,6 +39,8 @@ export const threePointText = {
   },
   en: {
     legs:{first:'1/3 · Forward left',back:'2/3 · Reverse right',last:'3/3 · Return in the opposite direction'},
+    firstGoal:'Stop on the left side of the track before reversing.',
+    backGoal:'Stop on the right side of the track before moving forward again.',
     signal:'Signal left',slow:'Move slowly.',stop:'Stop now',target:'Stop in the yellow bay.',
     leftMirror:'Check the left side mirror',rightMirror:'Check the right side mirror',
     leftShoulder:'Look over your left shoulder',rightShoulder:'Look over your right shoulder',

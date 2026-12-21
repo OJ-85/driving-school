@@ -84,28 +84,34 @@ export function riskTrackAction(s:PracticeState,language:LessonLanguage,key:KeyL
   return turn+' '+action
 }
 
+function steeringCue(steer:number,language:LessonLanguage,key:KeyLabel) {
+  const copy=cues[language]
+  return steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
+}
+
+export function threePointGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,full=true) {
+  const text=threePointText[language],city=cityCueText[language]
+  const {leg,started,mirror,shoulder}=s.turn!
+  const backing=leg==='back'
+  const hint=leg==='first' ? text.firstGoal : backing ? text.backGoal : text.target
+  const prompt=(instruction:string)=>({action:text.legs[leg]+' · '+instruction,hint})
+  if (!started) {
+    if (!mirror) return prompt((backing ? text.rightMirror : text.leftMirror)+' ('+key(backing?'mirror-right':'mirror-left',language)+').')
+    if (!shoulder) return prompt((backing ? text.rightShoulder : text.leftShoulder)+' ('+key(backing?'shoulder-right':'shoulder-left',language)+').')
+    if (leg==='first' && s.signal!=='left') return prompt(text.signal+' ('+key('signalLeft',language)+').')
+  }
+  const gear=backing?'R':'D'
+  if (s.gear!==gear) return prompt(driveGearCue(language,key,gear))
+  const {steer,brake,gas}=threePointGuide(s,leg)
+  if (brake) return prompt(text.stop+' ('+key('brake',language)+').')
+  const pedal=gas ? city.gas(key('gas',language)) : city.coast
+  return prompt(steeringCue(steer,language,key)+' '+(full ? pedal : leg==='last' ? text.target : text.slow))
+}
+
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
   const copy = cues[language]
   if (s.drill === 'inspection') return copy.inspection
-  function steeringCue(steer:number) {
-    return steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
-  }
-  if (s.turn) {
-    const text=threePointText[language]
-    const {leg,started,mirror,shoulder}=s.turn
-    const backing=leg==='back'
-    const prefix=text.legs[leg]+' · '
-    if (!started) {
-      if (!mirror) return prefix+(backing ? text.rightMirror : text.leftMirror)+' ('+key(backing?'mirror-right':'mirror-left',language)+').'
-      if (!shoulder) return prefix+(backing ? text.rightShoulder : text.leftShoulder)+' ('+key(backing?'shoulder-right':'shoulder-left',language)+').'
-      if (leg==='first' && s.signal!=='left') return prefix+text.signal+' ('+key('signalLeft',language)+').'
-    }
-    const gear=backing?'R':'D'
-    if (s.gear!==gear) return prefix+copy.gear(key('brake',language),gear,key(backing?'reverse':'drive',language))
-    const {steer,brake}=threePointGuide(s,leg)
-    if (brake) return prefix+text.stop+' ('+key('brake',language)+').'
-    return prefix+steeringCue(steer)+' '+(leg==='last'?text.target:text.slow)
-  }
+  if (s.turn) return threePointGuidance(s,language,key,false).action
   if (s.drill==='stop' || (s.drill==='combined' && s.phase==='forward')) {
     const margins=stopMargins(s)
     const brake=key('brake',language)
@@ -119,7 +125,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
   if (s.drill === 'steering') {
     const target = steeringTarget(s)
     const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
-    const direction = steeringCue(steeringGuide(s))
+    const direction = steeringCue(steeringGuide(s),language,key)
     const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
     return direction + ' ' + goal
   }
@@ -149,7 +155,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     if (!steer && s.z < 0) return labels.approach(Math.ceil(-s.z))
     const bay = course.reverseCorner.bay
     const goal = s.gatesPassed < 2 ? labels.bend : copy.blue + ' ' + copy.centre(Math.round(Math.hypot(s.x-bay.x,s.z-bay.z)))
-    return steeringCue(steer) + ' ' + goal
+    return steeringCue(steer,language,key) + ' ' + goal
   }
   const forward = s.phase === 'forward'
   const target = forward ? course.stopBay : course.reverseBay

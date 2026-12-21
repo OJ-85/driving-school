@@ -1,6 +1,6 @@
 import {course} from '../content/course-scenarios'
 import type {Gaze} from './observation'
-import type {Signal, Vehicle} from './vehicle'
+import {wheelbase,type Signal,type Vehicle} from './vehicle'
 
 export type TurnLeg = 'first' | 'back' | 'last'
 export type TurnFault = 'mirror' | 'shoulder' | 'signal' | 'sequence' | 'finish'
@@ -61,21 +61,24 @@ export function advanceThreePoint(previous:ThreePoint, car:Vehicle, tick:number,
   return {turn,outcome:'driving' as const}
 }
 
-// Predict braking travel, including pedal lag. Only the displayed cue uses
-// this estimate, never the controls, collision model or assessment.
+// Only the displayed cues use these estimates. Leave room for pedal lag and
+// the driver's reaction. After a burst of gas, coast before asking for more.
 export function threePointGuide(car:Vehicle, leg:TurnLeg) {
   const speed = Math.abs(car.speed)
   const travel = speed * speed / 15 + speed * 0.18
+  const gas = speed < (car.pedal > 0.1 ? 1.15 : 0.65)
   if (leg !== 'last') {
     const backing = leg === 'back'
     const aim = backing ? 1.83 : 1.31
     const near = (backing ? car.x : -car.x) + travel > 0.45
     // Keep the stop cue while braking, even as the predicted travel falls.
     const brake = near && (-car.heading + travel / 4.64 >= aim || (car.brake > 0.05 && -car.heading >= aim-0.15))
-    return {steer:backing ? 1 : -1, brake}
+    return {steer:backing ? 1 : -1, brake, gas:gas && !brake}
   }
   const desired = -Math.PI + Math.atan2(car.x - bay.x, Math.max(3, bay.z - car.z))
-  const predicted = car.heading + 0.24 * speed * Math.tan(car.steering) / 2.65
+  // Allow for the driver's response as well as the steering returning to centre.
+  const predicted = car.heading + 0.48 * speed * Math.tan(car.steering) / wheelbase
   const steer = predicted > desired + 0.045 ? -1 : predicted < desired - 0.045 ? 1 : 0
-  return {steer, brake:car.z + travel >= bay.z || (car.brake > 0.05 && car.z >= bay.z - 1.5)}
+  const brake = car.z + travel >= bay.z || (car.brake > 0.05 && car.z >= bay.z - 1.5)
+  return {steer, brake, gas:gas && !brake}
 }
