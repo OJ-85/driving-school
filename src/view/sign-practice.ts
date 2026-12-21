@@ -37,6 +37,10 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     catch { el('sign-storage').hidden = false }
     finally { loading = false; updateMastery() }
   }
+  function focusQuestion() {
+    heading.focus({preventScroll:true})
+    el('sign-counter').scrollIntoView({block:'start',behavior:'instant'})
+  }
   function showQuestion() {
     const question = questions[index]
     form.hidden = false
@@ -49,8 +53,11 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
 
     image.lang = language()
     image.alt = signStudyCard(question.id, language()).alt
+    // Let the description wrap instead of clipping it inside a broken image.
+    image.onerror = () => { image.replaceWith(image.alt) }
     image.src = signUrl(question.id)
     picture.replaceChildren(image)
+    heading.setAttribute('aria-describedby', picture.id)
     const legend = document.createElement('legend')
     legend.textContent = copy().choose
     options.replaceChildren(legend,...question.choices.map(id => {
@@ -66,7 +73,7 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     options.disabled = false
     submit.hidden = false
     submit.disabled = true
-    heading.focus()
+    focusQuestion()
   }
   function begin(ids: SignId[]) {
     questions = signRound(ids,passed,Math.random,language())
@@ -108,18 +115,20 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     const source = el('sign-source') as HTMLAnchorElement
     source.textContent = signReference(question.id, language())
     signSource(source, language())
-    verdict.focus()
+    verdict.focus({preventScroll:true})
+    verdict.scrollIntoView({block:'start',behavior:'instant'})
   })
   next.addEventListener('click',() => {
     index++
     if (index < questions.length) { showQuestion(); return }
     const correct = questions.filter(q => q.answer === q.id).length
     el('sign-counter').textContent = copy().summary
+    heading.removeAttribute('aria-describedby')
     heading.textContent = correct + '/' + questions.length + ' ' + copy().score
     form.hidden = feedback.hidden = next.hidden = true
     repeat.hidden = correct === questions.length
     again.hidden = false
-    heading.focus()
+    focusQuestion()
   })
   function browse() {
     panel.hidden = true

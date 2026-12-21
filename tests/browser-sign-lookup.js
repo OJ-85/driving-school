@@ -25,11 +25,13 @@ async root => {
     await page.waitForFunction(() => document.querySelectorAll('#sign-library details p').length === 381)
     const catalog = await details.evaluateAll(cards => cards.map(card => {
       const description = card.querySelector('p'), source = card.querySelector('a')
-      return {id:card.querySelector('summary span').textContent, text:description.textContent, lang:description.lang, source:source.textContent, edition:source.hreflang}
+      return {id:card.querySelector('summary span').textContent, text:description.textContent, lang:description.lang,
+        appearance:card.querySelector('.sign-description').textContent, source:source.textContent, edition:source.hreflang}
     }))
     for (const card of catalog) {
       const annex = '3.' + ('ABCDEFGHI'.indexOf(card.id[0]) + 1)
       assert(card.lang === language && card.text.trim(), 'Missing study text for ' + card.id)
+      assert(card.appearance.trim() && card.appearance!==card.text, 'Missing visual description for ' + card.id)
       assert(card.source.includes(annex + ', ' + card.id) && card.edition === (language === 'sv' ? 'sv' : 'fi'), 'Wrong reference for ' + card.id)
     }
     async function studyCard(groupId, queryText, id, altText, advice) {
@@ -40,9 +42,11 @@ async root => {
       const paragraph = rows.locator('p')
       await paragraph.waitFor()
       const explanation = await paragraph.innerText()
+      const appearance = await rows.locator('.sign-description').textContent()
       assert(await paragraph.getAttribute('lang') === language && explanation.includes(advice), 'Wrong study text for ' + id)
       await button(copy.start).click()
       const picture = library.locator('#sign-picture img')
+      assert(await picture.getAttribute('alt') === appearance, 'Practice and catalog descriptions differ for ' + id)
       assert((await picture.getAttribute('alt')).includes(altText) && await picture.getAttribute('lang') === language, 'Wrong picture description for ' + id)
       await library.locator('#sign-answers input[value="' + id + '"]').check()
       await button(copy.submit).click()
