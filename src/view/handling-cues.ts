@@ -7,7 +7,8 @@ import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
 import { alignedInSteeringBay, course, inspectionMirrors, steeringGuide, steeringTarget, uncheckedMirrors, type Cabin, type PracticeState } from '../sim/practice'
 import { bayApproach, stopMargins, stopPrompt } from '../sim/stop-bay'
-import { slowManoeuvreGas } from '../sim/vehicle'
+import { HZ, slowManoeuvreGas } from '../sim/vehicle'
+import { freshExitCheck, type VehicleExit } from '../sim/vehicle-exit'
 import { avoidanceMotion, bendMotion } from '../sim/risk-track-guidance'
 import { cityCueText } from '../content/city-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
@@ -243,7 +244,30 @@ function cabinGuidance(cabin:Cabin,language:LessonLanguage,key:KeyLabel) {
   return {action:copy.finish,hint:copy.ready}
 }
 
+function exitGuidance(exit:VehicleExit,tick:number,language:LessonLanguage,key:KeyLabel) {
+  const copy=handlingText[language]
+  if (!exit.parkingBrake) return {action:copy.brake+' ('+key('parkingBrake',language)+')',hint:copy.exitTitle}
+  if (!exit.engineOff) return {action:copy.engine,hint:copy.secured}
+  if (exit.openedAt!==null) return {action:copy.leave,hint:copy.off}
+
+  const {mirrorTick,shoulderTick,lastCyclistTick}=exit
+  const look=(id:'mirror-left'|'shoulder-left')=>cockpitGaze[language][id]+' ('+key(id,language)+')'
+  // Keep the last sighting until the learner actually looks again.
+  if (lastCyclistTick!==undefined && lastCyclistTick===Math.max(mirrorTick??-1,shoulderTick??-1)) {
+    const side=lastCyclistTick===mirrorTick ? 'mirror-left' : 'shoulder-left'
+    return {action:copy.wait+' · '+look(side),hint:copy.doorClosed}
+  }
+  // Allow a second to act on a prompt. Recheck both views after a sighting,
+  // with the shoulder check last, before suggesting the door button.
+  if (mirrorTick===null || mirrorTick<=(lastCyclistTick??-1) || !freshExitCheck(mirrorTick,tick+HZ))
+    return {action:look('mirror-left'),hint:mirrorTick===null ? copy.off : copy.repeatChecks}
+  if (shoulderTick===null || shoulderTick<=mirrorTick)
+    return {action:look('shoulder-left'),hint:copy.clearMirror}
+  return {action:copy.open,hint:copy.clearShoulder}
+}
+
 export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel) {
+  if (s.variant==='exit' && s.exit) return exitGuidance(s.exit,s.tick,language,key)
   if (s.variant==='inspection') return cabinGuidance(s.cabin,language,key)
   if (s.manual) return manualGuidance(s,language,key)
   if (s.turn) return threePointGuidance(s,language,key)
