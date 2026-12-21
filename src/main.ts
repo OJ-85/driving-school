@@ -44,6 +44,7 @@ import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightGuidance } from './view/night-coaching'
 import { crossingAction } from './view/crossing-coaching'
+import { brakingGuidance } from './view/braking-coaching'
 import { snowbankGuidance } from './view/snowbank-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
@@ -1519,6 +1520,9 @@ function cockpitLanguage() {
   return active.scenarioId === (path.taskId ?? planPractice?.id) ? path.preferredLanguage() : 'fi'
 }
 
+function brakingCue(run: NonNullable<PracticeState['braking']>, language: LessonLanguage) {
+  return brakingGuidance(run, recording.inputs.at(-1)?.brake ?? false, language, controls.label('brake',language))
+}
 function practiceCue(s: PracticeState) {
   const language = cockpitLanguage()
   const copy = riskCueText[language]
@@ -1560,10 +1564,8 @@ function practiceCue(s: PracticeState) {
     return (indicator ? indicator+'. ' : '') + action
   }
   if (s.braking) {
-    const brake = s.braking
-    const action = brake.startTick === null ? copy.applyBrake(controls.label('brake', language))
-      : copy.braking(brake.afterBrake.toLocaleString(language, { maximumFractionDigits: 1 }))
-    return copy.surfaces[brake.surface] + ' · ' + action
+    const {action,hint} = brakingCue(s.braking,language)
+    return s.braking.startTick === null ? action + ' ' + hint : hint
   }
   if(s.exit) return guidedTaskText(drills.exit,language).brief
   if (s.cabin.technical) return inspectionText[language].cue
@@ -1948,8 +1950,13 @@ function drawFrame(time: number) {
         drivingHint=guidance?.hint
         driveAction=guidance?.action
         if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
-        if (state.world==='course' && state.tick>=live.rejectedGearUntil)
-          driveAction=riskTrackAction(state,language,controls.label,direct)
+        if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
+          if (state.braking) {
+            const cue=brakingCue(state.braking,language)
+            drivingHint=cue.hint
+            driveAction=cue.action
+          } else driveAction=riskTrackAction(state,language,controls.label,direct)
+        }
       }
       drivingHint ??= drivingCue(freePreview ?? state, direct ? 'direct' : 'keyboard')
       const description = el('description')
