@@ -46,7 +46,7 @@ import { nightGuidance } from './view/night-coaching'
 import { crossingAction } from './view/crossing-coaching'
 import { brakingGuidance } from './view/braking-coaching'
 import { snowbankGuidance } from './view/snowbank-coaching'
-import { launchGuidance } from './view/launch-coaching'
+import { manualGuidance, shiftHint } from './view/launch-coaching'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
@@ -1531,18 +1531,7 @@ function practiceCue(s: PracticeState) {
     const manual = s.manual
     const cue = manualDrivingText[language]
     if (!manual.running) return cue.restart(controls.label('clutchDown', language), controls.label('restart', language))
-    if (manual.shift) {
-      const {engagedAt, rejected} = manual.shift
-      if (rejected && s.tick - rejected.tick < 2 * HZ) return rejected.reason === 'speed' ? cue.slow : cue.clutch
-      const distance = Math.round(s.z - course.shiftBay.z)
-      switch (engagedAt.length) {
-        case 0: return cue.first(controls.label('drive', language))
-        case 1: return cue.second(controls.label('second', language))
-        case 2: return cue.third(controls.label('third', language))
-        case 3: return distance > 50 ? cue.holdThird + ' ' + cue.distance(distance) : cue.downshift(controls.label('second', language))
-        default: return cue.shiftStop + ' ' + cue.distance(distance)
-      }
-    }
+    if (manual.shift) return shiftHint(s,manual.shift,language,controls.label)
     if (manual.hill && s.speed < -0.02) return cue.rolling
     if (manual.launched) {
       const distance = Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z))
@@ -1956,8 +1945,8 @@ function drawFrame(time: number) {
             const cue=brakingCue(state.braking,language)
             drivingHint=cue.hint
             driveAction=cue.action
-          } else if (state.manual && !state.manual.shift) {
-            const cue=launchGuidance(state,language,controls.label)
+          } else if (state.manual) {
+            const cue=manualGuidance(state,language,controls.label)
             drivingHint=cue.hint
             driveAction=cue.action
           } else driveAction=riskTrackAction(state,language,controls.label,direct)
