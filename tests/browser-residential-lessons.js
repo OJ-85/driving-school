@@ -138,7 +138,8 @@ async (root, {returningLearner,language:requested} = {}) => {
           if (get('description').lang !== language) throw Error('Wrong live cue language for '+task)
           for (const name of required) if (cue.includes(copy[name])) seen.add(name)
           if (task === 'turn' && cue.includes(copy.turn) && cue.includes('('+indicator+')')) throw Error('Signal requested before mirror check')
-          if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('('+indicator+')')) throw Error('Wrong exit signal')
+          if (task === 'roundabout' && cue.includes(copy.signal) && cue.includes('('+indicator+')')===signalled)
+            throw Error('Missing or repeated exit signal for '+indicator)
           const waiting = !seen.has(resume)
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) braking = true
           if (task === 'van' && cue.includes(copy.van) && /\b5 m\b/.test(cue)) braking = true
@@ -157,7 +158,7 @@ async (root, {returningLearner,language:requested} = {}) => {
             hold('KeyA', cue.startsWith(copy.left))
             const mirror = task === 'turn' && cue.includes(copy.turn)
             const shoulder = task === 'turn' && !mirror && cue.includes('(E)')
-            const signal = task === 'turn' ? !mirror && !shoulder && cue.includes('('+indicator+')') : !signalled && cue.includes(copy.signal)
+            const signal = !mirror && !shoulder && cue.includes('('+indicator+')')
             if (signal && signalled) throw Error('Already signalled right')
             hold('Key'+indicator, signal)
             if (signal) signalled = true

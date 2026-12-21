@@ -134,7 +134,9 @@ function drive({task,correct,resume,labels}) {
         cap=cue.includes('20 km/h')?17:26
       }
       if(task==='roundabout' || task==='narrow-street') {
-        const signal=cue.includes(task==='roundabout'?labels.exit:labels.clear)
+        const signal=task==='roundabout' ? cue.includes('(X)') : cue.includes(labels.clear)
+        if(task==='roundabout' && signal && (!cue.includes(labels.exit) || signalled))
+          throw Error('Early or repeated exit signal prompt')
         key('KeyX',signal && !signalled)
         signalled ||= signal
       }

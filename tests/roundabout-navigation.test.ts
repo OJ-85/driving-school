@@ -10,6 +10,8 @@ import { roundaboutNavigation } from '../src/sim/roundabout-navigation'
 import { roundabout, roundaboutMapLine, roundaboutRoute, roundaboutSteering } from '../src/sim/roundabout-road'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { debugNetwork } from '../src/view/debug-network'
+import { roundaboutCue } from '../src/view/exercises'
+import { roundaboutReplay } from '../src/view/roundabout-replay'
 
 beforeAll(prepareCollisions)
 
@@ -18,6 +20,63 @@ const routes = [
   {variant:roundabout.scenarios.standard, exit:2, signalPhase:'past-first', arrival:'roundabout-second'},
   {variant:roundabout.scenarios.third, exit:3, signalPhase:'past-second', arrival:'roundabout-third'},
 ] as const
+
+it.each(routes)('only asks for one signal on the way to exit $exit, through the last graded frame',({variant,signalPhase})=>{
+  const record=newRecording(85,variant.id)
+  let state=startRoundabout(85,variant)
+  const key=(action:string)=>'key-'+action
+  const prompted:number[]=[]
+  const held:number[]=[]
+  while (state.outcome==='driving') {
+    const cue=roundaboutCue(state,key,'en')
+    const quiet=roundaboutCue(state,key,'en',false)
+    expect(quiet).not.toMatch(/key-|Steer |Release the steering|indicator/)
+    const input:Input={...neutral,gas:state.tick>=300 && state.speed*3.6<18,brake:state.tick<300,steer:roundaboutSteering(state)}
+    if(cue.includes('(key-signalRight)')) {
+      expect(state.phase).toBe(signalPhase)
+      expect(state.signal).toBe('off')
+      prompted.push(state.tick)
+      input.signal='right'
+    }
+    if(cue.includes('Keep the right indicator on')) held.push(state.tick)
+    if(state.phase==='exit') {
+      const missed=stepRoundabout(state,{...input,signal:'off'})
+      if(missed.events.some(e=>e.rule==='signal')) expect(cue).toContain('Keep the right indicator on')
+    }
+    record.inputs.push(input)
+    state=stepRoundabout(state,input)
+  }
+  expect(state).toMatchObject({outcome:'finished',events:[]})
+  const frames=reconstruct(unpackReplay(packReplay(record)))
+  const timeline=roundaboutReplay(frames)!.timeline
+  const mark=(key:string)=>timeline.find(m=>m.key===key)!.tick
+  const expected=signalPhase==='approach'?0:mark(signalPhase==='past-first'?'first':'second')
+  expect(prompted).toEqual([expected])
+  expect(mark('indicate')).toBe(expected+1)
+  expect(held[0]).toBe(expected+1)
+  expect(held.at(-1)).toBeGreaterThan(mark('leave'))
+  expect(held.at(-1)).toBeLessThan(state.tick-1)
+  expect(frames.at(-1)).toEqual(state)
+})
+
+it('distinguishes an early toggle, hazards, the wrong side and cancellation before the third exit',()=>{
+  const s=startRoundabout(85,roundabout.scenarios.third)
+  const key=(action:string)=>'test-'+action
+  for(const phase of ['approach','ring','past-first'] as const) {
+    expect(roundaboutCue({...s,phase},key,'en')).not.toContain('test-signalRight')
+    expect(roundaboutCue({...s,phase,signal:'right'},key,'en')).toContain('Cancel the right indicator (test-signalRight)')
+  }
+  const ready={...s,phase:'past-second' as const}
+  const hazards=roundaboutCue({...ready,hazardsSince:0},key,'en')
+  expect(hazards).toContain('hazard lights (test-hazardLights)')
+  expect(hazards).not.toContain('test-signalRight')
+  for(const signal of ['left','off'] as const)
+    expect(roundaboutCue({...ready,signal},key,'en')).toContain('Signal right (test-signalRight)')
+  const on={...ready,signal:'right' as const}
+  expect(roundaboutCue(on,key,'en')).toContain('Keep the right indicator on')
+  expect(roundaboutCue(on,key,'en',false)).toContain('Take the next exit.')
+  expect(roundaboutCue(on,key,'en',false)).not.toContain('indicator')
+})
 
 it.each(routes)('navigates, assesses and replays exit $exit', ({variant,exit,signalPhase,arrival}) => {
   const record = newRecording(85,variant.id)

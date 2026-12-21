@@ -446,6 +446,8 @@ Saat samat tarkistusohjeet myös itsenäisissä harjoituksissa, kun valitset rau
 
 Puistoympyrän yksikaistaisissa tehtävissä opettaja näyttää vasemmalle katsomisen näppäimen, kun kaikki huomautukset ovat käytössä. Seuraa, milloin ympyrässä ajava auto tulee liittymäsi kohdalle ja milloin se on ohittanut liittymäsi kokonaan. Tarkista muu liikenne ennen liittymistä. Löydät molemmat hetket myös uusinnan aikajanalta, jos olet vielä tulosuunnassa auton ohittaessa.
 
+Kun valitset **Kaikki huomautukset**, näet poistumisvilkun näppäimen oikealla hetkellä. Jos vilkku on jo päällä, pidä se päällä. Toinen painallus sammuttaa sen. Liian aikaisin kytketystä vilkusta saat sammutusohjeen. Jos hätävilkut estävät suuntamerkin, peli näyttää ensin niiden näppäimen. Muilla huomautustasoilla näet reittiohjeet ilman ohjaus- ja vilkkunäppäimiä.
+
 Harjoitusten **Punainen valo risteyksessä** ja **Vihreä vaihtuu keltaiseksi** uusinnassa voit siirtyä suoraan kohtaan **Etupuskuri ylitti viivan**. Tarkista, mikä valo paloi juuri silloin. Valitse **Oma opastin · Keltainen** nähdäksesi ajonopeuden ja matkan viivalle valon vaihtuessa. Vertaa matkaa pelin arvioon pysähtymismatkasta. Ylhäältä näet myös oman ja risteävien autojen ajolinjat.
 
 Jos suljet sivun kesken koeajon, avaa **Koeajo** samassa selaimessa vuorokauden kuluessa viimeisestä tallennuksesta. Tarkista kokeen tyyppi ja seuraava osuus ja valitse **Jatka keskeytynyttä koeajoa**. Peli tallentaa valmiit osuudet. Kesken jäänyt osuus alkaa alusta. Jos lataus epäonnistuu, voit yrittää uudelleen. Jos peli varoittaa tallennuksen epäonnistumisesta, jatka koetta samassa välilehdessä lataamatta sivua uudelleen.

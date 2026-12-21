@@ -81,7 +81,11 @@ async root=>{
       const tick=await change.getAttribute('value')
       await select.selectOption(tick)
       if(Number(tick)<=0 || await page.locator('#timeline').inputValue()!==tick)throw Error('Missing lane-change replay frame')
-      if(!early && !(await select.innerText()).includes('Car established in the outer lane'))throw Error('Missing completed move')
+      if(!early){
+        const outer=select.locator('option').filter({hasText:'Car established in the outer lane'})
+        const completed=Number(await outer.getAttribute('value'))
+        if(!(completed>Number(tick)))throw Error('Missing completed move after lane change started')
+      }
       result.push({language,early,feedback,tick})
     }
     await page.reload()

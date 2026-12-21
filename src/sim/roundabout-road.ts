@@ -60,6 +60,20 @@ const dualMapLine=[circularPose(twoLaneRoundabout.map.innerLaneRadius,dualStartA
     dualStartAngle+t*(exitJoin-dualStartAngle))),...dualExitGuide]
 export function roundaboutMapLine(id: string) { return id===dualId ? dualMapLine : routes.get(id)!.mapLine }
 export function roundaboutRoute(id: string) { return roundaboutNetworkFor(id).routes.get(id)! }
+
+export function beforeRoundaboutExit(exitNumber:number) {
+  return exitNumber === 1 ? 'ring' : exitNumber === 2 ? 'past-first' : 'past-second'
+}
+
+// Use the same position and alignment for automatic cancellation, grading
+// and the last frame on which the instructor asks for the exit signal.
+export function roundaboutExitProgress(car:Pose, {dx,dz}: {dx:number,dz:number}) {
+  const along = car.x*dx + car.z*dz, right = car.z*dx - car.x*dz
+  const alignment = Math.sin(car.heading)*dx - Math.cos(car.heading)*dz
+  const signalFinished = along > roundabout.map.flareStart-1 && alignment > 0.96
+  return {along,right,alignment,signalFinished}
+}
+
 // Continue the circulating vehicle beyond the visible east arm for the rest of the exercise.
 const trafficPath = measure([
   ring(-Math.PI), ...samples(100,t => ring(-Math.PI+t*(Math.PI+quarter))),

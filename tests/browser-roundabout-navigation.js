@@ -39,6 +39,8 @@ async root => {
       await page.locator('#developer-view').waitFor()
       await page.locator('#open-settings').evaluate(node=>node.click())
       await page.locator('#settings-language').selectOption(language)
+      await page.locator('#keyboard-panel summary').evaluate(node=>{if(!node.parentElement.open) node.click()})
+      await page.locator('#binding-signalRight').selectOption('KeyY')
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
       await page.locator('#solo-mode').evaluate(node=>node.click())
       await page.locator('#exercise').selectOption(id)
@@ -53,8 +55,20 @@ async root => {
       const drive = async stage => page.evaluate(({route,stage,left,right,passed,clear}) => {
         const byId = id => document.getElementById(id)
         const key = (code,down) => window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+        const tap=code=>{key(code,true);key(code,false)}
+        const prompt=()=>byId('description').textContent
         if (!stage) {
           key('ArrowDown',true)
+          if(route!=='first') {
+            if(prompt().includes('(Y)')) throw Error('Premature exit signal prompt')
+            tap('KeyY')
+            window.advanceFrame()
+            const cancel=route==='second'?'Sammuta oikea vilkku':'Cancel the right indicator'
+            if(!prompt().includes(cancel+' (Y)')) throw Error('Missing correction for an early signal')
+            tap('KeyY')
+            window.advanceFrame()
+            if(prompt().includes('(Y)')) throw Error('Early signal correction did not clear')
+          }
           for (let i=0;i<1000 && !byId('description').textContent.includes(clear);i++) {
             key('ArrowLeft',byId('description').textContent.includes('←'))
             window.advanceFrame()
@@ -65,20 +79,31 @@ async root => {
           key('ArrowUp',true)
         }
         let signalled = false
+        // The hazard switch overrides the turn stalk.
+        if(route==='first' || stage) {
+          if(!prompt().includes('(Y)')) throw Error('Missing remapped exit key')
+          tap('KeyB')
+          window.advanceFrame()
+          if(!prompt().includes('(B)') || prompt().includes('(Y)')) throw Error('Missing hazard correction')
+          tap('KeyB')
+          window.advanceFrame()
+          if(!prompt().includes('(Y)')) throw Error('No signal prompt after hazards')
+        }
         // At roundabout speeds the keyboard can follow each steering cue through the exit.
         for (let i=0;i<2000 && byId('review').hidden;i++) {
           key('ArrowUp',Number(byId('speed').textContent) < 18)
           const cue = byId('description').textContent
           if (!stage && passed && cue.includes(passed)) return
-          if (!signalled && (route === 'first' || stage)) {
-            key('KeyX',true)
-            key('KeyX',false)
+          if (cue.includes('(Y)')) {
+            if(signalled || (route!=='first' && !stage)) throw Error('Early or repeated signal request: '+cue)
+            tap('KeyY')
             signalled = true
           }
           key('KeyA',cue.startsWith(left))
           key('KeyD',cue.startsWith(right))
           window.advanceFrame()
         }
+        if(!signalled) throw Error('Missing exit prompt for '+route)
       },{...directions,stage})
       await drive(0)
       if (route !== 'first') {

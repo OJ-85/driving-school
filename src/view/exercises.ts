@@ -555,10 +555,19 @@ function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, langu
 
 export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
   const copy = residentialCueText[language]
+  const route = roundaboutNavigation(s, coach ? key('lookLeft',language) : undefined, language)
+  if (!coach) return s.dual && !s.dual.exiting ? route.destination : route.instruction
   const steer = roundaboutSteering(s)
   const guide = steer > 0 ? copy.steerRight(key('steerRight', language)) : steer < 0 ? copy.steerLeft(key('steerLeft', language)) : copy.release
-  const look = coach ? key('lookLeft', language) : undefined
-  return guide + ' ' + roundaboutNavigation(s, key('signalRight', language), language, look).instruction
+  let signal = ''
+  if (route.signal === 'due') {
+    if (s.hazardsSince != null) signal = cityCueText[language].hazards(key('hazardLights',language))
+    else if (s.signal === 'right') signal = copy.keepRightSignal
+    else signal = copy.signalRight+' ('+key('signalRight',language)+').'
+  } else if (route.signal === 'early' && s.signal === 'right') {
+    signal = copy.earlyRightSignal(key('signalRight',language))
+  }
+  return [guide,route.instruction,signal].filter(Boolean).join(' ')
 }
 
 export function hasTranslatedStreetPractice(world:string | undefined) {
