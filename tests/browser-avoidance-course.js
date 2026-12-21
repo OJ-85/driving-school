@@ -45,7 +45,7 @@ async root => {
     await click('primary')
     await drive(false)
     await click('review')
-    await page.getByRole('button',{name:/Osuma kartioon/}).evaluate(button => button.click())
+    await page.locator('#rule-events').getByRole('button',{name:/Esterivi · Osuma kartioon/}).evaluate(button => button.click())
     const collisionTick = Number(await page.locator('#timeline').inputValue())
     if (collisionTick <= 1) throw Error('Missing collision frame')
     return {steeringTick:1,collisionTick,result}

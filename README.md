@@ -404,6 +404,8 @@ Valitse uusinnasta **Ajolinja kaarteessa**. Yhtenäinen viiva seuraa auton kulke
 
 Valitse harjoitusvalikosta **Väistöharjoitus** ja aja sama kartiorata kuivalla asfaltilla, lumella tai jäällä. Uusinnan **Näytä väistön alku** vie ensimmäiseen ohjausliikkeeseen. Vertaa lähestymisnopeutta ja kartioriviin jäänyttä matkaa eri ajokerroilla.
 
+Valitse uusinnasta **Auton keskikohta portilla 1**. Tarkista yläkuvasta, mahtuuko myös auton takaosa kartioiden välistä. **Portti 1 läpäisty** näkyy vasta, kun takaosa on ohittanut kartiot. Keltainen viiva yhdistää portin kartiot ja rasti näyttää osumakohdan. Jos ajat portin ohi, palaute kertoo kummalta puolelta ohitit sen. Sama näkymä toimii myös ajoavustimien vertailussa.
+
 Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen läheltä. Palautteesta näet mitatun välin ja ajonopeuden. Valitse uusinnassa **Läheltä piti suojatiellä**, niin näet jalankulkijan ja auton sijainnin kyseisellä hetkellä. Koeajossa sama vaaratilanne keskeyttää ajon.
 
 Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Avaa palautteesta **Pysähtymismatka eri keleillä**. Kohdassa **Oma ajo** näet, kuinka pitkälle auto kulki ennen jarrun painamista ja sen jälkeen pysähdykseen asti. Vinoviivoitus erottaa ensimmäisen matkan jälkimmäisestä.

@@ -16,7 +16,7 @@ export default async function bendEdges(page,base) {
   }
   async function visibleContact(width,height) {
     await resizeOverhead(page,width,height)
-    const result=await by('bend-contact').evaluate(marker=>{
+    const result=await by('risk-contact').evaluate(marker=>{
       const rect=marker.getBoundingClientRect()
       const svg=marker.ownerSVGElement.getBoundingClientRect()
       const label=document.getElementById('junction-caption').getBoundingClientRect()
@@ -44,13 +44,13 @@ export default async function bendEdges(page,base) {
   assert.equal(await moment('entry').count(),0)
   assert.equal(await moment('finish').count(),0)
   assert.equal(await jump('steer'),1)
-  assert.equal(await by('bend-contact').getAttribute('display'),'none')
-  assert.match(await by('bend-trace-future').getAttribute('d'),/^M.+ L/)
+  assert.equal(await by('risk-contact').getAttribute('display'),'none')
+  assert.match(await by('risk-trace-future').getAttribute('d'),/^M.+ L/)
   const tick=await jump('contact')
-  const point=await by('bend-contact').getAttribute('transform')
+  const point=await by('risk-contact').getAttribute('transform')
   assert.match(point,/^translate\(-14\.3/)
-  assert.match(await by('bend-trace-past').getAttribute('d'),/^M.+ L/)
-  assert.equal(await by('bend-trace-future').getAttribute('d'),'')
+  assert.match(await by('risk-trace-past').getAttribute('d'),/^M.+ L/)
+  assert.equal(await by('risk-trace-future').getAttribute('d'),'')
   assert.equal(await text('junction-caption'),'Approach straight · Right edge line')
   assert.match(await text('shared-reading'),/km\/h/)
   assert.match(await text('timestamp'),/Approach straight/)
@@ -73,10 +73,10 @@ export default async function bendEdges(page,base) {
     assert.equal(await jump('contact'),tick)
     assert.equal(await text('junction-caption'),title)
     assert.ok((await text('rule-events')).includes(title))
-    assert.equal(await by('bend-contact').getAttribute('transform'),point)
+    assert.equal(await by('risk-contact').getAttribute('transform'),point)
     await visibleContact(360,780)
     await jump('steer')
-    assert.equal(await by('bend-contact').getAttribute('display'),'none')
+    assert.equal(await by('risk-contact').getAttribute('display'),'none')
   }
   return {tick,point,languages:3}
 }
