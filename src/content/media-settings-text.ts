@@ -2,6 +2,7 @@ import routeVoice from './route-voice.json'
 
 export const mediaSettingsText = {
   fi: {
+    benchmark: 'Mittaa laitteen suorituskyky uudessa välilehdessä',
     graphics: 'Grafiikka', quality: 'Kuvanlaatu', auto: 'Automaattinen', high: 'Tarkka', standard: 'Tavallinen', low: 'Kevyt',
     highQuality: 'Tarkka kuvanlaatu käyttää terävämpiä varjoja ja suurempaa piirtoresoluutiota. Se vaatii tehokkaan näytönohjaimen.',
     mirrors: 'Peilien laatu', quickMirrors: 'Peilien tarkkuus ja päivitys', normalMirrors: 'Tavallinen · 20 Hz', lowMirrors: 'Kevyt · 10 Hz',
@@ -18,6 +19,7 @@ export const mediaSettingsText = {
     sessionMedia: 'Asetukset ovat käytössä tämän sivun sulkemiseen asti.', sessionInstructor: 'Valinta on käytössä tämän sivun sulkemiseen asti.',
   },
   sv: {
+    benchmark: 'Mät enhetens prestanda i en ny flik',
     graphics: 'Grafik', quality: 'Bildkvalitet', auto: 'Automatisk', high: 'Hög', standard: 'Standard', low: 'Låg',
     highQuality: 'Hög bildkvalitet ger skarpare skuggor och högre upplösning. Den kräver ett kraftfullt grafikkort.',
     mirrors: 'Spegelkvalitet', quickMirrors: 'Speglarnas upplösning och uppdateringsfrekvens', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Låg · 10 Hz',
@@ -34,6 +36,7 @@ export const mediaSettingsText = {
     sessionMedia: 'Inställningarna gäller tills du stänger sidan.', sessionInstructor: 'Ditt val gäller tills du stänger sidan.',
   },
   en: {
+    benchmark: 'Test device performance in a new tab',
     graphics: 'Graphics', quality: 'Graphics quality', auto: 'Automatic', high: 'High', standard: 'Standard', low: 'Low',
     highQuality: 'High quality uses sharper shadows and a higher rendering resolution. It needs a powerful graphics card.',
     mirrors: 'Mirror quality', quickMirrors: 'Mirror resolution and refresh rate', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Low · 10 Hz',

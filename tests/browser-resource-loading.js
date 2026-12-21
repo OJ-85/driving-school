@@ -73,7 +73,13 @@ async root => {
       return entries.flat().some(p => /\/start-[\w-]+\.mp3$/.test(p))
     })
     const paths = await cachedPaths()
-    for (const pattern of [/\/main-.*\.js$/, /\/main-.*\.css$/, /\/rapier-.*\.js$/, /\/rapier_wasm2d_bg-.*\.wasm$/, /\/start-.*\.mp3$/]) {
+    // The driving view shares CSS with the optional device test. Check each
+    // stylesheet the game actually loaded, independent of the shared chunk name.
+    const styles = await page.evaluate(() => [...document.styleSheets].flatMap(sheet =>
+      sheet.href ? [new URL(sheet.href).pathname] : []))
+    if (!styles.length || styles.some(path => !paths.includes(path))) throw Error('Missing cached stylesheet '+styles)
+    if (paths.some(path => /\/device-test-/.test(path))) throw Error('Unused device test downloaded')
+    for (const pattern of [/\/main-.*\.js$/, /\/rapier-.*\.js$/, /\/rapier_wasm2d_bg-.*\.wasm$/, /\/start-.*\.mp3$/]) {
       if (!paths.some(p => pattern.test(p))) throw new Error('Missing cached resource ' + pattern + ': ' + paths.join(', '))
     }
     if (paths.filter(p => p.endsWith('.mp3')).length !== 1) throw new Error('Unused voice files downloaded')

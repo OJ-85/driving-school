@@ -48,6 +48,7 @@ export function createMediaSettings(onChange: () => void) {
       label.textContent = copy[label.dataset.mediaText as keyof typeof copy]
     }
     for (const section of sections) section.lang = language
+    document.getElementById('open-device-test')!.setAttribute('href','?benchmark=1&lang='+language)
     describeQuality()
     describeVolume()
     notice.textContent = sessionOnly ? copy.sessionMedia : ''

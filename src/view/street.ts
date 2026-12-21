@@ -62,7 +62,7 @@ import { createSpray, createTyreTracks, type Mover } from './road-wake'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { bodyPoint, driverEye, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
-import { createMirrors } from './mirrors'
+import { createMirrors, type MirrorRendered } from './mirrors'
 import { roadLabel } from './road-label'
 import { freeStreetSigns } from './free-street-signs'
 import { freeLandmarks } from './free-landmarks'
@@ -1728,7 +1728,7 @@ function batchWorld(world: T.Group) {
   return scenery
 }
 
-export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean, highQuality: () => boolean = () => false) {
+export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean, highQuality: () => boolean = () => false, benchmark?:MirrorRendered) {
   let headTurn: number | undefined, headTurnAt = 0
   // Multisampling is fixed when the context is created, so a low setting at start-up turns it off for the session.
   const renderer = new T.WebGLRenderer({ canvas, antialias: !lowQuality(), powerPreference: 'low-power' })
@@ -1879,7 +1879,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
-  const mirrors = createMirrors(renderer, scene, lowQuality)
+  const mirrors = createMirrors(renderer, scene, lowQuality,benchmark)
   let width = 0
   let height = 0
   // Reading clientWidth every frame forces a layout after the HUD updates; watch the size instead.
@@ -1915,7 +1915,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     // instead of removing the fog keeps every shader as it is: no recompiling when the view switches.
     if (view === 'above' && streetFog instanceof T.FogExp2) streetFog.density = 0
     const low = lowQuality(), high = !low && highQuality()
-    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5)
+    // The device test uses a 16:9 canvas and a fixed 720p buffer at any zoom.
+    // Three floors both pixel dimensions, so allow for floating point roundoff.
+    if (benchmark && (canvasSize.width<=1 || canvasSize.height<=1)) {
+      // Starting another test can unhide the canvas before ResizeObserver fires.
+      canvasSize.width=canvas.clientWidth
+      canvasSize.height=canvas.clientHeight
+    }
+    const ratio = benchmark ? 1280.0001/canvasSize.width : low ? 0.75 : Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5)
     renderer.shadowMap.enabled = !low
     // "Tarkka" doubles the shadow resolution and softens edges less (B-96).
     const shadowSize = high ? 4096 : 2048
