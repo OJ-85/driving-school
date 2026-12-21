@@ -186,6 +186,24 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   }
   // Warnings at five and one minute, each with a one-press extension (WCAG 2.2.1).
   const warning = el('te-time-warning'), extend = button('te-extend')
+  // The clock and translated button may wrap. Keep the currently visible answer
+  // below them without stealing focus or pulling a reader back to an old question.
+  const countdown = el('te-countdown')
+  new ResizeObserver(() => {
+    const root = document.documentElement
+    if (extend.hidden || panel.hidden) {
+      root.style.removeProperty('--countdown-height')
+      return
+    }
+    const bar = countdown.getBoundingClientRect()
+    root.style.setProperty('--countdown-height', Math.ceil(bar.height) + 'px')
+    const active = document.activeElement
+    if (!active || !panel.contains(active) || countdown.contains(active)) return
+    const target = active.closest('label') ?? active
+    const box = target.getBoundingClientRect()
+    if (box.bottom > bar.top && box.top < innerHeight + bar.height)
+      target.scrollIntoView({block:'nearest',behavior:'instant'})
+  }).observe(countdown)
   function setWarning(minutes: number) {
     const message = minutes ? copy().warning(minutes) : ''
     if (warning.textContent !== message) warning.textContent = message
