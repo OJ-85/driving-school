@@ -4,12 +4,13 @@ import { keyboardClutch } from '../src/controls/steering'
 import { prepareCollisions } from '../src/sim/collisions'
 import { startPractice, stepPractice, type PracticeState } from '../src/sim/practice'
 import { stopMargins } from '../src/sim/stop-bay'
+import { shiftSequence } from '../src/sim/gear-change'
 import { neutral } from '../src/sim/vehicle'
-import { launchGuidance } from '../src/view/launch-coaching'
+import { manualGuidance } from '../src/view/launch-coaching'
 
 beforeAll(prepareCollisions)
 
-const guide=(s:PracticeState,lang:LessonLanguage='en')=>launchGuidance(s,lang,(action,locale)=>{
+const guide=(s:PracticeState,lang:LessonLanguage='en')=>manualGuidance(s,lang,(action,locale)=>{
   if (lang!==locale) throw Error('Wrong binding language')
   return action
 })
@@ -18,8 +19,10 @@ const guide=(s:PracticeState,lang:LessonLanguage='en')=>launchGuidance(s,lang,(a
 // while selecting gears and setting the parking brake are keydown events.
 function follow(s:PracticeState, lang:LessonLanguage, tap:number, delay:number) {
   const queue:string[]=[]
+  const selected:number[]=[]
+  const cleanStart=s.tick===0 && !!s.manual?.shift
   let last='', held=0, pause=0
-  for (let i=0;i<1800 && s.outcome==='driving';i++) {
+  for (let i=0;i<2400 && s.outcome==='driving';i++) {
     queue.push(guide(s,lang).action)
     if (queue.length<=delay) {
       s=stepPractice(s,neutral)
@@ -34,17 +37,70 @@ function follow(s:PracticeState, lang:LessonLanguage, tap:number, delay:number) 
     else held=0
     const clutch=press('clutchDown') ? 1 : held ? keyboardClutch(s.manual!.clutch,held) : undefined
     if (tapping && held===tap) pause=tap+1
+    const stage=s.manual?.shift?.engagedAt.length
+    const gear=s.gear==='D' ? s.manual?.shift?.selected : undefined
     s=stepPractice(s,{...neutral,gas:on('gas'),brake:on('brake'),restart:press('restart'),clutch,
+      manualGear:press('second') ? 2 : press('third') ? 3 : undefined,
       selectGear:press('drive')?'D':press('neutral')?'N':undefined,
       parkingBrake:press('parkingBrake') ? !s.parkingBrake : undefined})
+    if (s.gear==='D' && s.manual?.shift && gear!==s.manual.shift.selected) selected.push(s.manual.shift.selected)
+    if (stage!==undefined && s.manual?.shift && stage!==s.manual.shift.engagedAt.length) {
+      expect(s.manual.shift.selected).toBe(shiftSequence[stage])
+      expect(s.manual.clutch).toBeLessThanOrEqual(.05)
+      expect(s.speed).toBeGreaterThan(0)
+    }
     last=next
   }
   expect(s.outcome,last+' at z='+s.z).toBe('finished')
-  expect(stopMargins(s).inside).toBe(true)
+  if (cleanStart) expect(selected,'tap '+tap+', delay '+delay).toEqual(shiftSequence)
+  expect(stopMargins(s,s.manual?.shift?'shift':'yellow').inside).toBe(true)
   expect(s.gear).toBe('N')
   if (s.manual?.hill) expect(s.parkingBrake).toBe(true)
   return s
 }
+
+it.each(['fi','sv','en'] as const)('coaches the full gear sequence in %s with delayed inputs',lang=>{
+  for (const tap of [6,10,12]) for (const delay of [0,6,12,18,24,30]) {
+    const s=follow(startPractice('gearChanges'),lang,tap,delay)
+    expect(s.manual?.stalls).toEqual([])
+    expect(s.manual?.shift?.engagedAt).toHaveLength(4)
+    expect(s.manual?.shift?.thirdPeakSpeed).toBeGreaterThan(6.8)
+  }
+},15000)
+
+it('explains rejected selections, then moves from selecting second to releasing the clutch',()=>{
+  let s=stepPractice(startPractice('gearChanges'),{...neutral,manualGear:2})
+  expect(guide(s).hint).toContain('Press the clutch fully down')
+  s=stepPractice(s,{...neutral,clutch:1,selectGear:'D'})
+  for(let i=0;i<100;i++) s=stepPractice(s,{...neutral,gas:true,clutch:.4})
+  for(let i=0;i<115;i++) s=stepPractice(s,{...neutral,gas:true,clutch:0})
+  expect(guide(s).action).toContain('(clutchDown)')
+  s=stepPractice(s,{...neutral,clutch:1})
+  expect(guide(s).action).toContain('(second)')
+  s=stepPractice(s,{...neutral,manualGear:2})
+  expect(guide(s).action).toContain('(clutchLift)')
+  expect(guide(s).hint).not.toContain('select second')
+  expect(s.manual?.shift?.engagedAt).toHaveLength(1)
+  for(let i=0;i<115;i++) s=stepPractice(s,{...neutral,gas:true,clutch:0})
+  s=stepPractice(s,{...neutral,clutch:1,selectGear:'D'})
+  expect(guide(s).hint).toContain('Slow down before selecting a lower gear')
+  expect(s.manual?.shift?.selected).toBe(2)
+  expect(follow(s,'en',10,12).manual?.stalls).toEqual([])
+})
+
+it('restarts in first after stalling in the wrong gear and finishes the sequence',()=>{
+  let s=stepPractice(startPractice('gearChanges'),{...neutral,manualGear:3,clutch:1})
+  s=stepPractice(s,{...neutral,clutch:0})
+  expect(s.manual?.running).toBe(false)
+  const end=follow(s,'sv',10,12)
+  expect(end.manual?.shift?.engagedAt).toHaveLength(4)
+  expect(end.manual?.stalls).toHaveLength(1)
+})
+
+it('offers a retry instead of a neutral finish if the sequence is incomplete in the bay',()=>{
+  const s=startPractice('gearChanges')
+  expect(guide({...s,z:-61,gear:'D'}).action).toContain('(retry)')
+})
 
 for (const variant of ['manual','hillStart'] as const) {
   it.each(['fi','sv','en'] as const)('guides '+variant+' in %s with short taps and delayed responses',lang=>{

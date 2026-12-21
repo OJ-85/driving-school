@@ -2,7 +2,7 @@ import {course} from '../content/course-scenarios'
 import {carHalfSize} from './collisions'
 import {bodyPoint,HZ,moveVehicle,neutral,type Pose,type Vehicle} from './vehicle'
 
-export const stopTargets={yellow:course.stopBay,blue:course.reverseBay}
+export const stopTargets={yellow:course.stopBay,blue:course.reverseBay,shift:course.shiftBay}
 type Target=keyof typeof stopTargets
 
 // Near and far follow the intended approach, even when correcting a stop.
@@ -39,10 +39,10 @@ export function stopPrompt(car:Vehicle,target:Target='yellow',manualGrade?:numbe
   // The manual stop cue also asks for the clutch down, disconnecting residual throttle.
   const manual=manualGrade===undefined ? undefined : {coupling:0,grade:manualGrade}
   for(let i=0;i<2*HZ && predicted.speed!==0;i++)
-    predicted=moveVehicle(predicted,braking,undefined,undefined,undefined,undefined,manual)
+    predicted=moveVehicle(predicted,braking,undefined,manual ? Infinity : undefined,undefined,undefined,manual)
   // At 9 m/s the yellow bay allows 2.8 m either side of centre. Aim 2.52 m
   // short so both immediate braking and a half-second response fit.
-  const leadSeconds=target==='yellow' ? 0.28 : 0.18
+  const leadSeconds=target==='blue' ? 0.18 : 0.28
   return (predicted.z-stopTargets[target].z)*direction<=Math.abs(car.speed)*leadSeconds ||
     (car.brake>0.05 && stopMargins(predicted,target).inside)
 }

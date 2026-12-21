@@ -21,10 +21,14 @@ export function startGearChange(): GearChange {
   return { selected:1, thirdPeakSpeed:0, rpm:850, engagedAt:[], rejected:null }
 }
 
+export function gearLimit(gear:ForwardGear) {
+  return ratios[gear].limit
+}
+
 export function selectRatio(last: GearChange, gear: Gear, input: Input, clutch: number, speed: number, tick: number) {
   const request = input.manualGear ?? (input.selectGear === 'D' ? 1 : input.selectGear === 'N' ? 'N' : undefined)
   if (request === undefined) return { shift:last, gear }
-  const reason = clutch < 0.95 ? 'clutch' : request !== 'N' && speed > ratios[request].limit ? 'speed' : null
+  const reason = clutch < 0.95 ? 'clutch' : request !== 'N' && speed > gearLimit(request) ? 'speed' : null
   if (reason) return { shift:{...last, rejected:{tick, reason}}, gear } as const
   return { shift:{...last, selected:request === 'N' ? last.selected : request, rejected:null},
     gear:request === 'N' ? 'N' : 'D' } as const
