@@ -92,6 +92,7 @@ const smoke = [
   'tests/browser-steering-gates.mjs',
   'tests/browser-stopping-bay.mjs',
   'tests/browser-straight-coaching.mjs',
+  'tests/browser-steering-coaching.mjs',
   'tests/browser-practice.js',
   'tests/browser-handling-lessons.js',
   'tests/browser-course-contact.mjs',

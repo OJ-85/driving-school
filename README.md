@@ -532,6 +532,8 @@ Jos vanha uusinta on omassa Ajovuoro-varmuuskopiossasi, valitse suoritus ja pain
 
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
 
+Tunnin 3 harjoituksessa **Ohjaus ja ajolinja** näet tienäkymässä ohjauksen ja polkimien näppäimet, kun opettajan kaikki huomautukset ovat käytössä. Seuraa ensin matkaa vasempaan porttiin ja sitten oikeaan porttiin. Toisen portin jälkeen näet matkan keltaisen ruudun keskelle. Jos pysähdyt liian aikaisin, ohje auttaa jatkamaan. Uusinnassa voit palata kummankin portin kohdalle ja tarkistaa, missä aloitit jarrutuksen ja mihin auto pysähtyi.
+
 Lue oppitunnin tavoite ja tee sen tehtävät järjestyksessä. Virheettömästi loppuun ajettu tehtävä avaa seuraavan tehtävän. Tunnin viimeinen suoritus avaa seuraavan tunnin. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen.
 
 Voit myös valita tehtäväluettelon alta **Ohita tämä tunti** ja vahvistaa tuntinumeron. Tällöin seuraava tunti avautuu ja ohitettu tunti säilyy valikossa keskeneräisine tehtävineen. Selain muistaa sekä suoritukset että ohitukset. Kun avaat opetuspolun uudelleen, jatkat ensimmäiseltä avoimelta, ohittamattomalta tunnilta. Jos jäljellä on pelkästään ohitettuja tunteja, polku avaa niistä ensimmäisen.
