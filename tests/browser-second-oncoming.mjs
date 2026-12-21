@@ -59,7 +59,7 @@ export default async function secondOncoming(page,base) {
         key('KeyZ',t===actions[2])
         key('Digit3',t===actions[3])
         key('KeyX',t===actions[4])
-        key('ArrowUp',Number(get('speed').textContent)<(pass && t>=280?78:42))
+        key('ArrowUp',Number(get('speed').textContent)<(pass ? (t>=315?78:51) : 42))
         key('KeyA',cue.startsWith('Steer left'))
         key('KeyD',cue.startsWith('Steer right'))
         const next=actions.find(at=>at>t)??Infinity

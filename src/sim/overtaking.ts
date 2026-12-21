@@ -7,6 +7,7 @@ import { HZ, axlePositions,bodyPoint,halfWheelTrack,indicators,moveVehicle,type 
 
 export { overtaking }
 export const secondCarId=overtaking.scenarios.choice.id
+export const meetingBrakeSeconds=2.5
 type Phase = 'home'|'outbound'|'passing'|'returning'
 type Rule = keyof typeof overtaking.rules
 interface Actor {z:number,speed:number,cruise:number,braking:boolean}
@@ -68,11 +69,10 @@ export function passDistances(z:number,halfZ:number,leadZ:number) {
   return {front: z-leadZ-halfZ-2.2, rear:leadZ-z-halfZ-2.2}
 }
 
-export function passWindow(z:number,halfZ:number,previous:OvertakingState) {
-  const {map,triggers}=overtaking
-  const maxSpeed=map.limit/3.6
+export function passWindow(z:number,halfZ:number,previous:OvertakingState,maxSpeed=overtaking.map.limit/3.6,returnTime=1) {
+  const {triggers}=overtaking
   const toGain=Math.max(0,z-previous.lead.z+halfZ+2.2+previous.lead.speed*triggers.returnSeconds)
-  const needed=toGain/Math.max(0.1,maxSpeed-previous.lead.speed)+1
+  const needed=toGain/Math.max(0.1,maxSpeed-previous.lead.speed)+returnTime
   let available=Infinity
   for(const car of previous.oncoming) {
     if(car.z<z) available=Math.min(available,(z-car.z-halfZ-2.2)/(maxSpeed+car.speed))
@@ -164,7 +164,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   if (lead.z<car.z) passed=false
   const oncoming=prev.oncoming.map(actor=>{
     const distance=car.z-actor.z-halfZ-2.2
-    const braking=Math.abs(car.x+laneX)<halfX+0.9 && distance>=0 && distance<2.5*(actor.speed+Math.max(0,speedAlong))
+    const braking=Math.abs(car.x+laneX)<halfX+0.9 && distance>=0 && distance<meetingBrakeSeconds*(actor.speed+Math.max(0,speedAlong))
     if (braking) record('meeting')
     return nextActor(actor,braking,1)
   }).filter(a=>a.z < map.southZ-2.2)

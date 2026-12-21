@@ -3,6 +3,9 @@ import { distractionCue } from '../sim/distraction'
 export const peltotieText = {
   fi: {
     traffic:'Peltotien liikenne',
+    gentle:(left:boolean,key:string)=>'Ohjaa kevyesti '+(left?'vasemmalle':'oikealle')+' ('+key+').',
+    stay:'Pidä ajolinja vasemmalla kaistalla.',
+    drop:'Jättäydy taaemmas ennen paluuta.',
     park:(key:string)=>'Pysäytä auto levähdyspaikalle ja valitse P ('+key+').',
     pullOver:(key:string)=>'Näytä oikeaa vilkkua ('+key+'), hidasta ja ohjaa oikealle P-merkin kohdalla.',
     distracted:'Huomiosi on ohjaamossa. Voit palauttaa katseen tielle.',
@@ -37,6 +40,9 @@ export const peltotieText = {
   },
   sv: {
     traffic:'Trafik på Peltotie',
+    gentle:(left:boolean,key:string)=>'Styr försiktigt åt '+(left?'vänster':'höger')+' ('+key+').',
+    stay:'Håll kursen i vänster körfält.',
+    drop:'Låt avståndet till bilen framför öka innan du återvänder.',
     park:(key:string)=>'Stanna bilen på rastplatsen och välj P ('+key+').',
     pullOver:(key:string)=>'Blinka höger ('+key+'), sakta in och styr åt höger vid P-märket.',
     distracted:'Din uppmärksamhet är inne i bilen. Lyft blicken mot vägen igen.',
@@ -71,6 +77,9 @@ export const peltotieText = {
   },
   en: {
     traffic:'Traffic on Peltotie',
+    gentle:(left:boolean,key:string)=>'Steer gently '+(left?'left':'right')+' ('+key+').',
+    stay:'Hold your line in the left lane.',
+    drop:'Let the gap ahead grow before moving back.',
     park:(key:string)=>'Stop in the rest area and select P ('+key+').',
     pullOver:(key:string)=>'Signal right ('+key+'), slow down and steer right at the parking sign.',
     distracted:'Your attention is inside the car. Look back at the road.',

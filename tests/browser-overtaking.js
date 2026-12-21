@@ -1,9 +1,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('ruralLanguage') || 'fi')
   const cues = {
-    fi:{left:'Ohjaa vasemmalle', right:'Ohjaa oikealle', meet:'sulkuviivan oikealla', assess:'Arvioi vastaantulijat', pass:'ohitettuun peilistä', returned:'Jatka omalla kaistalla'},
-    sv:{left:'Styr åt vänster', right:'Styr åt höger', meet:'höger om spärrlinjen', assess:'Bedöm den mötande', pass:'omkörda bilen i spegeln', returned:'Fortsätt i ditt körfält'},
-    en:{left:'Steer left', right:'Steer right', meet:'right of the solid line', assess:'Assess the oncoming', pass:'passed in your mirror', returned:'Continue in your lane'},
+    fi:{left:'Ohjaa vasemmalle', right:'Ohjaa oikealle', meet:'sulkuviivan oikealla', assess:'Arvioi vastaantulijat', pass:'Väli taakse', returned:'Jatka omalla kaistalla'},
+    sv:{left:'Styr åt vänster', right:'Styr åt höger', meet:'höger om spärrlinjen', assess:'Bedöm den mötande', pass:'Avstånd bakåt', returned:'Fortsätt i ditt körfält'},
+    en:{left:'Steer left', right:'Steer right', meet:'right of the solid line', assess:'Assess the oncoming', pass:'Rear gap', returned:'Continue in your lane'},
   }[language]
   const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {

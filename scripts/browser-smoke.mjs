@@ -25,6 +25,7 @@ const smoke = [
   'tests/browser-rural-coaching.mjs',
   'tests/browser-overtaking.js',
   'tests/browser-peltotie-coaching.mjs',
+  'tests/browser-passing-coach.mjs',
   'tests/browser-distractions.js',
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-signals.mjs',
