@@ -2623,7 +2623,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (high && bloom) bloom.finish(gradeFor(time))
     sweepGpu()
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person,still)
-    frameCopy?.present()
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
     cabin.visible = false
@@ -2640,6 +2639,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
+    // The mirror overlay is the final colour pass. Copying sooner leaves the
+    // forward view visible inside the mirror frames on Windows WebKit.
+    frameCopy?.present()
     if (view === 'above') return camera
   }
 }

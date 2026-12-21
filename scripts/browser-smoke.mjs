@@ -82,6 +82,7 @@ const smoke = [
   'tests/browser-menu-accessibility.mjs',
   'tests/browser-theory-focus.mjs',
   'tests/browser-webgl-resize.mjs',
+  'tests/browser-mirror-presentation.mjs',
   'tests/browser-theory-time-warning.js',
   'tests/browser-theory-countdown.mjs',
   'tests/browser-exam-resume.mjs',
