@@ -12,9 +12,9 @@ import { ruralTourText } from './content/rural-tour-text'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { signedPreparation } from './view/signposted-practice'
 import { cyclePractice } from './content/cycle-crossing-practice'
-import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
+import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText, supportsFreeNavigation } from './content/free-driving'
 import { renderFreeItinerary } from './view/free-itinerary'
-import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
+import { changeFreeDestination, freeCue, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, narrowRoad, roadScenarios, schoolRoad } from './content/road-scenarios'
 import { HZ, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
@@ -955,7 +955,7 @@ function show(next: Mode, preloadPhysics = true) {
   }
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
-  el('free-reroute').hidden = !freeDriving || next!=='paused' || recording.version!==freeDriveVersion
+  el('free-reroute').hidden = !freeDriving || next!=='paused' || !supportsFreeNavigation(recording.version)
   if(!el('free-reroute').hidden && visible.world==='free-drive') freeNextDestination.selectedIndex=visible.destination
   renderFreeItinerary(el('free-itinerary'),freeDriving && !externalReplay && visible.world==='free-drive' &&
     (next==='ready' || next==='paused') ? visible : undefined,language)
@@ -1204,7 +1204,7 @@ el('free-mode').addEventListener('click',() => {
 freeDensity.addEventListener('change',() => { resetDrive(); show('ready') })
 freeDestination.addEventListener('change',() => { resetDrive(); show('ready') })
 freeNextDestination.addEventListener('change',()=>{
-  if(mode!=='paused' || !freeDriving || state.world!=='free-drive' || recording.version!==freeDriveVersion) return
+  if(mode!=='paused' || !freeDriving || state.world!=='free-drive' || !supportsFreeNavigation(recording.version)) return
   // Keep the original frame untouched while comparing routes. Only the final
   // selection is recorded, on the first simulation step after resuming.
   const preview=changeFreeDestination(state,freeDestinations[freeNextDestination.selectedIndex])

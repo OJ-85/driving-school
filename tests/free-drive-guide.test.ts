@@ -98,19 +98,26 @@ for(const [side,onset,exit,brake] of [['right',792,861,1695],['left',843,964,181
   })
 }
 
-it('keeps both missed checks at the same tick even when they are reported later',()=>{
+it('distinguishes a late mirror from a missing shoulder check at one turn and preserves the version 66 report',()=>{
   const drive=freeRoute('right',1000,t=>({check:t===793?'mirror-right':undefined}))
   const frames=replayDrive(drive),guide=freeDriveGuide(frames,'en',drive.record.inputs)!
   expect(frames[792].events).toEqual([])
   const buttons=guide.timeline.filter(m=>m.tick===792)
   expect(buttons).toHaveLength(1)
-  expect(buttons[0].label).toContain('Right mirror check missed')
+  expect(buttons[0].label).toContain('Mirror checked too late')
   expect(buttons[0].label).toContain('Right blind spot check missed')
   expect(buttons[0].label.match(/Torikatu/g)).toHaveLength(1)
   const report=guide.describe(frames[793])
-  expect(report.reading).toContain('Mirror · missed')
+  expect(report.reading).toContain('Mirror · too late')
+  expect(guide.timeline.find(m=>m.tick===793)?.label).toContain('too late')
+  expect(report.message).toContain('0.02 s after the turn began')
   expect(report.reading).toContain('Blind spot · missed')
   expect(guide.describe(frames[792]).message).toBe(eventsFor(drive.state,'en').map(e=>e.tip).join(' '))
+  const legacy=reconstruct({...drive.record,version:66}) as FreeDriveState[]
+  const old=freeDriveGuide(legacy,'en',drive.record.inputs)!
+  expect(old.timeline.find(m=>m.tick===792)?.label).toContain('Right mirror check missed')
+  expect(old.describe(legacy[793]).reading).toContain('Mirror · missed')
+  expect(old.describe(legacy[793]).message).not.toContain('0.02 s')
 })
 
 it.each([1684,1708])('locates the actual halt when braking at %i misses the window',brake=>{

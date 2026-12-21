@@ -1,5 +1,5 @@
 import { cycleCrossingId, cyclePractice, unsignedCycleId } from '../content/cycle-crossing-practice'
-import { freeCycleCrossing, freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeNavigationVersion, freeRoad, freeStops, freeText, freeTurn, type FreeDestination } from '../content/free-driving'
+import { freeCycleCrossing, freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeNavigationVersion, freeTurnTimingVersion, freeRoad, freeStops, freeText, freeTurn, type FreeDestination } from '../content/free-driving'
 import type { TrafficDensity } from './junction-flow'
 import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -42,8 +42,8 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export const freeDriveVersion=freeNavigationVersion
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33|64|typeof freeDriveVersion=freeDriveVersion,density:TrafficDensity='quiet'):FreeDriveState {
+export const freeDriveVersion=freeTurnTimingVersion
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33|64|typeof freeNavigationVersion|typeof freeDriveVersion=freeDriveVersion,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
@@ -51,7 +51,7 @@ export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
     ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
     ...(version>=30 && {cyclist:startFreeCyclist(seed)}),...(version>=33 && {cyclePass:null}),
-    ...(version>=29 && {turnObservation:{approach:lane,checks:[],demonstrated:false}}),...(version>=64 && {walkerPassAtMinimum:true}),
+    ...(version>=29 && {turnObservation:{approach:lane,checks:[],demonstrated:false,...(version===freeTurnTimingVersion && {timed:true as const})}}),...(version>=64 && {walkerPassAtMinimum:true}),
     ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version>=28 && {carPasses:[]}),...(version>=27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 

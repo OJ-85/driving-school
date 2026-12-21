@@ -1,4 +1,5 @@
 import {beforeAll,expect,it} from 'vitest'
+import {lateTurnChecks,turnCheckTiming} from '../src/content/kallio-route-drive'
 import {freeCarPassText,freeLanes,freePositionTips,freeSignalText,freeTurnObservationText} from '../src/content/free-driving'
 import {assess,eventsFor} from '../src/learning/assessment'
 import {prepareCollisions} from '../src/sim/collisions'
@@ -8,7 +9,7 @@ import {leftTurn} from '../src/sim/left-turn'
 import {signposted} from '../src/sim/signposted'
 import {bodyPoint,HZ,type Pose} from '../src/sim/vehicle'
 import {freeRoute,torikatu} from './free-route'
-import {checkRulePair} from './rule-pair'
+import {checkRulePair,replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
 
@@ -23,18 +24,49 @@ for(const [side,onset,exit,firstStop,lastStop] of [['right',792,861,1685,1707],[
         return t===(missed==='mirror'?690:695) ? {check:undefined} : {}
       })
       const rule=side==='left' ? leftTurn.rules[missed] : {...cycleTurn.rules[missed],tip:freeTurnObservationText.fi[missed]}
-      const {cleanFrames,faultFrames,feedback}=checkRulePair(checkAt(onset-1),checkAt(onset),'turnObservation',rule,3)
+      const clean=checkAt(onset-1)
+      const skipped=checkRulePair(clean,checkAt(-1),'turnObservation',rule,3)
+      expect(skipped.faultFrames[exit].events[0]).not.toHaveProperty('checkedAt')
+      const key=missed==='mirror' ? 'mirror' : side
+      const lateRule={...rule,title:lateTurnChecks.fi[key]}
+      const {cleanFrames,faultFrames,feedback}=checkRulePair(clean,checkAt(onset),'turnObservation',lateRule,3)
       expect(feedback.tick).toBe(onset)
       expect(faultFrames[onset].gaze).toBe(missed+'-'+side)
       expect(faultFrames[exit-1].events).toEqual([])
-      expect(faultFrames[exit].events[0]).toMatchObject({tick:onset,side,missed,street:'Torikatu'})
+      expect(faultFrames[exit].events[0]).toMatchObject({tick:onset,checkedAt:onset,side,missed,street:'Torikatu'})
       expect(cleanFrames[exit].turnObservation?.demonstrated).toBe(true)
       for(const lang of languages) {
-        expect(eventsFor(faultFrames[exit],lang)[0].practiceId).toBe(side==='left' ? leftTurn.scenarios.standard.id : cycleTurn.scenarios.standard.id)
+        expect(eventsFor(faultFrames[exit],lang)[0]).toMatchObject({
+          practiceId:side==='left' ? leftTurn.scenarios.standard.id : cycleTurn.scenarios.standard.id,
+          title:lateTurnChecks[lang][key]+' · Torikatu',tip:expect.stringContaining(turnCheckTiming(0,lang)),
+        })
         expect(assess(cleanFrames.at(-1)!,lang).scores.some(r=>r.strength?.includes(freeTurnObservationText[lang].strength))).toBe(true)
       }
     })
   }
+
+  it(side+' turn · remembers each first late glance through the exit, ignoring the opposite side and later checks',()=>{
+    const yaw=side==='right' ? 125 : -125
+    const drive=freeRoute(side,1000,t=>{
+      if(t===onset) return {head:{yaw:-yaw,pitch:0},check:undefined}
+      if(t===onset+1 || t===onset+6) return {head:{yaw,pitch:0},check:undefined}
+      return {check:t===exit ? (side==='left' ? 'mirror-center' : 'mirror-right') : undefined}
+    })
+    const frames=replayDrive(drive)
+    expect(frames[onset].turnObservation?.bend?.late).toBeUndefined()
+    expect(frames[exit-1].turnObservation?.bend?.late).toEqual({shoulder:onset+1})
+    expect(frames[exit].events).toMatchObject([
+      {tick:onset,missed:'mirror',checkedAt:exit},{tick:onset,missed:'shoulder',checkedAt:onset+1},
+    ])
+    for(const lang of languages) {
+      const [mirror,shoulder]=eventsFor(drive.state,lang)
+      expect(mirror.tip).toContain(turnCheckTiming((exit-onset)/HZ,lang))
+      expect(shoulder.tip).toContain(turnCheckTiming(1/HZ,lang))
+    }
+    const after=freeRoute(side,1000,t=>({check:t===exit+1 ? `shoulder-${side}` : undefined}))
+    expect(after.state.events[1]).toMatchObject({tick:onset,missed:'shoulder'})
+    expect(after.state.events[1]).not.toHaveProperty('checkedAt')
+  })
 
   for(const fault of ['late','missing','wrong','cancelled'] as const) {
     it(side+' turn · isolates a '+fault+' signal from observation faults',()=>{

@@ -1,5 +1,5 @@
 import { isCheck, validHeadPose } from './observation'
-import { freeDestinations, freeNavigationVersion } from '../content/free-driving'
+import { freeDestinations, supportsFreeNavigation } from '../content/free-driving'
 import { neutral, type Input } from './vehicle'
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -36,6 +36,6 @@ function validateInput(input: unknown, where: string): asserts input is Input {
 export function checkedInput(value: unknown, where: string, partial: boolean, version?:number) {
   const input = partial && isPlainObject(value) ? { ...neutral, ...value } : value
   validateInput(input, where)
-  if(input.navigate!==undefined && version!==freeNavigationVersion) throw Error(where+' ei tue määränpään vaihtoa.')
+  if(input.navigate!==undefined && !supportsFreeNavigation(version)) throw Error(where+' ei tue määränpään vaihtoa.')
   return input
 }

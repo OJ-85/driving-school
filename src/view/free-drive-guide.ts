@@ -106,7 +106,10 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const bend=prev.turnObservation?.bend,turn=prev.turnSignals?.turn
     if(bend && turn && !frame.turnSignals?.turn && confirmedTurn(freeLanes[turn.approachLane],lane,frame.speed)===bend.side) {
       const checks=bend.checks.map(gaze=>turnCheck(bend.side,gaze))
-      const report=(['mirror','shoulder'] as const).map(key=>text[key]+' · '+(checks.includes(key)?text.yes:text.no)).join('\n')
+      const report=(['mirror','shoulder'] as const).map(key=>{
+        const late=frame.events.some(e=>e.rule==='turnObservation' && e.tick===bend.tick && e.missed===key && e.checkedAt!==undefined)
+        return text[key]+' · '+(checks.includes(key)?text.yes:late?text.late:text.no)
+      }).join('\n')
       turns.set(bend.tick,report)
       mark(bend.tick,'turn',text[bend.side]+' · '+street)
       mark(tick,'exit',text.exit+' · '+street)
@@ -133,6 +136,10 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const event=end.events[index]
     mark(tick,event.rule,title,false)
     advice.set(tick,[...(advice.get(tick)??[]),tip])
+    if(event.rule==='turnObservation' && event.checkedAt!==undefined && event.checkedAt!==tick) {
+      mark(event.checkedAt,'late',text.late,false)
+      advice.set(event.checkedAt,[...(advice.get(event.checkedAt)??[]),tip])
+    }
   })
   const timeline=[...moments.values()].sort((a,b)=>a.tick-b.tick)
   observations.sort((a,b)=>a.tick-b.tick)
