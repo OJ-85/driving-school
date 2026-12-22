@@ -266,6 +266,10 @@ Kun kalibroitu ratti ja polkimet ovat käytössä, avaa **Ajohallinta → Ratti 
 
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
+Avaa **Ajohallinta → Peliohjain käytössä**, kun haluat nähdä peliohjaimen painikkeet ja omat näppäimesi rinnakkain. Ajo-ohje vaihtuu näppäimiin, kun painat ajonäppäintä. Saat peliohjaimen ohjeet takaisin painamalla ohjaimen painiketta tai liikuttamalla sauvaa tai liipaisinta uudelleen.
+
+Käsivaihteisessa autossa vedä oikea sauva (RS) alas, valitse ykkönen painamalla A ja palauta sauvaa hitaasti keskelle. Kakkosen valitset painamalla LB + X ja kolmosen painamalla LB + Y. Jos käytät kytkintä välillä näppäimistöllä, vedä sauva uudelleen alas, kun haluat jatkaa kytkimen käyttöä peliohjaimella.
+
 Vaihda harjoittelutapaa yläpainikkeilla LB ja RB. Valittavana ovat **Skenaariot**, **Opetuspolku**, **Vapaa ajo** ja **Koeajo**. Siirry ennen ajoa kentästä toiseen ristiohjaimen ylä- ja alanuolella. Vaihda arvoa vasemmalla ja oikealla nuolella. Harjoitusluettelossa voit pitää nuolta pohjassa. Avaa suodattimet tai valitse korostettu painike painamalla X. Y näyttää tehtävän ohjeen ja A aloittaa ajon.
 
 Opetuspolulla voit valita avoimen tunnin tai palata aiemmin suoritettuun tai ohitettuun tuntiin. Voit myös avata lisäharjoituksen ja palata siitä painamalla B. Tunnin ohittaminen vaatii erillisen valinnan. Avaa ensin ohituskohta, siirry sen painikkeeseen ja vahvista painamalla X.

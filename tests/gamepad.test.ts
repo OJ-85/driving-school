@@ -290,6 +290,38 @@ it('preserves partial steering and pedals through packing and headless replay', 
   }
 })
 
+it('keeps the keyboard clutch position until a new stick pull',()=>{
+  const pad=device(0)
+  const read=createGamepad(()=>[pad],()=>{})
+  const sample=(pull:number,override=false)=>{
+    Object.assign(pad.axes,{3:pull})
+    return read('en',undefined,undefined,override)
+  }
+  sample(0)
+  expect(sample(1)).toMatchObject({clutch:1,inputStarted:true})
+  expect(sample(.8,true).clutch).toBeUndefined()
+  expect(sample(.9)).toMatchObject({clutch:undefined,inputStarted:false})
+  expect(sample(0).clutch).toBeUndefined()
+  expect(sample(1)).toMatchObject({clutch:1,inputStarted:true})
+  expect(sample(0).clutch).toBe(0)
+})
+
+it('recognises each new controller input without retriggering for held controls',()=>{
+  const pad=device(0)
+  Object.assign(pad.axes,{0:.01,2:0})
+  const read=createGamepad(()=>[pad],()=>{}), active=()=>read().inputStarted
+  expect(active()).toBe(false)
+  Object.assign(pad.buttons[7],{value:.3})
+  expect(active()).toBe(true)
+  expect(active()).toBe(false)
+  Object.assign(pad.buttons[5],{pressed:true})
+  expect(active()).toBe(true)
+  expect(active()).toBe(false)
+  Object.assign(pad.axes,{0:.7})
+  expect(active()).toBe(true)
+  expect(active()).toBe(false)
+})
+
 it('holding the left bumper reaches the extra switches, horn and clutch stick', () => {
   const pad = device(0)
   const read = createGamepad(() => [pad], () => {})

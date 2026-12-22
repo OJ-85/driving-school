@@ -22,6 +22,7 @@ const layered: ReadonlyArray<readonly [number, Action]> = [
 ]
 /** Held on the layer, the D-pad down button sounds the horn. */
 const HORN = 13
+const CLUTCH_AXIS = 4
 // Checklist shortcuts take over the gear buttons and right bumper.
 const checklistOverrides = new Set<Action>(['drive','reverse','neutral','park','signalRight','second','third'])
 /** Outside a drive, A takes the main step and B goes back. */
@@ -67,10 +68,11 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let unavailable = false
   let layerUsed = false
   let clutchStick = false
+  let axesInUse = 0
   let repeatAt:number|undefined
   const wheelButtons = createWheelButtons()
 
-  return (language: LessonLanguage = 'fi', context?:Checklist|Panel, repeatTime?:number) => {
+  return (language: LessonLanguage = 'fi', context?:Checklist|Panel, repeatTime?:number, clutchOverride=false) => {
     let devices: readonly (DrivingGamepad | null)[] = []
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
@@ -127,11 +129,15 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     // activate a replay control as the drive ends.
     const replay = context ? panel?.replay : layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
     const horn = context!=='disc' && layer && down.has(HORN)
+    let newPress = false
+    for (const n of down) if (pressed(n)) { newPress = true; break }
     previous = down
-    // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
+    // A keyboard or slider adjustment owns the clutch until the next fresh pull.
     const pull = Math.max(0, pad?.axes[3] ?? 0)
+    const pulled = pull > .3
     if (changed) clutchStick = false
-    if (pull > 0.3) clutchStick = true
+    if (clutchOverride) clutchStick = false
+    else if (pulled && (changed || !(axesInUse & CLUTCH_AXIS))) clutchStick = true
     const stickClutch = clutchStick ? Math.min(1, Math.max(0, (pull - 0.2) / 0.75)) : undefined
     const horizontal = pad?.axes[2] ?? 0
     const look = context==='disc' ? 0 : horizontal < -0.5 ? -1 : horizontal > 0.5 ? 1 : 0
@@ -145,8 +151,16 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, cabin, disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), wheel: !!wheel,
+    // Only a new movement can reclaim the prompts from a driving key.
+    // Ignore stick drift and a trigger still held from the previous frame.
+    const steer = stick(pad?.axes[0])
+    const gas = trigger(7), brake = trigger(6)
+    const axes = (Math.abs(steer) > .08 ? 1 : 0) | (look ? 2 : 0) | (pulled ? CLUTCH_AXIS : 0) |
+      (brake > .08 ? 8 : 0) | (gas > .08 ? 16 : 0)
+    const inputStarted = !!pad && (newPress || !!(axes & ~axesInUse))
+    axesInUse = axes
+    return { inputStarted, actions, cabin, disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? gas, brake: wheel?.brake ?? brake,
+      steer: wheel?.steer ?? steer, wheel: !!wheel,
       clutch: rim?.clutchDown ? 1 : wheel ? wheel.clutch : stickClutch,
       menu, replay, horn: rim?.horn ?? horn, connected: !!(wheel || pad), look: rim?.look ?? look,
       check: rim?.check ?? check, clutchLift: !!rim?.clutchLift && !rim.clutchDown } as const

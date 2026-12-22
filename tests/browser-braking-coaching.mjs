@@ -37,9 +37,9 @@ export default async function brakingCoaching(page,base) {
     const el=id=>document.getElementById(id)
     const strip=el('road-caption'),action=strip.querySelector('.drive-action')
     const cues=[]
-    function sample(){
+    function sample(label='LT'){
       const hint=el('description').textContent,box=action.getBoundingClientRect()
-      if(strip.hidden || !hint.startsWith(action.textContent) || !action.textContent.includes('(P)') ||
+      if(strip.hidden || !hint.startsWith(action.textContent) || !action.textContent.includes('('+label+')') ||
          !box.height || box.left<0 || box.right>innerWidth || box.bottom>innerHeight ||
          !hint.endsWith(strip.querySelector('.caption-text').textContent))throw Error('Missing action or distance '+hint)
       cues.push(hint)
@@ -54,7 +54,7 @@ export default async function brakingCoaching(page,base) {
     }
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP',bubbles:true}))
     window.advance()
-    sample()
+    sample('P')
     for(let i=0;i<120 && el('review').hidden;i++)window.advance(6)
     window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyP',bubbles:true}))
     if(el('review').hidden)throw Error('Failed to finish '+el('description').textContent)

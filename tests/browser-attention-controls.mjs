@@ -35,11 +35,11 @@ export default async function attentionControls(page,base) {
     await click('primary')
     await run(1)
   }
-  async function offered(){
+  async function offered(shortcut='(Y)'){
     await run(156)
     assert.equal(await focus(),'attention-dismiss')
     assert.match(await text('attention-dismiss'),/\(Y \/ (D-pad down|ristiohjain alas|styrkorset nedåt)\)/)
-    assert.match(await text('description'),/\(Y\)/)
+    assert.ok((await text('description')).includes(shortcut),await text('description'))
     assert.equal(await text('description'),await by('road-caption').locator('.caption-text').textContent())
   }
   async function measure(){
@@ -99,8 +99,8 @@ export default async function attentionControls(page,base) {
       }
       for(let i=0;i<420 && el('review').hidden;i++){
         const hint=el('description').textContent
-        key('Space',/\((Space|Mellanslag|Välilyönti)\)/.test(hint))
-        key('KeyM',hint.includes('(M)'))
+        key('Space',/\((LT|Space|Mellanslag|Välilyönti)\)/.test(hint))
+        key('KeyM',/\((RT|M)\)/.test(hint))
         window.advance(6)
         if(i%20===0)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
@@ -117,7 +117,7 @@ export default async function attentionControls(page,base) {
   // An early, held press must not silently dismiss an incoming message.
   await start('phone')
   await pad(true)
-  await offered()
+  await offered('(↓)')
   assert.match(await text('description'),/Leave the message for later/)
   const layout=[await checkLayout()]
   await pad(false)

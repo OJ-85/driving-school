@@ -12,7 +12,10 @@ beforeAll(prepareCollisions)
 
 it.each(['fi','sv','en'] as const)('guides a continuous clutch pedal without asking for taps in %s', language => {
   const first = stepPractice(startPractice('manual'), {...neutral, clutch:1, selectGear:'D'})
-  const pedal = manualGuidance(first, language, action => action, true)
+  const pedal = manualGuidance(first, language, action => action, 'pedal')
+  const stick = manualGuidance(first, language, action => action, 'stick')
+  expect(stick.action).toContain('RS')
+  expect(stick.action).not.toContain('(clutchLift)')
   expect(pedal.action).toContain('(gas)')
   expect(pedal.action).not.toContain('(clutchLift)')
   expect(pedal.hint).toBe(guide(first, language).hint)

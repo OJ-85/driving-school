@@ -57,6 +57,7 @@ import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
 import { manualDrivingText } from './content/manual-driving-text'
+import { padGuideText } from './content/gamepad-guide-text'
 import { wheelGuideText } from './content/wheel-guide-text'
 import { milestoneText } from './content/learner-milestones'
 import { pickerText, topicLabel } from './content/scenario-picker-text'
@@ -1458,7 +1459,13 @@ window.addEventListener('keydown', event => {
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
-  if (!event.repeat) pressDriveAction(action)
+  if (!event.repeat) {
+    if (controls.guide.keyboard()) {
+      showBasicControls(state)
+      live.dirty = true
+    }
+    pressDriveAction(action)
+  }
   // A key held through a pause has no fresh keydown, so its repeats restore held controls.
   else if (holdActions.has(action)) keys.add(action)
 })
@@ -1618,7 +1625,8 @@ function practiceCue(s: PracticeState) {
     }
     if (manual.hill && s.gear === 'D' && s.parkingBrake) return cue.hillBite(controls.label('parkingBrake', language))
     if (s.gear === 'N') return cue.selectFirst(controls.label('clutchDown', language), controls.label('drive', language))
-    if (controls.wheel.clutchPedal) return wheelGuideText[language].lift + '.'
+    if (controls.guide.clutchControl === 'stick') return padGuideText[language].lift + '.'
+    if (controls.guide.clutchControl === 'pedal') return wheelGuideText[language].lift + '.'
     return cue.bite(controls.label('clutchLift', language))
   }
   if (s.cornerRun) {
@@ -1691,15 +1699,16 @@ function showBasicControls(frame: Session) {
     return
   }
   if (frame.world === 'course' && frame.manual) {
-    const lift = controls.wheel.label('clutchLift', language)
-    note.textContent = controls.wheel.clutchPedal ? wheelGuideText[language].manual
+    const lift = controls.guide.label('clutchLift', language)
+    note.textContent = controls.guide.clutchControl === 'stick' ? padGuideText[language].manual
+      : controls.guide.clutchControl === 'pedal' ? wheelGuideText[language].manual
       : lift ? wheelGuideText[language].buttonLift(lift) : manualControlText[language].help
     return
   }
   const weather = frame.world === 'crossing' ? crossingEnvironment(frame) : undefined
   const fogLights = weather === 'fog' || weather === 'snowfall'
   const copy = residentialCueText[language]
-  note.textContent = 'gear' in frame ? copy.controls : controls.wheel.connected ? wheelGuideText[language].lane : copy.automaticLane
+  note.textContent = 'gear' in frame ? copy.controls : controls.guide.connected ? wheelGuideText[language].lane : copy.automaticLane
   if (fogLights) note.textContent += ' ' + visibilityText[language].fogHelp(controls.label('frontFog',language),controls.label('rearFog',language))
 }
 function nightControls(animal = false, language = cockpitLanguage()) {
@@ -1748,7 +1757,7 @@ function instruments(frame: Session) {
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
   const distraction=showAttention && frame.world==='overtaking' ? frame.distraction : undefined
   attentionPanel.render(distraction,frame.tick,mode==='drive',language,
-    distraction ? controls.label('spotHazard',language) : '',live.standardPad)
+    distraction ? (live.standardPad ? controls.keyboardLabel : controls.label)('spotHazard',language) : '',live.standardPad)
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive',language,live.standardPad)
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language,live.standardPad)
@@ -1924,14 +1933,16 @@ function drawFrame(time: number) {
   const context=disc ? 'disc' : examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
   const browsing=(disc || mode==='ready' && document.activeElement===exercise) && !document.hidden &&
     !el('drive-panel').hidden && !document.querySelector('dialog[open]')
-  const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined)
-  if (controls.wheel.update(wheelSettings.buttons, wheelSettings.active)) {
+  const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined,
+    live.pending.clutch !== undefined || keys.has('clutchLift'))
+  const standardPad = pad.connected && !pad.wheel
+  if (controls.guide.update(wheelSettings.buttons, wheelSettings.active, standardPad, pad.inputStarted)) {
     showBasicControls(freePreview ?? state)
     live.dirty = true
   }
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
-  const standardPad = pad.connected && !pad.wheel
+
   if(live.standardPad!==standardPad) {
     live.standardPad=standardPad
     gamepadReviewHelp(mode,standardPad,instrumentLanguage())
@@ -2053,7 +2064,7 @@ function drawFrame(time: number) {
         driveAction=guidance?.action
         if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
         if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
-          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label,live.standardPad,controls.wheel.clutchPedal)
+          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label,live.standardPad,controls.guide.clutchControl)
           drivingHint=cue?.hint
           driveAction=cue?.action ?? riskTrackAction(state,language,controls.label,direct)
         }

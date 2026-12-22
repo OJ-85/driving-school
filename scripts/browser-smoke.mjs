@@ -244,6 +244,7 @@ const smoke = [
   'tests/browser-gamepad-disc.mjs',
   'tests/browser-wheel-buttons.mjs',
   'tests/browser-wheel-guide.mjs',
+  'tests/browser-gamepad-guide.mjs',
   'tests/browser-practice-findings.mjs',
   'tests/browser-horn.js',
   'tests/browser-mirrors.js',
