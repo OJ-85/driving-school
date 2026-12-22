@@ -363,6 +363,8 @@ h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #manual-controls,#vehicle-exit,#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
 #cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}
 #seat-label{margin:.65rem 0 .25rem}
+.using-pad [data-pad-button]:not(:disabled)::before{content:attr(data-pad-button);display:inline-block;background:#173e35;color:white;border:1px solid #bbd2c8;border-radius:.35rem;padding:.12rem .32rem;margin-right:.35rem;font-size:.81rem;font-weight:700;line-height:1.2;white-space:nowrap}
+.using-pad :is(#technical-decisions,[data-cabin]){scroll-margin-block:.75rem}
 #technical-check{margin:.65rem 0;padding:.6rem;border:1px solid #aeb9af;min-width:0}
 #technical-check p,#technical-log{margin:.4rem 0}
 #inspection-closeup{width:min(100%,32rem);height:auto;margin:.5rem 0;border-radius:.4rem}

@@ -5,6 +5,7 @@ import { threePointText } from '../content/three-point-text'
 import { threePointGuide } from '../sim/three-point'
 import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
+import { cabinShortcut, padCheck, type CabinCommand } from '../controls/cabin-pad'
 import { alignedInSteeringBay, course, inspectionMirrors, steeringGuide, steeringTarget, uncheckedMirrors, type Cabin, type PracticeState } from '../sim/practice'
 import { bayApproach, stopMargins, stopPrompt } from '../sim/stop-bay'
 import { HZ, slowManoeuvreGas } from '../sim/vehicle'
@@ -229,29 +230,33 @@ function gateGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,full=
   return {action:direction+' '+pedal,hint}
 }
 
-function cabinGuidance(cabin:Cabin,language:LessonLanguage,key:KeyLabel) {
+function cabinAction(text:string,command:CabinCommand,pad:boolean) {
+  return pad ? text+' ('+cabinShortcut(command)+')' : text
+}
+
+function cabinGuidance(cabin:Cabin,language:LessonLanguage,key:KeyLabel,pad:boolean) {
   const copy=cabinLabels[language]
   if (!cabin.seat) {
     const heights=[copy['seat-low'],copy['seat-middle'],copy['seat-high']]
-    return {action:copy.seat+' · '+heights.join(' / '),hint:cues[language].inspection}
+    return {action:cabinAction(copy.seat,'seat',pad)+' · '+heights.join(' / '),hint:cues[language].inspection}
   }
   const [mirror]=uncheckedMirrors(cabin)
   const progress=copy.mirrors+' · '+cabin.mirrors.length+'/'+inspectionMirrors.length
   const hint=mirror && cabin.mirrorResetTick!==undefined ? copy.reset+' '+progress : progress
-  if (!cabin.door) return {action:copy.door,hint}
-  if (!cabin.belt) return {action:copy.belt,hint}
-  if (mirror) return {action:cockpitGaze[language][mirror]+' ('+key(mirror,language)+')',hint}
-  return {action:copy.finish,hint:copy.ready}
+  if (!cabin.door) return {action:cabinAction(copy.door,'door',pad),hint}
+  if (!cabin.belt) return {action:cabinAction(copy.belt,'belt',pad),hint}
+  if (mirror) return {action:cockpitGaze[language][mirror]+' ('+(pad ? padCheck[mirror] : key(mirror,language))+')',hint}
+  return {action:cabinAction(copy.finish,'finish',pad),hint:copy.ready}
 }
 
-function exitGuidance(exit:VehicleExit,tick:number,language:LessonLanguage,key:KeyLabel) {
+function exitGuidance(exit:VehicleExit,tick:number,language:LessonLanguage,key:KeyLabel,pad:boolean) {
   const copy=handlingText[language]
-  if (!exit.parkingBrake) return {action:copy.brake+' ('+key('parkingBrake',language)+')',hint:copy.exitTitle}
-  if (!exit.engineOff) return {action:copy.engine,hint:copy.secured}
-  if (exit.openedAt!==null) return {action:copy.leave,hint:copy.off}
+  if (!exit.parkingBrake) return {action:copy.brake+' ('+(pad ? cabinShortcut('parking-brake') : key('parkingBrake',language))+')',hint:copy.exitTitle}
+  if (!exit.engineOff) return {action:cabinAction(copy.engine,'stop-engine',pad),hint:copy.secured}
+  if (exit.openedAt!==null) return {action:cabinAction(copy.leave,'leave-vehicle',pad),hint:copy.off}
 
   const {mirrorTick,shoulderTick,lastCyclistTick}=exit
-  const look=(id:'mirror-left'|'shoulder-left')=>cockpitGaze[language][id]+' ('+key(id,language)+')'
+  const look=(id:'mirror-left'|'shoulder-left')=>cockpitGaze[language][id]+' ('+(pad ? padCheck[id] : key(id,language))+')'
   // Keep the last sighting until the learner actually looks again.
   if (lastCyclistTick!==undefined && lastCyclistTick===Math.max(mirrorTick??-1,shoulderTick??-1)) {
     const side=lastCyclistTick===mirrorTick ? 'mirror-left' : 'shoulder-left'
@@ -263,12 +268,12 @@ function exitGuidance(exit:VehicleExit,tick:number,language:LessonLanguage,key:K
     return {action:look('mirror-left'),hint:mirrorTick===null ? copy.off : copy.repeatChecks}
   if (shoulderTick===null || shoulderTick<=mirrorTick)
     return {action:look('shoulder-left'),hint:copy.clearMirror}
-  return {action:copy.open,hint:copy.clearShoulder}
+  return {action:cabinAction(copy.open,'open-driver-door',pad),hint:copy.clearShoulder}
 }
 
-export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel) {
-  if (s.variant==='exit' && s.exit) return exitGuidance(s.exit,s.tick,language,key)
-  if (s.variant==='inspection') return cabinGuidance(s.cabin,language,key)
+export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,pad=false) {
+  if (s.variant==='exit' && s.exit) return exitGuidance(s.exit,s.tick,language,key,pad)
+  if (s.variant==='inspection') return cabinGuidance(s.cabin,language,key,pad)
   if (s.manual) return manualGuidance(s,language,key)
   if (s.turn) return threePointGuidance(s,language,key)
   if (s.variant==='reverseCorner') return reverseCornerGuidance(s,language,key)

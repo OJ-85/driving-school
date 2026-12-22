@@ -78,7 +78,7 @@ import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText,
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
-import { parkingBrakeApplied } from './sim/vehicle-exit'
+import { exitFrame, parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { indicatorBeat, type Gear } from './sim/vehicle'
 import { turnStreet } from './sim/turn-route'
@@ -1707,8 +1707,8 @@ function instruments(frame: Session) {
   attentionPanel.render(distraction,frame.tick,mode==='drive',language,
     distraction ? controls.label('spotHazard',language) : '',live.standardPad)
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
-  cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive',language)
-  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
+  cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive',language,live.standardPad)
+  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language,live.standardPad)
   const trip = el('trip')
   trip.hidden = el('trip-label').hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString(language) + ' m'
@@ -1867,7 +1867,9 @@ function pressMenuButton(press: 'primary' | 'leave') {
   target?.click()
 }
 function drawFrame(time: number) {
-  const pad = pollGamepad(path.preferredLanguage())
+  const checklist=mode!=='drive' ? undefined : state.world==='course' && state.drill==='inspection' ? 'inspection'
+    : exitFrame(state) ? 'exit' : undefined
+  const pad = pollGamepad(path.preferredLanguage(),checklist)
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
   const standardPad = pad.connected && !pad.wheel
@@ -1877,9 +1879,12 @@ function drawFrame(time: number) {
   }
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.disconnected && mode === 'replay') review.pause()
-  else if ((pad.actions.length || pad.menu || pad.replay) && !document.hidden && !document.querySelector('dialog[open]')) {
+  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin) && !document.hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
-    else if (mode === 'drive') pad.actions.forEach(pressDriveAction)
+    else if (mode === 'drive') {
+      if(pad.cabin) cabinCheck.press(pad.cabin)
+      pad.actions.forEach(pressDriveAction)
+    }
     else if (pad.menu) pressMenuButton(mode==='replay' ? 'primary' : pad.menu)
     else if (pad.replay) pressReplayButton(mode,pad.replay)
   }
@@ -1974,7 +1979,7 @@ function drawFrame(time: number) {
         driveAction=guidance?.action
         if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
         if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
-          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label)
+          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label,live.standardPad)
           drivingHint=cue?.hint
           driveAction=cue?.action ?? riskTrackAction(state,language,controls.label,direct)
         }
