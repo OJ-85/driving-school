@@ -116,7 +116,27 @@ async root => {
       await page.getByRole('heading',{name:heading}).waitFor()
       const feedback = await page.locator('#feedback-body').innerText()
       if (!feedback.includes(exit) || !feedback.includes(street)) throw Error('Wrong result for '+route+': '+feedback)
-      runs.push({route,language,feedback,spoken:[...files]})
+      const comparison=await page.evaluate(()=>{
+        const byId=id=>document.getElementById(id)
+        const press=id=>{byId(id).click();window.advanceFrame()}
+        press('review')
+        if(byId('compare-junction').hidden) throw Error('Missing roundabout comparison')
+        press('compare-junction')
+        // The first frames label the driver's leftward glance. Check the
+        // numbered route at the actual exit, independent of playback speed.
+        byId('junction-moments').querySelector('[data-moment="leave"]').click()
+        window.advanceFrame()
+        const destination=byId('junction-caption').textContent
+        const moments=Array.from(byId('junction-moments').querySelectorAll('[data-moment]'),m=>m.dataset.moment)
+        return {destination,moments}
+      })
+      const {destination,moments}=comparison
+      const order=route==='first' ? ['indicate','entry','leave'] :
+        route==='second' ? ['entry','first','indicate','leave'] : ['entry','first','second','indicate','leave']
+      const expected=({first:'Avfart 1',second:'2. liittymä',third:'Exit 3'})[route]+' · '+street
+      if(destination!==expected || order.some((key,i)=>!moments.includes(key) || i>0 &&
+        moments.indexOf(key)<=moments.indexOf(order[i-1]))) throw Error('Wrong example for '+route+' '+JSON.stringify(comparison))
+      runs.push({route,language,feedback,spoken:[...files],destination})
       await page.close()
     }
     return runs

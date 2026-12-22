@@ -217,6 +217,13 @@ const controls = createSettings(() => { if (mode === 'drive') show('paused') }, 
   // already has the new preferences. Re-entering it would clear inputs and the disc form.
   // Restoring the menu during clip playback would also hide the instruments.
   if (mode === 'drive' || clips.active || theory.active) return
+  // Language changes already refresh feedback. A delayed close must not
+  // replace a selected finding or reset the replay it just opened.
+  if (mode === 'replay' || (mode === 'result' && !exam && el('feedback').contains(document.activeElement))) {
+    sound.stop()
+    media.resetSample()
+    return
+  }
   // Closing settings must not start a new download or dismiss a failed one.
   show(mode,false)
 })

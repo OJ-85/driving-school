@@ -1,5 +1,10 @@
 export const roundaboutReplayText={
   fi:{
+    comparison:'Toinen ajo samassa kiertoliittymässä',
+    entryHelp:'Keltainen auto hidastaa ja päästää ympyrässä ajavan ohi. Vertaa katseita vasemmalle auton sijaintiin ja vilkun ajoitusta valittuun poistumisliittymään.',
+    laneHelp:'Seuraa ulkokaistan autoa peili- ja katvetarkistusten aikana. Keltainen auto näyttää oikeaa vilkkua ensin kaistanvaihtoa ja sitten poistumista varten.',
+    finished:'Keltainen auto poistui valitusta liittymästä. Oma tuloksesi säilyi ennallaan.',
+    position:{behind:'Takana',beside:'Rinnalla',ahead:'Edellä'},
     lastChange:'Viimeisin vilkun muutos',
     state:{left:'Vasen vilkku päällä',right:'Oikea vilkku päällä',off:'Vilkku pois'},
     timing:{before:'s ennen poistumista',after:'s poistumisen alusta',at:'Poistumisen alkaessa'},
@@ -20,6 +25,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>n+'. liittymä · '+street,outerTarget:'Ulkokaistalta Puistotielle',
     labels:{
       lookLeft:'Katse vasemmalle',brake:'Ensimmäinen jarrutus',entry:'Ajo kiertotilaan',
+      lastLook:'Viimeinen katse vasemmalle ennen liittymistä',firstMirror:'Ensimmäinen tarkistus oikeasta peilistä',
       passing:'Auto liittymän kohdalla',passed:'Auto ohitti liittymäsi',
       first:'Ensimmäinen liittymä ohitettu',second:'Toinen liittymä ohitettu',leave:'Poistuminen alkoi',
       laneSignal:'Kaistanvaihdon vilkku',indicate:'Oikea vilkku syttyi',returned:'Paluu sisäkaistalle',
@@ -41,6 +47,11 @@ export const roundaboutReplayText={
     leave:'Poistuminen alkoi tässä. Vertaa tätä hetkeä oikean vilkun syttymiseen.',
   },
   sv:{
+    comparison:'En annan körning i samma cirkulationsplats',
+    entryHelp:'Den gula bilen saktar ner och låter bilen i cirkulationsplatsen passera. Se var bilen är när föraren tittar åt vänster och när föraren blinkar inför utfarten.',
+    laneHelp:'Följ bilen i det yttre körfältet när föraren kontrollerar spegeln och döda vinkeln. Den gula bilen blinkar höger först för körfältsbytet och sedan för utfarten.',
+    finished:'Den gula bilen tog den valda utfarten. Ditt resultat ändrades inte.',
+    position:{behind:'Bakom',beside:'Vid sidan',ahead:'Framför'},
     lastChange:'Senaste ändring av blinkers',
     state:{left:'Vänster blinkers på',right:'Höger blinkers på',off:'Blinkers av'},
     timing:{before:'s före utfarten',after:'s efter utfartens början',at:'När utfarten började'},
@@ -61,6 +72,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>'Avfart '+n+' · '+street,outerTarget:'Från yttre körfältet till Puistotie',
     labels:{
       lookLeft:'Blick åt vänster',brake:'Första inbromsningen',entry:'Infart i cirkulationsplatsen',
+      lastLook:'Sista blicken åt vänster före infarten',firstMirror:'Första kontrollen i höger sidospegel',
       passing:'Bilen vid infarten',passed:'Bilen passerade din infart',
       first:'Första avfarten passerad',second:'Andra avfarten passerad',leave:'Utfarten började',
       laneSignal:'Blinkers för körfältsbyte',indicate:'Höger blinkers tändes',returned:'Tillbaka i inre körfältet',
@@ -82,6 +94,11 @@ export const roundaboutReplayText={
     leave:'Här började utfarten. Jämför med när höger blinkers tändes.',
   },
   en:{
+    comparison:'Another drive at the same roundabout',
+    entryHelp:'The yellow car slows to let the circulating car pass. Watch where the other car is at each look left and when the driver signals for the chosen exit.',
+    laneHelp:'Follow the outer-lane car during the mirror and blind spot checks. The yellow car signals right for the lane change and again for the exit.',
+    finished:'The yellow car took the chosen exit. Your result is unchanged.',
+    position:{behind:'Behind',beside:'Alongside',ahead:'Ahead'},
     lastChange:'Last indicator change',
     state:{left:'Left indicator on',right:'Right indicator on',off:'Indicator off'},
     timing:{before:'s before exiting',after:'s after exit began',at:'At exit start'},
@@ -102,6 +119,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>'Exit '+n+' · '+street,outerTarget:'Outer lane to Puistotie',
     labels:{
       lookLeft:'Looked left',brake:'First braking',entry:'Entered the roundabout',
+      lastLook:'Last look left before entry',firstMirror:'First right mirror check',
       passing:'Car at your entrance',passed:'Car passed your entrance',
       first:'Passed the first exit',second:'Passed the second exit',leave:'Started to exit',
       laneSignal:'Lane change indicator',indicate:'Right indicator on',returned:'Back in the inner lane',

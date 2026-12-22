@@ -4,7 +4,7 @@ import {circulatingAtEntry,circulatingPose} from '../sim/roundabout-road'
 import type {Position} from './recorded-trace'
 
 type Rule=RoundaboutState['events'][number]['rule']
-type Action='lookLeft'|'brake'|'passing'|'passed'|'entry'|'first'|'second'|'leave'|'indicate'|
+type Action='lookLeft'|'lastLook'|'firstMirror'|'brake'|'passing'|'passed'|'entry'|'first'|'second'|'leave'|'indicate'|
   'indicatorOff'|'oppositeIndicator'|'mirror'|'shoulder'|'change'|'outer'|'returned'|'laneSignal'
 type Moment={key:Action|Rule,tick:number}
 
@@ -17,6 +17,7 @@ export function roundaboutReplay(frames:readonly Session[]) {
   let previous:RoundaboutState|undefined
   let priorCar:ReturnType<typeof circulatingAtEntry>|undefined
   let looked=false,braked=false
+  let lastLook:number|undefined,firstMirror:number|undefined,repeatedMirror=false
   const fault=end.events.find(event=>event.rule==='signal')?.tick
   let exitSignal:'absent'|'wrong'|'late'|'before'|'during'|'atExit'|undefined
   let rightEnded:number|undefined
@@ -25,7 +26,10 @@ export function roundaboutReplay(frames:readonly Session[]) {
   }
   function checks(dual:RoundaboutState['dual']) {
     if(!dual) return
-    if(dual.mirrorAt!==null) mark('mirror',dual.mirrorAt)
+    if(dual.mirrorAt!==null) {
+      if(repeatedMirror && firstMirror!==undefined) mark('firstMirror',firstMirror)
+      mark('mirror',dual.mirrorAt)
+    }
     if(dual.shoulderAt!==null) mark('shoulder',dual.shoulderAt)
   }
   for(const frame of frames) {
@@ -40,8 +44,9 @@ export function roundaboutReplay(frames:readonly Session[]) {
       priorCar=car
     }
     if(previous) {
-      if(!looked && phase==='approach' && frame.gaze==='left') {
-        mark('lookLeft',tick)
+      if(phase==='approach' && frame.gaze==='left' && previous.gaze!=='left') {
+        if(looked) lastLook=tick
+        else mark('lookLeft',tick)
         looked=true
       }
       if(!braked && frame.brake>0) {
@@ -73,6 +78,12 @@ export function roundaboutReplay(frames:readonly Session[]) {
         }
       }
       if(dual && previous.dual) {
+        // A held mirror view is one check. Only add the first view when
+        // the driver returned to the mirror before this lane change.
+        if(dual.outerAt===null && !dual.changing && dual.mirrorAt===tick && previous.gaze!=='mirror-right') {
+          repeatedMirror=firstMirror!==undefined
+          firstMirror ??= tick
+        }
         if(dual.changeAt===tick) {
           // The simulation evaluates the last two observations BEFORE the lane boundary.
           checks(previous.dual)
@@ -81,11 +92,14 @@ export function roundaboutReplay(frames:readonly Session[]) {
         if(dual.outerAt===tick) mark('outer',tick)
         if((previous.dual.changing || previous.dual.outerAt!==null) && !dual.changing && dual.outerAt===null) {
           mark('returned',tick)
+          firstMirror=undefined
+          repeatedMirror=false
         }
       }
     }
     previous=frame
   }
+  if(lastLook!==undefined) mark('lastLook',lastLook)
   if(end.dual && !end.dual.changing && end.dual.outerAt===null) checks(end.dual)
   // A closest pass is confirmed later than its timestamp. Use the complete event log.
   for(const {rule,tick} of end.events) mark(rule,tick)

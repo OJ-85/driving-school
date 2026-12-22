@@ -9,6 +9,7 @@ import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
 import {roundaboutStreet,type RoundaboutState} from '../sim/roundabout'
 import {roundaboutNavigation} from '../sim/roundabout-navigation'
+import {outerCarPosition} from '../sim/two-lane-roundabout'
 import {circulatingAtEntry,circulatingPose,roundabout,roundaboutRoute} from '../sim/roundabout-road'
 import {HZ} from '../sim/vehicle'
 import {drawTrace,recordedTrace} from './recorded-trace'
@@ -18,7 +19,7 @@ import {replayUnits} from './replay-units'
 
 const el=(id:string)=>document.getElementById(id)!
 
-export function roundaboutGuide(frames:readonly Session[],language:LessonLanguage) {
+export function roundaboutGuide(frames:readonly Session[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='roundabout') return
   const replay=roundaboutReplay(frames)!
@@ -71,16 +72,17 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   const text=sharedStreetReplayText[language]
   function describe(frame:RoundaboutState) {
     const {name,limit}=roundaboutStreet(frame)
-    const own=[text.own,speed(Math.abs(frame.speed),limit),name+' '+limit+' km/h']
+    const own=[exampleCar ?? text.own,speed(Math.abs(frame.speed),limit),name+' '+limit+' km/h']
     const last=frame.dual ? undefined : changes.find(m=>m.tick<=frame.tick)
     const showChange=last && (frame.phase==='exit' || frame.tick===last.tick)
-    if(!frame.dual && !showChange) own.push(copy.state[frame.signal])
+    if(!showChange) own.push(copy.state[frame.signal])
     const remaining=toYieldMarkings(frame)
     if(remaining!==undefined) own.push(copy.markings+' '+distance(remaining))
     const other=[frame.dual ? copy.outerCar : copy.traffic,speed(frame.trafficSpeed)]
     if(frame.braking) other.push(copy.braking)
     const gap=roundaboutGap(frame)
     if(gap) other.push(text.gap+' '+distance(gap.distance))
+    if(frame.dual && frame.dual.outerAt===null && !frame.dual.exiting) other.push(copy.position[outerCarPosition(frame)])
     const rows=[own.join(' · '),other.join(' · ')]
     if(showChange) rows.push(copy.lastChange+' · '+last.label)
     if(!frame.dual && tips.has(frame.tick)) rows.push(destination)
@@ -100,7 +102,7 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
     if(outcome==='timeout') return {label,message:review.ringTimeout}
     if(outcome==='finished') {
       const lastIssue=frame.events.filter(e=>e.rule!=='speed').at(-1) ?? frame.events.at(-1)
-      const message=lastIssue ? tips.get(lastIssue.tick)! : dual ? review.dualClear : review.ringClear(exitNumber,street)
+      const message=lastIssue ? tips.get(lastIssue.tick)! : exampleCar ? copy.finished : dual ? review.dualClear : review.ringClear(exitNumber,street)
       return {label,message}
     }
     const advice=tips.get(current?.tick ?? -1)
@@ -114,6 +116,9 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
     }
     if(current) {
       switch(current.key) {
+        case 'firstMirror':
+          message=copy.mirror
+          break
         case 'brake': case 'entry': case 'returned': case 'mirror': case 'shoulder':
         case 'laneSignal': case 'leave':
           message=copy[current.key]

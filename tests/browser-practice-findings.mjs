@@ -60,13 +60,18 @@ async function drive(page,base) {
     assert.equal(await focus(),'title')
     for(let i=0;i<10 && await focus()!=='rule-event-2';i++) await press(13)
     assert.equal(await focus(),'rule-event-2')
+    // A native dialog close is queued. Deliver it after the first pad
+    // selection to check that the focused replay action survives.
+    await by('settings').evaluate(node=>node.dispatchEvent(new Event('close')))
+    assert.equal(await focus(),'rule-event-2','Closing settings lost the selected finding in '+locale)
     await visible(row)
     if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/pad-finding-'+locale+'.png'})
     if(locale==='en'){
       const box=await row.boundingBox()
       await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
     } else await press(0)
-    assert.equal(await mode(),'replay')
+    assert.equal(await mode(),'replay',locale+' feedback activation, focus on '+await focus())
+    await by('settings').evaluate(node=>node.dispatchEvent(new Event('close')))
     tick??=await by('timeline').inputValue()
     assert.ok(Number(tick)>0)
     assert.equal(await by('timeline').inputValue(),tick)

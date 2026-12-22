@@ -97,6 +97,8 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
+import { roundaboutExample } from '../sim/roundabout-example'
+import { roundaboutReplayText } from '../content/roundabout-replay-text'
 import { narrowRoad, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { narrowStreet } from '../sim/narrow-street'
@@ -744,6 +746,11 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
 }
 
 function comparisonDrive(source:Recording,end:Session,language:LessonLanguage) {
+  if(end.world==='roundabout') {
+    const record=roundaboutExample(source)
+    const copy=roundaboutReplayText[language]
+    return record && {record,title:copy.comparison,note:end.dual ? copy.laneHelp : copy.entryHelp}
+  }
   if(end.world==='left-turn') {
     const record=leftTurnExample(source)
     const copy=leftTurnReplayText[language]
