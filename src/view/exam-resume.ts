@@ -3,7 +3,7 @@ import { examResultText } from '../content/exam-result-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { examResumeKey } from '../controls/storage-keys'
 import { examStagesFor } from '../learning/exam'
-import { loadExamProgress, readExamProgress, resumeExam, type ExamProgress } from '../learning/exam-resume'
+import { currentExamSave, examProgressKey, loadExamProgress, resumeExam, type ExamProgress } from '../learning/exam-resume'
 import { prepareCollisions } from '../sim/collisions'
 import { displayExamStage } from './exam'
 import { replayTime } from './replay-time'
@@ -20,7 +20,7 @@ export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaite
     if (status.textContent !== text) status.textContent = text
   }
 
-  function render(language?:LessonLanguage) {
+  async function render(language?:LessonLanguage):Promise<void> {
     const request = ++generation
     activeLanguage = language
     button.onclick = null
@@ -28,10 +28,21 @@ export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaite
     button.hidden = true
     notice('')
     if (!language) return
-    const raw = loadExamProgress()
-    if (!raw) return
+    const key = examProgressKey()
+    if (!key) return
     const copy = examBriefingText[language]
-    const saved = readExamProgress(raw)
+    let saved:ExamProgress|undefined
+    try {
+      saved=await loadExamProgress(key)
+    } catch {
+      if(request!==generation) return
+      button.hidden=false
+      button.textContent=copy.resumePaused
+      button.onclick=()=>render(language)
+      return notice(copy.retry,true)
+    }
+    if(request!==generation) return
+    if(examProgressKey()!==key) return render(language)
     if (!saved) return notice(copy.unavailable,true)
     const plan = examStagesFor(saved.kind,saved.seed)
     const done = saved.stages.length
@@ -46,7 +57,7 @@ export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaite
 
     button.onclick = async () => {
       if (button.disabled || request !== generation) return
-      if (loadExamProgress() !== raw || !readExamProgress(raw)) return render(language)
+      if (examProgressKey() !== key || !currentExamSave(saved.savedAt)) return render(language)
       button.disabled = true
       const current = () => request === generation && !document.hidden && !document.querySelector('dialog[open]')
       let ready = false
@@ -65,7 +76,7 @@ export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaite
         })
       } catch {
         if (request !== generation) return
-        if (!current() || loadExamProgress() !== raw) return render(language)
+        if (!current() || examProgressKey() !== key) return render(language)
         button.disabled = false
         button.hidden = ready
         notice(ready ? copy.unavailable : copy.retry,true)
@@ -74,7 +85,7 @@ export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaite
         return
       }
       if (request !== generation) return
-      if (!current() || loadExamProgress() !== raw) return render(language)
+      if (!current() || examProgressKey() !== key) return render(language)
       continueTest(saved,restored)
     }
   }

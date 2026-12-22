@@ -272,8 +272,37 @@ let examKind:ExamKind='short'
 let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
 let exam: (ExamStageResult & { end: Session })[] | undefined
-let examSaveFailed = false
+let examSave:'saved'|'saving'|'failed'='saved'
+let pendingExamSave:Promise<boolean>|undefined
 let examBoundary:ExamProgress|undefined
+function persistExam(progress:ExamProgress) {
+  const boundary=examBoundary
+  examSave='saving'
+  const pending=pendingExamSave=saveExamProgress(progress)
+  void pending.then(ok=>{
+    if(pending!==pendingExamSave) return
+    pendingExamSave=undefined
+    if(boundary===examBoundary) {
+      examSave=ok ? 'saved' : 'failed'
+      renderExamSave()
+    } else if(ok && !el('exam-itinerary').hidden) {
+      void renderExamResume(path.preferredLanguage())
+    }
+  })
+}
+function renderExamSave() {
+  const language=path.preferredLanguage()
+  const visible=!!examBoundary && !externalReplay && (mode==='ready' || mode==='paused')
+  const warning=el('exam-save-warning'), saving=el('exam-save-pending'), saved=el('exam-pause-saved')
+  warning.lang=saving.lang=saved.lang=language
+  warning.hidden=!visible || examSave!=='failed'
+  saving.hidden=!visible || examSave!=='saving'
+  saved.hidden=!visible || mode!=='paused' || !recording.inputs.length || examSave!=='saved'
+  const copy=examBriefingText[language]
+  if(!warning.hidden) warning.textContent=copy.saveFailed
+  if(!saving.hidden) saving.textContent=copy.saving
+  if(!saved.hidden) saved.textContent=copy.savedPause(replayTime(recording.inputs.length,language,true,2))
+}
 const renderExamResume = setupExamResume((saved,{stages,paused})=>{
   if (!exam || exam.length || mode !== 'ready') return
   examKind = saved.kind
@@ -281,7 +310,7 @@ const renderExamResume = setupExamResume((saved,{stages,paused})=>{
   examSeed = saved.seed
   exam = stages
   examBoundary = {...saved,paused:undefined}
-  examSaveFailed = false
+  examSave='saved'
   resetDrive()
   if(paused) {
     recording=paused.record
@@ -644,7 +673,7 @@ function show(next: Mode, preloadPhysics = true) {
   if (next !== 'paused') skipPaused = false
   const previous = mode
   if(previous==='drive' && next==='paused' && examBoundary && recording.inputs.length && state.outcome==='driving') {
-    examSaveFailed=!saveExamProgress(pausedExamProgress(examBoundary,recording))
+    persistExam(pausedExamProgress(examBoundary,recording))
   }
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
@@ -959,19 +988,8 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
   el('ask-examiner').hidden=!(exam && !externalReplay && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
-  renderExamResume(el('exam-itinerary').hidden ? undefined : language)
-  const warning = el('exam-save-warning')
-  warning.hidden = !examSaveFailed || !exam?.length || !!externalReplay || (next !== 'ready' && next !== 'paused')
-  if (!warning.hidden) {
-    warning.lang = language
-    warning.textContent = examBriefingText[language].saveFailed
-  }
-  const savedPause=el('exam-pause-saved')
-  savedPause.hidden=next!=='paused' || !examBoundary || !recording.inputs.length || examSaveFailed
-  if(!savedPause.hidden) {
-    savedPause.lang=language
-    savedPause.textContent=examBriefingText[language].savedPause(replayTime(recording.inputs.length,language,true,2))
-  }
+  void renderExamResume(el('exam-itinerary').hidden ? undefined : language)
+  renderExamSave()
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
   el('free-reroute').hidden = !freeDriving || next!=='paused' || !supportsFreeNavigation(recording.version)
@@ -1209,7 +1227,7 @@ el('change-exam-route').addEventListener('click',()=>{
   chooseExamRoute();resetDrive();show('ready')
 })
 function beginExam() {
-  examSaveFailed = false
+  examSave='saved'
   examBoundary=undefined
   examDirections.value='settings'
   spokenExamDirections=true
@@ -2074,7 +2092,7 @@ function drawFrame(time: number) {
           el('title').focus()
         } else {
           examBoundary=examProgress(examKind,examSeed,exam.map(stage=>stage.record))
-          examSaveFailed = !saveExamProgress(examBoundary)
+          persistExam(examBoundary)
           resetDrive()
           show('ready')
           primary.focus()

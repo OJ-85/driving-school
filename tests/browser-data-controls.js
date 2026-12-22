@@ -66,7 +66,9 @@ async root => {
         open.onsuccess = () => resolve(open.result)
         open.onerror = () => reject(open.error)
       })
-      const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','drive-replays','theory-reviews','theory-review-changes'],'readwrite')
+      const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','drive-replays','theory-reviews','theory-review-changes','exam-drafts'],'readwrite')
+      tx.objectStore('exam-drafts').put('unfinished local drive','idb:draft')
+      localStorage.setItem('ajovuoro.exam-in-progress','idb:draft')
       tx.objectStore('passed-tasks').put(true, 'ohitettu/1')
       const read=tx.objectStore('drive-replays').getAll()
       read.onsuccess=()=>{
@@ -107,6 +109,7 @@ async root => {
     const first = await getFile(true)
     await page.locator('#data-status').filter({hasText:copy.ready}).waitFor()
     const data = first.progress
+    check(!('exam-drafts' in data),'A temporary local drive was included in the export')
     check(first.privacy?.practiceStatistics === true && !('ajovuoro.practice-statistics' in first.preferences), 'Opt-in must be visible separately from portable settings')
     const report = data['drive-reports'][0]
     const replay = data['drive-replays'][0]
@@ -178,6 +181,12 @@ async root => {
     check(empty.privacy.practiceStatistics === false, 'Statistics opt-in survived erasure')
     check(Object.keys(empty.progress).length === Object.keys(data).length && Object.values(empty.progress).every(rows => rows.length === 0), 'Some history survived deletion')
     check(!('theoryExam' in empty), 'Deleted theory exam remained in the export')
+    check(await page.evaluate(async()=>{
+      const db=await new Promise(ok=>{const open=indexedDB.open('ajovuoro');open.onsuccess=()=>ok(open.result)})
+      const count=db.transaction('exam-drafts').objectStore('exam-drafts').count()
+      db.close()
+      return await new Promise(ok=>{count.onsuccess=()=>ok(count.result===0 && localStorage.getItem('ajovuoro.exam-in-progress')===null)})
+    }), 'Unfinished local drives survived deletion')
     check(Object.keys(empty.preferences).length === 0 && await page.evaluate(() => localStorage.getItem('other-game.theme')) === 'violet', 'Deletion affected wrong settings')
     await second.getByRole('button',{name:'Opetuspolku',exact:true}).click()
     check(await second.locator('#lesson').inputValue() === '1', 'Other tab kept stale lesson progress')

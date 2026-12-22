@@ -7,7 +7,7 @@ export function currentDataReset(): string | null | undefined {
 // A backup records this profile's choice separately from settings that can be imported.
 export const practiceStatisticsKey = 'ajovuoro.practice-statistics'
 
-// The finished stages of an unfinished exam, so a reload can continue it.
+// The unfinished exam, or its IndexedDB key for long recordings.
 export const examResumeKey = 'ajovuoro.exam-in-progress'
 
 export const preferenceKeys = {

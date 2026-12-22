@@ -3,6 +3,7 @@ import { advanceSession, startRecording, type Recording } from '../sim/replay'
 import { examStagesFor, examVerdict, finishExamStage, matchesExamStage, type ExamKind } from './exam'
 import { savedReplayTicks } from './drive-sync'
 import { packReplay, unpackReplay, type SavedReplay } from './history'
+import { examDrafts, openProgress } from './progress'
 
 // A reload in the middle of a 45-minute exam should not throw away the stages already driven.
 // Save inputs only. The optional in-progress drive never counts as a completed stage.
@@ -16,6 +17,9 @@ export interface ExamProgress {
 }
 
 const maxAge = 24 * 60 * 60 * 1000
+export function currentExamSave(savedAt:number,now=Date.now()) {
+  return Number.isSafeInteger(savedAt) && savedAt>=0 && now-savedAt<=maxAge && savedAt<=now+60_000
+}
 
 export function examProgress(kind: ExamKind, seed: number | undefined, records: Recording[], now = Date.now()): ExamProgress {
   return { version: 1, kind, seed, savedAt: now, stages: records.map(packReplay) }
@@ -32,7 +36,7 @@ export function readExamProgress(raw: string | null, now = Date.now()): ExamProg
   try {
     const saved = JSON.parse(raw) as ExamProgress
     if (saved?.version !== 1 || (saved.kind !== 'short' && saved.kind !== 'full')) return undefined
-    if (!Number.isSafeInteger(saved.savedAt) || saved.savedAt < 0 || now - saved.savedAt > maxAge || saved.savedAt > now + 60_000) return
+    if (!currentExamSave(saved.savedAt,now)) return
     if (saved.seed !== undefined && (!Number.isInteger(saved.seed) || saved.seed < 0 || saved.seed > 0xffffffff)) return
     const plan = examStagesFor(saved.kind,saved.seed)
     if (!Array.isArray(saved.stages) || !saved.stages.length || saved.stages.length >= plan.length) return
@@ -74,12 +78,61 @@ export async function resumeExam(progress: ExamProgress, checkpoint?: (stage:num
   return {stages,paused}
 }
 
-export function loadExamProgress() {
+export function examProgressKey() {
   try { return localStorage.getItem(examResumeKey) } catch { return null }
 }
-export function saveExamProgress(progress: ExamProgress) {
-  try { localStorage.setItem(examResumeKey, JSON.stringify(progress)); return true } catch { return false }
+
+// Keep short pauses synchronous, including the last pause before a tab closes.
+// A wheel can generate a different sample every tick, exceeding Web Storage
+// well before the end of one rural stage. Store the exact same JSON in IndexedDB.
+const inlineLimit=512*1024
+const prefix='idb:'
+let revision=0
+
+async function draft<T>(mode:IDBTransactionMode,run:(store:IDBObjectStore)=>IDBRequest<T>) {
+  const db=await openProgress()
+  try {
+    return await new Promise<T>((resolve,reject)=>{
+      const tx=db.transaction(examDrafts,mode)
+      const request=run(tx.objectStore(examDrafts))
+      tx.oncomplete=()=>resolve(request.result)
+      tx.onabort=()=>reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
+export async function loadExamProgress(key:string) {
+  const raw=key.startsWith(prefix) ? await draft('readonly',store=>store.get(key)) : key
+  return typeof raw==='string' ? readExamProgress(raw) : undefined
+}
+
+function discard(key:string|null) {
+  if(key?.startsWith(prefix)) void draft('readwrite',store=>store.delete(key)).catch(()=>{})
+}
+
+export async function saveExamProgress(progress:ExamProgress) {
+  const request=++revision
+  const previous=examProgressKey()
+  let pending:string|undefined
+  try {
+    const raw=JSON.stringify(progress)
+    if(raw.length>inlineLimit) {
+      const key=prefix+crypto.getRandomValues(new Uint32Array(4)).join('-')
+      await draft('readwrite',store=>store.add(raw,key))
+      pending=key
+      // A newer pause, a finished test or another tab can win during the write.
+      if(request!==revision || examProgressKey()!==previous) return false
+    }
+    localStorage.setItem(examResumeKey,pending ?? raw)
+    pending=undefined
+    discard(previous)
+    return true
+  } catch { return false }
+  finally { if(pending) discard(pending) }
 }
 export function clearExamProgress() {
-  try { localStorage.removeItem(examResumeKey) } catch { /* Nothing to clear. */ }
+  revision++
+  const key=examProgressKey()
+  try { localStorage.removeItem(examResumeKey) } catch { return }
+  discard(key)
 }
