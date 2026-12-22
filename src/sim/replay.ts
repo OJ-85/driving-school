@@ -10,6 +10,7 @@ import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { combinedVersion, reverseVersion, startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
 import { startRuralTour,stepRuralTour,type RuralTourState } from './rural-tour'
+import type { AssistedStretch } from './rural-assistance'
 import { startSignposted, stepSignposted, type SignpostedState } from './signposted'
 import { startOvertaking, stepOvertaking, type OvertakingState } from './overtaking'
 import { startMotorway, stepMotorway, type MotorwayState } from './motorway'
@@ -178,6 +179,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
+  assisted?: AssistedStretch[]
   version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | FreeNavigationVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion | typeof priorityScanVersion | typeof editedPriorityScanVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
@@ -411,6 +413,8 @@ export function retryBeforeEvent(source: Recording, eventTick: number, capture?:
     throw Error('Virhehetki on tallenteen ulkopuolella.')
   const tick = Math.max(0,eventTick - 4*HZ)
   const record = {...source, inputs:source.inputs.slice(0,tick)}
+  if(source.assisted) record.assisted=source.assisted.filter(([first])=>first<=tick)
+    .map(([first,last])=>[first,Math.min(last,tick)])
   let state:Session = startRecording(record)
   for (const input of record.inputs) {
     const previousSpeed = state.speed

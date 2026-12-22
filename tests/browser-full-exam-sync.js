@@ -10,6 +10,9 @@ async root => {
     const fixture = await first.evaluate(async () => {
       const {attempt,stages} = await (await fetch('output/playwright/full-exam-replays.json')).json()
       if (stages.length !== 6) throw Error('Expected the full driving test')
+      // Include two synthetic driver changes in the backup and interrupted transfers.
+      stages[2].replay.assisted=[[1,600],[901,1800]]
+      stages[2].summary.assistedTicks=1500
       const db = await new Promise((ok,fail) => {
         const open = indexedDB.open('ajovuoro')
         open.onsuccess = () => ok(open.result)
@@ -22,7 +25,7 @@ async root => {
       stages.forEach((stage,index) => replays.put(stage.replay,[attempt.id,index]))
       await new Promise((ok,fail) => { tx.oncomplete = ok; tx.onabort = () => fail(tx.error) })
       db.close()
-      return {id:attempt.id,ticks:attempt.ticks}
+      return {id:attempt.id,ticks:attempt.ticks,expected:stages}
     })
     async function settings(page) {
       await page.locator('#open-settings').click()
@@ -55,7 +58,7 @@ async root => {
         tx.onabort = () => { db.close(); reject(tx.error) }
       }
     }),[fixture.id,index])
-    const expected = await first.evaluate(async () => (await (await fetch('output/playwright/full-exam-replays.json')).json()).stages)
+    const {expected}=fixture
     // Export the complete generated route and recover the missing rural drive
     // locally before the first sync. Check every stage against the original.
     await first.locator('#open-settings').click()
@@ -113,6 +116,7 @@ async root => {
     for (const select of await form.locator('select').all()) await select.selectOption('5')
     await form.locator('button').click()
     await warning.filter({hasText:'same account code'}).waitFor()
+    await second.locator('#history-exam-summary .rural-time').filter({hasText:'the game drove for 25 s'}).waitFor()
     const focused = id => second.waitForFunction(id => document.activeElement?.id === id,id)
     const requests = []
     second.on('request',req => { if (req.url().includes('/api/lesson-sync/')) requests.push(req.url()) })

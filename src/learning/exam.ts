@@ -8,6 +8,7 @@ import { examVariants } from '../content/exam-scenarios'
 import { roadScenarios, steeredFiles } from '../content/road-scenarios'
 import { examStages } from './short-exam'
 import type { Recording, Session } from '../sim/replay'
+import { assistedTicks } from '../sim/rural-assistance'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
 
 export { examRoute, examStages } from './short-exam'
@@ -80,7 +81,8 @@ export function packExamStages(stages: readonly ReturnType<typeof finishExamStag
   return stages.map(({record,end,assessment}) => {
     const eventText = (language: 'sv' | 'en') => translateSavedAssessment(assessment,end,language).events.map(({title,tip}) => ({title,tip}))
     return {
-      summary:{scenarioId:record.scenarioId,ticks:record.inputs.length,assessment,sv:eventText('sv'),en:eventText('en')},
+      summary:{scenarioId:record.scenarioId,ticks:record.inputs.length,assessment,sv:eventText('sv'),en:eventText('en'),
+        ...(record.assisted && {assistedTicks:assistedTicks(record.assisted)})},
       replay:packReplay(record),
     }
   })

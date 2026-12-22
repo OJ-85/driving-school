@@ -122,6 +122,8 @@ async (root,{language:requested,controls,prepare}={})=>{
     if (await strengths.count() !== 4 || await strengths.locator('span[lang="'+language+'"]').count() !== 4) throw Error('Missing strength for a graded area')
     const evidence = await strengths.allTextContents()
     const duration=await page.locator('#description').textContent()
+    const solo={fi:'Ajoit maantieosuuden ilman nopeutusta.',sv:'Du körde landsvägssträckan utan snabbspolning.',en:'You drove the rural stage without fast-forward.'}[language]
+    if(await page.locator('#description .rural-time').textContent()!==solo) throw Error('Manual stage reported as assisted')
     if(!duration.includes(selected) || !new RegExp(labels.time+' 4[5-9] min').test(duration)) throw Error(duration)
     async function replayStages(list,saved){
       const buttons=page.locator('#'+list+' > li > button')
@@ -158,6 +160,7 @@ async (root,{language:requested,controls,prepare}={})=>{
     await click('open-history')
     await page.locator('#history-exam option').filter({hasText:labels.saved}).waitFor({state:'attached'})
     if(!(await page.locator('#history-exam-summary').textContent()).includes(selected)) throw Error('Archived route differs from the itinerary')
+    if(await page.locator('#history-exam-summary .rural-time').textContent()!==solo) throw Error('Manual stage changed after reload')
     if ((await page.locator('#history-exam-evidence li').allTextContents()).join() !== evidence.join()) throw Error('Saved strengths changed after reload')
     const saved=await replayStages('history-exam-runs',true)
     if(JSON.stringify(saved)!==JSON.stringify(live)) throw Error('Replays changed after reload')

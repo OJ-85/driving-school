@@ -5,6 +5,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import type { RatedEvent } from './assessment'
 import { areas } from './areas'
 import { checkedInput, isPlainObject } from '../sim/drive-input'
+import { validAssistance } from '../sim/rural-assistance'
 import { HZ } from '../sim/vehicle'
 import { hasAdjustableTraffic, startRecording } from '../sim/replay'
 import { isBrakingSurface, isEntrySpeed } from '../content/braking-surfaces'
@@ -89,6 +90,6 @@ export function savedReplayTicks(replay: SavedReplay): number | undefined {
       checkedInput(run.input,'Uusinta',false,replay.version)
       ticks += run.ticks
     }
-    return ticks
+    if(validAssistance(replay.assisted,replay.scenarioId,ticks)) return ticks
   } catch { return undefined }
 }

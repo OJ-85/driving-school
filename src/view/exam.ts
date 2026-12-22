@@ -10,6 +10,8 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
 import { replayTime } from './replay-time'
+import { assistedTicks } from '../sim/rural-assistance'
+import { ruralSkipText } from './rural-skip'
 import { ruleDetail } from './rule-detail'
 import { exerciseChoices } from './exercises'
 
@@ -94,6 +96,21 @@ export function showExamSummary(node:HTMLElement, attempt:ExamAttempt, language:
     route.textContent = currentRoute ? examRoadDescription(seed,language)+' · '+displayExamStage(stage.id,language) : description
     node.append(' '+copy.route+': ',route,'.')
   }
+}
+
+// Only the generated rural stage tracks control. Earlier recordings cannot
+// tell a learner's inputs apart from identical fast-forward inputs.
+export function showRuralTime(node:HTMLElement,language:LessonLanguage,total:number,automatic:number) {
+  const copy=ruralSkipText[language]
+  function duration(ticks:number) {
+    const units=Math.round(ticks*100/HZ)
+    const minutes=Math.floor(units/6000)
+    return (minutes ? minutes+' min ' : '')+((units%6000)/100).toLocaleString(language,{maximumFractionDigits:2})+' s'
+  }
+  const line=document.createElement('span')
+  line.className='rural-time'
+  line.textContent=automatic ? copy.split(duration(total-automatic),duration(automatic)) : copy.solo
+  node.append(line)
 }
 
 type OpenExercise = (id:string, returnFocus?:string) => void
@@ -206,6 +223,10 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
   el('exam-report').lang = el('title').lang = language
   el('title').textContent = attempt.reason ? copy.failTitle : copy.passTitle
   showExamSummary(el('description'),attempt,language)
+  for(const {record} of stages) {
+    const automatic=assistedTicks(record.assisted)
+    if(automatic!==undefined) showRuralTime(el('description'),language,record.inputs.length,automatic)
+  }
   const linkImprovements = showExamGrades(el('exam-grades'),attempt,language,openExercise)
   showExamPracticePacks('exam-practice-packs',attempt,openPack,language)
   el('exam-tasks-title').textContent = copy.tasks

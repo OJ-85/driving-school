@@ -64,6 +64,8 @@ import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
 import { motorwayLimit, upcomingMotorwayLimit } from '../sim/motorway'
 import { ruralMoment, ruralPracticeFeedback, ruralTourReplay } from './rural-tour-review'
+import { assistedAt } from '../sim/rural-assistance'
+import { ruralSkipText } from './rural-skip'
 import { examRoadText } from '../content/exam-road-text'
 import { residentialExamText } from '../content/residential-exam-text'
 import { examSpeed } from './residential-exam-guide'
@@ -835,8 +837,15 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const parts = captionFor(frame, {index, language: replayLanguage, cityChecks:cityChecks?.labels, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
     const time = clock.at(index)
+    let accessible = time.accessible
+    if (recording.assisted?.length && index>0) {
+      const copy=ruralSkipText[replayLanguage]
+      const driverLabel=assistedAt(recording.assisted,index) ? copy.game : copy.learner
+      parts.push(driverLabel)
+      accessible+=' · '+driverLabel
+    }
     el('timestamp').textContent = time.display + parts.map(part => ' · ' + part).join('')
-    if (timeline.getAttribute('aria-valuetext') !== time.accessible) timeline.setAttribute('aria-valuetext',time.accessible)
+    if (timeline.getAttribute('aria-valuetext') !== accessible) timeline.setAttribute('aria-valuetext',accessible)
     if (clock.long) {
       const target = index % minuteTicks === 0 ? String(index) : ''
       if (minute.value !== target) minute.value = target
@@ -983,8 +992,15 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     }
     parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
     if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
+    if (record.assisted?.length) {
+      const labels=ruralSkipText[language]
+      for (const [first,last] of record.assisted) {
+        checks.push({tick:first,label:labels.begin})
+        if (last<record.inputs.length) checks.push({tick:last+1,label:labels.takeover})
+      }
+    }
     const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language,guideChecks) : undefined
-    if (tourChecks) observations.labels![0].textContent=tourChecks.heading
+    if (tourChecks) observations.labels![0].textContent=record.assisted?.length ? ruralSkipText[language].log : tourChecks.heading
     if ('rain' in end && end.rain) {
       const visibility=visibilityText[language]
       observations.labels![0].textContent = visibility.wiperLog
