@@ -1,6 +1,6 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { inputSettingsText } from '../content/input-settings-text'
-import type { PausePress, PickerPress } from '../controls/gamepad'
+import type { MenuPress, PausePress, PickerPress } from '../controls/gamepad'
 import type { Mode } from './lesson-path'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -53,17 +53,34 @@ export function pressPause(press:PausePress) {
     map.scrollIntoView({block:'center',behavior:'instant'})
     return
   }
-  const buttons=Array.from(el('actions').querySelectorAll('button')).filter(available)
-  const index=buttons.findIndex(button=>button===document.activeElement)
   // Never pick a default for X. Ending or restarting requires a visible selection.
   if(press==='activate') {
-    if(index>=0) buttons[index].click()
+    const button=document.activeElement
+    if(button instanceof HTMLButtonElement && el('actions').contains(button) && available(button)) button.click()
     return
   }
+  browseButtons(el('actions'),press==='up' ? -1 : 1)
+}
+
+function browseButtons(container:HTMLElement,step:number) {
+  const buttons=Array.from(container.querySelectorAll('button')).filter(available)
   if(!buttons.length) return
-  const step=press==='up' ? -1 : 1
+  const index=buttons.findIndex(button=>button===document.activeElement)
   const next=index<0 ? (step<0 ? buttons.length-1 : 0) : (index+step+buttons.length)%buttons.length
   reveal(buttons[next])
+}
+
+export function pressFeedback(press:MenuPress) {
+  const button=document.activeElement
+  if(!(button instanceof HTMLButtonElement) || !el('feedback').contains(button) || !available(button)) return false
+  if(press==='leave') reveal(el('title'))
+  else {
+    // If the player scrolled away, show the selected action before accepting it.
+    const box=button.getBoundingClientRect()
+    if(button.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))) button.click()
+    else reveal(button)
+  }
+  return true
 }
 
 function reveal(node:HTMLElement) {
@@ -102,6 +119,7 @@ export function pressPicker(mode:Mode,press:PickerPress) {
   const step=press==='up' || press==='left' ? -1 : 1
   const main=mainField()
   if(mode==='result') {
+    if(press==='up' || press==='down') return browseButtons(el('feedback'),step)
     if(main) cycle(main,step)
     return
   }

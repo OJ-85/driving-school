@@ -46,7 +46,7 @@ function panelPress(context:Panel,key:number) {
   const pause:PausePress|undefined=context==='paused' ? (key===2 ? 'activate' : key===3 ? 'map' : arrow) : undefined
   const picker:PickerPress|undefined=context==='paused' ? undefined : key===4 ? 'previous-mode' : key===5 ? 'next-mode' :
     context==='ready' ? (key===2 ? 'activate' : key===3 ? 'brief' : arrow) :
-    context==='result' && (arrow==='left' || arrow==='right') ? arrow : undefined
+    context==='result' ? arrow : undefined
   const replay:ReplayPress|undefined=context==='result' ? (key===2 ? 'play' : key===3 ? 'camera' : undefined) : undefined
   return {exam,menu,picker,replay,pause}
 }

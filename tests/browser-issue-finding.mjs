@@ -63,7 +63,16 @@ export default async function issueFinding(page,base) {
   await page.keyboard.down('ArrowUp')
   await page.evaluate(()=>{for(let i=0;i<180 && document.getElementById('review').hidden;i++)window.advance(8)})
   await page.keyboard.up('ArrowUp')
+  const direct=[]
+  for(const i of [0,1,2]){
+    await activate(rows.nth(i))
+    direct.push(Number(await by('timeline').inputValue()))
+    await report(i)
+    await click('primary')
+    assert.ok(await rows.nth(i).evaluate(node=>node===document.activeElement))
+  }
   await click('review')
+  assert.equal(await by('rule-events').locator('[aria-current=true]').count(),0)
   await by('replay-tools').waitFor()
   const reports=[]
   for(const i of [0,1,2]){
@@ -72,6 +81,7 @@ export default async function issueFinding(page,base) {
     reports.push(await report(i,true))
   }
   const tick=reports[0].tick
+  assert.deepEqual(direct,[tick,tick,tick])
   assert.ok(tick>0 && reports.every(item=>item.tick===tick))
   assert.equal(new Set(reports.map(item=>item.event.title)).size,3)
   await click('replay-lead')
@@ -79,6 +89,8 @@ export default async function issueFinding(page,base) {
   await click('replay-lead')
   await report(2)
   await seek(tick+1)
+  assert.equal(await by('rule-events').locator('[aria-current=true]').count(),0)
+  assert.equal(await text('moment-status'),'')
   await seek(tick)
   await report(-1,true)
   await activate(rows.last())

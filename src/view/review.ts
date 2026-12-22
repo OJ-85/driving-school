@@ -8,6 +8,7 @@ import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
 import {exitConfig} from '../sim/vehicle-exit'
 import { replayControls } from './replay-controls'
+import { progressCopy } from './lesson-progress-copy'
 import { showFogLightAdvice } from './fog-light-advice'
 import { inspectionSource } from '../content/technical-checks'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
@@ -246,7 +247,13 @@ const worldVerdicts: { [W in World]?: Verdict<W> } = {
   },
 }
 
-export function feedback(final: Session, seek?: (tick: number, eventIndex?: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
+type FeedbackNavigation =
+  | {openFinding:(index:number)=>void}
+  | {seek:(tick:number,eventIndex?:number)=>void}
+
+export function feedback(final:Session, navigation:FeedbackNavigation, recording:Recording, language:LessonLanguage,
+  retry?:RetryControls, savedReport?:ReturnType<typeof assess>) {
+  const seek = 'seek' in navigation ? navigation.seek : undefined
   const reportIn = (lang:LessonLanguage) => savedReport ? translateSavedAssessment(savedReport,final,lang) : assess(final,lang,retry?.fromTick)
   const report = reportIn(language)
   const copy = assessmentText[language]
@@ -266,25 +273,27 @@ export function feedback(final: Session, seek?: (tick: number, eventIndex?: numb
   list.hidden = true
   source.removeAttribute('hreflang')
   source.hidden = final.world === 'course'
-  const improvement = showAssessment(report, !!seek, language, recording?.scenarioId, start)
+  const improvement = showAssessment(report, !!seek, language, recording.scenarioId, start)
   showStoppingComparison(final.world === 'course' && final.outcome === 'finished' ? final.braking : null,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
   for (const [index,entry] of report.events.entries()) {
     const { tick } = entry
     const item = document.createElement('li')
-    const title = document.createElement(seek ? 'button' : 'strong')
+    const title = document.createElement('button')
+    title.id = 'rule-event-' + index
     title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + replayTime(tick, language) + ' · ' + entry.title
-    if (seek) {
-      title.className = 'secondary'
-      title.addEventListener('click', () => seek(tick,index))
-    }
+    title.type = 'button'
+    title.className = 'secondary'
+    if ('openFinding' in navigation) {
+      title.title = progressCopy[language].review
+      title.addEventListener('click', () => navigation.openFinding(index))
+    } else title.addEventListener('click', () => navigation.seek(tick,index))
     item.append(title, ruleDetail(entry, language))
-    if (retry && recording && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
+    if (retry && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'secondary'
       button.textContent = copy.retry
-      title.id = 'rule-event-' + list.childElementCount
       button.setAttribute('aria-describedby',title.id)
       button.addEventListener('click', () => {
         // Several findings can share a tick. Keep the selected row even in
@@ -734,7 +743,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   const frameAt = (index: number) => playback!.at(index)!
   let recording: Recording
   let assessment: ReturnType<typeof assess>
-  let selectedFinding: RatedEvent | undefined
+  // Keep the row index across comparison replays, which rebuild the assessment.
+  let selectedIndex: number | undefined
+  let markedRow: HTMLElement | null = null
   let cursor = new ReplayCursor(0)
   let eventJump:number|null=null
   const retryStart = el('retry-start')
@@ -806,7 +817,15 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const {tick:index,playing,target} = cursor
     // Keep an explicit selection through camera changes and the lead-up
     // back to that frame, but not after playback moves past it.
-    if (selectedFinding && selectedFinding.tick !== index && selectedFinding.tick !== target) selectedFinding = undefined
+    const finding = selectedIndex === undefined ? undefined : assessment.events[selectedIndex]
+    if (finding && finding.tick !== index && finding.tick !== target) selectedIndex = undefined
+    const row = selectedIndex === undefined ? null : document.getElementById('rule-event-' + selectedIndex)
+    if (row !== markedRow) {
+      markedRow?.removeAttribute('aria-current')
+      row?.setAttribute('aria-current','true')
+      momentStatus.textContent = row?.textContent ?? ''
+      markedRow = row
+    }
     timeline.value = String(index)
     if(previousMoment.ariaDisabled!==String(index===0)) previousMoment.ariaDisabled=String(index===0)
     if(nextMoment.ariaDisabled!==String(index===moments.last)) nextMoment.ariaDisabled=String(index===moments.last)
@@ -831,12 +850,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     camera.textContent = driver ? reviewCopy.overhead : reviewCopy.cockpit
     redraw()
   }
-  function seekTo(tick:number, announce=false) {
-    momentStatus.textContent = ''
-    selectedFinding = undefined
+  function seekTo(tick:number, announce=false, eventIndex?:number) {
+    selectedIndex = eventIndex
+    if (eventIndex === undefined) momentStatus.textContent = ''
     cursor.seek(tick)
     update()
     seekStatus.textContent = announce ? timeline.getAttribute('aria-valuetext') : ''
+  }
+  function inspectEvent(tick:number,eventIndex?:number) {
+    if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
+    seekTo(tick,false,eventIndex)
+    explainReplayEvent()
   }
   function stepMoment(direction:-1|1) {
     const moment=moments.step(cursor.tick,direction)
@@ -860,7 +884,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (minute.value !== '') seekTo(Number(minute.value),true)
   })
   function playbackChanged() {
-    momentStatus.textContent = ''
+    if (selectedIndex === undefined) momentStatus.textContent = ''
     if (cursor.playing) activateAudio()
     seekStatus.textContent = ''
     update()
@@ -1110,7 +1134,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
       start === undefined ? copy.seekError : history.seekNew
     jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
-    selectedFinding = typeof at === 'number' ? undefined : at
+    const position = typeof at === 'object' ? assessment.events.indexOf(at) : -1
+    selectedIndex = position < 0 ? undefined : position
     cursor.seek(typeof at === 'number' ? at : at?.tick ?? start ?? (mistake ?? 0) - 2 * HZ)
     driver = end.world==='course' && end.drill==='inspection'
     return end
@@ -1119,6 +1144,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   return {
     replayGuide,
     inspectLights,
+    inspectFinding(index:number) {
+      const event = assessment.events[index]
+      if (event) inspectEvent(event.tick,index)
+    },
     focusSavedEvent() {
       const end=playback!.last
       if (end.world==='departure' || (end.world==='street' && (end.turner || end.tram || end.junction==='emergency' ||
@@ -1141,7 +1170,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         compare.onclick = function watchExample() {
           const title = el('title'), description = el('description')
           cursor.pause()
-          const original = { cursor, driver, selectedFinding, rate:speed.value, title:title.textContent,
+          const original = { cursor, driver, selectedIndex, rate:speed.value, title:title.textContent,
             description:description.textContent, moment:momentStatus.textContent }
           loadReplay(demo, 0, undefined, undefined, language, labels.exampleCar)
           speed.value = original.rate
@@ -1154,7 +1183,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
             loadOriginal()
             cursor = original.cursor
             driver = original.driver
-            selectedFinding = original.selectedFinding
+            selectedIndex = original.selectedIndex
             speed.value = original.rate
             momentStatus.textContent = original.moment
             title.textContent = original.title
@@ -1173,12 +1202,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           compare.scrollIntoView({block:'nearest'})
         }
       }
-      feedback(end, (tick,eventIndex) => {
-        if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
-        seekTo(tick)
-        if (eventIndex !== undefined) selectedFinding = assessment.events[eventIndex]
-        explainReplayEvent()
-      }, savedReport ?? (language === 'fi' ? assessment : undefined), record, retry && {...retry,playback}, language)
+      feedback(end, {seek:inspectEvent}, record, language, retry && {...retry,playback},
+        savedReport ?? (language === 'fi' ? assessment : undefined))
       showFogLightAdvice(end,language,start,inspectLights)
       update()
     },
@@ -1186,6 +1211,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       cursor.pause()
       update()
       const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, playback!.last, language).events
+      const selectedFinding = selectedIndex === undefined ? undefined : assessment.events[selectedIndex]
       return { record: recording, tick: cursor.tick, events: assessment.events, displayEvents, selectedFinding }
     },
     pause() {
