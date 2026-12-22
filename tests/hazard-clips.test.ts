@@ -2,6 +2,8 @@ import { beforeAll,describe,expect,it } from 'vitest'
 import { clipFrames,clipRecording,clipReviewRange,clipTiming,hazardClips } from '../src/learning/hazard-clips'
 import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
+import { advanceSession, takeControlAt } from '../src/sim/replay'
+import { exerciseChoices } from '../src/view/exercises'
 import { hazardClipTranslations } from '../src/content/hazard-clip-text'
 import { sectionLabel } from '../src/content/law-reviews'
 import { viewObscured } from '../src/sim/condensation'
@@ -528,6 +530,18 @@ describe('timed hazard recognition',() => {
     expect(end.speed).toBe(0)
     expect(end.lead.speed).toBe(0)
     expect(end.events).toEqual([])
+  })
+  it.each(hazardClips)('hands over $title on the first displayed frame without future controls',clip=>{
+    const source=clipRecording(clip)
+    expect(exerciseChoices.some(task=>task.id===clip.scenarioId)).toBe(true)
+    const {state,record}=takeControlAt(source,clip.start)
+    const frames=clipFrames(clip)
+    expect(state.outcome).toBe('driving')
+    expect(state).toEqual(frames[0])
+    expect(record).toEqual({...source,inputs:source.inputs.slice(0,clip.start)})
+    expect(advanceSession(state,source.inputs[clip.start],record.version)).toEqual(frames[1])
+    record.inputs.push({gas:false,brake:true,look:0})
+    expect(source.inputs).toEqual(clipRecording(clip).inputs)
   })
   it.each(hazardClips)('replays the reported frame of $title on the original drive clock',async clip => {
     const {onset} = clipTiming(clip,null)

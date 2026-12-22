@@ -411,7 +411,13 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
 export function retryBeforeEvent(source: Recording, eventTick: number, capture?: (frame:Session,previousSpeed:number)=>void) {
   if (!Number.isInteger(eventTick) || eventTick < 0 || eventTick > source.inputs.length)
     throw Error('Virhehetki on tallenteen ulkopuolella.')
-  const tick = Math.max(0,eventTick - 4*HZ)
+  return takeControlAt(source,Math.max(0,eventTick - 4*HZ),capture)
+}
+
+/** Reconstruct only the lead-in. No later input belongs to the new driver. */
+export function takeControlAt(source:Recording, tick:number, capture?:(frame:Session,previousSpeed:number)=>void) {
+  if (!Number.isInteger(tick) || tick < 0 || tick > source.inputs.length)
+    throw Error('Jatkohetki on tallenteen ulkopuolella.')
   const record = {...source, inputs:source.inputs.slice(0,tick)}
   if(source.assisted) record.assisted=source.assisted.filter(([first])=>first<=tick)
     .map(([first,last])=>[first,Math.min(last,tick)])

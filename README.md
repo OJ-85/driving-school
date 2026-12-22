@@ -300,6 +300,10 @@ Palautteessa X käynnistää tai pysäyttää hidastuksen. LB näyttää hyväks
 
 Kun katsot riskiklippiä puhelimella, näet nopeuden ja merkkivalot ajokuvan alla. Voit selata vastauksia kuvan pysyessä näkyvissä. Jos käännät puhelimen vaaka-asentoon, kuva ja kysymys näkyvät rinnakkain, kun leveys riittää.
 
+Valitse riskiklipin palautteesta **Aja tilanne itse**. Tarkista aloituskuva ja nopeus ennen kuin valitset **Ota auto hallintaan**. Jos klippi alkaa kesken ajon, saat palautteen omasta osuudestasi. Voit myös valita **Aja koko harjoitus**. Molemmissa vaihtoehdoissa liikenne alkaa samasta tilanteesta kuin klipin alkuperäisessä ajossa. Ajamiseen tarvitset näppäimistön tai ohjaimen.
+
+Peliohjaimen Select avaa esikatselun. A jatkaa klipin alusta, X valitsee koko harjoituksen ja B peruu esikatselun. Ajopalautteessa **Palaa riskiklipin palautteeseen** avaa saman kuvan ja oman havaintosi. Jos tulit klippiin teoriakysymyksestä tai edistymisnäkymästä, voit palata sieltä lähtönäkymään.
+
 **Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin, ensimmäiseen jarrutukseen ja hetkeen, jolloin väli jalankulkijaan tai pyöräilijään oli pienimmillään. Yläkuva näyttää molempien kulkureitit ja lyhyen välin pisteviivalla. Vertaa nopeuksia pyöräilijän hidastaessa ja tarkista Kauppakujalla, oliko myös auton takaosa portin sisäpuolella pysähtyessäsi.
 
 **Kaksikaistaisen ympyrän sisäkaistalta Puistotielle** alkaa Asemanaukion sisäkaistalta. Seuraa oikeaa peiliä ja katvetta, anna takaviistosta lähestyvälle autolle tilaa ja vaihda ulkokaistalle. Kaistanvaihtomerkin palauduttua näytä poistumismerkki ennen Puistotietä. Tarvittaessa voit kiertää uuden kierroksen. Uusinnassa voit palata kaistanvaihdon kohdalle.

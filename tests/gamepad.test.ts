@@ -19,7 +19,7 @@ it('keeps hazard clip controls isolated from the chooser and only repeats timeli
     return read('en','clip',time)
   }
   sample(0)
-  for (const [i,clip] of [[0,'start'],[1,'leave'],[2,'review'],[3,'next'],[4,'cue'],[5,'deadline'],
+  for (const [i,clip] of [[0,'start'],[1,'leave'],[2,'review'],[3,'next'],[4,'cue'],[5,'deadline'],[8,'drive'],
     [9,'pause'],[12,'up'],[13,'down'],[14,'left'],[15,'right']] as const) {
     expect(sample(1,i)).toMatchObject({clip,actions:[],picker:undefined,replay:undefined,menu:undefined})
     expect(sample(500,i).clip).toBeUndefined()

@@ -781,6 +781,7 @@
         <button id="free-finish" type="button" class="secondary" hidden>Päätä ajo</button>
         <button id="primary" type="button">Aloita harjoitus</button>
         <button id="return-lesson" type="button" class="secondary" hidden></button>
+        <button id="return-clip" type="button" class="secondary" aria-controls="clip-panel" hidden></button>
         <button id="restart-drive" type="button" class="secondary" hidden>Aloita alusta</button>
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="rural-skip" type="button" class="secondary" aria-describedby="rural-skip-note" hidden>Nopeuta ja pysähdy tauolle</button>
@@ -963,6 +964,15 @@
     </aside>
     <aside id="clip-panel" aria-labelledby="clip-title" hidden>
       <h1 id="clip-title">Riskiklipit</h1>
+      <section id="clip-brief" aria-labelledby="clip-brief-title" hidden>
+        <h2 id="clip-brief-title"></h2>
+        <p id="clip-brief-note"></p>
+        <div class="clip-buttons">
+          <button type="button" id="clip-begin" aria-describedby="clip-brief-note" aria-controls="drive-panel"></button>
+          <button type="button" class="secondary" id="clip-full" aria-controls="drive-panel" hidden></button>
+          <button type="button" class="secondary" id="clip-cancel"></button>
+        </div>
+      </section>
       <label for="clip-select">Valitse liikennetilanne</label>
       <select id="clip-select"></select>
       <p class="lead" id="clip-instructions">Katso tilannetta kuljettajan paikalta. Ilmoita, kun näet vaaran kehittyvän. Ensimmäinen painallus tallentuu.</p>
@@ -995,6 +1005,8 @@
           <button type="button" id="clip-cue" class="secondary">Näytä vaaran alku</button>
           <button type="button" id="clip-deadline" class="secondary">Näytä viimeinen hyväksytty hetki</button>
           <button type="button" id="clip-response" class="secondary">Näytä oma havainto</button>
+          <button type="button" id="clip-drive" aria-controls="clip-brief" aria-describedby="clip-drive-help" hidden></button>
+          <p id="clip-drive-help" hidden></p>
           <button type="button" id="clip-issue" class="secondary" aria-haspopup="dialog">Ilmoita riskiklipin virheestä</button>
         </div>
       </section>

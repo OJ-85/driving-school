@@ -2,6 +2,7 @@ import { clipFrames, clipPassKey, clipReviewRange, clipTiming, hazardClips } fro
 import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import { clipPadText } from '../content/clip-pad-text'
+import { clipDriveText } from '../content/clip-drive-text'
 import type { ClipPress } from '../controls/gamepad'
 import { issueReportText } from '../content/issue-report-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -17,7 +18,8 @@ const el = (id: string) => document.getElementById(id)!
 
 export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage,
   reportClip: (clip: HazardClip, frame: number, citation: {title:string, url:string}) => void,
-  controller: () => {pad:boolean, mark?:string, pause?:string}) {
+  controller: () => {pad:boolean, mark?:string, pause?:string},
+  canDrive: () => boolean, practise: (clip:HazardClip,startTick:number,resume:()=>void)=>void) {
   const copy = () => hazardPlayerText[language()]
   const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:2,maximumFractionDigits:2}) + ' s'
   const translation = (id:string) => {
@@ -34,6 +36,9 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const seek = el('clip-seek') as HTMLInputElement
   const reviewButton = el('clip-review')
   const issue = el('clip-issue')
+  const drive = el('clip-drive'), driveHelp = el('clip-drive-help')
+  const brief = el('clip-brief'), begin = el('clip-begin'), full = el('clip-full'), cancel = el('clip-cancel')
+  let previewFrame:number|undefined
   const source = el('clip-source') as HTMLAnchorElement
   const start = el('clip-start') as HTMLButtonElement
   const shortcuts = el('clip-keys')
@@ -56,12 +61,20 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (panel.hidden) return
     const device = controller(), labels = clipPadText[language()]
     const result = phase === 'result'
+    drive.hidden = !result || !canDrive()
+    driveHelp.hidden = !result
+    const practice = clipDriveText[language()]
+    drive.textContent = practice.drive + (device.pad ? ' (Select)' : '')
+    driveHelp.textContent = drive.hidden ? practice.blocked : practice.help
+    begin.textContent = practice.start + (device.pad ? ' (A)' : '')
+    full.textContent = practice.full + (device.pad ? ' (X)' : '')
+    cancel.textContent = practice.back + (device.pad ? ' (B)' : '')
     const ready = phase === 'ready' || phase === 'unavailable'
     const help = el('clip-pad'), feedback = el('clip-pad-feedback')
     help.hidden = !device.pad || result
     feedback.hidden = !device.pad || !result
     if (device.pad) {
-      const actions = result ? [labels.review, response !== null && labels.response, labels.result]
+      const actions = result ? [labels.review, response !== null && labels.response, labels.result, !drive.hidden && 'Select ' + practice.drive]
         : [ready && labels.choose, labels.mark]
       const target = result ? feedback : help
       target.textContent = [...actions, !next.hidden && labels.next, (ready || result) && labels.scroll, labels.leave].filter(Boolean).join(' · ')
@@ -112,7 +125,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-instructions').hidden = phase === 'result'
     showNext()
   }
-  async function load() {
+  type ClipResult = {response:number|null, frame:number}
+  async function load(saved?:ClipResult) {
     stopReview()
     const request = ++generation
     selected = hazardClips[select.selectedIndex]
@@ -143,9 +157,12 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       phase = 'unavailable'
       status.textContent = copy().unavailable
     }
-    buttons()
+    if (phase === 'ready' && saved) {
+      response = saved.response
+      showResult(saved.frame)
+    } else buttons()
   }
-  select.addEventListener('change',load)
+  select.addEventListener('change',()=>void load())
   function focusClip(target:HTMLElement) {
     target.focus()
     if (controller().pad) {
@@ -160,7 +177,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     void load()
     focusClip(select)
   })
-  function open(clip?:HazardClip, onReturn?:typeof destination) {
+  function open(clip?:HazardClip, onReturn?:typeof destination, saved?:ClipResult) {
     if (clip) select.value = clip.id
     destination = onReturn
     el('clip-leave').textContent = leaveLabel()
@@ -169,20 +186,61 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     document.body.classList.add('clips-open')
     progress()
     void readProgress().then(acceptSyncedClips).catch(() => { el('clip-storage').hidden = false })
-    void load()
-    focusClip(select)
+    void load(saved)
+    if (phase !== 'result') focusClip(select)
   }
   el('open-clips').addEventListener('click',() => open())
-  el('clip-leave').addEventListener('click',() => {
+  function closePanel() {
+    previewFrame = undefined
+    brief.hidden = true
     stopReview()
     generation++
     audio.siren()
     panel.hidden = true
     frames = []
+    pitches = new Float32Array()
     el('drive-panel').hidden = false
     document.body.classList.remove('clips-open','clip-loading')
     const onReturn = destination
     destination = undefined
+    return onReturn
+  }
+  drive.addEventListener('click',()=>{
+    if (phase !== 'result' || panel.hidden || drive.hidden || !canDrive()) return
+    previewFrame = Math.floor(position)
+    move(0)
+    full.hidden = selected.start === 0
+    const text = clipDriveText[language()]
+    el('clip-brief-title').textContent = translation(selected.id)?.title ?? selected.title
+    el('clip-brief-note').textContent = text.speed(Math.round(Math.abs(frames[0].speed)*3.6))
+      + (selected.start ? ' ' + text.partial : '')
+    brief.hidden = false
+    begin.focus({preventScroll:true})
+    brief.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  cancel.addEventListener('click',()=>{
+    if (previewFrame === undefined) return
+    brief.hidden = true
+    move(previewFrame)
+    previewFrame = undefined
+    focusClip(drive)
+  })
+  panel.addEventListener('keydown',event=>{
+    if (event.key === 'Escape' && !brief.hidden) {
+      event.preventDefault()
+      cancel.click()
+    }
+  })
+  function startDrive(startTick:number) {
+    if (previewFrame === undefined || panel.hidden || !canDrive()) return
+    const saved = {response,frame:previewFrame}
+    const clip = selected, origin = closePanel()
+    practise(clip,startTick,()=>open(clip,origin,saved))
+  }
+  begin.addEventListener('click',()=>startDrive(selected.start))
+  full.addEventListener('click',()=>startDrive(0))
+  el('clip-leave').addEventListener('click',() => {
+    const onReturn = closePanel()
     if (onReturn?.from !== 'theory') restore()
     if (onReturn) onReturn.resume()
     else el('open-clips').focus()
@@ -233,7 +291,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (panel.hidden || !matchMedia('(max-width:760px) and (min-height:480px)').matches) return
     const active = document.activeElement
     let first: HTMLElement, last: HTMLElement
-    if (active === select || active === el('clip-result') || active === seek || active === issue) {
+    if (active === begin || active === full || active === cancel) {
+      first = el('clip-brief-note')
+      last = cancel
+    } else if (active === select || active === el('clip-result') || active === seek || active === issue || active === drive) {
       first = last = active as HTMLElement
     } else if (review) {
       first = el('clip-track')
@@ -250,7 +311,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     let {top} = first.getBoundingClientRect()
     let {bottom} = last.getBoundingClientRect()
     if (bottom - top > max - min) {
-      if (active !== first && active !== last) return
+      if (active !== first && active !== last && active !== begin && active !== full) return
       const box = active.getBoundingClientRect()
       top = box.top
       bottom = box.bottom
@@ -258,13 +319,13 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (top < min) window.scrollBy({top:top - min,behavior:'instant'})
     else if (bottom > max) window.scrollBy({top:bottom - max,behavior:'instant'})
   }
-  for (const button of [start,react,pause,issue]) {
+  for (const button of [start,react,pause,issue,drive,begin,full,cancel]) {
     button.addEventListener('focus', () => requestAnimationFrame(keepControlsVisible))
   }
-  function finish() {
+  function showResult(frame:number) {
     phase = 'result'
     audio.siren()
-    move(frames.length-1)
+    move(frame)
     const {onset,deadline,result,offset} = clipTiming(selected,response)
     el('clip-result').textContent = selected.cue && result === 'early' ? copy().earlyCue : copy()[result]
     const translated = translation(selected.id)
@@ -292,14 +353,17 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-cue').onclick = () => move(onset)
     el('clip-deadline').onclick = () => move(deadline)
     el('clip-response').hidden = response === null
-    if (result === 'timely') {
+    buttons()
+    focusClip(el('clip-result'))
+    return result
+  }
+  function finish() {
+    if (showResult(frames.length-1) === 'timely') {
       const key = clipPassKey(selected)
       passed.add(key)
       progress()
       void savePassedTask(key).catch(() => { el('clip-storage').hidden = false })
     }
-    buttons()
-    focusClip(el('clip-result'))
   }
   start.addEventListener('click',() => {
     if (phase === 'unavailable') { void load(); return }
@@ -343,6 +407,12 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   pause.addEventListener('click',toggle)
   function press(command:ClipPress) {
     if (panel.hidden) return
+    if (!brief.hidden) {
+      if (command === 'start') begin.click()
+      if (command === 'review' && !full.hidden) full.click()
+      if (command === 'leave') cancel.click()
+      return
+    }
     if (command === 'leave') return el('clip-leave').click()
     if (phase === 'playing' || phase === 'paused') {
       if (command === 'pause') toggle()
@@ -360,6 +430,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       }
       return
     }
+    if (command === 'drive' && !drive.hidden) return drive.click()
     if (command === 'review' || (command === 'pause' && review)) {
       reviewButton.focus()
       return reviewButton.click()
@@ -399,7 +470,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   setLanguage()
   return {
     setLanguage, acceptSyncedClips, open, keepControlsVisible, press, controllerHelp, pausePlayback,
-    get reviewing() { return phase === 'result' },
+    get reviewing() { return phase === 'result' && brief.hidden },
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get playing() { return phase === 'playing' || review?.paused === false },

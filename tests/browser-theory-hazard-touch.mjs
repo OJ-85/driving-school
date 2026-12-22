@@ -86,6 +86,8 @@ export default async function theoryHazardTouch(root,base) {
       await field('clip-react').tap()
       await step(200)
       assert.match(await field('clip-progress').innerText(),/1\/50/)
+      assert.ok(await field('clip-drive').isHidden())
+      assert.ok(await field('clip-drive-help').isVisible())
       await field('clip-response').tap()
       const frame=await field('clip-seek').inputValue()
       await field('clip-issue').tap()
