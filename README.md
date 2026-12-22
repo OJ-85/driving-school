@@ -330,7 +330,11 @@ Tarkistusnäkymän **Tarkistettavaksi merkityt kysymykset** näyttää merkinnä
 
 Kun aikaa on jäljellä enintään viisi minuuttia, kello ja **Lisää 5 minuuttia** pysyvät näkyvissä myös sivua vierittäessä. Näppäimistöllä pääset kysymyksen otsikosta lisäaikaan painamalla vaihtonäppäintä ja sarkainta yhtä aikaa. Paina Enter. Vastauksesi säilyvät ja kohdistus palaa otsikkoon. Voit ottaa lisäaikaa myös palautuksen vahvistusnäkymässä ennen kokeen palauttamista.
 
-Avaa tuloksesta **Tarkastele virheitä ja vastaamatta jääneitä**. Valitse tehtävän kohdalta **Tarkastele kysymystä**. Näet vastausvaihtoehdot samassa järjestyksessä kuin kokeessa sekä oman vastauksesi, oikean vastauksen, perustelun ja lähteen. Kuvatehtävässä voit verrata kuvia uudelleen. Riskitehtävässä voit toistaa liikennetilanteen ja pysäyttää sen. Edellinen ja seuraava kysymys selaavat vain väärin vastattuja ja ohitettuja tehtäviä. **Palaa tulokseen** vie takaisin saman kysymyksen kohdalle. Tarkastelu ei muuta pisteitä tai välikertausta.
+Avaa harjoituskokeen tuloksesta **Tarkastele kaikkia kysymyksiä**, kun haluat tarkistaa myös oikein vastatun tehtävän perustelun. Valitse kysymyksen numero. Merkki ✓ tarkoittaa oikeaa vastausta, × väärää ja – vastaamatta jäänyttä kysymystä. Näppäimistöllä voit vaihtaa osiota sarkaimella, siirtyä numerosta toiseen nuolinäppäimillä ja avata kysymyksen Enterillä. Home ja End siirtävät osion ensimmäiseen ja viimeiseen kysymykseen. Jos sait kaikki vastaukset oikein, numerot näkyvät heti.
+
+Jos haluat keskittyä virheisiin, avaa **Tarkastele virheitä ja vastaamatta jääneitä** ja valitse tehtävän kohdalta **Tarkastele kysymystä**. Näet vastausvaihtoehdot samassa järjestyksessä kuin kokeessa sekä oman vastauksesi, oikean vastauksen, perustelun ja lähteen. Kuvatehtävässä voit verrata kuvia uudelleen. Riskitehtävässä voit toistaa liikennetilanteen ja pysäyttää sen.
+
+Edellinen ja seuraava kysymys selaavat valitsemaasi luetteloa. Numeronäkymästä aloitettu selaus kattaa koko kokeen, virheluettelosta aloitettu selaus vain väärin vastatut ja ohitetut tehtävät. **Palaa tulokseen** vie takaisin viimeksi tarkastelemasi kysymyksen kohdalle. Tarkastelu ei muuta pisteitä tai välikertausta.
 
 Jos 3D-ajo on käytettävissä, valitse kysymyksen tarkastelussa **Avaa ajoharjoitus**. Kun palaat harjoitusvalintaan, avaa **Teorian harjoituskokeen tulos** jatkaaksesi saman tehtävän tarkastelua. Riskikysymyksessä voit myös valita **Harjoittele havaintohetkeä tässä klipissä** ja palata suoraan tehtävään painikkeella **Palaa teoriakysymykseen**.
 

@@ -948,6 +948,12 @@
       </div>
       <div id="te-result" hidden>
         <p id="te-end-reason"></p><ul id="te-scores"></ul>
+        <details id="te-overview">
+          <summary data-te-copy="allQuestions">Tarkastele kaikkia kysymyksiä</summary>
+          <ul id="te-key"></ul>
+          <p id="te-overview-help" data-te-copy="overviewHelp"></p>
+          <div id="te-overview-sections"></div>
+        </details>
         <details id="te-mistakes"><summary data-te-copy="mistakes">Tarkastele virheitä ja vastaamatta jääneitä</summary><ol></ol></details>
         <button id="te-again" data-te-copy="again" type="button">Uusi harjoituskoe</button>
       </div>
@@ -963,6 +969,7 @@
           <p id="te-review-drive-goal"></p>
           <button type="button" class="secondary" id="te-review-drive" aria-describedby="te-review-drive-goal"></button>
         </div>
+        <p id="te-review-scope"></p>
         <div class="sign-actions">
           <button type="button" class="secondary" id="te-review-prev" data-te-copy="previous">Edellinen kysymys</button>
           <button type="button" id="te-review-next" data-te-copy="next">Seuraava kysymys</button>

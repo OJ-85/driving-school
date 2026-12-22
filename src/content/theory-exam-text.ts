@@ -3,6 +3,9 @@ import { kindNames } from './theory'
 
 export const theoryExamText = {
   fi:{
+    allQuestions:'Tarkastele kaikkia kysymyksiä', all:'Kaikki kysymykset', missed:'Virheet ja vastaamatta jääneet',
+    overviewHelp:'Valitse kysymyksen numero. Näppäimistöllä voit vaihtaa osiota sarkaimella, liikkua nuolinäppäimillä ja avata kysymyksen Enterillä.',
+    outcomes:{right:'Oikein',wrong:'Väärin',skipped:'Vastaamatta'},
     fullSize:'Näytä täysikokoisena', fit:'Sovita kuva', pan:'Selaa kuvaa pyyhkäisemällä tai nuolinäppäimillä.',
     nextOpen:'Seuraava avoin kysymys', openFirst:'Avaa kysymys', remaining:'Vastaamatta',
     mark:'Merkitse tarkistettavaksi',marked:'merkitty',nextMarked:'Seuraava merkitty kysymys',markedList:'Tarkistettavaksi merkityt kysymykset',
@@ -21,6 +24,9 @@ export const theoryExamText = {
     fallback:'Voit vastata sanallisen kuvauksen avulla.', play:'Toista tilanne', replay:'Toista uudelleen', continueClip:'Jatka toistoa', pause:'Tauko',
   },
   sv:{
+    allQuestions:'Granska alla frågor', all:'Alla frågor', missed:'Felaktiga och obesvarade frågor',
+    overviewHelp:'Välj frågans nummer. På tangentbordet kan du byta del med Tab, flytta med piltangenterna och öppna frågan med Enter.',
+    outcomes:{right:'Rätt',wrong:'Fel',skipped:'Obesvarad'},
     fullSize:'Visa i full storlek', fit:'Anpassa bilden', pan:'Svep eller använd piltangenterna för att flytta bilden.',
     nextOpen:'Nästa obesvarade fråga', openFirst:'Öppna fråga', remaining:'Obesvarade',
     mark:'Markera för granskning',marked:'markerad',nextMarked:'Nästa markerade fråga',markedList:'Frågor markerade för granskning',
@@ -39,6 +45,9 @@ export const theoryExamText = {
     fallback:'Du kan svara med hjälp av beskrivningen.', play:'Spela upp situationen', replay:'Spela upp igen', continueClip:'Fortsätt uppspelningen', pause:'Pausa',
   },
   en:{
+    allQuestions:'Review all questions', all:'All questions', missed:'Incorrect and unanswered questions',
+    overviewHelp:'Select a question number. On a keyboard, use Tab to switch sections, the arrow keys to move and Enter to open a question.',
+    outcomes:{right:'Correct',wrong:'Incorrect',skipped:'Unanswered'},
     fullSize:'View full size', fit:'Fit image', pan:'Swipe or use the arrow keys to explore the image.',
     nextOpen:'Next unanswered question', openFirst:'Open question', remaining:'Unanswered',
     mark:'Mark for review',marked:'marked',nextMarked:'Next marked question',markedList:'Questions marked for review',
