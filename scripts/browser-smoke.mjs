@@ -232,6 +232,7 @@ const smoke = [
   'tests/browser-replay-time.mjs',
   'tests/browser-gamepad-replay.mjs',
   'tests/browser-gamepad-checklists.mjs',
+  'tests/browser-gamepad-exam.mjs',
   'tests/browser-horn.js',
   'tests/browser-mirrors.js',
   'tests/browser-mouse-look.js',

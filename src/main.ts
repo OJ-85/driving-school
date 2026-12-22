@@ -110,6 +110,7 @@ import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
 import { gamepadReviewHelp, pressReplayButton } from './view/replay-gamepad'
+import { examPadHelp, pressExamReport, pressRating } from './view/exam-gamepad'
 import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
@@ -657,7 +658,9 @@ function show(next: Mode, preloadPhysics = true) {
     else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
       el('title').focus({ preventScroll: true })
     // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
-    if (next === 'result') {
+    if (next === 'result' && el('exam-report').contains(document.activeElement)) {
+      document.activeElement?.scrollIntoView({block:'center'})
+    } else if (next === 'result' || (next==='self-assessment' && live.standardPad)) {
       const panel = el('drive-panel'), label = el('title').previousElementSibling ?? el('title')
       if (getComputedStyle(panel).overflowY === 'auto') panel.scrollTop += label.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16
       else label.scrollIntoView({ block: 'start' })
@@ -996,6 +999,7 @@ function show(next: Mode, preloadPhysics = true) {
       : copy.retryTurnCue(seconds(state.tick),titles[language],seconds(turnStart-state.tick),seconds(tick))
   }
   gamepadReviewHelp(next,live.standardPad,instrumentLanguage())
+  examPadHelp(live.standardPad,path.preferredLanguage())
   if (preloadPhysics) void preparePhysics()
 }
 
@@ -1869,21 +1873,27 @@ function pressMenuButton(press: 'primary' | 'leave') {
 function drawFrame(time: number) {
   const checklist=mode!=='drive' ? undefined : state.world==='course' && state.drill==='inspection' ? 'inspection'
     : exitFrame(state) ? 'exit' : undefined
-  const pad = pollGamepad(path.preferredLanguage(),checklist)
+  const examMenu=mode==='self-assessment' || (mode==='result' && !!exam)
+  const pad = pollGamepad(path.preferredLanguage(),examMenu ? 'exam-menu' : checklist)
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
   const standardPad = pad.connected && !pad.wheel
   if(live.standardPad!==standardPad) {
     live.standardPad=standardPad
     gamepadReviewHelp(mode,standardPad,instrumentLanguage())
+    examPadHelp(standardPad,path.preferredLanguage())
   }
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.disconnected && mode === 'replay') review.pause()
-  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin) && !document.hidden && !document.querySelector('dialog[open]')) {
+  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam) && !document.hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') {
       if(pad.cabin) cabinCheck.press(pad.cabin)
       pad.actions.forEach(pressDriveAction)
+    }
+    else if (pad.exam) {
+      if(mode==='self-assessment') pressRating(pad.exam)
+      else pressExamReport(pad.exam)
     }
     else if (pad.menu) pressMenuButton(mode==='replay' ? 'primary' : pad.menu)
     else if (pad.replay) pressReplayButton(mode,pad.replay)
