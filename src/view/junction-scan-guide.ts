@@ -1,5 +1,6 @@
 import {emptyScanSummary,junctionReplayText} from '../content/junction-replay-text'
-import {visibilityText} from '../content/cockpit-language'
+import {cockpitGaze,visibilityText} from '../content/cockpit-language'
+import {junctionFeedback} from '../content/junction-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialCueText} from '../content/residential-cue-text'
 import {junctionWinter,leftViewBlocked} from '../content/winter-junction'
@@ -9,6 +10,7 @@ import type {State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import {HZ} from '../sim/vehicle'
 import type {JunctionReplay} from './junction-replay'
+import {rightCarNumber} from './junction-measurements'
 import {replayUnits} from './replay-units'
 
 const winterStops={
@@ -32,11 +34,14 @@ const winterStops={
 const sides=['left','right'] as const
 type Side=typeof sides[number]
 
-export function junctionScanGuide(frames:readonly Session[],{moments,junction}:JunctionReplay,language:LessonLanguage) {
+export function junctionScanGuide(frames:readonly Session[],{moments,junction,stream}:JunctionReplay,language:LessonLanguage) {
   const {entry}=moments
   const copy=junctionReplayText[language]
   const {scan}=copy
   const late:Partial<Record<Side,number>>={}
+  const repeated:Partial<Record<Side,{tick:number,car:string}>>={}
+  const cars=new Map<number,number>()
+  const suffix=(n?:number)=>n ? ' · '+junctionFeedback[language].vehicle+' '+n : ''
   const wipers:Partial<Record<Side,string>>={}
   const timeline:{tick:number,key:string,label:string}[]=[]
   const winter=junctionWinter(junction)
@@ -66,6 +71,13 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction}:J
     const newLook=gaze!==previous
     previous=gaze
     if(gaze!=='left' && gaze!=='right') continue
+    // A held gaze can span two cars. Only a fresh input starts another look.
+    if(junction==='right' && (entry===undefined || tick<entry)) {
+      const number=stream && gaze==='right' ? rightCarNumber(frame) : undefined
+      if(number && !cars.has(number)) cars.set(number,tick)
+      const first=moments[gaze]
+      if(newLook && first!==undefined && tick>first) repeated[gaze]={tick,car:suffix(number)}
+    }
     // At the entry tick use the simulator's verdict. Holding a blocked
     // glance past the edge does not constitute a second look.
     if(moments[gaze]===undefined && late[gaze]===undefined && newLook && entry!==undefined && tick>=entry) {
@@ -84,16 +96,32 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction}:J
     return seconds+' s '+(tick<edge ? scan.before : scan.after)
   }
 
+  let firstCar=''
+  for(const [number,tick] of cars) {
+    if(tick===moments.right) firstCar=suffix(number)
+    else if(tick!==repeated.right?.tick) {
+      timeline.push({tick,key:'right-car-'+number,label:cockpitGaze[language].right+suffix(number)})
+    }
+  }
+  const buttons=sides.map(side=>{
+    const last=repeated[side]
+    if(last) timeline.push({tick:last.tick,key:'last-'+side,label:scan.last+' · '+copy[side]+last.car})
+    const label=(last ? scan.first+' · ' : '')+copy[side]+(side==='right' ? firstCar : '')
+    const missing=side==='left' && moments.blocked!==undefined ? copy.obscured : copy.missing
+    return {key:side,label,tick:moments[side],missing}
+  })
+
   // Format the two readings once. While scrubbing, only reveal a look
   // after its recorded tick and only compare times once the car enters.
   const checks=sides.map(side=>{
-    const look=moments[side] ?? late[side]
+    const last=repeated[side]
+    const look=last?.tick ?? moments[side] ?? late[side]
     const blocked=side==='left' && moments.blocked!==undefined
     const missing=copy[side]+' · '+(blocked ? copy.obscured : copy.missing)
     const approach=wipers[side] ? copy[side]+' · '+wipers[side] : undefined
     const atEdge=look===entry && late[side]===look
     const result=look===undefined || entry===undefined ? missing :
-      [copy[side],atEdge && scan.late,timing(look,entry),wipers[side]].filter(Boolean).join(' · ')
+      [copy[side],last && scan.last,atEdge && scan.late,timing(look,entry),wipers[side]].filter(Boolean).join(' · ')
     return {look,missing,approach,result}
   })
 
@@ -115,5 +143,5 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction}:J
     if(marker) message+=' '+marker.label
     return {message,reading:[reading,...lines].join('\n')}
   }
-  return {timeline,describe}
+  return {timeline,buttons,describe}
 }

@@ -656,6 +656,8 @@ Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kul
 
 Kun valitset liikennetiheydeksi **Rauhallinen** tai **Vilkas**, risteyksen uusinta näyttää seurattavien autojen numerot. Vertaa palautteen numeroa yläkuvaan, aikajanaan ja etäisyyslukemaan. Keltainen kehys osoittaa tapahtumaan osallistuneen auton. Kärkikolmioharjoituksessa **Näytä virhehetki** vie ensimmäiseen pakotettuun jarrutukseen, läheltä piti -tilanteeseen tai törmäykseen. Puuttuvan katseen voit tarkistaa erikseen risteykseen ajon kohdalta.
 
+Koivukadun tasa-arvoisessa risteyksessä voit siirtyä hetkeen, jolloin kukin oikealta tullut auto ohitti ajolinjasi ennen risteykseen ajoa. Kun katse pysyy oikealla, seuraavan auton numero voi vaihtua ilman uutta katsetta. Jos katsot samaan suuntaan uudelleen, voit verrata ensimmäistä ja viimeistä katsetta. Risteykseen ajon kohdalla näet, kuinka kauan ennen risteystä viimeinen katse alkoi. Katseen suunta kertoo ohjaimen käytöstä. Se ei kerro, huomasiko kuljettaja auton.
+
 Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
 
 Valitse Koivukadun suojatien uusinnassa jarrutuksen alku. Vertaa sitä hetkeen, jolloin jalankulkija astui ajoradalle, tuli näkyviin pakettiauton takaa tai lapsi lähti juoksemaan. Katkoviiva näyttää reitin seuraavat tallennetut sekunnit. Näet molempien nopeudet ja jalankulkijan etäisyyden autoon. Pakettiauton kohdalla näet myös oman auton etupuskurin sijainnin suhteessa pakettiauton keulaan.

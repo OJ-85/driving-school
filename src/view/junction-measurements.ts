@@ -49,10 +49,17 @@ export function junctionGap(frame:State,car:CrossCar|NonNullable<State['tram']>)
 
 type Side='left'|'right'
 type MapBounds={left:number,width:number}
+const readingRange=45
+
+// Use the same distance cutoff for numbered observation cues, readings and badges.
+export function rightCarNumber(frame:State) {
+  const car=approachingCar(frame)
+  if(car?.id!==undefined && junctionGap(frame,car).distance<=readingRange) return car.id+1
+}
 
 // Keep the number next to the correct lane, even when both cars are passing
 // the same point. The outline uses metres and the badge uses screen pixels.
-function markCar(side:Side,car:CrossCar|undefined,incident:boolean,bounds:MapBounds,scale:number) {
+function markCar(side:Side|'cleared',car:CrossCar|undefined,incident:boolean,bounds:MapBounds,scale:number) {
   const marker=document.getElementById('junction-'+side+'-car')!
   if(car?.id===undefined || car.x<bounds.left || car.x>bounds.left+bounds.width) {
     marker.setAttribute('display','none')
@@ -68,7 +75,7 @@ function markCar(side:Side,car:CrossCar|undefined,incident:boolean,bounds:MapBou
   body.setAttribute('width',String(2*halfLength))
   body.setAttribute('height',String(2*halfWidth))
   const left=(bounds.left-car.x)/scale,right=left+bounds.width/scale
-  const dx=Math.max(left+19,Math.min(right-19,-car.direction*22))
+  const dx=Math.max(left+19,Math.min(right-19,side==='cleared' ? -22 : -car.direction*22))
   const dz=car.direction*25
   badge.setAttribute('transform',`translate(${scale*dx} ${car.direction*halfWidth+scale*dz}) scale(${scale})`)
   badge.querySelector('path')!.setAttribute('d',`M0 0 L${-dx} ${-dz}`)
@@ -172,7 +179,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const others:string[]=[]
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
-      if(!current || current.gap.distance>45) continue
+      if(!current || current.gap.distance>readingRange) continue
       const car=current.car.id===undefined ? text.car : text.car+' '+(current.car.id+1)
       const gap=copy.gap+' '+distance(current.gap.distance)
       const name=car+' '+feedback[side]
@@ -187,7 +194,13 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const gaps:string[]=[]
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
-      markCar(side,current && current.gap.distance<=45 ? current.car : undefined,!!current?.incident,bounds,metresPerPixel)
+      markCar(side,current && current.gap.distance<=readingRange ? current.car : undefined,!!current?.incident,bounds,metresPerPixel)
+      if(side==='right') {
+        // Keep the departing car numbered when the path switches to its follower.
+        const cleared=frame.flow && frame.junction==='right' ? frame.traffic.find(car=>
+          car!==current?.car && passedPlayerLane(car,frame.x) && Math.abs(car.x-frame.x)<=12) : undefined
+        markCar('cleared',cleared,false,bounds,metresPerPixel)
+      }
       const trace=current?recordedTrace(current.track.points,frame.tick-current.track.start):{past:[],future:[]}
       drawTrace('junction-'+side,trace,side==='left'?'left-path':'other-path')
       if(current && current.gap.distance<=12) gaps.push(current.gap.path)
