@@ -19,6 +19,14 @@ it('offers no skip on the short rural lessons', () => {
   expect(ruralSkipTarget(startRuralTour(1))).toBeUndefined()
 })
 
+it('requires drive gear and a released parking brake before taking control',()=>{
+  const s=startRuralTour(0,ruralTour.scenarios.generated.id)
+  expect(ruralSkipTarget({...s,parkingBrake:true})).toBeUndefined()
+  for(const gear of ['P','R','N'] as const) expect(ruralSkipTarget({...s,gear})).toBeUndefined()
+  expect(ruralSkipTarget(s)).toBe(5100)
+  expect(ruralSkipTarget({...s,distance:4950})).toBeUndefined()
+})
+
 it('keeps to the rules through limit changes all the way to the finish', () => {
   for (let seed = 0; seed < generatedRoads.length; seed++) {
     let s = startRuralTour(seed, ruralTour.scenarios.generated.id)
