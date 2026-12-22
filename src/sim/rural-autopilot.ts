@@ -8,7 +8,7 @@ const leadIn = 250
  * next speed-limit change, or before the finish. Undefined when the next one is already near.
  */
 export function ruralSkipTarget(s: RuralTourState) {
-  if (s.economy || s.thaw || s.routeIndex === undefined) return
+  if (s.economy || s.thaw || s.routeIndex === undefined || s.gear !== 'D' || s.parkingBrake) return
   const { sections, sectionAt, finishDistance } = ruralRoad(s)
   const here = sectionAt(s.distance)
   const next = sections.slice(here + 1).find((section, i) => section.limit !== sections[here + i].limit)

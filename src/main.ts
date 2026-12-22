@@ -126,6 +126,7 @@ import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
 import { createRoadCaptions } from './view/road-captions'
 import { ruralAutopilot, ruralSkipTarget } from './sim/rural-autopilot'
+import { createRuralSkip, ruralSkipText } from './view/rural-skip'
 import { kallioDrivingHint, navigationSpeech, type DrivingSpeech } from './view/driving-speech'
 import { comfort } from './controls/comfort'
 import { createOfflineSettings } from './view/offline-settings'
@@ -185,14 +186,13 @@ const roadCaptions = createRoadCaptions(() => comfort.captions)
 // The full exam's rural leg can fast-forward to the next situation. An autopilot keeps lane and
 // speed while the sim runs eight times faster; its inputs are recorded, so replays stay exact.
 let skipTarget: number | undefined
-const ruralSkip = el('rural-skip') as HTMLButtonElement
-const skipText = {
-  fi: { skip: 'Siirry seuraavaan tilanteeseen', take: 'Ota ohjaus', note: 'Ajetaan tyhjä tieosuus nopeutettuna. Ota ohjaus koska tahansa kaasulla, jarrulla tai ohjauksella.' },
-  sv: { skip: 'Hoppa till nästa situation', take: 'Ta över styrningen', note: 'Den tomma vägsträckan körs snabbare. Ta över när som helst med gas, broms eller styrning.' },
-  en: { skip: 'Skip to the next situation', take: 'Take control', note: 'Driving the empty stretch at speed. Take over any time with gas, brake or steering.' },
-}
-ruralSkip.addEventListener('click', () => {
-  skipTarget = skipTarget === undefined && state.world === 'rural-tour' ? ruralSkipTarget(state) : undefined
+let skipPaused = false
+const renderRuralSkip = createRuralSkip(() => {
+  if (!exam || (mode !== 'drive' && mode !== 'paused') || state.world !== 'rural-tour') return
+  const target = skipTarget === undefined ? ruralSkipTarget(state) : undefined
+  if (mode === 'paused' && target !== undefined) show('drive')
+  skipTarget = target
+  live.dirty = true
   el('viewport').focus()
 })
 // Tyres at the grip limit shake a gamepad that supports it, at most ten times a second.
@@ -631,6 +631,7 @@ function show(next: Mode, preloadPhysics = true) {
     el('sign-preparation').hidden=true
   }
   skipTarget = undefined
+  if (next !== 'paused') skipPaused = false
   const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
@@ -650,7 +651,10 @@ function show(next: Mode, preloadPhysics = true) {
     else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
       el('title').focus({ preventScroll: true })
     // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
-    if(next==='paused' && previous==='drive' && live.standardPad && !document.querySelector('dialog[open]')) {
+    if (next==='paused' && previous==='drive' && skipPaused) {
+      el('title').focus({preventScroll:true})
+      el('title').scrollIntoView({block:'start',behavior:'instant'})
+    } else if(next==='paused' && previous==='drive' && live.standardPad && !document.querySelector('dialog[open]')) {
       el('gamepad-pause').scrollIntoView({block:'start'})
     } else if (next === 'result' && document.activeElement?.closest('#exam-report, #rule-events')) {
       document.activeElement?.scrollIntoView({block:'center'})
@@ -1026,8 +1030,8 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   }
   el('stage').textContent = copy[examKind]+' · '+actions.task+' '+Math.min(stages.length+1,examStages.length)+'/'+examStages.length
   if(next==='paused'){
-    el('title').textContent = askingExaminer ? briefing.answer : briefing.pause
-    primary.textContent = actions.resume
+    el('title').textContent = skipPaused ? ruralSkipText[language].paused : askingExaminer ? briefing.answer : briefing.pause
+    primary.textContent = skipPaused ? ruralSkipText[language].resume : actions.resume
     const onRoute=state.world==='exam-road' || state.world==='rural-tour' || state.world==='signposted'
     const pending=state.world==='course' ? state.cabin.technical?.find(c=>!c.answer) : undefined
     el('description').textContent=onRoute ? drivingCue(state) : pending
@@ -1725,14 +1729,8 @@ function instruments(frame: Session) {
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
   roadCaptions.render(mode === 'drive' ? frame : undefined, cockpitLanguage())
-  const canSkip = mode === 'drive' && !!exam && frame.world === 'rural-tour' && (skipTarget !== undefined || ruralSkipTarget(frame) !== undefined)
-  ruralSkip.hidden = !canSkip
-  if (canSkip) {
-    const copy = skipText[cockpitLanguage()]
-    ruralSkip.textContent = skipTarget === undefined ? copy.skip : copy.take
-    ruralSkip.title = copy.note
-    ruralSkip.lang = cockpitLanguage()
-  }
+  const ruralExam = (mode==='drive' || mode==='paused') && exam && frame.world==='rural-tour' ? frame : undefined
+  renderRuralSkip(ruralExam,language,skipTarget,skipPaused)
   const slip = mode === 'drive' || mode === 'replay' ? measureSlip(frame) : 0
   live.gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? live.gripHeld : -1
   el('grip-warning').hidden = frame.tick > live.gripHeld
@@ -1915,15 +1913,17 @@ function drawFrame(time: number) {
   const elapsed = live.last ? Math.min((time - live.last) / 1000, 0.15) : 0
   if (mode === 'drive') {
     media.sample(live.last ? (time - live.last) / 1000 : 0)
-    // A slower game speed stretches real time only; the recorded ticks stay the same.
-    live.accumulator += elapsed * comfort.gameSpeed
-    if (skipTarget !== undefined) live.accumulator += elapsed * 7
     const input: Input = {
       gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
       look: pad.look, check: pad.check,
     }
     const steerKey = (Number(keys.has('steerRight')) - Number(keys.has('steerLeft'))) as -1 | 0 | 1
     const keyboardSteering = keys.has('steerRight') || keys.has('steerLeft') || live.keySteer !== 0
+    // Check takeover before adding time so the first manual input cannot
+    // use an accelerated frame's entire time budget.
+    if (skipTarget !== undefined && (input.gas || input.brake || keyboardSteering || pad.steer ||
+        live.pending.gear || live.pending.parkingBrake)) skipTarget = undefined
+    live.accumulator += elapsed * comfort.gameSpeed * (skipTarget === undefined ? 1 : 8)
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (isCheck(key) || key === 'lookLeft' || key === 'lookRight') {
@@ -1965,12 +1965,8 @@ function drawFrame(time: number) {
       }
       sampledHorn = !!consumed.horn || !!sampledHorn
       if (skipTarget !== undefined && state.world === 'rural-tour') {
-        // Any driving input from the learner ends the skip and hands control back.
-        if (input.gas || input.brake || steerKey || Math.abs(pad.steer) > 0.25) skipTarget = undefined
-        else {
-          const { analog: _analog, ...manual } = consumed
-          consumed = { ...manual, ...ruralAutopilot(state) }
-        }
+        const { analog: _analog, ...manual } = consumed
+        consumed = { ...manual, ...ruralAutopilot(state) }
       }
       if(freePreview) {
         consumed={...consumed,navigate:freeDestinations[freePreview.destination]}
@@ -1983,7 +1979,11 @@ function drawFrame(time: number) {
       state = advanceSession(state, consumed, recording.version)
       live.pitch = nextPitch(live.pitch, previousSpeed, state.speed)
       developerView?.capture(state)
-      if (skipTarget !== undefined && (state.world !== 'rural-tour' || state.distance >= skipTarget || state.outcome !== 'driving')) skipTarget = undefined
+      // Stop exactly at the handoff. The pause clears unspent fast-forward time.
+      if (skipTarget !== undefined && state.world==='rural-tour' && state.distance >= skipTarget && state.outcome==='driving') {
+        skipPaused = true
+        break
+      }
       if (!wasManual && 'gear' in state) {
         show('drive')
         break
@@ -2028,7 +2028,8 @@ function drawFrame(time: number) {
     if (state.tick !== previousFrame.tick || state.outcome !== 'driving') live.dirty = true
     // Include the final simulation step before the result screen stops the driving loops.
     if (state.tick !== previousFrame.tick) sound.events(previousFrame,state)
-    if (state.outcome === 'driving') {
+    if (skipPaused) show('paused')
+    else if (state.outcome === 'driving') {
       const language = cockpitLanguage()
       const instructor = exam || freeDriving ? undefined : practiceInstructor.render(state, path.lessonNumber ?? planPractice?.lesson, language, practiceCheckpoint)
       const remark: DrivingSpeech | undefined = instructor && {

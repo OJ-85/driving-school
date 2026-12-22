@@ -445,7 +445,7 @@
         <div class="mirror right" id="mirror-right"><span>Oikea sivupeili</span></div>
       </div>
       <span id="gaze" hidden></span>
-      <div class="location"><span class="pin" aria-hidden="true"></span> <span id="district-city">Koivula</span> <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip-label" class="sr-only" hidden>Etäisyys lähtöpaikasta</span><span id="trip" hidden></span></div>
+      <div class="location"><span class="pin" aria-hidden="true"></span> <span id="district-city">Koivula</span> <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip-label" class="sr-only" hidden>Etäisyys lähtöpaikasta</span><span id="trip" hidden></span><span id="rural-countdown" hidden></span></div>
       <a id="kallio-drive-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
       <form id="disc-panel" hidden aria-label="Pysäköintikiekko">
         <p id="disc-arrival"></p>
@@ -575,6 +575,7 @@
       <p id="lesson-goal" hidden></p>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
       <p id="sign-preparation" role="status" hidden></p>
+      <p id="rural-skip-note" role="status" hidden></p>
       <button id="lesson-exam" class="secondary" type="button" hidden>Lyhyen koeajon ohjeet · 15 min</button>
       <section id="daily-brief" aria-labelledby="daily-title" hidden>
         <h2 id="daily-title"></h2>
@@ -780,7 +781,7 @@
         <button id="return-lesson" type="button" class="secondary" hidden></button>
         <button id="restart-drive" type="button" class="secondary" hidden>Aloita alusta</button>
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
-        <button id="rural-skip" type="button" class="secondary" hidden>Siirry seuraavaan tilanteeseen</button>
+        <button id="rural-skip" type="button" class="secondary" aria-describedby="rural-skip-note" hidden>Nopeuta ja pysähdy tauolle</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
         <button id="edit-preview" type="button" class="secondary" hidden>Muokkaa skenaariota</button>
       </div>
