@@ -89,6 +89,7 @@ import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
 import { crossingExample } from '../sim/crossing-example'
 import { cycleTurnExample } from '../sim/cycle-turn-example'
+import { leftTurnExample } from '../sim/left-turn-example'
 import { nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
@@ -743,6 +744,11 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
 }
 
 function comparisonDrive(source:Recording,end:Session,language:LessonLanguage) {
+  if(end.world==='left-turn') {
+    const record=leftTurnExample(source)
+    const copy=leftTurnReplayText[language]
+    return record && {record,title:copy.comparison,note:end.signalOffsetSeconds===undefined ? copy.gapHelp : copy.arrowHelp}
+  }
   if(end.world==='cycle-turn') {
     const record=cycleTurnExample(source)
     const copy=cycleTurnReplayText[language]

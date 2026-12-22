@@ -100,6 +100,8 @@ Suojatieharjoituksissa **Vertaa toiseen ajoon** näyttää saman jalankulkijan j
 
 Kun käännyt oikealle pyörätien jatkeen yli, voit verrata ajoasi myös pyöräilijän ja sähköpotkulautailijan harjoituksissa. Valitse ensimmäinen peili- tai katvetarkistus. Ennen käännöstä lukema kertoo, oliko kulkija auton takana, rinnalla vai edellä. Se perustuu ajoneuvojen sijaintiin. Katseen suunta ei kerro, huomasiko kuljettaja kulkijan. Vertaa pysähtymistä, jatkeen vapautumista ja liikkeellelähtöä viimeisiin tarkistuksiin ja käännöksen alkuun.
 
+Vasemmalle kääntyessäsi voit verrata kahta tilannetta Koivukadulla. Ilman liikennevaloja katso, missä toinen vastaantulija on ensimmäisen auton poistuessa risteyksestä. Nuolivaloharjoituksessa seuraa, milloin toinen auto pysähtyy ja vasen nuoli vaihtuu vihreäksi. Valitse kummassakin uusinnassa **Auto lähti liikkeelle**. Näet, kuinka kauan auto oli pysähdyksissä. Vertaa omaa ajoasi keltaisen auton esimerkkiin samassa harjoituksessa.
+
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 
 Ennen käännöstä tarkista kääntymispuolen peili ja katve. Vasemmalle kääntyessä myös taustapeili kelpaa. Vapaa ajo tunnistaa havainnot risteystä edeltävillä 35 metrillä ennen käännöksen alkua. Voit tarkistaa katveen olkapainikkeella tai kääntämällä näkymää olan yli. Palautteesta näet erikseen puuttuneen peili- ja katvetarkistuksen. Tapahtuma avaa uusinnan käännöksen alusta.

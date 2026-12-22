@@ -2,6 +2,11 @@ export const leftTurnReplayText={
   fi:{
     title:'Väistä vastaantulijoita kääntyessäsi vasemmalle',
     protectedTitle:'Seuraa vasenta nuolivaloa ja vastaantulijoita',
+    comparison:'Toinen vasen käännös samassa risteyksessä',
+    gapHelp:'Keltainen auto odottaa molempien vastaantulijoiden ohitusta. Katso, missä toinen auto on ensimmäisen poistuessa risteyksestä.',
+    arrowHelp:'Seuraa toista vastaantulijaa ja vasenta nuolivaloa. Keltainen auto lähtee liikkeelle vihreällä, kun toinen auto odottaa valoissa.',
+    waitTime:'Pysähdyksissä',
+    finished:'Keltainen auto kääntyi vasemmalle. Oma tuloksesi säilyi ennallaan.',
     observations:'Havainnot ja vasen käännös',car:(n:number)=>n+'. auto',
     toLine:'Pysäytysviivalle',toJunction:'Risteykseen',inJunction:'Risteyksessä',
     forYou:'Jarruttaa takiasi',forLead:'Jarruttaa edellä ajavan takia',forLight:'Jarruttaa valoihin',
@@ -16,6 +21,7 @@ export const leftTurnReplayText={
     labels:{
       brake:'Jarrutus',indicate:'Vasen vilkku',turn:'Käännös alkoi',complete:'Käännös valmis',
       line:'Pysäytysviivan ylitys',cleared:'Pois risteyksestä',
+      stopped:'Auto pysähtyi',resumed:'Auto lähti liikkeelle',
       lateMirror:'Peili vasta käännöksessä',lateShoulder:'Katve vasta käännöksessä',
     },
     approach:'Tarkista peili ja vasen katve. Seuraa molempia vastaantulijoita ennen kuin valitset välin.',
@@ -34,6 +40,11 @@ export const leftTurnReplayText={
   sv:{
     title:'Väj för mötande trafik när du svänger vänster',
     protectedTitle:'Följ vänsterpilen och den mötande trafiken',
+    comparison:'En annan vänstersväng i samma korsning',
+    gapHelp:'Den gula bilen väntar tills båda mötande bilarna har passerat. Se var den andra bilen är när den första lämnar korsningen.',
+    arrowHelp:'Följ den andra mötande bilen och vänsterpilen. Den gula bilen kör i väg på grön pil medan den andra bilen väntar vid trafikljuset.',
+    waitTime:'Stillastående i',
+    finished:'Den gula bilen svängde vänster. Ditt resultat ändrades inte.',
     observations:'Observationer och vänstersväng',car:(n:number)=>'Bil '+n,
     toLine:'Till stopplinjen',toJunction:'Till korsningen',inJunction:'I korsningen',
     forYou:'Bromsar för dig',forLead:'Bromsar för bilen framför',forLight:'Bromsar för trafikljuset',
@@ -48,6 +59,7 @@ export const leftTurnReplayText={
     labels:{
       brake:'Inbromsning',indicate:'Vänster blinkers',turn:'Svängen började',complete:'Svängen avslutad',
       line:'Passerade stopplinjen',cleared:'Lämnade korsningen',
+      stopped:'Bilen stannade',resumed:'Bilen började köra igen',
       lateMirror:'Spegeln kontrollerad först i svängen',lateShoulder:'Döda vinkeln kontrollerad först i svängen',
     },
     approach:'Kontrollera spegeln och döda vinkeln till vänster. Följ båda mötande bilarna innan du väljer en lucka.',
@@ -66,6 +78,11 @@ export const leftTurnReplayText={
   en:{
     title:'Give way to oncoming traffic as you turn left',
     protectedTitle:'Watch the left-turn arrow and oncoming traffic',
+    comparison:'Another left turn at the same junction',
+    gapHelp:'The yellow car waits for both oncoming cars to pass. Watch where the second car is when the first clears the junction.',
+    arrowHelp:'Watch the second oncoming car and the left-turn arrow. The yellow car moves off on green while the second car waits at the light.',
+    waitTime:'Stopped for',
+    finished:'The yellow car turned left. Your result is unchanged.',
     observations:'Observations and left turn',car:(n:number)=>'Car '+n,
     toLine:'To stop line',toJunction:'To junction',inJunction:'In junction',
     forYou:'Braking for you',forLead:'Braking for the car ahead',forLight:'Braking for the light',
@@ -80,6 +97,7 @@ export const leftTurnReplayText={
     labels:{
       brake:'Braking',indicate:'Left indicator',turn:'Turn started',complete:'Turn completed',
       line:'Crossed the stop line',cleared:'Cleared the junction',
+      stopped:'Car stopped',resumed:'Car moved off',
       lateMirror:'First mirror check during the turn',lateShoulder:'First blind-spot check during the turn',
     },
     approach:'Check your mirror and left blind spot. Watch both oncoming cars before choosing a gap.',
