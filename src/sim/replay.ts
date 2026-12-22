@@ -3,6 +3,7 @@ import { authoredStreetVariant } from '../content/authored-shared-street'
 import { authoredOncomingVariant, authoredRiderVariant } from '../content/authored-turns'
 import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
+import { exampleBrakeDemand } from './vehicle'
 import { HZ, junctions, neutral, passedPlayerLane, scenario, start, step, stopLineGap, type Input, type State } from './intersection'
 import { courseFile, drills } from '../content/course-scenarios'
 import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
@@ -476,7 +477,7 @@ function signedExample(record:Recording, initial:State):Recording | undefined {
   const grip = snow ? brakingSurfaces.snow.deceleration : initial.rain ? brakingSurfaces.wet.deceleration : undefined
   // Match followLane's rolling resistance and ease onto the brake near the line.
   const targetDeceleration = 2
-  const brakeDemand = (targetDeceleration - .45) / (grip===undefined ? 7.2 : grip - .45)
+  const brakeDemand = exampleBrakeDemand(targetDeceleration,grip)
   let state:Session = initial
   let braking = false
   let clearAt:number|undefined

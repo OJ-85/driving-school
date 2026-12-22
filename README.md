@@ -96,6 +96,8 @@ Koivukadun uusinnassa **Vertaa toiseen ajoon** näyttää toisen suorituksen sam
 
 Ensimmäinen ja viimeinen katse näkyvät erikseen, kun samaan suuntaan on katsottu useasti ennen risteykseen ajoa. Sateessa lukema kertoo myös pyyhkimien tilan katseen hetkellä. **Takaisin omaan uusintaan** tai **Takaisin esimerkkivirheeseen** palauttaa sinut samaan hetkeen ja kuvakulmaan. Vertailu toimii myös ajohistoriasta avatussa uusinnassa. Se ei muuta arvosanaa eikä lisää ajokertaa.
 
+Suojatieharjoituksissa **Vertaa toiseen ajoon** näyttää saman jalankulkijan ja kelin toisella ajotavalla. Pakettiauton kohdalla voit siirtyä katveessa tehtyyn tarkistukseen, katseeseen näkyvyyden avauduttua ja uuteen tarkistukseen pysähdyksissä. Lapsen juoksun ja liukkaan tien harjoituksissa vertaa ensimmäistä jarrutusta juoksun alkuun tai eturenkaiden sijaintiin. Kylmäkäynnistyksessä näet, milloin lasit kirkastuvat ja auto lähtee liikkeelle. Vertailu on käytettävissä pelin omissa suojatieharjoituksissa.
+
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 
 Ennen käännöstä tarkista kääntymispuolen peili ja katve. Vasemmalle kääntyessä myös taustapeili kelpaa. Vapaa ajo tunnistaa havainnot risteystä edeltävillä 35 metrillä ennen käännöksen alkua. Voit tarkistaa katveen olkapainikkeella tai kääntämällä näkymää olan yli. Palautteesta näet erikseen puuttuneen peili- ja katvetarkistuksen. Tapahtuma avaa uusinnan käännöksen alusta.

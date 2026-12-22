@@ -36,10 +36,10 @@ function projectCrossing(state:CrossingState) {
     `M${target.x} ${target.z} m-.65 -.65 l1.3 1.3 m0 -1.3 l-1.3 1.3` : '')
 }
 
-export function crossingGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]=[]) {
+export function crossingGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]=[],exampleCar?:string) {
   const guide=crossingReplay(frames)
   if(!guide) return
-  const data=crossingMeasurements(frames,inputs,guide,language)
+  const data=crossingMeasurements(frames,inputs,guide,language,exampleCar)
   const copy=crossingReplayText[language], practice=crossingPracticeText[language]
   const screened=screenedCrossingText[language], review=residentialReview[language]
   const frontOn=guide.season && guide.patchSpeed!==undefined ?
@@ -63,7 +63,7 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
     speed:excess ? speedReading(excess.speedKmh,excess.limit,language) : labels.speed,
     frontOn:practice.frontAdvice,allOn:practice.allAdvice,rearOn:practice.rearAdvice,allOff:practice.exit,
     pavement:guide.child ? practice.clear : screened.clear,
-    clear:guide.van ? review.stopped : review.clear,timeout:review.crossingTimeout}
+    clear:exampleCar ? copy.comparison.finished : guide.van ? review.stopped : review.clear,timeout:review.crossingTimeout}
   return {world:'crossing' as const,title,timeline,observations,
     project(frame:CrossingState) {
       projectCrossing(frame)
@@ -71,6 +71,10 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
     },
     describe(frame:CrossingState) {
       const phase=crossingPhase(guide,frame)
+      if(phase==='mist' && frame.glass && frame.speed===0) {
+        const glass=demisterText[language]
+        return {label:glass.misted,reading:data.reading(frame),message:frame.glass.blower ? glass.wait : glass.start}
+      }
       if(phase==='speed') return {label:labels.speed,reading:data.reading(frame),message:phases.speed}
       const incident=phase==='contact'||phase==='nearMiss'||phase==='pass'||phase==='yield'||phase==='mist'
       let message=incident

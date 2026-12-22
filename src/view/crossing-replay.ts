@@ -5,7 +5,7 @@ import type {Session} from '../sim/replay'
 
 type Incident=CrossingState['events'][number]['rule']
 type Observation='approachStop'|'stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'|'frontOn'|'allOn'|'rearOn'|'allOff'
-export type CrossingMoment=Observation|Incident|'lookRight'|'lookClear'|'kerb'|'entry'|'demisted'
+export type CrossingMoment=Observation|Incident|'lookRight'|'lookClear'|'lookStopped'|'kerb'|'entry'|'demisted'
 type Marker<K extends CrossingMoment=CrossingMoment>={key:K,tick:number}
 
 /** Use the reconstructed recording, including old event rules, for both replay controls. */
@@ -21,7 +21,7 @@ export function crossingReplay(frames:readonly Session[]) {
   const pass=end.events.some(e=>e.rule==='pass')
   let previous:CrossingState|undefined
   let screened=false,wasScreened=false,looked=false,braked=false,clearedAtEntry=false
-  let blockedLook:number|undefined,clearLook:number|undefined
+  let blockedLook:number|undefined,clearLook:number|undefined,checkedAtRest=false
   let prior:ReturnType<typeof crossingPosition>|undefined
   for(const frame of frames) {
     if(frame.world!=='crossing' || previous?.tick===frame.tick) continue
@@ -38,6 +38,10 @@ export function crossingReplay(frames:readonly Session[]) {
       else if(wasScreened && clearLook===undefined) {
         clearLook=tick
         if(looked && !screened) mark('lookClear')
+      } else if(clearLook!==undefined && !checkedAtRest && !here.passed && previous?.stoppedBeside &&
+        previous.gaze!=='right' && frame.speed===0) {
+        checkedAtRest=true
+        mark('lookStopped')
       }
       looked=true
     }

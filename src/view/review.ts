@@ -87,6 +87,7 @@ import { crossingSpeed } from './crossing-guide'
 import { crossingReplayText } from '../content/crossing-replay-text'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
+import { crossingExample } from '../sim/crossing-example'
 import { nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
@@ -1177,7 +1178,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const end = loadOriginal()
       const start = retry?.fromTick
       const compare = el('compare-junction'), note = el('comparison-note')
-      const demo = yieldExample(record)
+      const demo = end.world==='crossing' ? crossingExample(record) : yieldExample(record)
       note.textContent = ''
       compare.hidden = !demo
       compare.onclick = null
@@ -1192,12 +1193,19 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
             description:description.textContent, moment:momentStatus.textContent }
           loadReplay(demo, 0, undefined, undefined, language, labels.exampleCar)
           speed.value = original.rate
-          title.textContent = labels.comparison
           description.textContent = labels.example
           el('feedback').hidden = true
-          const junction = end.world==='street' ? end.junction : undefined
-          note.textContent = junction==='stop' || junction==='yield' || junction==='winterYield' || junction==='rainYield'
-            ? labels.signedHelp[junction] : labels.comparisonHelp
+          if (end.world==='crossing') {
+            const copy=crossingReplayText[language].comparison
+            title.textContent=copy.title
+            note.textContent=crossings.scenarios[end.crossing].stoppedVan ? copy.van : end.glass ? copy.glass :
+              end.season ? copy.season : end.runStartedAt!==undefined ? copy.child : copy.open
+          } else {
+            const junction = end.world==='street' ? end.junction : undefined
+            title.textContent = labels.comparison
+            note.textContent = junction==='stop' || junction==='yield' || junction==='winterYield' || junction==='rainYield'
+              ? labels.signedHelp[junction] : labels.comparisonHelp
+          }
           compare.textContent = exampleCar ? labels.backToExample : labels.backToReplay
           compare.onclick = () => {
             loadOriginal()
