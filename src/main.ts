@@ -25,6 +25,8 @@ import { busDrivingCue } from './view/bus-stop-cue'
 import { junctionWinter } from './content/winter-junction'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
+import { clipRecording, type HazardClip } from './learning/hazard-clips'
+import { clipDriveText } from './content/clip-drive-text'
 import { hazardPlayerText } from './content/hazard-clip-text'
 import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
@@ -52,7 +54,7 @@ import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
 import { screenedCrossingText } from './content/screened-crossing-text'
 import { schoolZoneText } from './content/school-zone-text'
-import { advanceSession, authoredRecording, exampleConflict, finishPausedFreeDrive, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
+import { advanceSession, authoredRecording, exampleConflict, finishPausedFreeDrive, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, takeControlAt, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
@@ -246,11 +248,11 @@ const assistEsc = el('assist-esc') as HTMLInputElement
 for (const toggle of [assistAbs,assistEsc]) toggle.addEventListener('change', () => { resetDrive(); show('ready') })
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
-let theoryStart:{id:string,seed:number}|undefined
-densityPicker.addEventListener('change', () => { theoryStart = undefined; resetDrive(); show('ready') })
+let linkedPractice:{id:string,seed:number,returnToClip?:()=>void}|undefined
+densityPicker.addEventListener('change', () => { linkedPractice = undefined; resetDrive(); show('ready') })
 let planPractice: { id: string, lesson: number } | undefined
 const picker = createScenarioPicker(exercise, () => {
-  theoryStart = undefined
+  linkedPractice = undefined
   planPractice = undefined
   resetDrive()
   show('ready')
@@ -344,7 +346,7 @@ const selfAssessment = createSelfAssessment('self-assessment', answers => {
 })
 const path = createLessonPath(exerciseChoices, (id, planLesson, practiceSeed) => {
   picker.clearExamReturn()
-  theoryStart = id && practiceSeed !== undefined ? {id,seed:practiceSeed} : undefined
+  linkedPractice = id && practiceSeed !== undefined ? {id,seed:practiceSeed} : undefined
   planPractice = id && planLesson ? { id, lesson: planLesson } : undefined
   daily = undefined
   editorPreview = undefined
@@ -617,7 +619,7 @@ const clips = createHazardClips(() => { live.dirty = true },() => show(mode),
   () => live.standardPad ? {pad:true,mark:'↓',pause:'Start'} : {
     pad:false,mark:controls.guide.label('spotHazard',path.preferredLanguage()),
     pause:controls.guide.label('pause',path.preferredLanguage()),
-  })
+  }, () => !!render && (!touchOnly || drivingDeviceSeen), openClipPractice)
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
@@ -1037,6 +1039,13 @@ function show(next: Mode, preloadPhysics = true) {
       ? copy.retryCue(seconds(state.tick),titles[language],seconds(tick-state.tick))
       : copy.retryTurnCue(seconds(state.tick),titles[language],seconds(turnStart-state.tick),seconds(tick))
   }
+  const back = el('return-clip')
+  back.hidden = !linkedPractice?.returnToClip || linkedPractice.id !== recording.scenarioId ||
+    !!(daily || editorPreview || exam || path.taskId) || (next !== 'result' && next !== 'ready')
+  if (!back.hidden) {
+    back.lang = path.preferredLanguage()
+    back.textContent = clipDriveText[path.preferredLanguage()].back
+  }
   gamepadReviewHelp(next,live.standardPad,instrumentLanguage())
   examPadHelp(live.standardPad,path.preferredLanguage())
   pickerPadHelp(next,live.standardPad,path.preferredLanguage())
@@ -1151,6 +1160,7 @@ const touchBlocked = () => touchOnly && !drivingDeviceSeen && mode === 'ready'
 function drivingDeviceFound() {
   if (drivingDeviceSeen) return
   drivingDeviceSeen = true
+  if (clips.active) clips.controllerHelp()
   primary.hidden = el('self-assessment').hidden === false
   el('touch-notice').hidden = true
 }
@@ -1170,8 +1180,8 @@ function selectedRecording() {
   const randomized = id===drills.technical.id || id===drills.exit.id || id===railway.scenarios.train.id
   let seed:number|undefined
   if (exam && seededExamStage) seed=examSeed
-  else if (!exam && !path.taskId && theoryStart?.id === id) seed=theoryStart.seed
-  // Outside a linked question, vary traffic timing on each attempt.
+  else if (!exam && !path.taskId && linkedPractice?.id === id) seed=linkedPractice.seed
+  // Outside a linked question or clip, vary traffic timing on each attempt.
   // The seed is recorded, so replays stay exact. ?seed=fixed and automated browsers keep the authored seeds.
   else if (randomized || !fixedSeeds) seed=crypto.getRandomValues(new Uint32Array(1))[0]
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
@@ -1290,7 +1300,7 @@ el('suggested-practice').addEventListener('click', () => {
 })
 el('leave').addEventListener('click', () => {
   if (freeDriving || exam || daily || editorPreview) { path.openStandalone(); return }
-  theoryStart = undefined
+  if (!linkedPractice?.returnToClip) linkedPractice = undefined
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()
@@ -1323,6 +1333,29 @@ primary.addEventListener('click', async () => {
     show('drive')
   }
 })
+function openClipPractice(clip:HazardClip,startTick:number,resume:()=>void) {
+  if (hasAdjustableTraffic(clip.scenarioId)) picker.setTraffic('')
+  path.openStandalone(clip.scenarioId,undefined,clip.seed)
+  linkedPractice = {id:clip.scenarioId,seed:clip.seed,returnToClip:resume}
+  developerView?.reset()
+  live.pitch = 0
+  const attempt = takeControlAt(clipRecording(clip),startTick,captureLeadIn)
+  recording = attempt.record
+  state = attempt.state
+  practiceCheckpoint = startTick || -1
+  show('drive')
+}
+el('return-clip').addEventListener('click',()=>{
+  const resume = linkedPractice?.returnToClip
+  if (!resume || el('return-clip').hidden) return
+  linkedPractice = undefined
+  el('return-clip').hidden = true
+  resume()
+})
+function captureLeadIn(frame:Session,previousSpeed:number) {
+  live.pitch = nextPitch(live.pitch, previousSpeed, frame.speed)
+  developerView?.capture(frame)
+}
 function retryPractice(source:Recording, prompt:RetryPrompt) {
   if ((exam && !externalReplay) || !render || (mode !== 'result' && mode !== 'replay')) return
   if (externalReplay || daily) {
@@ -1342,10 +1375,7 @@ function retryPractice(source:Recording, prompt:RetryPrompt) {
   }
   developerView?.reset()
   live.pitch = 0
-  const retry = retryBeforeEvent(source,prompt.turnStart ?? prompt.tick,(frame,previousSpeed)=>{
-    live.pitch = nextPitch(live.pitch, previousSpeed, frame.speed)
-    developerView?.capture(frame)
-  })
+  const retry = retryBeforeEvent(source,prompt.turnStart ?? prompt.tick,captureLeadIn)
   recording = retry.record
   state = retry.state
   previousFreeStep=undefined
@@ -1914,7 +1944,7 @@ const frameErrorText = {
 /** Gamepad A takes the main step on the drive panel and B goes back, using whichever buttons are showing. */
 function pressMenuButton(press: 'primary' | 'leave') {
   if (mode === 'result' && !exam && pressFeedback(press)) return
-  const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['leave', 'return-lesson']
+  const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['return-clip', 'leave', 'return-lesson']
   const target = order.map(id => el(id) as HTMLButtonElement).find(button => !button.hidden && !button.disabled && button.offsetParent !== null)
   target?.click()
 }

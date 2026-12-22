@@ -138,6 +138,8 @@ body.clips-open:not(.theory-text) .viewport{
 }
 body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #clip-panel h1{margin-top:0}
+#clip-brief:not([hidden]) ~ *{display:none}
+#clip-brief h2{margin:.5rem 0;font-size:1.2rem}
 #clip-panel label{font-weight:650}
 #clip-panel p{line-height:1.5}
 #clip-pad,#clip-pad-feedback{font-size:.92rem;padding:.55rem .7rem;border-left:3px solid #35634b;background:#e5ebe3;color:#214836}

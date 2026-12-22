@@ -37,14 +37,15 @@ export type ExamPress = Direction | 'accept' | 'back' | 'review'
 export type PickerPress = Direction | 'previous-mode' | 'next-mode' | 'activate' | 'brief'
 export type PausePress = Direction | 'activate' | 'map'
 export type DiscPress = Direction | 'clear' | 'submit'
-export type ClipPress = Direction | 'start' | 'leave' | 'review' | 'next' | 'cue' | 'deadline' | 'pause'
+export type ClipPress = Direction | 'start' | 'leave' | 'review' | 'next' | 'cue' | 'deadline' | 'pause' | 'drive'
 const clipButtons = new Map<number,ClipPress>([
-  [0,'start'], [1,'leave'], [2,'review'], [3,'next'], [4,'cue'], [5,'deadline'], [9,'pause'],
+  [0,'start'], [1,'leave'], [2,'review'], [3,'next'], [4,'cue'], [5,'deadline'], [8,'drive'], [9,'pause'],
 ])
 type Panel = 'clip' | 'exam-menu' | 'ready' | 'result' | 'paused' | 'disc'
 const directions = new Map<number,Direction>([[12,'up'],[13,'down'],[14,'left'],[15,'right']])
 const examButtons = new Map<number,ExamPress>([[0,'accept'],[1,'back'],[2,'review']])
 const panelKeys=[0,1,2,3,4,5,9,...directions.keys()]
+const clipKeys=[...panelKeys,8]
 
 function panelPress(context:Panel,key:number) {
   const arrow=directions.get(key)
@@ -106,7 +107,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     // Only lists, the clip timeline and the disc clock allow repeats. A held button
     // cannot start editing on arrival, on reconnect or after a pause.
     const screen=context==='clip' || context==='exam-menu' || context==='ready' || context==='result' || context==='paused' || context==='disc'
-    const held=screen && down.size ? panelKeys.filter(n=>down.has(n)) : undefined
+    const held=screen && down.size ? (context==='clip' ? clipKeys : panelKeys).filter(n=>down.has(n)) : undefined
     const key=held?.length===1 ? held[0] : -1
     let fire=pressed(key)
     const repeatable=context==='disc' ? directions.has(key) : (context==='ready' || context==='clip') && (key===14 || key===15)
