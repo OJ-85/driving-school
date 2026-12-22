@@ -4,9 +4,9 @@ import type { Mode } from './lesson-path'
 
 const el=(id:string)=>document.getElementById(id)!
 const labels={
-  fi:{controls:'X toisto/tauko · Y kuvakulma · ← → hetket · ↑ hyppy · ↓ 5 s · A/B takaisin',compare:'RB vertailu'},
-  sv:{controls:'X spela/pausa · Y kamera · ← → händelser · ↑ hoppa · ↓ 5 s · A/B tillbaka',compare:'RB jämför'},
-  en:{controls:'X play/pause · Y camera · ← → moments · ↑ jump · ↓ 5 s · A/B back',compare:'RB compare'},
+  fi:{feedback:'↑ ↓ valitse palautteesta · A avaa · B alkuun',controls:'X toisto/tauko · Y kuvakulma · ← → hetket · ↑ hyppy · ↓ 5 s · A/B takaisin',compare:'RB vertailu'},
+  sv:{feedback:'↑ ↓ välj i responsen · A öppna · B till början',controls:'X spela/pausa · Y kamera · ← → händelser · ↑ hoppa · ↓ 5 s · A/B tillbaka',compare:'RB jämför'},
+  en:{feedback:'↑ ↓ select feedback · A open · B back to top',controls:'X play/pause · Y camera · ← → moments · ↑ jump · ↓ 5 s · A/B back',compare:'RB compare'},
 }
 
 export function gamepadReviewHelp(mode:Mode,connected:boolean,language:LessonLanguage) {
@@ -15,7 +15,8 @@ export function gamepadReviewHelp(mode:Mode,connected:boolean,language:LessonLan
   replay.hidden=!connected || mode!=='replay'
   if(!result.hidden) {
     result.lang=language
-    result.textContent='X '+el('review').textContent+(el('sample').hidden ? '' : ' · Y '+el('sample').textContent)
+    const actions=el('feedback').querySelector('button:not([hidden]):not(:disabled)')
+    result.textContent=(actions ? labels[language].feedback+' · ' : '')+'X '+el('review').textContent+(el('sample').hidden ? '' : ' · Y '+el('sample').textContent)
   }
   if(!replay.hidden) {
     const copy=labels[language]

@@ -272,6 +272,8 @@ Koeajon jälkeen valitse oma arvio ristiohjaimen vasemmalla ja oikealla nuolella
 
 Vieritä koeajon palautetta vasemmalla ja oikealla nuolella. Valitse uusinta, yksittäinen tapahtuma, harjoitus tai uusi koeajo ylä- ja alanuolella ja avaa valinta painamalla A. X avaa suoraan ensimmäisen tehtävän uusinnan. Uusinnasta pääset takaisin valittuun kohtaan painamalla A tai B. Palautesivulla B vie sivun alkuun.
 
+Valitse harjoituksen palautteesta tapahtuman otsikko, niin näet juuri sen hetken uusinnassa. Voit myös valita tapahtuman alta **Harjoittele ennen virhettä**. Peliohjaimella selaat tapahtumia, uusia yrityksiä ja ehdotettua harjoitusta ristiohjaimen ylä- ja alanuolella. A avaa valinnan. Uusinnasta pääset takaisin samalle riville painamalla A tai B. Kun rivi on valittuna, B vie palautteen alkuun.
+
 Avaa ajopalautteesta uusinta oikean painikeryhmän vasemmalla painikkeella (X). Ylin painike (Y) avaa esimerkkivirheen, kun se on tarjolla. Uusinnassa X käynnistää ja pysäyttää toiston, Y vaihtaa kuvakulmaa ja oikea yläpainike (RB) vaihtaa ajosta toiseen Koivukadun vertailussa. Ristiohjaimen ylänuoli vie merkittyyn tapahtumaan tai ajon alkuun ja alanuoli toistaa edeltävät viisi sekuntia. Palaa painamalla A tai B. Jos irrotat ohjaimen, toisto pysähtyy.
 
 Selaa uusintaa ristiohjaimen vasemmalla ja oikealla nuolella tai painikkeilla **Edellinen hetki** ja **Seuraava hetki**. Voit siirtyä havaintoon, hallintalaitteen käyttöön, arvioituun tapahtumaan tai uusinnan merkkikohtaan. Samalla hetkellä tehdyt toimet näkyvät yhdessä. Myös ajon alkuun, loppuun ja uuden yrityksen alkukohtaan voi siirtyä näin.

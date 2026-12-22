@@ -95,6 +95,8 @@ it('keeps drive selection separate from signals, replay and driving',()=>{
   expect(sample('result',2).replay).toBe('play')
   expect(sample('result',3).replay).toBe('camera')
   expect(sample('exam-menu',14).exam).toBe('left')
+  expect(sample('result',12).picker).toBe('up')
+  expect(sample('result',13).picker).toBe('down')
   expect(sample('result',15).picker).toBe('right')
   expect(sample('ready',0).menu).toBe('primary')
   expect(sample('ready',1).menu).toBe('leave')

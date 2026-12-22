@@ -111,7 +111,7 @@ import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
 import { gamepadReviewHelp, pressReplayButton } from './view/replay-gamepad'
 import { examPadHelp, pressExamReport, pressRating } from './view/exam-gamepad'
-import { pickerPadHelp, pressPause, pressPicker } from './view/picker-gamepad'
+import { pickerPadHelp, pressFeedback, pressPause, pressPicker } from './view/picker-gamepad'
 import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
@@ -293,7 +293,7 @@ const renderExamResume = setupExamResume((saved,stages)=>{
   primary.focus()
 })
 let currentAttempt: ExamAttempt | undefined
-let examReplayOrigin: string | undefined
+let replayOrigin: string | undefined
 function openExamPractice(id: string, attemptId: string, returnFocus = 'history-exam-selection', pack?: FailurePackId) {
   if (pack) picker.openPack(pack, id)
   path.openStandalone(id)
@@ -662,7 +662,7 @@ function show(next: Mode, preloadPhysics = true) {
     // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
     if(next==='paused' && previous==='drive' && live.standardPad && !document.querySelector('dialog[open]')) {
       el('gamepad-pause').scrollIntoView({block:'start'})
-    } else if (next === 'result' && el('exam-report').contains(document.activeElement)) {
+    } else if (next === 'result' && document.activeElement?.closest('#exam-report, #rule-events')) {
       document.activeElement?.scrollIntoView({block:'center'})
     } else if (next === 'result' || (next==='self-assessment' && live.standardPad)) {
       const panel = el('drive-panel'), label = el('title').previousElementSibling ?? el('title')
@@ -1053,7 +1053,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     const attempt = currentAttempt!
     showExamReport(stages, attempt, (index,origin,finding) => {
       const { record, assessment } = stages[index]
-      examReplayOrigin = origin
+      replayOrigin = origin
       review.open(record,finding,assessment,undefined,language)
       show('replay')
       el('title').lang = language
@@ -1267,8 +1267,8 @@ primary.addEventListener('click', async () => {
     onClose()
   } else if (mode === 'replay') {
     show('result')
-    if (exam && examReplayOrigin) el(examReplayOrigin).focus()
-    examReplayOrigin = undefined
+    if (replayOrigin) document.getElementById(replayOrigin)?.focus({preventScroll:true})
+    replayOrigin = undefined
   } else if (mode === 'drive') show('paused')
   else {
     if (daily && mode !== 'paused') {
@@ -1336,14 +1336,15 @@ function retryControls(record:Recording,fromTick = -1):RetryControls {
 
 function renderPracticeFeedback() {
   const language=feedbackLanguage()
-  feedback(state, undefined, undefined, recording, retryControls(recording,practiceCheckpoint), language)
+  feedback(state, {openFinding:index => openReview(false,index)}, recording, language, retryControls(recording,practiceCheckpoint))
   showFogLightAdvice(state,language,practiceCheckpoint,tick => {
     openReview(false)
     review.inspectLights(tick)
   })
 }
 
-function openReview(sample: boolean) {
+function openReview(sample: boolean, eventIndex?:number) {
+  replayOrigin = eventIndex === undefined ? undefined : 'rule-event-' + eventIndex
   const preview = sample && mode==='ready'
   const language = preview ? path.preferredLanguage() : feedbackLanguage()
   const copy = junctionPractice[language]
@@ -1361,6 +1362,7 @@ function openReview(sample: boolean) {
     primary.textContent=copy.close
   }
   el('play').focus()
+  if (eventIndex !== undefined) review.inspectFinding(eventIndex)
 }
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
@@ -1881,6 +1883,7 @@ const frameErrorText = {
 }
 /** Gamepad A takes the main step on the drive panel and B goes back, using whichever buttons are showing. */
 function pressMenuButton(press: 'primary' | 'leave') {
+  if (mode === 'result' && !exam && pressFeedback(press)) return
   const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['leave', 'return-lesson']
   const target = order.map(id => el(id) as HTMLButtonElement).find(button => !button.hidden && !button.disabled && button.offsetParent !== null)
   target?.click()
