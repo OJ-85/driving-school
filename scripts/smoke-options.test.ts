@@ -31,7 +31,7 @@ it('rejects invalid batches instead of silently running zero scripts',()=>{
 
 it.each([['edge','msedge','Edge'],['chrome','chrome','Chrome']])('selects installed %s with native graphics even with a custom Chromium path',(engine,channel,label)=>{
   expect(smokeOptions([files[0],'--browser='+engine,files[1]],configured)).toEqual({
-    engine,requested:files,label,launch:{channel,args:['--enable-gpu']},
+    engine,requested:files,label,resume:false,launch:{channel,args:['--enable-gpu']},
   })
 })
 
@@ -49,7 +49,7 @@ it('preserves the default renderer and custom Chromium override, including on Wi
 })
 
 it.each(['firefox','webkit'])('leaves %s free of Chromium options',engine=>{
-  expect(smokeOptions(['--browser='+engine,...files],configured)).toEqual({engine,label:engine,requested:files})
+  expect(smokeOptions(['--browser='+engine,...files],configured)).toEqual({engine,label:engine,requested:files,resume:false})
 })
 
 it('rejects typos and competing browser flags before opening a preview',()=>{
@@ -80,4 +80,13 @@ it('resolves one default browser and passes the shard only to the preview',()=>{
 it('rejects contradictory arguments before running the first ZIP check',()=>{
   expect(()=>browserChecks(['--browser=webkit','--browser=chrome'])).toThrow('--browser')
   expect(()=>browserChecks(['--shard=1/2',...files])).toThrow('--shard')
+})
+
+it('resumes only the preview and preserves the shard or ordered list of scripts',()=>{
+  const [startup,offline,preview]=browserChecks(['--resume','--shard=2/3'],true)
+  expect(startup).not.toContain('--resume')
+  expect(offline).not.toContain('--resume')
+  expect(smokeOptions(preview.slice(1))).toMatchObject({resume:true,batch:'2/3',engine:'edge',requested:[]})
+  expect(smokeOptions(['--resume',...files])).toMatchObject({resume:true,requested:files})
+  expect(()=>browserChecks(['--resume','--shard=1/2',...files])).toThrow('--shard')
 })

@@ -15,6 +15,8 @@ export function smokeOptions(args, {
   fallbackToEdge = false,
   defaultBatch = process.env.SMOKE_SHARD || undefined,
 } = {}) {
+  const resume=args.includes('--resume')
+  if (resume) args=args.filter(arg=>arg!=='--resume')
   const flags=args.filter(arg=>arg.startsWith('--browser='))
   const batches=args.filter(arg=>arg.startsWith('--shard='))
   const engine=flags[0]?.slice('--browser='.length) ?? 'chromium'
@@ -26,14 +28,14 @@ export function smokeOptions(args, {
     !['chromium','chrome','edge','firefox','webkit'].includes(engine)) {
     throw Error('Choose one of --browser=chromium, --browser=chrome, --browser=edge, --browser=firefox or --browser=webkit')
   }
-  if(engine==='firefox' || engine==='webkit') return {engine,requested,batch,label:engine}
+  if(engine==='firefox' || engine==='webkit') return {engine,requested,batch,resume,label:engine}
   // An explicit channel must never silently select the configured Chromium binary.
   if(engine==='edge' || engine==='chrome') {
     const channel=engine==='edge'?'msedge':'chrome'
-    return {engine,requested,batch,label:engine==='edge'?'Edge':'Chrome',launch:{channel,args:['--enable-gpu']}}
+    return {engine,requested,batch,resume,label:engine==='edge'?'Edge':'Chrome',launch:{channel,args:['--enable-gpu']}}
   }
   const useEdge=!flags.length && !executablePath && fallbackToEdge
-  return {engine,requested,batch,label:useEdge?'Edge':'chromium',launch:{
+  return {engine,requested,batch,resume,label:useEdge?'Edge':'chromium',launch:{
     executablePath,channel:useEdge?'msedge':undefined,
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
   }}
