@@ -107,6 +107,12 @@ async root => {
     }
     const retry = missed.size+'/'+missed.size
     assert(await prompt.innerText() === retry+' oikein' && await page.locator('#theory-repeat').isHidden(),'Retry result')
+    const review = page.locator('#theory-round-items button')
+    assert(await review.count()===missed.size,'Retry summary contains old questions')
+    await review.last().click()
+    assert(await page.locator('#theory-review-choices [data-answer=correct] span').textContent()===missed.get(await prompt.innerText()),'Wrong solution in retry review')
+    await page.locator('#theory-review-back').click()
+    assert(await page.locator('#theory-repeat').isHidden(),'Reading a solution reopened the retry')
     await page.locator('#theory-new').click()
     await page.locator('#theory-form').waitFor()
     await page.locator('#theory-leave').click()
@@ -151,6 +157,12 @@ async root => {
     }
     assert(sawPicture && sawRisk && recommendations>0,'Missing no-WebGL coverage')
     assert(await page.locator('#theory-scores').isVisible(),'Could not finish without WebGL')
+    await review.filter({hasText:'Riskientunnistus'}).first().click()
+    await page.locator('#theory-description[open]').waitFor()
+    assert((await page.locator('#theory-media-status').innerText()).includes('Katso tilanteen sanallinen kuvaus'),'Missing review fallback')
+    assert(await page.locator('#theory-form').isHidden() && await page.locator('#theory-clip').isHidden(),'Read-only fallback offered unavailable actions')
+    await page.locator('#theory-review-back').click()
+    assert(await review.count()===6,'Missing review rows without WebGL')
     return {kinds,textPrompts,readingTitles:[...readingTitles],score,retry,saved,accessibleFallback:true,recommendations}
   } finally { await context.close() }
 }

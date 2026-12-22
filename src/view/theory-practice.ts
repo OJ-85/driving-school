@@ -8,7 +8,7 @@ import type { QuestionIssue } from './issue-report'
 import { theoryExamText } from '../content/theory-exam-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { createTheoryExam, type ExamPractice } from './theory-exam'
-import { showTheoryAnswers } from './theory-answers'
+import { showReviewedAnswers, showTheoryAnswers } from './theory-answers'
 import { readTheoryProgress, saveTheoryAnswer, saveTheoryAnswers } from '../learning/progress'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryDrive, type TheoryItem } from '../learning/theory'
 import { nextTheoryReview, reviewDay, reviewDateLabel, theoryPassKey, type TheoryReview } from '../learning/theory-review'
@@ -90,6 +90,10 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const form = el('theory-form') as HTMLFormElement, options = el('theory-answers') as HTMLFieldSetElement
   const play = button('theory-play'), submit = button('theory-submit'), next = button('theory-next')
   const again = button('theory-new'), repeat = button('theory-repeat'), scores = el('theory-scores')
+  const resultList = el('theory-round'), resultItems = el('theory-round-items')
+  const reviewedChoices = el('theory-review-choices'), reviewNav = el('theory-review-nav')
+  const previousAnswer = button('theory-review-previous'), nextAnswer = button('theory-review-next')
+  const backToResult = button('theory-review-back')
   const mediaStatus = el('theory-media-status'), summary = el('theory-review-summary')
   let passed = new Set<string>(), reviews = new Map<string,TheoryReview>()
   let saved = Promise.resolve(), unsaved = false
@@ -97,6 +101,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const openReview = button('open-theory-review'), reviewDue = button('theory-due')
   let launcher = open, dueOnly = false
   let round: TheoryItem[] = [], index = 0, generation = 0
+  // Keep the submission cursor at the end of the round while browsing answers.
+  let reviewIndex: number | undefined
+  const scheduledItems = new WeakSet<TheoryItem>()
   let frames: Session[] = [], position = 0, version = 1, playing = false
   let pitches = new Float32Array()
 
@@ -183,24 +190,38 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     } catch {
       if (current !== generation) return
       description.open = true
-      const fallback = practice ? mediaCopy().reviewFallback : mediaCopy().fallback
+      const fallback = practice || (!panel.hidden && reviewIndex !== undefined) ? mediaCopy().reviewFallback : mediaCopy().fallback
       mediaStatus.textContent = (question.kind === 'picture' ? mediaCopy().imageError : mediaCopy().clipError) + ' ' + fallback
     }
   }
 
   function showQuestion() {
     stopMedia()
-    const {question,language} = localizedTheoryQuestion(round[index].question,preferredLanguage())
-    form.hidden = false
+    const position = reviewIndex ?? index
+    const item = round[position]
+    const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
+    const reviewing = reviewIndex !== undefined
+    form.hidden = reviewing
+    resultList.hidden = true
+    reviewedChoices.hidden = reviewNav.hidden = !reviewing
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = reviewDue.hidden = true
     const review = reviews.get(question.id)
     const due = review && review.dueDay <= reviewDay()
-    el('theory-counter').textContent = shared().kinds[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · ' + copy().review : '')
+    const mode = reviewing ? copy().browse : due ? copy().review : ''
+    el('theory-counter').textContent = shared().kinds[question.kind] + ' · ' + (position+1) + '/' + round.length + (mode ? ' · ' + mode : '')
     heading.lang = language
     heading.textContent = question.prompt
-    showTheoryAnswers(options,round[index],'theory-answer',choices(question),question.kind === 'picture' ? preferredLanguage() : language)
-    options.disabled = submit.hidden = false
-    submit.disabled = true
+    const answerLanguage = question.kind === 'picture' ? preferredLanguage() : language
+    if (reviewing) {
+      showReviewedAnswers(reviewedChoices,item,choices(question),answerLanguage,shared())
+      previousAnswer.disabled = position === 0
+      nextAnswer.disabled = position === round.length-1
+      showFeedback(item)
+    } else {
+      showTheoryAnswers(options,item,'theory-answer',choices(question),answerLanguage)
+      options.disabled = submit.hidden = false
+      submit.disabled = true
+    }
     if (question.kind !== 'text') void scene(question,language)
     heading.focus()
     // The loading title may already have focus, so focus() alone will not scroll.
@@ -220,6 +241,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       : copy().scheduled(dateLabel(Math.min(...active.map(review => review.dueDay))))
   }
   function begin(retryPool?: TheoryQuestion[]) {
+    resultList.hidden = true
+    resultItems.replaceChildren()
     round = theoryRound(passed,retryPool ? {pool:retryPool} : {reviews,dueOnly})
     again.textContent = dueOnly ? copy().mixed : copy().again
     index = 0
@@ -258,12 +281,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (round.length) {
       // Rebuild the submitted question after a drive or clip without grading it again.
       showQuestion()
-      showFeedback(round[index])
-      const schedule = el('theory-schedule')
-      if (!schedule.hidden) {
-        const review = reviews.get(round[index].question.id)
-        schedule.textContent = review ? copy().scheduled(dateLabel(review.dueDay)) : copy().reviewed
-      }
+      if (reviewIndex === undefined) showFeedback(round[index])
+      else focusVerdict()
       return
     }
     launcher = review ? openReview : open
@@ -272,6 +291,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     heading.focus()
     void freshRound(review)
   }
+  function showAnswerSchedule(item:TheoryItem) {
+    const schedule = el('theory-schedule'), scheduled = reviews.get(item.question.id)
+    schedule.hidden = !scheduled && !scheduledItems.has(item)
+    schedule.textContent = scheduled ? copy().scheduled(dateLabel(scheduled.dueDay)) : copy().reviewed
+  }
   options.addEventListener('change',() => { submit.disabled = false })
   form.addEventListener('submit',event => {
     event.preventDefault()
@@ -279,19 +303,20 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (!item || selected === null || !submitTheory(item,Number(selected))) return
     const {question} = item, correct = item.answer === question.correct
     const day = reviewDay(), prior = reviews.get(question.id)
-    const showAnswerSchedule = (scheduled: TheoryReview | undefined) => {
+    if (prior) scheduledItems.add(item)
+    const updateSchedule = (scheduled: TheoryReview | undefined) => {
       if (scheduled) reviews.set(question.id,scheduled)
       else reviews.delete(question.id)
-      const schedule = el('theory-schedule')
-      schedule.hidden = !scheduled && !prior
-      schedule.textContent = scheduled ? copy().scheduled(dateLabel(scheduled.dueDay))
-        : prior ? copy().reviewed : ''
     }
-    showAnswerSchedule(nextTheoryReview(question.id,prior,correct,day))
+    updateSchedule(nextTheoryReview(question.id,prior,correct,day))
     if (correct) passed.add(theoryPassKey(question.id))
     saved = saved.then(async () => {
       const committed = await saveTheoryAnswer(question.id,correct,day)
-      if (!unsaved && round[index] === item) showAnswerSchedule(committed)
+      if (!unsaved && round.includes(item)) {
+        updateSchedule(committed)
+        if (round[reviewIndex ?? index] === item) showAnswerSchedule(item)
+        else if (!scores.hidden) showSchedule()
+      }
     }).catch(() => {
       unsaved = true
       el('theory-storage').hidden = false
@@ -344,11 +369,18 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
     const correct = item.answer === question.correct
     options.disabled = submit.hidden = true
-    feedback.hidden = next.hidden = false
-    const answer = document.createElement('span')
-    answer.lang = question.kind === 'picture' ? preferredLanguage() : language
-    answer.textContent = choices(question)[question.correct]
-    el('theory-verdict').replaceChildren(correct ? copy().correct : copy().correction,answer)
+    feedback.hidden = false
+    next.hidden = reviewIndex !== undefined
+    showAnswerSchedule(item)
+    if (reviewIndex === undefined) {
+      const answer = document.createElement('span')
+      answer.lang = question.kind === 'picture' ? preferredLanguage() : language
+      answer.textContent = choices(question)[question.correct]
+      el('theory-verdict').replaceChildren(correct ? copy().correct : copy().correction,answer)
+    } else {
+      // The list above already identifies the correct choice in its original position.
+      el('theory-verdict').textContent = correct ? copy().right : copy().wrong
+    }
     el('theory-reason').lang = language
     el('theory-reason').textContent = theoryExplanation(question,language)
     const law = el('theory-law') as HTMLAnchorElement
@@ -368,6 +400,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('theory-recommendation').hidden = correct
     if (!correct) offerDrive(question,language)
     next.textContent = index+1 === round.length ? copy().result : shared().next
+    if (reviewIndex === undefined) focusVerdict()
+  }
+  function focusVerdict() {
     const verdict = el('theory-verdict')
     verdict.focus()
     verdict.scrollIntoView({block:'nearest',behavior:'instant'})
@@ -376,9 +411,24 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (round[index]?.answer === undefined) return
     index++
     if (index < round.length) { showQuestion(); return }
+    showRoundResult()
+  })
+  function reviewAnswer(position:number) {
+    if (index !== round.length || round[position]?.answer === undefined) return
+    reviewIndex = position
+    showQuestion()
+  }
+  previousAnswer.onclick = () => { if (reviewIndex !== undefined) reviewAnswer(reviewIndex-1) }
+  nextAnswer.onclick = () => { if (reviewIndex !== undefined) reviewAnswer(reviewIndex+1) }
+  backToResult.onclick = () => { if (reviewIndex !== undefined) showRoundResult() }
+  function showRoundResult() {
+    const returning = reviewIndex
+    reviewIndex = undefined
     stopMedia()
+    reviewedChoices.hidden = reviewNav.hidden = true
     form.hidden = next.hidden = feedback.hidden = true
-    scores.hidden = again.hidden = false
+    scores.hidden = again.hidden = resultList.hidden = false
+    again.textContent = dueOnly ? copy().mixed : copy().again
     const right = (items: TheoryItem[]) => items.filter(item => item.answer === item.question.correct).length
     scores.replaceChildren(...theoryKinds.flatMap(kind => {
       const items = round.filter(item => item.question.kind === kind)
@@ -392,8 +442,28 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('theory-counter').textContent = copy().summary
     repeat.hidden = right(round) === round.length
     showSchedule()
-    heading.focus()
-  })
+    el('theory-round-title').textContent = copy().browse
+    resultItems.replaceChildren(...round.map((item,position) => {
+      const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
+      const row = document.createElement('li'), openAnswer = document.createElement('button')
+      const label = document.createElement('strong'), status = document.createElement('span')
+      const prompt = document.createElement('span')
+      const correct = item.answer === question.correct
+      openAnswer.type = 'button'
+      openAnswer.className = 'secondary'
+      openAnswer.dataset.result = correct ? 'right' : 'wrong'
+      status.textContent = correct ? copy().right : copy().wrong
+      label.append((position+1)+'. '+shared().kinds[question.kind],status)
+      prompt.lang = language
+      prompt.textContent = question.prompt
+      openAnswer.append(label,prompt)
+      openAnswer.onclick = () => reviewAnswer(position)
+      row.append(openAnswer)
+      return row
+    }))
+    if (returning === undefined) heading.focus()
+    else resultItems.querySelectorAll('button')[returning].focus()
+  }
   again.addEventListener('click',()=>void freshRound())
   reviewDue.addEventListener('click',()=>void freshRound(true))
   repeat.addEventListener('click',() => begin(round.filter(item => item.answer !== item.question.correct).map(item => item.question)))
@@ -408,6 +478,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   }
   el('theory-leave').addEventListener('click',() => {
     round = []
+    reviewIndex = undefined
+    resultList.hidden = reviewedChoices.hidden = reviewNav.hidden = true
+    resultItems.replaceChildren()
     hidePanel()
     form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = reviewDue.hidden = true
     el('theory-counter').textContent = ''
@@ -466,6 +539,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     submit.textContent = copy().check
     timedClip.textContent = examClip.textContent = copy().timedClip
     repeat.textContent = copy().retry
+    previousAnswer.textContent = shared().previous
+    nextAnswer.textContent = shared().next
+    backToResult.textContent = shared().backToResult
     again.textContent = copy().again
     el('theory-leave').textContent = shared().leave
     el('theory-storage').textContent = copy().storage

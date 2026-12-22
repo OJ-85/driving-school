@@ -1,6 +1,7 @@
 import { theoryEntryText } from './theory-entry-text'
 export const theoryPracticeText = {
   fi:{
+    browse:'Tarkastele kierroksen vastauksia', right:'Oikein', wrong:'Väärin',
     reviewTitle:theoryEntryText.fi.review,reviewNow:'Kertaa päivän kysymyksiä',mixed:'Aloita tavallinen teoriaharjoitus',
     noDue:'Ei kerrattavaa juuri nyt',empty:'Väärin vastatut teoriakysymykset tulevat tänne kerrattaviksi seuraavana päivänä.',
     driveUnavailable:'3D-näkymä ei käynnistynyt. Voit jatkaa teoriaa ja kokeilla ajoharjoitusta myöhemmin WebGL 2:ta tukevassa selaimessa.',
@@ -11,6 +12,7 @@ export const theoryPracticeText = {
     summary:'Kierroksen tulos', retry:'Kertaa väärin vastatut', again:'Uusi kierros', storage:'Edistymistä ei voitu tallentaa tai lukea selaimesta.',
   },
   sv:{
+    browse:'Granska omgångens svar', right:'Rätt', wrong:'Fel',
     reviewTitle:theoryEntryText.sv.review,reviewNow:'Repetera dagens frågor',mixed:'Starta en vanlig teoriövning',
     noDue:'Inga frågor att repetera just nu',empty:'Frågor du svarar fel på visas här för repetition nästa dag.',
     driveUnavailable:'3D-vyn kunde inte öppnas. Du kan fortsätta med teorin och prova körövningen senare i en webbläsare med stöd för WebGL 2.',
@@ -21,6 +23,7 @@ export const theoryPracticeText = {
     summary:'Omgångens resultat', retry:'Öva igen på missade frågor', again:'Ny omgång', storage:'Framstegen kunde inte sparas eller läsas i webbläsaren.',
   },
   en:{
+    browse:'Review your answers', right:'Correct', wrong:'Incorrect',
     reviewTitle:theoryEntryText.en.review,reviewNow:'Review due questions',mixed:'Start mixed practice',
     noDue:'No questions due right now',empty:'Questions you answer incorrectly will appear here for review the next day.',
     driveUnavailable:'The 3D view could not start. You can continue with theory and try the drive later in a browser that supports WebGL 2.',
