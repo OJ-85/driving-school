@@ -1,8 +1,38 @@
 import { describe,expect,it } from 'vitest'
-import { examMinutes, examProgress, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, sections } from '../src/learning/theory-exam'
-import { theoryKinds } from '../src/learning/theory'
+import { examMinutes, examProgress, examRetryProgress, examRetryRound, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, sections } from '../src/learning/theory-exam'
+import { submitTheory, theoryKinds } from '../src/learning/theory'
 
 describe('B-category timed theory exam',()=>{
+  it.each(['submitted','expired'] as const)('practises only mistakes and skips without editing a %s exam',ended=>{
+    const exam=newTheoryExam(123)
+    expect(examRetryRound(exam)).toEqual([])
+    exam.ended=ended
+    for (const item of exam.items) item.answer=item.question.correct
+    expect(examRetryRound(exam)).toEqual([])
+    for (const i of [1,26,69]) delete exam.items[i].answer
+    for (const i of [2,35,65]) exam.items[i].answer=exam.items[i].order.find(value=>value!==exam.items[i].question.correct)
+    const saved=packTheoryExam(exam)
+    const practice=examRetryRound(exam)
+    expect(practice.map(entry=>entry.index)).toEqual([2,35,65,1,26,69])
+    expect(examRetryProgress(practice,6)).toEqual({pending:0,correct:0,remaining:6})
+    for(const [position,{item,index}] of practice.entries()){
+      expect(item.answer).toBeUndefined()
+      expect(item.question).toBe(exam.items[index].question)
+      expect(item.order).not.toBe(exam.items[index].order)
+      expect(examRetryProgress(practice,6).pending).toBe(position)
+      const answer=index===26 ? item.order.find(n=>n!==item.question.correct)! : item.question.correct
+      expect(submitTheory(item,answer)).toBe(true)
+      expect(submitTheory(item,answer)).toBe(false)
+    }
+    expect(examRetryProgress(practice,6)).toEqual({pending:-1,correct:5,remaining:1})
+    const last=examRetryRound(exam,practice)
+    expect(last.map(entry=>entry.index)).toEqual([26])
+    expect(examRetryProgress(last,6)).toEqual({pending:0,correct:5,remaining:1})
+    submitTheory(last[0].item,last[0].item.question.correct)
+    expect(examRetryProgress(last,6)).toEqual({pending:-1,correct:6,remaining:0})
+    expect(examRetryRound(exam,last)).toEqual([])
+    expect(packTheoryExam(exam)).toBe(saved)
+  })
   it('draws 70 distinct questions and preserves the deadline, choices and current position on restore',()=>{
     const exam = newTheoryExam(123456,()=>0.42)
     expect(exam.deadline).toBe(123456+examMinutes*60000)

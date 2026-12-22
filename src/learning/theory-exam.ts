@@ -15,6 +15,27 @@ export interface TheoryExam {
   deadline: number
   index: number
 }
+
+export interface ExamRetryItem {
+  index:number
+  item:TheoryItem
+}
+
+// Keep practice out of the timed attempt and its backup. Try mistakes first,
+// then skipped questions, retaining the original numbers within each group.
+export function examRetryRound(exam:TheoryExam, previous:ExamRetryItem[] = []):ExamRetryItem[] {
+  if (!exam.ended) return []
+  const source = previous.length ? previous : exam.items.map((item,index)=>({item,index}))
+  const missed = source.filter(({item})=>item.answer !== item.question.correct)
+  return missed.sort((a,b)=>Number(a.item.answer === undefined)-Number(b.item.answer === undefined))
+    .map(({item,index})=>({index,item:theoryItem(item.question,Math.random)}))
+}
+
+export function examRetryProgress(round:ExamRetryItem[],total:number) {
+  const pending = round.findIndex(({item})=>item.answer === undefined)
+  const remaining = round.length ? round.filter(({item})=>item.answer !== item.question.correct).length : total
+  return {pending,remaining,correct:total-remaining}
+}
 export function newTheoryExam(now: number, random = Math.random): TheoryExam {
   const items = theoryKinds.flatMap(kind => {
     const pool = theoryBank.filter(q => q.kind === kind)

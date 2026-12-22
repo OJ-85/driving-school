@@ -3,6 +3,10 @@ import { kindNames } from './theory'
 
 export const theoryExamText = {
   fi:{
+    retryTitle:'Kokeen kertaus', retryStart:'Harjoittele virheitä ja ohitettuja kysymyksiä',
+    retryHelp:'Harjoittele ilman aikarajaa. Vastaukset vaikuttavat välikertaukseen. Kokeen tulos säilyy ennallaan.',
+    retryResume:'Jatka kertausta', retryRemaining:'Yritä jäljellä olevia uudelleen', retryCheck:'Tarkista vastaus',
+    retryScore:'Kertauksessa oikein', retryDone:'Kaikki kysymykset on kerrattu oikein.', retryNumber:'Koekysymys',
     allQuestions:'Tarkastele kaikkia kysymyksiä', all:'Kaikki kysymykset', missed:'Virheet ja vastaamatta jääneet',
     overviewHelp:'Valitse kysymyksen numero. Näppäimistöllä voit vaihtaa osiota sarkaimella, liikkua nuolinäppäimillä ja avata kysymyksen Enterillä.',
     outcomes:{right:'Oikein',wrong:'Väärin',skipped:'Vastaamatta'},
@@ -24,6 +28,10 @@ export const theoryExamText = {
     fallback:'Voit vastata sanallisen kuvauksen avulla.', play:'Toista tilanne', replay:'Toista uudelleen', continueClip:'Jatka toistoa', pause:'Tauko',
   },
   sv:{
+    retryTitle:'Repetition efter provet', retryStart:'Öva på felaktiga och obesvarade frågor',
+    retryHelp:'Öva utan tidsgräns. Svaren påverkar kommande repetitioner. Provresultatet förblir oförändrat.',
+    retryResume:'Fortsätt repetitionen', retryRemaining:'Försök igen med återstående frågor', retryCheck:'Kontrollera svaret',
+    retryScore:'Rätt vid repetitionen', retryDone:'Du har nu svarat rätt på alla repetitionsfrågor.', retryNumber:'Provfråga',
     allQuestions:'Granska alla frågor', all:'Alla frågor', missed:'Felaktiga och obesvarade frågor',
     overviewHelp:'Välj frågans nummer. På tangentbordet kan du byta del med Tab, flytta med piltangenterna och öppna frågan med Enter.',
     outcomes:{right:'Rätt',wrong:'Fel',skipped:'Obesvarad'},
@@ -45,6 +53,10 @@ export const theoryExamText = {
     fallback:'Du kan svara med hjälp av beskrivningen.', play:'Spela upp situationen', replay:'Spela upp igen', continueClip:'Fortsätt uppspelningen', pause:'Pausa',
   },
   en:{
+    retryTitle:'Exam practice', retryStart:'Practise incorrect and unanswered questions',
+    retryHelp:'Practise without a timer. Answers update your spaced review schedule. Your exam score stays the same.',
+    retryResume:'Continue practice', retryRemaining:'Retry remaining questions', retryCheck:'Check answer',
+    retryScore:'Correct in practice', retryDone:'You answered every practice question correctly.', retryNumber:'Exam question',
     allQuestions:'Review all questions', all:'All questions', missed:'Incorrect and unanswered questions',
     overviewHelp:'Select a question number. On a keyboard, use Tab to switch sections, the arrow keys to move and Enter to open a question.',
     outcomes:{right:'Correct',wrong:'Incorrect',skipped:'Unanswered'},
