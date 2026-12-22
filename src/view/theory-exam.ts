@@ -4,7 +4,7 @@ import { examProgress, gradeTheoryExam, markCurrentQuestion, newTheoryExam, next
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { currentDataReset } from '../controls/storage-keys'
-import { showTheoryAnswers } from './theory-answers'
+import { showReviewedAnswers, showTheoryAnswers } from './theory-answers'
 
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
@@ -98,20 +98,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     heading.lang = contentLanguage
     heading.textContent = question.prompt
     el('te-review-missing').hidden = item.answer !== undefined
-    const choices = answerLabels(question)
-    el('te-review-choices').replaceChildren(...item.order.map(i=>{
-      const row = document.createElement('li'), choice = document.createElement('span')
-      if (i === question.correct || i === item.answer) {
-        row.dataset.answer = i === question.correct ? 'correct' : 'learner'
-        const label = document.createElement('strong')
-        label.textContent = i === question.correct ? copy().correctAnswer : copy().yourAnswer
-        row.append(label)
-      }
-      choice.lang = answerLanguage(question,contentLanguage)
-      choice.textContent = choices[i]
-      row.append(choice)
-      return row
-    }))
+    showReviewedAnswers(el('te-review-choices'),item,answerLabels(question),answerLanguage(question,contentLanguage),copy())
     const reason = el('te-review-reason'), law = el('te-review-law') as HTMLAnchorElement
     reason.lang = law.lang = contentLanguage
     reason.textContent = theoryExplanation(question,contentLanguage)

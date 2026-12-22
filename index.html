@@ -868,6 +868,7 @@
         <fieldset id="theory-answers"><legend>Valitse yksi vastaus</legend></fieldset>
         <button id="theory-submit" type="submit" disabled>Tarkista vastaus</button>
       </form>
+      <ol id="theory-review-choices" hidden></ol>
       <section id="theory-feedback" hidden>
         <h2 id="theory-verdict" tabindex="-1"></h2>
         <p id="theory-reason"></p><a id="theory-law" target="_blank" rel="noopener"></a>
@@ -883,6 +884,11 @@
       </section>
       <ul id="theory-scores" hidden></ul>
       <p id="theory-review-summary" hidden></p>
+      <div id="theory-review-nav" class="sign-actions" hidden>
+        <button id="theory-review-previous" type="button" class="secondary"></button>
+        <button id="theory-review-next" type="button" class="secondary"></button>
+        <button id="theory-review-back" type="button"></button>
+      </div>
       <div class="sign-actions">
         <button id="theory-next" type="button" hidden>Seuraava kysymys</button>
         <button id="theory-due" type="button" aria-describedby="theory-review-summary" hidden>Kertaa päivän kysymyksiä</button>
@@ -890,6 +896,10 @@
         <button id="theory-new" type="button" hidden>Uusi kierros</button>
         <button id="theory-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
       </div>
+      <section id="theory-round" aria-labelledby="theory-round-title" hidden>
+        <h2 id="theory-round-title"></h2>
+        <ol id="theory-round-items"></ol>
+      </section>
       <p id="theory-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
     </aside>
     <aside id="theory-exam-panel" aria-label="B-luokan teorian harjoituskoe" hidden>
