@@ -37,7 +37,7 @@ import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { driveGearCue } from './handling-cues'
-import { besideTrafficPath, departureConflict, departureTrafficPosition, type DepartureState } from '../sim/departure'
+import { besideTrafficPath, departureConflict, departureSteering, departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { secondCarText } from '../content/second-car-text'
 import { attentionPhase } from '../sim/distraction'
 import { overtaking, secondCarId,type OvertakingState } from '../sim/overtaking'
@@ -821,11 +821,8 @@ export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, la
   } else if (conflict || s.trafficBraking) {
     return (s.trafficBraking ? copy.braking : copy.position[position])+'. '+copy.hold
   }
-  // Look ahead along the current heading and leave room for steering to
-  // return to centre before calling for a correction in the other direction.
-  const projectedX = s.x + 0.2 * s.speed * Math.sin(s.heading)
-  const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - projectedX) * 0.24))
-  if (s.heading > desired + 0.11) return copy.left(key('steerLeft',language))
-  if (s.heading < desired - 0.11) return copy.right(key('steerRight',language))
+  const steer = departureSteering(s)
+  if (steer<0) return copy.left(key('steerLeft',language))
+  if (steer>0) return copy.right(key('steerRight',language))
   return copy.straight
 }

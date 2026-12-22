@@ -4,7 +4,7 @@ import {curbDepartureText} from '../content/curb-departure-text'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {eventsFor} from '../learning/assessment'
-import {departure,departureCheck,departureConflict,departureTrafficPosition,type DepartureState} from '../sim/departure'
+import {besideTrafficPath,departure,departureCheck,departureConflict,departureTrafficPosition,type DepartureState} from '../sim/departure'
 import type {Session} from '../sim/replay'
 import {HZ} from '../sim/vehicle'
 import {turnLabels} from './kallio-replay'
@@ -16,19 +16,19 @@ const captions={
   fi:{
     title:'Lähtö pysäköintitaskusta',mirror:'Peili',signal:'Vasen vilkku',missing:'Puuttui lähtiessä',
     late:'Myöhässä',at:'liikkeellelähdön hetkellä',after:'liikkeellelähdön jälkeen',
-    own:'Oma auto',other:'Toinen auto',gap:'Pienin väli',mistake:'Tarkastele virhettä',
+    own:'Oma auto',gap:'Pienin väli',mistake:'Tarkastele virhettä',
     compare:'Vertaa lähtöhetkeä siihen, milloin toinen auto ohitti pysäköintitaskun.',
   },
   sv:{
     title:'Start från parkeringsfickan',mirror:'Spegel',signal:'Vänster blinkers',missing:'Saknades vid start',
     late:'För sent',at:'när bilen började rulla',after:'efter att bilen började rulla',
-    own:'Din bil',other:'Den andra bilen',gap:'Minsta avstånd',mistake:'Granska felet',
+    own:'Din bil',gap:'Minsta avstånd',mistake:'Granska felet',
     compare:'Jämför tidpunkten då du körde ut med när den andra bilen passerade parkeringsfickan.',
   },
   en:{
     title:'Pulling out from the kerb',mirror:'Mirror',signal:'Left indicator',missing:'Missing at departure',
     late:'Too late',at:'as you started moving',after:'after you started moving',
-    own:'Your car',other:'Other car',gap:'Closest gap',mistake:'Review the mistake',
+    own:'Your car',gap:'Closest gap',mistake:'Review the mistake',
     compare:'Compare when you started moving with when the other car passed the parking bay.',
   },
 }
@@ -45,7 +45,7 @@ export function departureGap(frame:DepartureState) {
   return nearbyGap(frame,other,'car',frame.events.some(e=>e.rule==='collision'),30)
 }
 
-export function departureGuide(frames:readonly Session[],language:LessonLanguage) {
+export function departureGuide(frames:readonly Session[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='departure') return
   const copy=curbDepartureText[language],text=captions[language],gaze=cockpitGaze[language]
@@ -53,6 +53,7 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
   const observations:Marker[]=[]
   const late:Marker[]=[]
   let mirror:Marker|undefined,shoulder:Marker|undefined,signal:Marker|undefined
+  let lastMirror:Marker|undefined,lastShoulder:Marker|undefined,overlap:number|undefined
   let prior:DepartureState|undefined
   for(const frame of frames) {
     if(frame.world!=='departure') return
@@ -63,13 +64,25 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
       // The raw gaze log also contains late looks and checks to the wrong side.
       if(frame.mirrorChecked && !prior.mirrorChecked) mirror={tick,key:'mirror',label:gaze[frame.gaze],view:'driver'}
       if(frame.shoulderChecked && !prior.shoulderChecked) shoulder={tick,key:'shoulder',label:gaze[frame.gaze],view:'driver'}
+      // Only a new view counts as another check. Keep late corrections
+      // separate even if the driver stops the car again.
+      if(frame.movingSince===null && frame.gaze!==prior.gaze) {
+        const check=departureCheck(frame.gaze)
+        const label=copy.last+' · '+gaze[frame.gaze]
+        if(check==='mirror' && prior.mirrorChecked) lastMirror={tick,key:'lastMirror',label,view:'driver'}
+        if(check==='shoulder' && prior.shoulderChecked) lastShoulder={tick,key:'lastShoulder',label,view:'driver'}
+      }
       if(frame.signal!==prior.signal) {
         const change:Marker={tick,key:'indicator-'+tick,label:turnLabels[language].signal[frame.signal],view:'driver'}
         observations.push(change)
         // Only a continuous left signal starting before movement earns credit.
         if(prior.movingSince===null) signal=frame.signal==='left' && frame.movingSince===null ? change : undefined
       }
-      if(tick===frame.movingSince) observations.push({tick,key:'moved',label:copy.moved,view:'above'})
+      if(tick===frame.movingSince) observations.push({tick,key:'moved',label:exampleCar ? copy.exampleMoved : copy.moved,view:'above'})
+      if(overlap===undefined && besideTrafficPath(prior) && !besideTrafficPath(frame)) {
+        overlap=tick
+        observations.push({tick,key:'overlap',label:copy.overlap,view:'above'})
+      }
       if(frame.movingSince!==null) {
         const check=departureCheck(frame.gaze)
         if(check && frame.lateChecks?.[check]===tick) late.push({tick,key:'late-'+check,label:gaze[frame.gaze],view:'driver'})
@@ -85,6 +98,17 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
   for(const [key,label,check] of [['mirror',text.mirror,mirror],['shoulder',gaze['shoulder-left'],shoulder],['signal',text.signal,signal]] as const) {
     if(check) checks.push({...check,key})
     else if(end.movingSince!==null) checks.push({key:'missing-'+key,label,missing:text.missing})
+  }
+
+  if(lastMirror) checks.push(lastMirror)
+  if(lastShoulder) checks.push(lastShoulder)
+  const timing=new Map<number,string[]>()
+  if(end.movingSince!==null) {
+    for(const check of checks) {
+      if(!('tick' in check)) continue
+      const seconds=((end.movingSince-check.tick)/HZ).toLocaleString(language,{maximumFractionDigits:2})
+      timing.set(check.tick,[...(timing.get(check.tick) ?? []),check.label+' · '+seconds+' '+copy.before])
+    }
   }
 
   // A near miss is confirmed after the cars separate, but belongs at the
@@ -115,18 +139,21 @@ export function departureGuide(frames:readonly Session[],language:LessonLanguage
     delays.set(marker.tick,[...(delays.get(marker.tick) ?? []),label+' · '+timing+'.'])
   }
   timeline.sort((a,b)=>a.tick-b.tick)
-  const {distance}=replayUnits(language)
+  const {distance,speed:preciseSpeed}=replayUnits(language)
+  const speed=(v:number)=>Math.abs(v)*3.6<1 ? preciseSpeed(Math.abs(v)) : Math.round(Math.abs(v)*3.6)+' km/h'
   function describe(frame:DepartureState) {
     const position=departureTrafficPosition(frame)
     const label=frame.trafficBraking ? copy.braking : copy.position[position]
-    const speed=(v:number)=>Math.round(Math.abs(v)*3.6)+' km/h'
-    let reading=text.own+' · '+speed(frame.speed)+'\n'+text.other+' · '+speed(frame.trafficSpeed)
+    let reading=(exampleCar ?? text.own)+' · '+speed(frame.speed)+'\n'+copy.position[position]+' · '+speed(frame.trafficSpeed)
+    const checksAt=timing.get(frame.tick)
+    if(checksAt) reading+='\n'+checksAt.join('\n')
     const closest=gaps.get(frame.tick)
     const gap=closest ?? departureGap(frame)?.distance
     if(gap!==undefined) reading+='\n'+(closest===undefined ? sharedStreetReplayText[language].gap : text.gap)+' · '+distance(gap)
     const advice=[...(delays.get(frame.tick) ?? []),...(tips.get(frame.tick) ?? [])]
     const message=advice.length ? advice.join(' ') : (frame.outcome==='timeout'?copy.timeout:
-      frame.outcome==='finished' && !tips.size?copy.clear:frame.movingSince===null?
+      frame.outcome==='finished' && !tips.size?(exampleCar ? copy.finished : copy.clear):
+      frame.tick===overlap?copy.overlapHelp:frame.movingSince===null?
         (departureConflict(frame)?copy.wait:copy.checkLane):text.compare)
     return {label,reading,message}
   }

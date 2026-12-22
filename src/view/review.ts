@@ -50,6 +50,7 @@ import { observationLog } from '../sim/observation'
 import { cockpitGaze, visibilityText } from '../content/cockpit-language'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departure, departureTrafficPosition } from '../sim/departure'
+import { departureExample } from '../sim/departure-example'
 import { detour, missedRouteSign, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeSignalText, freeText } from '../content/free-driving'
@@ -746,6 +747,11 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
 }
 
 function comparisonDrive(source:Recording,end:Session,language:LessonLanguage) {
+  if(end.world==='departure') {
+    const record=departureExample(source)
+    const copy=curbDepartureText[language]
+    return record && {record,title:copy.comparison,note:copy.compareHelp}
+  }
   if(end.world==='roundabout') {
     const record=roundaboutExample(source)
     const copy=roundaboutReplayText[language]
