@@ -240,6 +240,15 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #settings .range-row{display:flex;align-items:center;gap:.6rem}#settings .range-row input{flex:1}#settings .range-row output{min-width:3.5rem;font-variant-numeric:tabular-nums}
 #settings details p,#wheel-live,#media-status{font-size:.875rem;color:#42594b}
 #wheel-message,#gamepad-status{overflow-wrap:anywhere}
+#wheel-buttons{border-top:1px solid #bccbbd;margin-top:1rem}
+#wheel-buttons h3{margin:.85rem 0 .5rem;font-size:1.05rem}
+#wheel-action{display:block;width:100%;min-width:0;margin:.35rem 0 .6rem}
+#wheel-buttons button{max-width:100%;overflow-wrap:anywhere;margin-bottom:.3rem}
+#wheel-button-status:empty,#wheel-assignments:empty{display:none}
+#wheel-assignments{list-style:none;padding:0;overflow-wrap:anywhere;font-size:.92rem}
+#wheel-assignments li{display:flex;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid #d5ded8}
+#wheel-assignments strong{flex:none;padding:.25rem .4rem;border-radius:.3rem;background:#e5ebe3;color:#214836}
+#wheel-assignments .pressed strong{background:#21563e;color:white;outline:2px solid currentColor;outline-offset:-4px}
 #media-status:empty{margin:0}
 .volume-row{display:flex;align-items:center;gap:1rem}
 .volume-row input{min-width:0;flex:1}

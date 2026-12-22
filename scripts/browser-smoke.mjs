@@ -239,6 +239,7 @@ const smoke = [
   'tests/browser-gamepad-picker.mjs',
   'tests/browser-gamepad-pause.mjs',
   'tests/browser-gamepad-disc.mjs',
+  'tests/browser-wheel-buttons.mjs',
   'tests/browser-practice-findings.mjs',
   'tests/browser-horn.js',
   'tests/browser-mirrors.js',

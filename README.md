@@ -258,6 +258,10 @@ Jos selain ei tue Web Audio -rajapintaa, **Asetukset → Ääni** näyttää asi
 
 Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**. Tallenna ensin keskiasento ja vapautetut polkimet. Vahvista sitten ratin vasen ja oikea ääriasento sekä kummankin polkimen täysi liike. Tarkista prosenttilukemat ennen käyttöönottoa. Voit käyttää myös erillistä USB-poljinlaitetta tai yhteisellä akselilla toimivia polkimia. Selain muistaa kalibroinnin seuraavalla ajokerralla. Kun perut tai poistat kalibroinnin näppäimistöllä, kohdistus palaa keskiasennon tallennuspainikkeeseen.
 
+Kalibroinnin jälkeen valitse kohdassa **Ratin painikkeet** ajotoiminto ja paina **Määritä painike**. Vapauta painikkeet ja paina yhtä ratin painiketta. Luettelo näyttää selaimen tunnistamat painikkeet numerojärjestyksessä ja korostaa pohjassa olevat painikkeet. Jos painike on jo käytössä, valitse sen aiempi toiminto ja paina **Poista määritys**. Polkimiksi kalibroituja painikkeita ei voi valita.
+
+Pidä peilin, olkatarkistuksen tai äänimerkin painiketta pohjassa käytön ajan. Vilkulle ja vaihteelle riittää yksi painallus. Kahden polkimen ratilla voit määrittää käsivaihteisiin harjoituksiin erikseen **Kytkin pohjaan** ja **Nosta kytkintä**. **Tauko** keskeyttää ja jatkaa ajoa. Määritykset toimivat ratin omilla painikkeilla myös silloin, kun polkimet ovat erillisessä laitteessa. Kalibroinnin poistaminen poistaa myös määritykset.
+
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
 Vaihda harjoittelutapaa yläpainikkeilla LB ja RB. Valittavana ovat **Skenaariot**, **Opetuspolku**, **Vapaa ajo** ja **Koeajo**. Siirry ennen ajoa kentästä toiseen ristiohjaimen ylä- ja alanuolella. Vaihda arvoa vasemmalla ja oikealla nuolella. Harjoitusluettelossa voit pitää nuolta pohjassa. Avaa suodattimet tai valitse korostettu painike painamalla X. Y näyttää tehtävän ohjeen ja A aloittaa ajon.

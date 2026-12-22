@@ -5,6 +5,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { Action } from './bindings'
 import type { Check } from '../sim/observation'
 import type { Devices, WheelProfile, wheelInput } from './wheel'
+import { createWheelButtons } from './wheel-buttons'
 
 export type DrivingGamepad = Pick<Gamepad, 'index' | 'mapping' | 'id' | 'connected' | 'axes' | 'buttons'>
 
@@ -67,6 +68,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let layerUsed = false
   let clutchStick = false
   let repeatAt:number|undefined
+  const wheelButtons = createWheelButtons()
 
   return (language: LessonLanguage = 'fi', context?:Checklist|Panel, repeatTime?:number) => {
     let devices: readonly (DrivingGamepad | null)[] = []
@@ -111,6 +113,8 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const cabin = context==='inspection' || context==='exit' ? cabinCommand(context,layer,pressed) : undefined
     const actions = panel ? [] : map.filter(([n,action]) => pressed(n) && !(context && checklistOverrides.has(action)))
       .map(([, action]) => action)
+    const rim = wheelButtons(profile?.buttons, wheel?.buttons, changed, !screen, !screen || context === 'paused' || context === 'disc')
+    if (rim) actions.push(...rim.actions)
     // A mirror or other driving control may still be held from before the
     // pause. A fresh Start press resumes unless another key was just pressed.
     if((context==='paused' || context==='disc') && pressed(9) && !held?.some(n=>n!==9 && pressed(n))) actions.push('pause')
@@ -142,6 +146,9 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       return value > 0.02 ? Math.min(value, 1) : 0
     }
     return { actions, cabin, disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
+      steer: wheel?.steer ?? stick(pad?.axes[0]), wheel: !!wheel,
+      clutch: rim?.clutchDown ? 1 : wheel ? wheel.clutch : stickClutch,
+      menu, replay, horn: rim?.horn ?? horn, connected: !!(wheel || pad), look: rim?.look ?? look,
+      check: rim?.check ?? check, clutchLift: !!rim?.clutchLift && !rim.clutchDown } as const
   }
 }

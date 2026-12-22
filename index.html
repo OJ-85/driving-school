@@ -1235,7 +1235,16 @@
       <button id="wheel-capture" type="button" class="secondary">Tallenna keskiasento ja aloita</button>
       <button id="wheel-cancel" type="button" class="secondary" hidden data-input-text="cancel">Peru kalibrointi</button>
       <button id="wheel-forget" type="button" class="secondary" hidden data-input-text="forget">Poista kalibrointi</button>
-      <p data-input-text="wheelKeys">Vaihda vaihdetta, käytä vilkkuja ja tarkista peilit näppäimistöllä.</p>
+      <p data-input-text="wheelKeys">Kalibroinnin jälkeen voit määrittää ajotoimintoja ratin painikkeille. Näppäimistö toimii edelleen.</p>
+      <section id="wheel-buttons" aria-labelledby="wheel-buttons-title" hidden>
+        <h3 id="wheel-buttons-title">Ratin painikkeet</h3>
+        <label for="wheel-action">Ajotoiminto</label>
+        <select id="wheel-action"></select>
+        <button id="wheel-assign" class="secondary" type="button">Määritä painike</button>
+        <button id="wheel-clear" class="secondary" type="button" hidden>Poista määritys</button>
+        <p id="wheel-button-status" role="status"></p>
+        <ul id="wheel-assignments"></ul>
+      </section>
     </details>
     <details id="offline-panel" name="settings-panel">
       <summary>Käyttö ilman verkkoa</summary>

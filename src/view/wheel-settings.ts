@@ -1,7 +1,8 @@
 import { controllerText } from '../content/controller-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
-import { captureTravel, neutralControls, sameControl, validProfile, wheelInput, type Devices, type Travel, type WheelProfile } from '../controls/wheel'
+import { captureTravel, neutralControls, pedalButton, sameControl, validProfile, wheelInput, type Devices, type Travel, type WheelProfile } from '../controls/wheel'
+import { createWheelAssignments } from './wheel-buttons'
 
 type Step = 'left' | 'right' | 'gas' | 'brake' | 'clutch' | 'preview'
 type Notice = 'active' | 'removed' | 'noWheel' | 'reconnect' | 'tooLittle' | 'opposite' | 'distinct' | 'cancelled'
@@ -21,10 +22,12 @@ export function createWheelSettings() {
   let step: Step | undefined, neutral: Travel[] = [], left: Travel | undefined, right = 0, gas: Travel | undefined, brake: Travel | undefined
   let draft: WheelProfile | undefined
 
+  let locale: LessonLanguage = 'fi'
   let copy = controllerText.fi
   let notice: Notice | undefined
   let sessionOnly = false
   let percentSuffix = ' %'
+  const assignments = createWheelAssignments(buttons => !!saved && store({ ...saved, buttons }))
 
   function render() {
     const focused = document.activeElement
@@ -34,6 +37,7 @@ export function createWheelSettings() {
     message.textContent = [notice && copy[notice], sessionOnly && copy.session,
       step ? copy[step] : saved && copy.savedWheel + saved.left.device].filter(Boolean).join(' ')
     live.setAttribute('aria-label', copy.readings)
+    assignments.show(step ? undefined : saved, locale)
     if (dialog.open && ((focused === cancel && cancel.hidden) || (focused === forget && forget.hidden))) capture.focus()
   }
   function display(next?: Notice, temporary = false) {
@@ -54,6 +58,7 @@ export function createWheelSettings() {
       else localStorage.removeItem(preferenceKeys.wheel)
     } catch { temporary = true }
     finish(profile ? 'active' : 'removed', temporary)
+    return !temporary
   }
   capture.addEventListener('click', () => {
     if (!step) {
@@ -89,6 +94,9 @@ export function createWheelSettings() {
       } else if (left && gas && brake) {
         const profile: WheelProfile = {version: 1, left, right, gas, brake, ...(travel && {clutch: travel})}
         if (!validProfile(profile)) { display('distinct'); return }
+        if (saved?.left.device === left.device && saved.buttons) {
+          profile.buttons = Object.fromEntries(Object.entries(saved.buttons).filter(([, index]) => !pedalButton(profile, index)))
+        }
         draft = profile
         step = 'preview'
       }
@@ -97,7 +105,8 @@ export function createWheelSettings() {
   })
   cancel.addEventListener('click', () => finish('cancelled'))
   forget.addEventListener('click', () => store())
-  dialog.addEventListener('close', () => finish())
+  panel.addEventListener('toggle', () => { if (!panel.open) assignments.cancel() })
+  dialog.addEventListener('close', () => { assignments.cancel(); finish() })
   display()
 
   function poll(connected: Devices) {
@@ -110,12 +119,14 @@ export function createWheelSettings() {
         + (sample.clutch === undefined ? '' : ' · ' + copy.clutchPedal + ' ' + pct(sample.clutch))
         : (draft || (saved && !step)) ? copy.missing : ''
       if (live.textContent !== text) live.textContent = text
+      assignments.poll(active?.buttons)
     }
     return saved ? {profile: saved, input: active} : undefined
   }
   return {
     poll,
     setLanguage(language: LessonLanguage) {
+      locale = language
       copy = controllerText[language]
       percentSuffix = language === 'en' ? '%' : ' %'
       render()
