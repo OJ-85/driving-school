@@ -38,6 +38,11 @@ export default async function retryGradeCheck(page,base) {
     assert.ok((await saved.locator('dd').textContent()).startsWith(whole))
     assert.equal(await saved.locator('.retry-grade').textContent(),retry+' · 3/5 · '+title)
     assert.equal(await by('history-evidence').locator('span').textContent(),title)
+    // Both drives missed the check on the turn. The stop was inherited.
+    const recurring=by('history-recurring')
+    assert.deepEqual(await recurring.locator('h4').allTextContents(),[title])
+    assert.equal(await recurring.locator('button').count(),2)
+    assert.ok((await recurring.locator('button').first().textContent()).includes(retry))
     assert.ok(await by('history').evaluate(el=>el.scrollWidth<=el.clientWidth))
     await by('history-evidence').press('Enter')
     await by('replay-tools').waitFor()
@@ -69,7 +74,8 @@ export default async function retryGradeCheck(page,base) {
         assert.ok((await teacher.locator('#report-observations li').textContent()).includes(title))
       } finally { await teacher.close() }
     }
-    await page.keyboard.press('Escape')
+    // Send Escape from a dialog button. A native select can consume Escape in WebKit.
+    await by('history').locator('.history-heading button').press('Escape')
     await by('history').waitFor({state:'hidden'})
   }
   return {languages:3,wholeDrive:2,retry:3,average:2.5,practiceTick:turn.tick}

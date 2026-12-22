@@ -10,8 +10,12 @@ export function lessonEvidence(lesson: Lesson, rows: readonly DriveReport[]) {
   return { recent, recurring: recurringObservations(recent) }
 }
 
-export function recurringObservations(recent: readonly DriveReport[]) {
-  const observations = new Map<string, { event: RatedEvent, reportId: string, count: number }>()
+type Occurrence = { report: DriveReport, event: RatedEvent }
+
+// Keep the first occurrence in each drive. Several different findings may
+// have the same timestamp, so retain the original event for replay selection.
+function recurringGroups(recent: readonly DriveReport[]) {
+  const observations = new Map<string, Occurrence[]>()
   for (const report of recent) {
     const seen = new Set<string>()
     for (const event of attemptEvents(report)) {
@@ -19,9 +23,23 @@ export function recurringObservations(recent: readonly DriveReport[]) {
       if (seen.has(key)) continue
       seen.add(key)
       const observation = observations.get(key)
-      if (observation) observation.count++
-      else observations.set(key, { event, reportId: report.id, count: 1 })
+      if (observation) observation.push({ report, event })
+      else observations.set(key, [{ report, event }])
     }
   }
-  return [...observations.values()].filter(item => item.count > 1).sort((a, b) => b.count - a.count)
+  return [...observations.values()].filter(group => group.length > 1).sort((a, b) => b.length - a.length)
+}
+
+export function recentObservations(rows:readonly DriveReport[]) {
+  const recent=[...rows].sort(newestFirst).slice(0,5)
+  return {total:recent.length,groups:recurringGroups(recent).slice(0,5)}
+}
+
+export function observationSummary(group:readonly Occurrence[]) {
+  const {event,report}=group[0]
+  return {event,reportId:report.id,count:group.length}
+}
+
+export function recurringObservations(recent: readonly DriveReport[]) {
+  return recurringGroups(recent).map(observationSummary)
 }

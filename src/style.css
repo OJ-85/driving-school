@@ -257,6 +257,22 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #history h3{margin:1.45rem 0 .4rem;font-size:1.15rem}
 #history-weakest{margin:.5rem 0}
 #history-evidence:not([hidden]){display:block;text-align:left;margin-bottom:.5rem;font-size:.92rem}
+#history-recurring{margin:1rem 0;border-block:1px solid #bccbbd}
+#history-recurring summary{padding:.8rem 0;font-weight:700;cursor:pointer}
+#history-recurring summary:focus-visible{outline-offset:-2px}
+#history-recurring ol{list-style:none;padding:0;margin:0 0 1rem}
+#history-recurring li+li{margin-top:1.35rem}
+#history-recurring h4,#history-recurring p{margin:0 0 .4rem}
+#history-recurring p{font-size:.9rem;line-height:1.4;color:#42594b;margin-bottom:.75rem}
+#history-recurring button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .75rem;align-items:center;width:100%;margin-top:.4rem;padding:.6rem .75rem;text-align:left;font-size:.94rem}
+#history-recurring small{font-weight:400;color:#42594b;grid-column:1;font-variant-numeric:tabular-nums}
+#history-recurring button[aria-current=true]{background:#e5ebe3;box-shadow:inset .25rem 0 #29563f}
+#history-recurring button[aria-current=true] small{text-decoration:underline;text-underline-offset:.18em}
+#history-recurring button span:last-child{grid-area:1/2/3/3;color:#175974;font-size:.87rem;font-variant-numeric:tabular-nums}
+@media(max-width:35rem){
+  #history-recurring button{grid-template-columns:1fr}
+  #history-recurring button span:last-child{grid-area:auto;margin-top:.18rem}
+}
 #saved-events li:focus{outline:2px solid currentColor;outline-offset:.25rem}
 #history-drive-title{margin:1rem 0 .25rem}
 #history-outcome{margin-top:0}

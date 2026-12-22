@@ -8,7 +8,7 @@ import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/d
 import { lessons, taskKey } from '../src/learning/lessons'
 import { examSummary, lessonProgress, summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
-import { lessonEvidence } from '../src/learning/lesson-evidence'
+import { lessonEvidence, recentObservations } from '../src/learning/lesson-evidence'
 import { planLessons, teachingNotes } from '../src/content/instructor-plans'
 import { instructorNotes } from '../src/content/instructor-plan-translations'
 import { exerciseChoices } from '../src/view/exercises'
@@ -161,6 +161,28 @@ describe('instructor lesson plans', () => {
     expect(recurring).toHaveLength(1)
     expect(recurring[0]).toMatchObject({ count: 2, reportId: row.id, event: row.assessment.events[0] })
     expect(lessonEvidence(planLessons[0], [row]).recurring).toEqual([])
+  })
+
+  it('shows the same five most frequent findings locally and in a shared report without sharing replay links',()=>{
+    const rows=[2,4,1,6,3,5].map(id=>inspection(id,false))
+    for(const row of rows) {
+      const event=row.assessment.events[0]
+      const findings=Array.from({length:6},(_,i)=>({...event,title:'Finding '+i}))
+      row.assessment.events=row.endedAt>=4 || row.endedAt===1 ? [...findings,{...findings[0],tick:event.tick+1}] : []
+      if(row.endedAt>=3) row.assessment.events.push({...event,title:'Frequent'})
+    }
+    const {total,groups}=recentObservations(rows)
+    expect(total).toBe(5)
+    expect(groups.map(group=>group[0].event.title)).toEqual(['Frequent','Finding 0','Finding 1','Finding 2','Finding 3'])
+    expect(groups[1].map(match=>match.report.endedAt)).toEqual([6,5,4])
+    for(const {report,event} of groups[1]) expect(event).toBe(report.assessment.events[0])
+    const snapshot=summarizeProgress(rows,123)!
+    expect(snapshot.observations.map(row=>[row.title,row.count])).toEqual(groups.map(group=>[group[0].event.title,group.length]))
+    for(const item of snapshot.observations) {
+      expect(item).not.toHaveProperty('report')
+      expect(item).not.toHaveProperty('reportId')
+      expect(item).not.toHaveProperty('tick')
+    }
   })
 
   it('requires matching speed for standalone braking runs and keeps guided reports with missing measurements', () => {
