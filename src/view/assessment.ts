@@ -9,8 +9,8 @@ import type { LessonLanguage } from '../content/lesson-translations'
 const el = (id: string) => document.getElementById(id)!
 
 
-export function appendRetryGrade(evidence: HTMLElement, score: ReturnType<typeof attemptScore>, language: LessonLanguage, title?: HTMLElement) {
-  const copy = driveHistoryText[language]
+export function appendRetryGrade(evidence: HTMLElement, score: ReturnType<typeof attemptScore>, language: LessonLanguage, clipId?:string, title?: HTMLElement) {
+  const copy = clipId ? driveHistoryText[language].clip : driveHistoryText[language]
   const line = document.createElement('span')
   line.className = 'retry-grade'
   line.lang = language
@@ -19,7 +19,7 @@ export function appendRetryGrade(evidence: HTMLElement, score: ReturnType<typeof
   evidence.append(line)
 }
 
-export function showAssessment(report: ReturnType<typeof assess>, replay: boolean, language: LessonLanguage = 'fi', current?: string, start?: number) {
+export function showAssessment(report: ReturnType<typeof assess>, replay: boolean, language: LessonLanguage = 'fi', current?: string, start?: number, clipId?:string) {
   const copy = assessmentText[language]
   const panel = el('assessment') as HTMLDetailsElement
   panel.open = !replay
@@ -37,7 +37,7 @@ export function showAssessment(report: ReturnType<typeof assess>, replay: boolea
     evidence.textContent = row.worst ? row.worst.title : row.strength ? copy.strength + ' · ' + row.strength : copy.none
     if (scores[i] !== row) {
       evidence.prepend(driveHistoryText[language].wholeDrive + ' · ')
-      appendRetryGrade(evidence, scores[i], language)
+      appendRetryGrade(evidence, scores[i], language, clipId)
     }
     // Areas this exercise did not measure stay listed but recede, so the graded ones stand out.
     group.classList.toggle('unassessed', !row.grade && !row.worst)

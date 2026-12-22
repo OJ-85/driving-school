@@ -201,7 +201,8 @@ function renderRecent(recent: RecentDrive[], language: LessonLanguage) {
       name.append(button)
     } else if (lesson) name.append(' · ' + copy.lesson(lesson))
     row.insertBefore(when, name)
-    const result=drive.retry ? history.retry+' · '+history.newEvents(drive.faults) : copy.faults(drive.faults)
+    const label = drive.partial ? history.partialDrive : drive.retry ? history.retry : undefined
+    const result = label ? label+' · '+history.newEvents(drive.faults) : copy.faults(drive.faults)
     row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + result
     return row
   }))
@@ -218,7 +219,7 @@ function matchDrive(previous: RecentDrive) {
   const matches = [...driveButtons].filter(([,drive]) =>
     drive.ended === previous.ended && drive.lesson === previous.lesson &&
     drive.title === previous.title && drive.outcome === previous.outcome &&
-    drive.faults === previous.faults && drive.retry === previous.retry)
+    drive.faults === previous.faults && drive.retry === previous.retry && drive.partial === previous.partial)
   return matches.length === 1 ? matches[0][0] : undefined
 }
 

@@ -520,6 +520,7 @@ signImages.onLoad = () => {
 }
 let recording = newRecording()
 let practiceCheckpoint = -1
+let practiceClipId: string | undefined
 let retryPrompt: RetryPrompt | undefined
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {
@@ -549,7 +550,7 @@ const history = createDriveHistory((record, report, onClose, finding, lessonNumb
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    onClose,{finding,retry:retryControls(record,report.retryFromTick),dailyDay:report.dailyDay})
+    onClose,{finding,retry:retryControls(record,report.retryFromTick,report.clipId),dailyDay:report.dailyDay})
   return finding ? review.focusSavedEvent : undefined
 }, (id, {entryKmh, lesson, traffic, assists} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
@@ -1191,6 +1192,7 @@ function resetDrive() {
   freePreview=undefined
   previousFreeStep=undefined
   practiceCheckpoint = -1
+  practiceClipId = undefined
   recording = selectedRecording()
   if (exam && recording.scenarioId===assistedRoute) recording.assisted=[]
   state = startRecording(recording)
@@ -1343,6 +1345,7 @@ function openClipPractice(clip:HazardClip,startTick:number,resume:()=>void) {
   recording = attempt.record
   state = attempt.state
   practiceCheckpoint = startTick || -1
+  practiceClipId = clip.id
   show('drive')
 }
 el('return-clip').addEventListener('click',()=>{
@@ -1380,6 +1383,7 @@ function retryPractice(source:Recording, prompt:RetryPrompt) {
   state = retry.state
   previousFreeStep=undefined
   practiceCheckpoint = state.tick
+  practiceClipId = undefined
   retryPrompt = prompt
   show('paused')
   primary.focus()
@@ -1397,13 +1401,13 @@ function feedbackLanguage() {
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
-function retryControls(record:Recording,fromTick = -1):RetryControls {
-  return {fromTick:fromTick>=0 ? fromTick : undefined,run:prompt=>retryPractice(record,prompt)}
+function retryControls(record:Recording,fromTick = -1,clipId?:string):RetryControls {
+  return {clipId,fromTick:fromTick>=0 ? fromTick : undefined,run:prompt=>retryPractice(record,prompt)}
 }
 
 function renderPracticeFeedback() {
   const language=feedbackLanguage()
-  feedback(state, {openFinding:index => openReview(false,index)}, recording, language, retryControls(recording,practiceCheckpoint))
+  feedback(state, {openFinding:index => openReview(false,index)}, recording, language, retryControls(recording,practiceCheckpoint,practiceClipId))
   showFogLightAdvice(state,language,practiceCheckpoint,tick => {
     openReview(false)
     review.inspectLights(tick)
@@ -1416,7 +1420,7 @@ function openReview(sample: boolean, eventIndex?:number) {
   const language = preview ? path.preferredLanguage() : feedbackLanguage()
   const copy = junctionPractice[language]
   if (sample) review.open(exampleConflict(),preview ? 0 : undefined,undefined,undefined,language,copy.exampleCar)
-  else review.open(recording,undefined,undefined,retryControls(recording,practiceCheckpoint),language)
+  else review.open(recording,undefined,undefined,retryControls(recording,practiceCheckpoint,practiceClipId),language)
   if (preview) externalReplay={source:'example',previous:'ready',language,onClose:()=>touchExample.focus()}
   show('replay')
   if (sample) {
@@ -1952,6 +1956,7 @@ function finishPractice() {
   const task = recording.scenarioId === freeDriveId ? freeLesson : exerciseChoices.find(item => item.id === recording.scenarioId)!
   const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
   const report = driveReport(state, task.id, title, path.lessonNumber, practiceCheckpoint)
+  if (practiceClipId) report.clipId = practiceClipId
   if (daily) report.dailyDay = daily.day
   history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
   path.noteDrive(report)

@@ -21,7 +21,7 @@ export interface InstructorSnapshot {
 export interface LessonProgress { done: number, total: number }
 export interface ExamSummary { ended: number, kind: 'short' | 'full', passed: boolean | null, attempts: number }
 
-export interface RecentDrive { title: string, titles?: ReportTitles, ended: number, outcome: string, faults: number, lesson?: number, retry?:true }
+export interface RecentDrive { title: string, titles?: ReportTitles, ended: number, outcome: string, faults: number, lesson?: number, retry?:true, partial?:true }
 export interface PracticeRecommendation { area: number, title: string, titles?: ReportTitles, lesson?: number }
 
 const fragmentLimit = 12000
@@ -80,6 +80,7 @@ export function readSnapshot(fragment: string): InstructorSnapshot | undefined {
     }
     if (row.recent !== undefined && (!Array.isArray(row.recent) || row.recent.length > 5 || !row.recent.every((drive: RecentDrive) =>
       validTitle(drive?.title) && validTranslations(drive.titles) && (drive.retry === undefined || drive.retry === true) &&
+      (drive.partial === undefined || drive.partial === true && drive.retry === undefined) &&
       integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
       /^[a-z-]{1,30}$/.test(drive.outcome) && integer(drive.faults, 0, 999) && (drive.lesson === undefined || integer(drive.lesson, 1, 99))))) return
     const practice = row.recommendation

@@ -85,8 +85,10 @@ export default async function hazardDrive(page,base) {
   await advance(900)
   await page.keyboard.up('ArrowUp')
   assert.equal(await mode(),'result',await text('description'))
+  assert.match(await text('retry-summary'),/^Riskiklippiajo · Otit auton hallintaan kohdassa 0,6 s/)
   await click('review')
   await advance(2)
+  assert.match(await text('retry-start'),/^Näytä oman ajon alku/)
   assert.equal(await by('timeline').inputValue(),String(saved.clip.start))
   await click('primary')
   const record=await page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -100,6 +102,7 @@ export default async function hazardDrive(page,base) {
     open.onerror=()=>reject(open.error)
   }))
   assert.equal(record.reports.length,1)
+  assert.equal(record.reports[0].clipId,saved.clip.id)
   assert.equal(record.reports[0].retryFromTick,saved.clip.start)
   const replay=record.replays[0]
   assert.equal(replay.seed,saved.clip.seed)
@@ -164,5 +167,91 @@ export default async function hazardDrive(page,base) {
   assert.equal(await by('clip-seek').inputValue(),missed.frame)
   await press(1)
   assert.ok(await by('return-clip').isHidden())
-  return {languages:3,seed:replay.seed,handoff:saved.clip.start,frame:saved.frame,theory:true,gamepad:true}
+  // The drive survives a reload. The original observation and preview frame do not.
+  const reloadMs=[]
+  const reset=async locale=>{
+    const start=Date.now()
+    await page.reload({waitUntil:'domcontentloaded',timeout:60_000})
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    reloadMs.push(Date.now()-start)
+    await advance(1)
+    await language(locale)
+    await click('open-history')
+    await by('history-source-clip').waitFor()
+  }
+  const id=record.reports[0].id
+  await reset('en')
+  assert.equal(await by('history-drive').inputValue(),id)
+  assert.match(await text('history-outcome'),/^Hazard clip drive .*You took control at 0.6 s/)
+  assert.match(await text('history-source-clip'),/^Practise the same hazard clip · /)
+  await by('share-progress').locator('summary').evaluate(node=>node.click())
+  await click('create-share')
+  await by('share-url').waitFor()
+  const teacher=await page.context().newPage()
+  try {
+    const url=await by('share-url').inputValue()
+    const shared=JSON.parse(Buffer.from(new URL(url).hash.slice(1),'base64url').toString('utf8'))
+    assert.equal(shared.recent?.[0]?.partial,true,JSON.stringify(shared.recent))
+    await teacher.goto(url)
+    for (const [locale,label] of [['en','Partial drive'],['fi','Oma osuus'],['sv','Egen körning']]) {
+      await teacher.locator('#report-language').selectOption(locale,{timeout:5000})
+      assert.ok((await teacher.locator('#report-recent').textContent()).includes(label+' · '),
+        JSON.stringify(await teacher.locator('#report-status,#report-recent').allTextContents()))
+    }
+  } finally { await teacher.close() }
+  await click('history-replay')
+  await by('timeline').waitFor()
+  await advance(2)
+  assert.match(await text('retry-start'),/^Go to where you took control/)
+  assert.equal(await by('timeline').inputValue(),String(saved.clip.start))
+  await click('primary')
+  await by('history-source-clip').waitFor()
+  await click('history-source-clip')
+  await ready()
+  assert.ok(await by('clip-feedback').isHidden())
+  await play(saved.clip.id,false)
+  await click('clip-drive')
+  await click('clip-full')
+  await page.keyboard.down('ArrowUp')
+  await advance(900)
+  await page.keyboard.up('ArrowUp')
+  assert.equal(await mode(),'result')
+  assert.equal(await text('retry-summary'),'Hazard clip drive')
+  await click('open-history')
+  await by('history-source-clip').waitFor()
+  assert.notEqual(await by('history-drive').inputValue(),id)
+  assert.doesNotMatch(await text('history-outcome'),/took control|Retry/)
+  await page.keyboard.press('Escape')
+  await click('return-clip')
+  await ready()
+  await click('clip-leave')
+  await by('history-source-clip').waitFor()
+  assert.equal(await by('history-drive').inputValue(),id)
+  assert.equal(await focus(),'history-source-clip')
+
+  // A written report still links to the clip after the saved replay ages out.
+  await page.evaluate(id=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('ajovuoro')
+    open.onsuccess=()=>{
+      const db=open.result,tx=db.transaction('drive-replays','readwrite')
+      tx.objectStore('drive-replays').delete(id)
+      tx.oncomplete=()=>{db.close();resolve()}
+      tx.onabort=()=>reject(tx.error)
+    }
+    open.onerror=()=>reject(open.error)
+  }),id)
+  await reset('sv')
+  await by('history-drive').selectOption(id)
+  assert.ok(await by('history-replay').isHidden())
+  assert.match(await text('history-source-clip'),/^Öva med samma riskklipp · /)
+  assert.match(await text('history-outcome'),/Du tog över vid 0,6 s/)
+  await by('history-source-clip').focus()
+  await page.keyboard.press('Enter')
+  await ready()
+  assert.equal(await by('clip-select').inputValue(),saved.clip.id)
+  await click('clip-leave')
+  await by('history-source-clip').waitFor()
+  assert.equal(await focus(),'history-source-clip')
+  assert.equal(await by('history-drive').inputValue(),id)
+  return {languages:3,seed:replay.seed,handoff:saved.clip.start,frame:saved.frame,theory:true,gamepad:true,history:true,reloadMs}
 }

@@ -46,6 +46,7 @@ export default async function hazardProgress(page,base) {
   await expectCount(0)
   const report=await field('history-drive').inputValue()
   assert.ok(report)
+  assert.ok(await field('history-source-clip').isHidden())
   assert.match(await field('history-clip').innerText(),/Koivukadun risteys/)
   assert.match(await field('history-clips-goal').innerText(),/heikointa/)
   await click('history-clip')

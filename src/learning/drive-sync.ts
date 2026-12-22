@@ -4,6 +4,7 @@ import { validAssists } from '../sim/driver-assists'
 import { roadScenarios } from '../content/road-scenarios'
 import type { RatedEvent } from './assessment'
 import { areas } from './areas'
+import { driveClip } from './hazard-catalog'
 import { checkedInput, isPlainObject } from '../sim/drive-input'
 import { validAssistance } from '../sim/rural-assistance'
 import { HZ } from '../sim/vehicle'
@@ -54,6 +55,8 @@ export function validSavedAssessment(a: DriveReport['assessment'], ticks: number
 }
 
 function validReportSettings(report: DriveReport) {
+  if (report.clipId !== undefined && (!driveClip(report) || report.dailyDay !== undefined ||
+      report.lesson !== undefined || report.junctionTraffic && report.junctionTraffic !== 'scripted')) return false
   if (report.junctionTraffic !== undefined && (!hasAdjustableTraffic(report.scenarioId) ||
       !isJunctionTraffic(report.junctionTraffic))) return false
   if (report.brakingEntryKmh !== undefined && (report.braking || report.outcome === 'finished' ||
@@ -63,6 +66,9 @@ function validReportSettings(report: DriveReport) {
 
 export function matchesDriveSettings(report: DriveReport, replay: SavedReplay) {
   if (!validReportSettings(report)) return false
+  const clip = driveClip(report)
+  if (clip && (clip.seed !== replay.seed || clip.version !== replay.version ||
+      (replay.trafficDensity ?? 'scripted') !== 'scripted')) return false
   if (report.junctionTraffic !== undefined && report.junctionTraffic !== (replay.trafficDensity ?? 'scripted')) return false
   const speed = report.braking?.entryKmh ?? report.brakingEntryKmh
   if (speed !== undefined && speed !== (replay.entryKmh ?? 30)) return false

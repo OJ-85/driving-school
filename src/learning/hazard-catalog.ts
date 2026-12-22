@@ -2,6 +2,13 @@ import catalog from '../content/hazard-clips.json' with { type: 'json' }
 
 export type HazardClip = typeof catalog[number]
 export const hazardClips = catalog
+const clipsById = new Map(catalog.map(clip => [clip.id,clip]))
+
+export function driveClip(report: {clipId?:string, scenarioId:string, retryFromTick?:number}) {
+  const clip = report.clipId && clipsById.get(report.clipId)
+  if (clip && clip.scenarioId === report.scenarioId &&
+      (report.retryFromTick === undefined || clip.start > 0 && report.retryFromTick === clip.start)) return clip
+}
 export const clipPassKey = (clip: HazardClip) => 'riskiklippi/' + clip.id
 export const clipCompletionKeys = new Set(hazardClips.map(clipPassKey))
 

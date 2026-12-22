@@ -130,7 +130,7 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
 }) + ' s'
 
 export type RetryPrompt = {tick:number,turnStart?:number,titles:Record<LessonLanguage,string>}
-export type RetryControls = {fromTick?:number,run:(prompt:RetryPrompt)=>void,playback?:ReplayFrames}
+export type RetryControls = {fromTick?:number,clipId?:string,run:(prompt:RetryPrompt)=>void,playback?:ReplayFrames}
 type World = Session['world']
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
@@ -264,10 +264,11 @@ export function feedback(final:Session, navigation:FeedbackNavigation, recording
   const risk = riskReview[language]
   el('feedback').lang = language
   const start = retry?.fromTick, history = driveHistoryText[language]
+  const attempt = retry?.clipId ? history.clip : history
   const summary = el('retry-summary')
-  summary.hidden = start === undefined
-  summary.textContent = start === undefined ? '' : [
-    history.retry, history.resumed((start/HZ).toLocaleString(language,{maximumFractionDigits:1})),
+  summary.hidden = start === undefined && !retry?.clipId
+  summary.textContent = start === undefined ? (retry?.clipId ? attempt.retry : '') : [
+    attempt.retry, attempt.resumed((start/HZ).toLocaleString(language,{maximumFractionDigits:1})),
     history.newEvents(attemptEvents({assessment:report,retryFromTick:start}).length),
   ].join(' · ')
   const list = el('rule-events')
@@ -275,7 +276,7 @@ export function feedback(final:Session, navigation:FeedbackNavigation, recording
   list.hidden = true
   source.removeAttribute('hreflang')
   source.hidden = final.world === 'course'
-  const improvement = showAssessment(report, !!seek, language, recording.scenarioId, start)
+  const improvement = showAssessment(report, !!seek, language, recording.scenarioId, start, retry?.clipId)
   showStoppingComparison(final.world === 'course' && final.outcome === 'finished' ? final.braking : null,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
   for (const [index,entry] of report.events.entries()) {
@@ -283,7 +284,7 @@ export function feedback(final:Session, navigation:FeedbackNavigation, recording
     const item = document.createElement('li')
     const title = document.createElement('button')
     title.id = 'rule-event-' + index
-    title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + replayTime(tick, language) + ' · ' + entry.title
+    title.textContent = (start && tick<=start ? attempt.inherited+' · ' : '') + replayTime(tick, language) + ' · ' + entry.title
     title.type = 'button'
     title.className = 'secondary'
     if ('openFinding' in navigation) {
@@ -1123,15 +1124,16 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     playback = ReplayFrames.fromFrames(record, frames)
     pitches = pitchTrack(frames)
     const start = retry?.fromTick, history = driveHistoryText[language]
+    const seekStart = retry?.clipId ? history.clip.seekRetry : history.seekRetry
     const findings=language==='fi' ? assessment.events : translateSavedAssessment(assessment,end,language).events
     moments=replayMoments(frames.length-1,language,
       findings.map(({tick,title})=>({tick,label:title})),replayGuide.positions,options,
-      start===undefined ? [] : [{tick:start,label:history.seekRetry}])
+      start===undefined ? [] : [{tick:start,label:seekStart}])
     previousMoment.textContent='‹ '+moments.copy.previous
     nextMoment.textContent=moments.copy.next+' ›'
     momentStatus.textContent=''
     retryStart.hidden = start === undefined
-    retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
+    retryStart.textContent = start === undefined ? '' : seekStart+' · '+replayTime(start,language)
     retryStart.onclick = start === undefined ? null : () => seekTo(start)
     const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
       : end.world === 'crossing' || end.world === 'roundabout' ? end.events.find(event=>event.tick>(start ?? 0) && event.rule!=='speed')?.tick

@@ -332,7 +332,8 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #saved-events li{margin:.75rem 0}
 #saved-events button{min-height:2rem;padding:.3rem .6rem;text-align:left}
 #saved-events p{font-size:.88rem;margin:.35rem 0}
-#history-replay{margin-top:.7rem}
+#history-replay,#history-source-clip{margin-top:.7rem}
+#history-source-clip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #history-junction{margin-top:.7rem;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:35rem){
   #saved-grades>div{display:block}
