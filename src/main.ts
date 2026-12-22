@@ -109,6 +109,7 @@ import { reviewDateLabel } from './learning/theory-review'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
+import { gamepadReviewHelp, pressReplayButton } from './view/replay-gamepad'
 import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
@@ -994,6 +995,7 @@ function show(next: Mode, preloadPhysics = true) {
       ? copy.retryCue(seconds(state.tick),titles[language],seconds(tick-state.tick))
       : copy.retryTurnCue(seconds(state.tick),titles[language],seconds(turnStart-state.tick),seconds(tick))
   }
+  gamepadReviewHelp(next,live.standardPad,instrumentLanguage())
   if (preloadPhysics) void preparePhysics()
 }
 
@@ -1868,13 +1870,19 @@ function drawFrame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
-  live.standardPad = pad.connected && !pad.wheel
+  const standardPad = pad.connected && !pad.wheel
+  if(live.standardPad!==standardPad) {
+    live.standardPad=standardPad
+    gamepadReviewHelp(mode,standardPad,instrumentLanguage())
+  }
   if (pad.disconnected && mode === 'drive') show('paused')
-  else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {
+  else if (pad.disconnected && mode === 'replay') review.pause()
+  else if ((pad.actions.length || pad.menu || pad.replay) && !document.hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') pad.actions.forEach(pressDriveAction)
+    else if (pad.menu) pressMenuButton(mode==='replay' ? 'primary' : pad.menu)
+    else if (pad.replay) pressReplayButton(mode,pad.replay)
   }
-  if (pad.menu && mode !== 'drive' && !document.hidden && !document.querySelector('dialog[open]')) pressMenuButton(pad.menu)
   const elapsed = live.last ? Math.min((time - live.last) / 1000, 0.15) : 0
   if (mode === 'drive') {
     media.sample(live.last ? (time - live.last) / 1000 : 0)

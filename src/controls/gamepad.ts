@@ -22,6 +22,11 @@ const layered: ReadonlyArray<readonly [number, Action]> = [
 const HORN = 13
 /** Outside a drive, A takes the main step and B goes back. */
 export type MenuPress = 'primary' | 'leave'
+const replayButtons = [
+  [2,'play'], [3,'camera'], [5,'compare-junction'], [12,'jump'], [13,'replay-lead'],
+  [14,'previous-moment'], [15,'next-moment'],
+] as const
+export type ReplayPress = typeof replayButtons[number][1]
 
 const stick = (value?: number) => stickValue(value)
 
@@ -66,6 +71,9 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     if (!changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
     if (!layer) layerUsed = false
     const menu: MenuPress | undefined = layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
+    // Sample the edges in every mode so a held gear or mirror button cannot
+    // activate a replay control as the drive ends.
+    const replay = layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
     const horn = layer && down.has(HORN)
     previous = down
     // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
@@ -86,6 +94,6 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       return value > 0.02 ? Math.min(value, 1) : 0
     }
     return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, horn, connected: !!(wheel || pad), look, check } as const
+      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
   }
 }

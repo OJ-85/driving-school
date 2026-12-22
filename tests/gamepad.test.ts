@@ -33,6 +33,34 @@ it('uses standard mapping, filters stick drift and fires each switch once per pr
   expect(read().actions).toEqual([])
 })
 
+it('emits one replay command per fresh press, with menu and switch combinations taking priority',()=>{
+  const pad=device(0)
+  let connected=true
+  const read=createGamepad(()=>connected?[pad]:[],()=>{})
+  const set=(n:number,pressed:boolean)=>Object.assign(pad.buttons[n],{pressed,value:Number(pressed)})
+  read()
+  for(const [n,action] of [[2,'play'],[3,'camera'],[5,'compare-junction'],[12,'jump'],[13,'replay-lead'],
+    [14,'previous-moment'],[15,'next-moment']] as const) {
+    set(n,true)
+    expect(read().replay).toBe(action)
+    expect(read().replay).toBeUndefined()
+    set(n,false)
+    expect(read().replay).toBeUndefined()
+  }
+  set(4,true)
+  set(14,true)
+  expect(read()).toMatchObject({actions:['frontFog'],replay:undefined})
+  set(4,false)
+  expect(read().replay).toBeUndefined()
+  set(0,true)
+  set(2,true)
+  expect(read()).toMatchObject({menu:'primary',replay:undefined})
+  connected=false
+  expect(read().disconnected).toBe(true)
+  connected=true
+  expect(read()).toMatchObject({menu:undefined,replay:undefined})
+})
+
 it('preserves partial steering and pedals through packing and headless replay', async () => {
   const { report, replay } = await driveScenario('course-start-stop', 85, 100, s =>
     s.tick === 0 ? { brake: 0.4, selectGear: 'D' } : { gas: 0.55, steer: -0.3 }, true)

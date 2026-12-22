@@ -74,6 +74,15 @@ export default async function replayControls(page,base) {
       for(const id of ['horn-switch','parking-brake-switch'])
         assert.equal(await by(id).getAttribute('aria-pressed'),String(i===1))
     }
+    // The switches that changed together are one keyboard step. Keep the
+    // action labels together and do not move focus into the event list.
+    for (const [id,i] of [['next-moment',2],['previous-moment',1]]) {
+      await by(id).press('Enter')
+      await advance(1)
+      assert.equal(Number(await by('timeline').inputValue()),marks[i])
+      assert.equal(await page.evaluate(()=>document.activeElement.id),id)
+      for (const label of labels[i]) assert.ok((await by('moment-status').textContent()).includes(label),label)
+    }
     return marks
   }
   const en=[['Dipped headlights','Front fog lights on','Hazard lights on'],
