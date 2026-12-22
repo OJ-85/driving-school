@@ -5,6 +5,7 @@ import {residentialReview} from '../content/residential-feedback'
 import {turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {turnStreet} from '../sim/turn-route'
+import {carHalfSize,riderFootprints} from '../sim/collisions'
 import {eventsFor} from '../learning/assessment'
 import {riderCrossing,riderCrossingDistance,type CycleTurnState} from '../sim/cycle-turn'
 import type {Session} from '../sim/replay'
@@ -29,7 +30,16 @@ export function riderGap(frame:CycleTurnState) {
   return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind,frame.outcome==='collision')
 }
 
-export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage) {
+// Compare the two footprints along the approach, independently of which
+// camera is selected. Their relative position does not identify a sighting.
+export function riderPosition(frame:CycleTurnState) {
+  const car=Math.abs(Math.cos(frame.heading))*carHalfSize.y+Math.abs(Math.sin(frame.heading))*carHalfSize.x
+  const limit=car+riderFootprints[frame.riderKind].y
+  const behind=frame.cyclistZ-frame.z
+  return behind>limit ? 'behind' : behind < -limit ? 'ahead' : 'alongside'
+}
+
+export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='cycle-turn') return
   const scooter=end.riderKind==='scooter'
@@ -42,6 +52,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const own:Position[]=[],traffic:Position[]=[]
   let previous:CycleTurnState|undefined
   let braked=false
+  let stopped:number|undefined,resumed:number|undefined
   function mark(key:keyof typeof labels,tick:number) {
     timeline.push({tick,key,label:labels[key]})
   }
@@ -56,6 +67,16 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
         braked=true
       }
       indicators.observe(previous,frame)
+      if(!frame.turning && frame.outcome==='driving') {
+        if(stopped===undefined && previous.speed>0 && frame.speed===0) {
+          stopped=tick
+          mark('stopped',tick)
+        }
+        if(stopped!==undefined && resumed===undefined && frame.speed>0) {
+          resumed=tick
+          mark('resumed',tick)
+        }
+      }
       if(frame.turning && !previous.turning) mark('turn',tick)
       const position=riderCrossing(frame)
       if(position!=='approaching' && position!==riderCrossing(previous)) mark(position,tick)
@@ -81,9 +102,10 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   function describe(frame:CycleTurnState) {
     const gap=riderGap(frame)
     const {name,limit}=turnStreet(frame.world,frame)
-    const own=[text.own,speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
+    const own=[exampleCar ?? text.own,speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
     if(gap) own.push(text.gap+' '+distance(gap.distance))
     const other=[rider,speed(frame.cyclistSpeed)]
+    if(!frame.turning) other.push(copy[riderPosition(frame)])
     if(frame.yielding) other.push(frame.cyclistSpeed>0 ? copy.braking : copy.waiting)
     // Use the same leading and trailing edges as the two timeline markers.
     const remaining=riderCrossingDistance(frame)
@@ -98,7 +120,9 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     const label=frame.gaze==='mirror-right' || frame.gaze==='shoulder-right' ? gaze[frame.gaze] : rider
     if(tips.has(tick)) return {label,message:tips.get(tick)!.join(' ')}
     if(outcome==='timeout') return {label,message:review.turnTimeout}
-    if(outcome==='finished' && !frame.events.length) return {label,message:review.turnClear(scooter)}
+    if(outcome==='finished' && !frame.events.length) return {label,message:exampleCar ? copy.finished : review.turnClear(scooter)}
+    if(tick===stopped) return {label,message:copy.stopped}
+    if(tick===resumed) return {label,message:copy.resumed}
     if(frame.gaze==='mirror-right') return {label,message:frame.mirrorChecked ? copy.mirror : copy.late}
     if(frame.gaze==='shoulder-right') return {label,message:frame.shoulderChecked ? copy.shoulder : copy.late}
     const issue=frame.events.filter(e=>e.rule!=='speed').at(-1) ?? frame.events.at(-1)

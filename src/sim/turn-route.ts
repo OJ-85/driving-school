@@ -6,6 +6,23 @@ import { bodyPoint, type Pose } from './vehicle'
 export const cycleSpeedVersion = 76
 export const leftSpeedVersion = 78
 
+type TurnMotion = Pose & {world:'cycle-turn'|'left-turn', speed:number, steering:number, turning:boolean}
+
+export function distanceToTurn(s: TurnMotion) {
+  return s.z - (4.65 + turnRoads[s.world].exit.start.z + 0.24 * Math.max(0, s.speed))
+}
+
+// Path geometry only. Coaching may still ask the driver to wait at the turn.
+export function turnSteering(s: TurnMotion) {
+  if (!s.turning && distanceToTurn(s) > 0) return 0
+  const road = turnRoads[s.world]
+  const exiting = s.world === 'cycle-turn' ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
+  const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (road.exit.start.z - s.z) * 0.24)) : 0
+  const desired = road.direction * (Math.PI / 2 + laneCorrection)
+  const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
+  return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
+}
+
 export function turnStreet(world:'cycle-turn'|'left-turn',pose:Pose) {
   const road = turnRoads[world]
   const front = bodyPoint(pose,0,-carHalfSize.y)

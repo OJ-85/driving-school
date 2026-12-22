@@ -1,4 +1,6 @@
 import { cycleCrossingLesson, unsignedCycleLesson } from '../content/cycle-crossing-practice'
+import { distanceToTurn, turnSteering } from '../sim/turn-route'
+export { turnSteering } from '../sim/turn-route'
 import { kallioLesson } from '../content/kallio-approach'
 import { kallioYieldLesson } from '../content/kallio-crossings'
 import { plannedLesson } from '../content/kallio-route-drive'
@@ -608,21 +610,6 @@ export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defau
   const cue = turnSteeringCue(s, action => key(action, language), language, coach, delay)
   const caption = s.world === 'left-turn' && turnLightCaption(s, language)
   return caption ? cue + ' ' + caption + '.' : cue
-}
-
-function distanceToTurn(s: CycleTurnState | LeftTurnState) {
-  return s.z - (4.65 + turnRoads[s.world].exit.start.z + 0.24 * Math.max(0, s.speed))
-}
-
-// Path geometry only. Coaching may still ask the driver to wait at the turn.
-export function turnSteering(s: CycleTurnState | LeftTurnState) {
-  if (!s.turning && distanceToTurn(s) > 0) return 0
-  const road = turnRoads[s.world]
-  const exiting = s.world === 'cycle-turn' ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
-  const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (road.exit.start.z - s.z) * 0.24)) : 0
-  const desired = road.direction * (Math.PI / 2 + laneCorrection)
-  const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
 }
 
 function leftApproach(s:LeftTurnState, key:KeyLabel, language:LessonLanguage) {
