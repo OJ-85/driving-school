@@ -10,6 +10,7 @@ import {eventsFor} from '../learning/assessment'
 import {behindOncomingLine,leftTurnLineDistance,oncomingClearedZ as clearedZ,oncomingDistance as toJunction,type LeftTurnState} from '../sim/left-turn'
 import type {Session} from '../sim/replay'
 import {protectedTurnLights,type Light} from '../sim/traffic-lights'
+import {HZ} from '../sim/vehicle'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
 import {oncomingBadges} from './oncoming-badges'
@@ -40,7 +41,7 @@ export function oncomingGap(frame:LeftTurnState,index:number) {
   return nearbyGap(frame,other,'car',contact)
 }
 
-export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage) {
+export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='left-turn') return
   const copy=leftTurnReplayText[language],review=cityReview[language]
@@ -54,6 +55,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const indicators=turnIndicators(end,language)
   let previous:LeftTurnState|undefined,turnStart:LeftTurnState|undefined
   let braked=false,lineTick=Infinity
+  let stopped:number|undefined,resumed:number|undefined
 
   for(const frame of frames) {
     if(frame.world!=='left-turn' || previous?.tick===frame.tick) continue
@@ -84,6 +86,16 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
       if(!braked && frame.brake>0) {
         mark('brake')
         braked=true
+      }
+      if(!frame.turning) {
+        if(stopped===undefined && previous.speed>0 && frame.speed===0) {
+          stopped=tick
+          mark('stopped')
+        }
+        if(stopped!==undefined && resumed===undefined && frame.speed>0) {
+          resumed=tick
+          mark('resumed')
+        }
       }
       indicators.observe(previous,frame)
       if(light && lineTick===Infinity && leftTurnLineDistance(previous)>=0 && leftTurnLineDistance(frame)<0) {
@@ -129,7 +141,10 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
 
   function describe(frame:LeftTurnState) {
     const {name,limit}=turnStreet(frame.world,frame)
-    const own=[text.own,units.speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
+    const own=[exampleCar ?? text.own,units.speed(Math.abs(frame.speed),limit),indicators.reading(frame.signal),name+' '+limit+' km/h']
+    if(stopped!==undefined && frame.tick===resumed) {
+      own.push(copy.waitTime+' '+((resumed-stopped)/HZ).toLocaleString(language,{maximumFractionDigits:2})+' s')
+    }
     const light=arrow(frame)
     if(light) {
       own.push(cues.arrow+' · '+cues.lights[light])
@@ -161,7 +176,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     const advice=tips.get(tick)
     if(advice) return {label,message:advice.join(' ')}
     if(outcome==='timeout') return {label,message:review.turnTimeout}
-    if(outcome==='finished' && !frame.events.length) return {label,message:light ? review.turnClear : review.turnGap}
+    if(outcome==='finished' && !frame.events.length) return {label,message:exampleCar ? copy.finished : light ? review.turnClear : review.turnGap}
     // At the clearance marker explain the remaining traffic even when an
     // earlier fault would otherwise keep its advice on screen.
     if(!light && actors.length) return {label,message:nextCar(traffic[1])}

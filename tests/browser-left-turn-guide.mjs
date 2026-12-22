@@ -34,6 +34,45 @@ export default async function leftTurnGuide(page,base) {
     await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
     await page.screenshot({path:'output/left-'+key+'.png'})
   }
+  async function compare(arrow,title,car,wait,traffic) {
+    const snapshot=()=>Promise.all([by('timeline').inputValue(),text('title'),text('rule-events'),
+      text('junction-phase'),text('shared-reading'),text('camera'),by('replay-speed').inputValue()])
+    const before=await snapshot()
+    await by('compare-junction').press('Enter')
+    await page.evaluate(()=>window.advance())
+    assert.match(await text('title'),title)
+    assert.match(await text('comparison-note'),arrow ? /arrow|nuolivaloa/ : /both oncoming|båda mötande/)
+    assert.ok(await by('feedback').isHidden())
+    assert.ok(await by('jump').isHidden())
+    assert.ok(await jump('mirrorCheck')<await jump('indicate'))
+    const stop=await jump('stopped')
+    assert.match(await text('shared-reading'),car)
+    assert.match(await text('shared-reading'),/ · 0 km\/h/)
+    const clear=await jump(arrow?'arrow-green':'cleared1')
+    assert.ok(stop<clear && clear<await jump('lastMirror'))
+    const move=await jump('resumed')
+    assert.match(await text('shared-reading'),wait)
+    assert.match(await text('shared-reading'),traffic)
+    await visibleExplanation(page)
+    await shot('comparison-'+page.viewportSize().width)
+    if(arrow) {
+      assert.ok(move<await jump('line'))
+      assert.match(await text('junction-caption'),/Green|Vihreä/)
+    }
+    assert.ok(move<await jump('lastShoulder'))
+    assert.ok(await jump('turn')<await jump('indicatorOff'))
+    await by('timeline').evaluate(node=>{
+      node.value=node.max
+      node.dispatchEvent(new Event('input',{bubbles:true}))
+      window.advance()
+    })
+    assert.match(await text('junction-phase'),/tuloksesi säilyi|resultat ändrades inte|result is unchanged/)
+    await click('compare-junction')
+    await page.evaluate(()=>window.advance())
+    assert.deepEqual(await snapshot(),before)
+    assert.equal(await text('comparison-note'),'')
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'compare-junction')
+  }
   async function drive(arrow,wait=arrow ? 544 : 120) {
     await by('exercise').selectOption(arrow ? 'koivula-protected-left' : 'koivula-left-turn')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
@@ -170,6 +209,7 @@ export default async function leftTurnGuide(page,base) {
   assert.equal(await page.locator('.side-replay-labels').count(),0)
   assert.ok(await by('junction-paths').isHidden())
   assert.equal(await text('shared-reading'),braking)
+  await compare(false,/Another left turn/,/^Yellow car/,/Stopped for 7\.4 s/,/Car 2 .*Cleared the junction/)
   await click('primary')
   await language('sv')
   await page.setViewportSize({width:360,height:740})
@@ -188,6 +228,7 @@ export default async function leftTurnGuide(page,base) {
   assert.match(await text('junction-phase'),/^Du kolliderade med bil 2\..*8 m från korsningen/)
   assert.equal(await text('junction-caption'),'Bil 2')
   assert.match(await text('shared-reading'),/Bil 2 .*Avstånd 0 cm/)
+  await compare(false,/En annan vänstersväng/,/^Den gula bilen/,/Stillastående i 7,4 s/,/Bil 2 .*Lämnade korsningen/)
   await click('primary')
   await language('fi')
   await savedReplay()
@@ -212,6 +253,7 @@ export default async function leftTurnGuide(page,base) {
   assert.match(await text('junction-caption'),/Red/)
   assert.ok(await jump('contact')>violation)
   assert.match(await text('junction-phase'),/^You collided with car 1/)
+  await compare(true,/Another left turn/,/^Yellow car/,/Stopped for 5\.82 s/,/Car 2 .*Waiting at the light/)
   await reload()
   const arrowPrompt=await drive(true)
   assert.equal(await by('junction-guide').locator('[data-moment="speed"]').count(),0)
@@ -263,5 +305,6 @@ export default async function leftTurnGuide(page,base) {
   await checkView(390,844,[1])
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await shot('mobile')
+  await compare(true,/Toinen vasen käännös/,/^Keltainen auto/,/Pysähdyksissä 5,82 s/,/2\. auto .*Odottaa valoissa/)
   return {first,brake,contact,green,line,turn,complete,gapPrompt,arrowPrompt}
 }
