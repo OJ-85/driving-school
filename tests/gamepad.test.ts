@@ -9,6 +9,38 @@ function device(index: number, mapping: GamepadMappingType = 'standard'): Drivin
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
 
+it('requires a single fresh exam navigation command and consumes it before the next screen',()=>{
+  const pad=device(0)
+  let connected=true
+  const read=createGamepad(()=>connected ? [pad] : [],()=>{})
+  function sample(...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en','exam-menu')
+  }
+  expect(sample(0).exam).toBeUndefined()
+  for(const [index,exam] of [[0,'accept'],[1,'back'],[2,'review'],[12,'up'],[13,'down'],[14,'left'],[15,'right']] as const) {
+    sample()
+    expect(sample(index)).toMatchObject({exam,menu:undefined,replay:undefined,cabin:undefined,actions:[]})
+    expect(sample(index).exam).toBeUndefined()
+    expect(read()).toMatchObject({actions:[],menu:undefined,replay:undefined})
+  }
+  for(const keys of [[0,15],[0,2],[13,14],[0,4]]) {
+    sample()
+    expect(sample(...keys).exam).toBeUndefined()
+    expect(sample(keys[0]).exam).toBeUndefined()
+  }
+  sample()
+  Object.assign(pad.buttons[0],{pressed:true})
+  expect(read('fi','inspection').cabin).toBe('finish')
+  expect(sample(0).exam).toBeUndefined()
+  connected=false
+  expect(sample().disconnected).toBe(true)
+  connected=true
+  expect(sample(0).exam).toBeUndefined()
+  sample()
+  expect(sample(0).exam).toBe('accept')
+})
+
 it('cycles seat heights from an unset seat and wraps after the high position',()=>{
   expect(nextSeat(null)).toBe('seat-low')
   expect(nextSeat('seat-low')).toBe('seat-middle')

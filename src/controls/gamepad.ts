@@ -30,6 +30,10 @@ const replayButtons = [
   [14,'previous-moment'], [15,'next-moment'],
 ] as const
 export type ReplayPress = typeof replayButtons[number][1]
+const examButtons = [
+  [0,'accept'], [1,'back'], [2,'review'], [12,'up'], [13,'down'], [14,'left'], [15,'right'],
+] as const
+export type ExamPress = typeof examButtons[number][1]
 
 const stick = (value?: number) => stickValue(value)
 
@@ -42,7 +46,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let layerUsed = false
   let clutchStick = false
 
-  return (language: LessonLanguage = 'fi', checklist?:Checklist) => {
+  return (language: LessonLanguage = 'fi', context?:Checklist|'exam-menu') => {
     let devices: readonly (DrivingGamepad | null)[] = []
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
@@ -68,17 +72,21 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const layer = down.has(LAYER)
     const pressed = (n: number) => !changed && down.has(n) && !previous.has(n)
     const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
-    const cabin = checklist && cabinCommand(checklist,layer,pressed)
-    const actions = map.filter(([n,action]) => pressed(n) && !(checklist && checklistOverrides.has(action)))
+    const examMenu=context==='exam-menu'
+    const cabin = context && !examMenu ? cabinCommand(context,layer,pressed) : undefined
+    // A diagonal or a direction pressed together with A must not submit a rating.
+    const choices=examMenu && !layer ? examButtons.filter(([n])=>down.has(n)) : undefined
+    const exam=choices?.length===1 && pressed(choices[0][0]) ? choices[0][1] : undefined
+    const actions = examMenu ? [] : map.filter(([n,action]) => pressed(n) && !(context && checklistOverrides.has(action)))
       .map(([, action]) => action)
-    if (layer && (checklist || actions.length || down.has(HORN))) layerUsed = true
+    if (layer && (context || actions.length || down.has(HORN))) layerUsed = true
     // Releasing the bumper without using the layer signals left, as the bumper alone always did.
-    if (!changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
+    if (!context && !changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
     if (!layer) layerUsed = false
-    const menu: MenuPress | undefined = checklist || layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
+    const menu: MenuPress | undefined = context || layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
     // Sample the edges in every mode so a held gear or mirror button cannot
     // activate a replay control as the drive ends.
-    const replay = checklist || layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
+    const replay = context || layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
     const horn = layer && down.has(HORN)
     previous = down
     // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
@@ -98,7 +106,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, cabin, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
+    return { actions, cabin, exam, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
       steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
   }
 }

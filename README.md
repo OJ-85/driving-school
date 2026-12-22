@@ -260,6 +260,10 @@ Lähtötarkastuksessa oikean painikeryhmän oikea painike (B) vaihtaa istuinkork
 
 Autosta poistuttaessa X kytkee seisontajarrun ja Y sammuttaa moottorin. Ristiohjaimen vasen nuoli näyttää vasemman peilin. Tarkista vasen katve painamalla oikeaa sauvaa (R3) ja kallistamalla sitä vasemmalle. Avaa ovi painamalla RB ja poistu autosta painamalla A.
 
+Koeajon jälkeen valitse oma arvio ristiohjaimen vasemmalla ja oikealla nuolella. Voit valita myös **En osaa arvioida**. Ylä- ja alanuoli vaihtavat osa-aluetta. A vie vastauksen jälkeen eteenpäin ja B takaisin. Kun olet arvioinut kaikki neljä osa-aluetta, vahvista valinnat painamalla A painikkeella **Näytä koeajon tulos**.
+
+Vieritä koeajon palautetta vasemmalla ja oikealla nuolella. Valitse uusinta, yksittäinen tapahtuma, harjoitus tai uusi koeajo ylä- ja alanuolella ja avaa valinta painamalla A. X avaa suoraan ensimmäisen tehtävän uusinnan. Uusinnasta pääset takaisin valittuun kohtaan painamalla A tai B. Palautesivulla B vie sivun alkuun.
+
 Avaa ajopalautteesta uusinta oikean painikeryhmän vasemmalla painikkeella (X). Ylin painike (Y) avaa esimerkkivirheen, kun se on tarjolla. Uusinnassa X käynnistää ja pysäyttää toiston, Y vaihtaa kuvakulmaa ja oikea yläpainike (RB) vaihtaa ajosta toiseen Koivukadun vertailussa. Ristiohjaimen ylänuoli vie merkittyyn tapahtumaan tai ajon alkuun ja alanuoli toistaa edeltävät viisi sekuntia. Palaa painamalla A tai B. Jos irrotat ohjaimen, toisto pysähtyy.
 
 Selaa uusintaa ristiohjaimen vasemmalla ja oikealla nuolella tai painikkeilla **Edellinen hetki** ja **Seuraava hetki**. Voit siirtyä havaintoon, hallintalaitteen käyttöön, arvioituun tapahtumaan tai uusinnan merkkikohtaan. Samalla hetkellä tehdyt toimet näkyvät yhdessä. Myös ajon alkuun, loppuun ja uuden yrityksen alkukohtaan voi siirtyä näin.
