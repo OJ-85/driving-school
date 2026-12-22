@@ -5,13 +5,26 @@ import { savedReplayTicks } from './drive-sync'
 import { packReplay, unpackReplay, type SavedReplay } from './history'
 
 // A reload in the middle of a 45-minute exam should not throw away the stages already driven.
-// Only the recordings are kept: each stage's result is rebuilt by replaying it.
-export interface ExamProgress { version: 1, kind: ExamKind, seed?: number, savedAt: number, stages: SavedReplay[] }
+// Save inputs only. The optional in-progress drive never counts as a completed stage.
+export interface ExamProgress {
+  version: 1
+  kind: ExamKind
+  seed?: number
+  savedAt: number
+  stages: SavedReplay[]
+  paused?: SavedReplay
+}
 
 const maxAge = 24 * 60 * 60 * 1000
 
 export function examProgress(kind: ExamKind, seed: number | undefined, records: Recording[], now = Date.now()): ExamProgress {
   return { version: 1, kind, seed, savedAt: now, stages: records.map(packReplay) }
+}
+
+// Reuse the packed, completed stages so that a pause near the end of the
+// exam doesn't need to reprocess the whole rural drive.
+export function pausedExamProgress(boundary:ExamProgress,record:Recording,now=Date.now()):ExamProgress {
+  return {...boundary,savedAt:now,paused:packReplay(record)}
 }
 
 export function readExamProgress(raw: string | null, now = Date.now()): ExamProgress | undefined {
@@ -26,15 +39,17 @@ export function readExamProgress(raw: string | null, now = Date.now()): ExamProg
     for (const [index,stage] of saved.stages.entries()) {
       if (!stage || !matchesExamStage(stage,plan[index].id,saved.seed) || !savedReplayTicks(stage)) return
     }
+    if (saved.paused !== undefined && (!saved.paused ||
+        !matchesExamStage(saved.paused,plan[saved.stages.length].id,saved.seed) || !savedReplayTicks(saved.paused))) return
     return saved
   } catch { return undefined }
 }
 
-// A recording can be structurally intact but end mid-drive. Only restore
-// boundaries where the live exam would have offered the following stage.
+// Only completed stages can advance the exam. A pause must end in a live
+// drive, including when a previous stage has the same recording format.
 export async function resumeExam(progress: ExamProgress, checkpoint?: (stage:number)=>Promise<void>) {
   const stages: ReturnType<typeof finishExamStage>[] = []
-  for (const saved of progress.stages) {
+  async function replay(saved:SavedReplay) {
     const record = unpackReplay(saved)
     let state = startRecording(record)
     let lastYield = performance.now()
@@ -46,11 +61,17 @@ export async function resumeExam(progress: ExamProgress, checkpoint?: (stage:num
       }
       state = advanceSession(state, input, record.version)
     }
+    return {record,state}
+  }
+  for (const saved of progress.stages) {
+    const {record,state}=await replay(saved)
     if (state.outcome === 'driving') throw Error('Incomplete exam stage')
     stages.push(finishExamStage(state,record))
     if (examVerdict(stages,progress.kind,progress.seed).complete) throw Error('Exam already ended')
   }
-  return stages
+  const paused=progress.paused && await replay(progress.paused)
+  if(paused && paused.state.outcome!=='driving') throw Error('Paused exam stage already ended')
+  return {stages,paused}
 }
 
 export function loadExamProgress() {

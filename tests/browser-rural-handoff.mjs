@@ -123,6 +123,7 @@ export default async function ruralHandoff(page,base) {
   assert.equal(await mode(),'paused')
   const handoff=await tick()
   assert.equal(await text('title'),'Nopeutus päättyi')
+  assert.match(await text('exam-pause-saved'),/Tauko tallennettu.*4:20,77/)
   assert.ok(await by('title').evaluate(node=>node===document.activeElement && node.getBoundingClientRect().top>=0))
   assert.ok(await marker.isHidden())
   assert.ok(await skip.isHidden())
@@ -136,7 +137,34 @@ export default async function ruralHandoff(page,base) {
   await language('en')
   await advance()
   assert.equal(await text('primary'),'Resume and drive')
-  await click('developer-toggle')
+  // Reload at the automatic pause. Restoring it cannot fast-forward or
+  // introduce a manual input before the learner explicitly chooses Resume.
+  const readPause=()=>page.evaluate(()=>localStorage.getItem('ajovuoro.exam-in-progress'))
+  const pause=await readPause()
+  assert.equal(JSON.parse(pause).paused.runs.reduce((ticks,run)=>ticks+run.ticks,0),handoff)
+  await page.reload()
+  await page.evaluate(()=>{window.pad.connected=false})
+  await ready()
+  await page.waitForFunction(()=>{
+    window.advance()
+    return !!document.getElementById('developer-frame').textContent
+  },null,{polling:25})
+  await click('exam-mode')
+  await by('resume-exam').waitFor()
+  assert.match(await text('exam-resume-status'),/Paused stage 3\/6.*4:20\.77/)
+  assert.equal(await text('resume-exam'),'Continue the test from the pause')
+  await click('resume-exam')
+  await page.waitForFunction(()=>{
+    window.advance()
+    return document.getElementById('drive-panel').dataset.mode==='paused'
+  },null,{polling:25})
+  await advance(8)
+  assert.equal(await tick(),handoff)
+  assert.equal((await text('trip')).replace(/\D/g,''),'5100')
+  assert.ok(await marker.isHidden())
+  assert.match(await text('exam-pause-saved'),/Pause saved at 4:20\.77/)
+  assert.ok(await by('primary').evaluate(node=>node===document.activeElement))
+  assert.equal(await readPause(),pause)
   await click('primary')
   await advance()
   await advance(8)
@@ -157,6 +185,7 @@ export default async function ruralHandoff(page,base) {
   })
   await page.keyboard.up('KeyD')
   assert.equal(await mode(),'self-assessment')
+  assert.equal(await readPause(),null)
   await by('self-assessment').evaluate(form=>{
     for(const select of form.querySelectorAll('select')) select.value='3'
     form.requestSubmit()
@@ -193,6 +222,7 @@ export default async function ruralHandoff(page,base) {
   assert.equal(saved.ticks,saved.inputs)
   assert.equal(saved.assistedTicks,automatic)
   const manual=Math.round((saved.inputs-automatic)*100/60)/100
+  assert.equal(manual,1.45,'Manual inputs should match the uninterrupted drive')
   const minutes=Math.floor(automatic/3600)
   const seconds=Math.round((automatic%3600)*100/60)/100
   assert.equal(await page.locator('#description .rural-time').textContent(),

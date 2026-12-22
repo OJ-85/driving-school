@@ -6,8 +6,9 @@ import { examStagesFor } from '../learning/exam'
 import { loadExamProgress, readExamProgress, resumeExam, type ExamProgress } from '../learning/exam-resume'
 import { prepareCollisions } from '../sim/collisions'
 import { displayExamStage } from './exam'
+import { replayTime } from './replay-time'
 
-export function setupExamResume(continueTest:(saved:ExamProgress,stages:Awaited<ReturnType<typeof resumeExam>>)=>void) {
+export function setupExamResume(continueTest:(saved:ExamProgress,restored:Awaited<ReturnType<typeof resumeExam>>)=>void) {
   const button = document.getElementById('resume-exam') as HTMLButtonElement
   const status = document.getElementById('exam-resume-status')!
   let generation = 0
@@ -34,10 +35,14 @@ export function setupExamResume(continueTest:(saved:ExamProgress,stages:Awaited<
     if (!saved) return notice(copy.unavailable,true)
     const plan = examStagesFor(saved.kind,saved.seed)
     const done = saved.stages.length
+    const total = done + (saved.paused ? 1 : 0)
     const next = displayExamStage(plan[done].id,language)
     button.hidden = false
-    button.textContent = copy.resume(done)
-    notice([examResultText[language][saved.kind],copy.nextSaved+' '+(done+1)+'/'+plan.length,next].join(' · '))
+    button.textContent = saved.paused ? copy.resumePaused : copy.resume(done)
+    const label = saved.paused ? copy.pausedStage : copy.nextSaved
+    const details = [examResultText[language][saved.kind],label+' '+(done+1)+'/'+plan.length,next]
+    if(saved.paused) details.push(replayTime(saved.paused.runs.reduce((ticks,run)=>ticks+run.ticks,0),language,true,2))
+    notice(details.join(' · '))
 
     button.onclick = async () => {
       if (button.disabled || request !== generation) return
@@ -45,16 +50,16 @@ export function setupExamResume(continueTest:(saved:ExamProgress,stages:Awaited<
       button.disabled = true
       const current = () => request === generation && !document.hidden && !document.querySelector('dialog[open]')
       let ready = false
-      let stages: Awaited<ReturnType<typeof resumeExam>>
+      let restored: Awaited<ReturnType<typeof resumeExam>>
       try {
-        notice(copy.checking(1,done))
+        notice(copy.checking(1,total))
         // The briefing can be showing a stationary inspection while the saved
         // route includes prior driving stages which require the collision engine.
         await prepareCollisions()
         if (request !== generation) return
         ready = true
-        stages = await resumeExam(saved, async index => {
-          notice(copy.checking(index+1,done))
+        restored = await resumeExam(saved, async index => {
+          notice(copy.checking(index+1,total))
           await new Promise(resolve=>setTimeout(resolve,0))
           if (!current()) throw Error('Cancelled')
         })
@@ -70,7 +75,7 @@ export function setupExamResume(continueTest:(saved:ExamProgress,stages:Awaited<
       }
       if (request !== generation) return
       if (!current() || loadExamProgress() !== raw) return render(language)
-      continueTest(saved,stages)
+      continueTest(saved,restored)
     }
   }
 
