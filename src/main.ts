@@ -71,7 +71,7 @@ import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { peltotieText } from './content/peltotie-text'
-import { discClockTime, discInputMinute } from './sim/parking'
+import { createParkingDisc } from './view/parking-disc'
 import { parkingText } from './content/parking-text'
 import { assistActivity, isRiskCourse, riskCourseText } from './content/risk-course-text'
 import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
@@ -227,20 +227,10 @@ el('sample-voice').addEventListener('click', () => {
   sound.preview()
 })
 const attentionPanel = createDistractionPanel()
-const discPanel = el('disc-panel') as HTMLFormElement
-const discTime = el('disc-time') as HTMLInputElement
-discPanel.addEventListener('submit', event => {
-  event.preventDefault()
+const parkingDisc = createParkingDisc(minute=>{
   if (mode !== 'drive' || state.world !== 'parking' || state.disc?.arrival === undefined) return
-  const minute=discInputMinute(discTime.value)
-  if(minute===undefined) {
-    discTime.setCustomValidity(parkingText[instrumentLanguage()].format)
-    discTime.reportValidity()
-    return
-  }
   live.pending.parkingDisc = minute
 })
-discTime.addEventListener('input',()=>discTime.setCustomValidity(''))
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const entryPicker = el('entry-speed') as HTMLSelectElement
@@ -680,11 +670,8 @@ function show(next: Mode, preloadPhysics = true) {
   finishFreeDrive = false
   cabinCheck.clear()
   attentionPanel.clear()
-  discPanel.hidden = true
-  if (next !== 'paused' && next !== 'drive') {
-    discTime.value = ''
-    discTime.setCustomValidity('')
-  }
+  // Only a pause at the same parked car may retain an unfinished answer.
+  parkingDisc.hide((next !== 'paused' && next !== 'drive') || state.world !== 'parking' || state.disc?.arrival === undefined)
   attentionPanel.render(undefined,0,false)
   live.rejectedGearUntil = 0
   live.accumulator = 0
@@ -1422,7 +1409,7 @@ window.addEventListener('keydown', event => {
     return
   }
   if (mode !== 'drive') return
-  if (event.target instanceof Node && discPanel.contains(event.target)) return
+  if (event.target instanceof Node && parkingDisc.panel.contains(event.target)) return
   if (event.target === clutchPedal && ['ArrowLeft','ArrowRight','Home','End'].includes(event.code)) return
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
@@ -1710,19 +1697,7 @@ function instrumentLanguage() {
 
 function instruments(frame: Session) {
   const language = instrumentLanguage()
-  const arrival = frame.world === 'parking' ? frame.disc?.arrival : undefined
-  if (mode === 'drive' && arrival !== undefined) {
-    if (discPanel.hidden || discPanel.lang!==language) {
-      const copy=parkingText[language]
-      discPanel.lang=language
-      discPanel.setAttribute('aria-label',copy.panel)
-      el('disc-arrival').textContent = copy.arrival+' '+discClockTime(arrival,language)+' · '+copy.duration
-      el('disc-label').textContent=copy.time
-      el('disc-submit').textContent=copy.leave
-      el('disc-hint').textContent=copy.hint
-      discPanel.hidden = false
-    }
-  } else discPanel.hidden = true
+  parkingDisc.render(mode==='drive' && frame.world==='parking' ? frame.disc?.arrival : undefined,language,live.standardPad)
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
   const distraction=showAttention && frame.world==='overtaking' ? frame.distraction : undefined
   attentionPanel.render(distraction,frame.tick,mode==='drive',language,
@@ -1904,8 +1879,9 @@ function drawFrame(time: number) {
   const checklist=mode!=='drive' ? undefined : state.world==='course' && state.drill==='inspection' ? 'inspection'
     : exitFrame(state) ? 'exit' : undefined
   const examMenu=mode==='self-assessment' || (mode==='result' && !!exam)
-  const context=examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
-  const browsing=mode==='ready' && document.activeElement===exercise && !document.hidden &&
+  const disc=mode==='drive' && state.world==='parking' && state.disc?.arrival!==undefined
+  const context=disc ? 'disc' : examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
+  const browsing=(disc || mode==='ready' && document.activeElement===exercise) && !document.hidden &&
     !el('drive-panel').hidden && !document.querySelector('dialog[open]')
   const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined)
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
@@ -1919,10 +1895,11 @@ function drawFrame(time: number) {
   }
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.disconnected && mode === 'replay') review.pause()
-  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam || pad.picker || pad.pause) &&
+  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam || pad.picker || pad.pause || pad.disc) &&
       !document.hidden && !el('drive-panel').hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') {
+      if(pad.disc) parkingDisc.press(pad.disc)
       if(pad.cabin) cabinCheck.press(pad.cabin)
       pad.actions.forEach(pressDriveAction)
     }

@@ -511,6 +511,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #disc-panel{position:absolute;z-index:4;right:.8rem;top:3.3rem;max-width:calc(100% - 1.6rem);padding:.75rem 1rem;border-radius:.5rem;background:#fff;color:#24342d;box-shadow:0 2px 12px #17272344}
 #disc-panel p{margin:0 0 .5rem;font-weight:600}
 #disc-panel small{display:block;margin-top:.4rem}
+#disc-panel:has(#disc-pad:not([hidden])){width:26rem;top:.8rem;max-height:calc(100% - 1.6rem);overflow:auto}
+#disc-pad:not([hidden]){display:flex;align-items:center;gap:.75rem;margin-top:.55rem;border-top:1px solid #cdd5cd;padding-top:.45rem;font-size:.88rem;line-height:1.45}
+#disc-pad output{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;color:#185b73;white-space:nowrap}
 #attention-panel p{margin:0 0 .4rem;font-weight:600}
 #attention-panel button{margin:.15rem .15rem .05rem 0;font-size:.85rem}
 #attention-panel.reading{top:50%;right:12%;transform:translateY(-50%);padding:1.4rem;background:#fff8df;border:2px solid #d6bc84}
@@ -742,6 +745,12 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 }
 @media(max-width:760px){
   .viewport:has(+ #drive-panel[data-mode=drive]){height:calc(48svh + 5.75rem);min-height:22rem}
+  /* At the kerb, give the clock its own row below the gauges. */
+  .viewport:has(+ #drive-panel[data-mode=drive]):has(> #disc-panel:not([hidden])){
+    height:auto;grid-template-rows:max(16rem,48svh) auto auto;
+    > #disc-panel{grid-area:4/1;position:static;width:100%;max-width:none;max-height:none;border-radius:0}
+    > #disc-panel button{margin-top:.35rem}
+  }
 }
 /* Keep both choices reachable above the driving caption, including the
    longer return button when a gamepad and a keyboard are both connected. */

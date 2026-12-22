@@ -3,11 +3,53 @@ import { createGamepad, type DrivingGamepad } from '../src/controls/gamepad'
 import { nextSeat, type Checklist } from '../src/controls/cabin-pad'
 import { playRecording, driveScenario } from '../src/sim/headless'
 import { moveVehicle, neutral } from '../src/sim/vehicle'
+import { adjustDisc } from '../src/view/parking-disc'
 
 function device(index: number, mapping: GamepadMappingType = 'standard'): DrivingGamepad {
   return { index, mapping, id: 'Ohjain ' + index, connected: true, axes: [0.1, 0, -0.8, 0],
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
+
+it('edits both disc fields independently using the same clock as typed answers',()=>{
+  expect(adjustDisc('','left')).toBe('23:00')
+  expect(adjustDisc('23:17','right')).toBe('00:17')
+  expect(adjustDisc('9.59','up')).toBe('09:00')
+  expect(adjustDisc('09:00:00','down')).toBe('09:59')
+  expect(adjustDisc('10:17','clear')).toBe('')
+  expect(adjustDisc('bad','up')).toBe('00:01')
+})
+
+it('requires a fresh disc command after arrival and repeats only the clock arrows',()=>{
+  const pad=device(0)
+  let attached=true
+  const read=createGamepad(()=>attached?[pad]:[],()=>{})
+  function sample(time:number,...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en','disc',time)
+  }
+  read()
+  Object.assign(pad.buttons[12],{pressed:true})
+  expect(read().check).toBe('mirror-center')
+  expect(sample(1,12)).toMatchObject({disc:undefined,check:undefined,look:0})
+  expect(sample(800,12).disc).toBeUndefined()
+  sample(801)
+  for(const [key,disc] of [[12,'up'],[13,'down'],[14,'left'],[15,'right'],[2,'clear'],[0,'submit']] as const){
+    expect(sample(900,key)).toMatchObject({disc,actions:[],check:undefined,menu:undefined,replay:undefined,picker:undefined})
+    expect(sample(1399,key).disc).toBeUndefined()
+    expect(sample(1400,key).disc).toBe(key>=12 ? disc : undefined)
+    sample(1401)
+  }
+  expect(sample(1500,0,12).disc).toBeUndefined()
+  expect(sample(1600,0).disc).toBeUndefined()
+  expect(sample(1700,4,13)).toMatchObject({actions:[],horn:false,disc:undefined})
+  expect(sample(1800,9).actions).toEqual(['pause'])
+  attached=false
+  expect(sample(1900).disconnected).toBe(true)
+  attached=true
+  expect(sample(2000,0).disc).toBeUndefined()
+  expect(sample(2600,0).disc).toBeUndefined()
+  expect(read('en','result').menu).toBeUndefined()
+})
 
 it('isolates paused navigation, resume and confirmation from driving controls',()=>{
   const pad=device(0)
