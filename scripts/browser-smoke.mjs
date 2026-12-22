@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
 import { smokeBatch, smokeOptions } from './smoke-options.mjs'
+import { smokeProgress } from './smoke-progress.mjs'
 
 const smoke = [
   'tests/browser-flow.js',
@@ -269,13 +270,14 @@ const smoke = [
   'tests/browser-free-driving-voice.js',
 ]
 // The default suite can run in batches. Explicit file lists always run in full.
-const {engine,requested,batch,label,launch:options} = smokeOptions(process.argv.slice(2), {
+const {engine,requested,batch,resume,label,launch:options} = smokeOptions(process.argv.slice(2), {
   fallbackToEdge: process.platform === 'win32' && !existsSync(chromium.executablePath()),
 })
 const files = requested.length ? requested : smokeBatch(smoke,batch)
 if (batch) console.log('Browser shard',batch)
+const outDir = process.env.AJOVUORO_SMOKE_DIST || 'dist'
 const server = await preview({
-  build: { outDir: process.env.AJOVUORO_SMOKE_DIST || 'dist' },
+  build: { outDir },
   preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error',
 })
 const address = server.httpServer.address()
@@ -289,10 +291,12 @@ console.log(`Testing ${label} ${browser.version()} · ${files.length} script${fi
 /** @type {string[]} */
 const failed = []
 const suiteStart = Date.now()
+let resumed = 0
 try {
+  let renderer
   if (engine === 'edge' || engine === 'chrome') {
     const probe = await browser.newPage()
-    const renderer = await probe.evaluate(() => {
+    renderer = await probe.evaluate(() => {
       const gl = document.createElement('canvas').getContext('webgl2')
       if (!gl) return 'WebGL 2 unavailable'
       const debug = gl.getExtension('WEBGL_debug_renderer_info')
@@ -301,7 +305,16 @@ try {
     console.log('Renderer:',renderer)
     await probe.close()
   }
+  const progress = resume ? smokeProgress(files,{
+    engine, label, options, renderer, browser:browser.version(), node:process.version, batch,
+    flags:Object.keys(process.env).filter(key=>key.endsWith('SHOTS') || key==='CLEAN_CROSSINGS')
+      .sort().map(key=>[key,process.env[key]]),
+  },[outDir,'src','scripts','tests','package.json','package-lock.json','vite.config.js',
+    ...requested.map(file=>file.split('?')[0])], 'output/smoke-progress') : undefined
+  resumed = progress?.resumed ?? 0
+  if (progress) console.log('Reusing',resumed,'previous passes for this build and browser.')
   for (const [index,file] of files.entries()) {
+    if (progress?.has(index)) continue
     console.log('Running',file,`(${index + 1}/${files.length})`)
     const viewport = { width: 1280, height: 900 }
     // Chromium rejects PWA installation in incognito contexts. Use a fresh
@@ -315,6 +328,7 @@ try {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     const started = Date.now()
+    let passed = false
     try {
       // Node fixtures own their origin and navigation. Browser-only scripts use the normal preview.
       const fixture = file.endsWith('.mjs')
@@ -329,18 +343,22 @@ try {
       const result = await Promise.race([run(page, base), limit]).finally(() => clearTimeout(timer))
       if (errors.length) throw new Error('page errors: ' + errors.join(' | '))
       console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
+      passed = true
     } catch (error) {
       failed.push(file)
       console.log(`FAIL ${file} (${((Date.now() - started) / 1000).toFixed(1)} s)\n     ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 4).join('\n     ')}`)
     }
     await context.close()
+    if (passed) progress?.record(index)
   }
+  progress?.finish()
 } finally {
   await browser.close()
   await new Promise(resolve => server.httpServer.close(resolve))
 }
 const seconds = ((Date.now() - suiteStart) / 1000).toFixed(1)
-console.log(`${files.length - failed.length} of ${files.length} browser scripts passed in ${seconds} s.`)
+console.log(`${files.length - failed.length - resumed} of ${files.length - resumed} browser scripts passed in ${seconds} s.`)
+if (resumed) console.log(`Including previous passes, ${files.length - failed.length} of ${files.length} passed.`)
 if (failed.length) {
   console.log(`${failed.length} of ${files.length} browser scripts failed.`)
   for (const file of failed) console.log('  ' + file)

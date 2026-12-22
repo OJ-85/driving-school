@@ -994,6 +994,14 @@ npm run test:smoke -- --shard=3/3
 
 Jokainen oletussarjan testi kuuluu yhteen erään. Jos toinen erä keskeytyy, voit uusia sen komennolla `npm run test:smoke -- --shard=2/3`. Komentorivin `--shard` ohittaa ympäristömuuttujan `SMOKE_SHARD`. Jos olet asettanut muuttujan, poista se ennen koko sarjan ajoa.
 
+Pitkän paikallisen selaintestin voi aloittaa valinnalla `--resume`. Jos ajo keskeytyy tai jokin testi epäonnistuu, toista sama komento. Esimerkiksi seuraava komento jatkaa toista erää Edgessä.
+
+```sh
+npm run test:smoke -- --browser=edge --shard=2/3 --resume
+```
+
+Valinta toimii myös tiedostoluettelon kanssa. Ajo ohittaa vain aiemmin läpäistyt tapaukset. Se tarkistaa käännöksen, lähdekoodin, testit, selainversion ja testien järjestyksen. Saman tiedoston eri kieliversiot ja toistot lasketaan erikseen. Edistyminen säilyy paikallisesti hakemistossa `output/smoke-progress` ja poistuu onnistuneen sarjan jälkeen. Ilman valintaa kaikki valitut testit ajetaan aina. Komennoissa `verify:local` ja `verify:browsers` valinta koskee vain esikatselun selaintestejä. ZIP-paketin käynnistys ja offline-käyttö tarkistetaan joka kerta.
+
 Selaintesti näyttää järjestysnumeron ja lopuksi läpäisseiden määrän, kokonaisajan ja epäonnistuneiden testien nimet. Voit antaa nämä nimet komennolle `npm run test:smoke --` ilman erävalintaa. Säilytä myös mahdollinen kysymysmerkillä alkava osa ja laita koko nimi lainausmerkkeihin.
 
 Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
