@@ -37,6 +37,8 @@ export function junctionReplay(frames:readonly Session[]) {
   if (!signed && end.junction!=='right' && end.junction!=='empty') return
   const winter=junctionWinter(end.junction)
   const moments:JunctionMoments={}
+  const passes:{key:'passed',tick:number,number:number}[]=[]
+  const cleared=new Set<number>()
   for (const frame of frames) {
     if (frame.world!=='street') continue
     // Use the simulator's accepted checks. A late look, mirror or shoulder check is different.
@@ -49,8 +51,15 @@ export function junctionReplay(frames:readonly Session[]) {
       if (!blocked) moments.visible ??= frame.tick
       else if (frame.gaze==='left') moments.blocked ??= frame.tick
     }
-    if (end.junction==='right' && frame.traffic.some(car=>car.direction===-1 && passedPlayerLane(car,frame.x))) {
-      moments.passed ??= frame.tick
+    if (end.junction==='right' && (!frame.flow || moments.entry===undefined)) {
+      for (const car of frame.traffic) {
+        if (car.direction!==-1 || !passedPlayerLane(car,frame.x)) continue
+        moments.passed ??= frame.tick
+        // A slot can be reused many times during a long wait. Only the flow ID is stable.
+        if (car.id===undefined || cleared.has(car.id)) continue
+        cleared.add(car.id)
+        passes.push({key:'passed',tick:frame.tick,number:car.id+1})
+      }
     }
   }
   // Keep the side for each incident. A later car can approach from the opposite direction.
@@ -63,14 +72,15 @@ export function junctionReplay(frames:readonly Session[]) {
     }
   }
   const milestones=(Object.keys(moments) as (keyof JunctionMoments)[])
-    .filter((key):key is Milestone=>key!=='left' && key!=='right')
+    .filter((key):key is Milestone=>key!=='left' && key!=='right' && !(key==='passed' && passes.length))
     .map(key=>({key,tick:moments[key]!}))
-  const timeline=[...milestones,...incidents].sort((a,b)=>a.tick-b.tick)
-  return {moments,timeline,incidents,signed,fence:end.fenceScan,junction:end.junction,endTick:end.tick,finished:end.outcome==='finished'}
+  const timeline=[...milestones,...passes,...incidents].sort((a,b)=>a.tick-b.tick)
+  const stream=end.junction==='right' && !!end.flow
+  return {moments,timeline,incidents,passes,stream,signed,fence:end.fenceScan,junction:end.junction,endTick:end.tick,finished:end.outcome==='finished'}
 }
 export type JunctionReplay=NonNullable<ReturnType<typeof junctionReplay>>
 
-function latestAt<T extends {tick:number}>(events:readonly T[],tick:number) {
+export function latestAt<T extends {tick:number}>(events:readonly T[],tick:number) {
   for(let i=events.length-1;i>=0;i--) if(events[i].tick<=tick) return events[i]
 }
 

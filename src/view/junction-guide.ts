@@ -10,10 +10,10 @@ import {fenceSightLine} from '../content/junction-sight'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {junctions,lineZ,priorityApproach,type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
-import type {Input} from '../sim/vehicle'
+import {HZ,type Input} from '../sim/vehicle'
 import {junctionScanGuide} from './junction-scan-guide'
-import {junctionMeasurements} from './junction-measurements'
-import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
+import {junctionMeasurements,rightCarNumber} from './junction-measurements'
+import {junctionPhase, junctionReplay, latestAt, type JunctionReplay} from './junction-replay'
 import {signalReplay} from './signal-replay'
 import {priorityReplay} from './priority-replay'
 import {turningReplay} from './turning-replay'
@@ -68,17 +68,14 @@ function projectJunction(state:State, metresPerPixel:number, guide?:JunctionRepl
   showSightLine(state,!!guide || !!state.priorityScan)
 }
 
-function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
+function crossingDetails(guide:JunctionReplay,language:LessonLanguage,scan:ReturnType<typeof junctionScanGuide>) {
   const copy=junctionReplayText[language]
   const title=guide.junction==='stop' ? copy.stopTitle : guide.signed ? copy.yieldTitle :
     guide.junction==='right' ? junctionFeedback[language].rightTitle : copy.emptyTitle
-  const checks=[
-    {key:'left',label:copy.left,tick:guide.moments.left,missing:guide.moments.blocked!==undefined ? copy.obscured : copy.missing},
-    {key:'right',label:copy.right,tick:guide.moments.right,missing:copy.missing},
-  ]
+  const {stream}=guide
   const findings=new Map<number,string[]>()
   for(const event of guide.incidents) {
-    if(!guide.signed || !event.number || !event.side) continue
+    if(!event.number || !event.side) continue
     const sentence=copy.traffic[event.key](event.number,junctionFeedback[language][event.side])
     const note=sentence[0].toUpperCase()+sentence.slice(1)
     findings.set(event.tick,[...(findings.get(event.tick) ?? []),note])
@@ -87,9 +84,10 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
     const direction=guide.signed && 'side' in event && event.side ? ' · '+junctionFeedback[language][event.side] : ''
     const name=guide.fence && event.key==='blocked' ? copy.fence.look : copy.moments[event.key]
     const vehicle='number' in event && event.number ? ' · '+junctionFeedback[language].vehicle+' '+event.number : ''
-    return {key:event.key,label:name+direction+vehicle,tick:event.tick}
+    const key=event.key==='passed' && event.tick!==guide.moments.passed && 'number' in event ? 'passed-'+event.number : event.key
+    return {key,label:name+direction+vehicle,tick:event.tick}
   })
-  return {title,timeline,checks,
+  return {title,timeline,checks:scan.buttons,
     describe(frame:State) {
       const phase=junctionPhase(guide,frame.tick)
       const label=frame.gaze==='left' && phase==='blocked' ? (guide.fence ? copy.fence.caption : copy.blockedCaption) :
@@ -108,8 +106,23 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
       }
       const message=(guide.junction==='right' || guide.signed) && missedCheck ? copy.missedCheck :
         guide.junction==='right' && phase==='braking' ? copy.forcedBrake : copy.phase[phase]
-      const at=findings.get(frame.tick)
-      return {message:at ? [...at,copy.traffic.compare].join(' ') : message,label}
+      const incident=stream ? latestAt(guide.incidents,frame.tick) : undefined
+      const at=findings.get(incident?.tick ?? frame.tick)
+      if(at) {
+        const advice=guide.signed ? copy.traffic.compare : junctionFeedback[language].rightGuidance
+        return {message:[...at,advice].join(' '),label}
+      }
+      if(stream && (phase==='passed' || phase==='approach')) {
+        const next=rightCarNumber(frame)
+        const last=latestAt(guide.passes,frame.tick)
+        const looking=frame.gaze==='right' && next ? copy.traffic.looking(next) : undefined
+        if(last && frame.tick-last.tick<HZ) {
+          const following=next && !looking ? copy.traffic.following(next) : looking
+          return {message:[copy.traffic.cleared(last.number),following].filter(Boolean).join(' '),label}
+        }
+        if(looking) return {message:looking,label}
+      }
+      return {message,label}
     },
   }
 }
@@ -119,11 +132,11 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
   const end=frames.at(-1)
   const turning=turningReplay(frames,inputs,language)
   const priorityVehicle=priorityVehicleReplay(frames,language)
-  const single=guide ? crossingDetails(guide,language) : turning ?? priorityVehicle ?? signalReplay(frames,language)
+  const scan=guide && junctionScanGuide(frames,guide,language)
+  const single=guide && scan ? crossingDetails(guide,language,scan) : turning ?? priorityVehicle ?? signalReplay(frames,language)
   if(!single && !(end?.world==='street' && end.junction==='priority')) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const details=single ?? priorityReplay(frames,language,measurements.clearance?.tick)!
-  const scan=guide && junctionScanGuide(frames,guide,language)
   const speed=end?.world==='street' && end.events.find(event=>event.rule==='speed')
   const timeline=[...details.timeline,...measurements.moments,...(scan?.timeline ?? [])]
   if(speed) timeline.push({key:'speed',tick:speed.tick,label:speedLimitLabel[language]+' · '+speed.limit+' km/h'})

@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
+
+export default async function junctionQueue(page,base) {
+  const {by,text,click,ready,language,savedReplay}=await replayBrowser(page)
+  const moment=key=>page.locator('button[data-moment="'+key+'"]')
+  const badge=side=>by('junction-'+side+'-car')
+  async function jump(key,tick) {
+    await moment(key).press('Enter')
+    await page.evaluate(()=>window.advance())
+    assert.equal(Number(await by('timeline').inputValue()),tick)
+    assert.equal(await moment(key).getAttribute('aria-current'),'time')
+    await visibleExplanation(page)
+  }
+  async function number(side,id) {
+    const label=badge(side).locator('text')
+    assert.equal(await badge(side).getAttribute('display'),'inline')
+    assert.equal(await label.textContent(),String(id))
+    assert.ok(await label.evaluate(node=>{
+      const r=node.getBoundingClientRect(),box=document.getElementById('viewport').getBoundingClientRect()
+      return r.width>0 && r.left>=box.left && r.right<=box.right && r.top>=box.top && r.bottom<=box.bottom
+    }))
+  }
+  await page.setViewportSize({width:1280,height:800})
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await by('exercise').selectOption('koivula-right')
+  await by('traffic-density').selectOption('busy')
+  await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+  await click('primary')
+  await page.evaluate(()=>{
+    const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+    window.advance()
+    key('ArrowDown',true)
+    for(let i=0;i<10;i++) window.advance(8)
+    key('ArrowDown',false)
+    key('ArrowUp',true)
+    for(let i=0;i<100 && document.getElementById('review').hidden;i++)window.advance(8)
+    key('ArrowUp',false)
+  })
+  await by('review').waitFor()
+  await click('review')
+  async function incident() {
+    await jump('passed',284)
+    assert.match(await text('junction-phase'),/Car 1 cleared.*Car 2 is following/)
+    await number('cleared',1)
+    await number('right',2)
+    assert.equal(await moment('passed-2').count(),0)
+    await jump('braking',410)
+    assert.match(await text('junction-phase'),/Car 2 from the right had to brake/)
+    assert.equal(await badge('cleared').getAttribute('display'),'none')
+    await number('right',2)
+    await jump('collision',422)
+    assert.match(await text('junction-phase'),/collided with car 2/)
+  }
+  await incident()
+  await click('compare-junction')
+  await jump('right',31)
+  assert.match(await text('junction-phase'),/looking right as car 1/)
+  await page.setViewportSize({width:360,height:780})
+  await page.waitForFunction(()=>{window.advance();return document.getElementById('viewport').clientWidth<=360},null,{polling:25})
+  await jump('right-car-2',284)
+  assert.match(await text('junction-phase'),/Car 1 cleared.*looking right as car 2/)
+  assert.match(await text('shared-reading'),/Car 2 from the right/)
+  await number('cleared',1)
+  await number('right',2)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/junction-queue.png'})
+  await jump('last-right',391)
+  assert.match(await text('junction-phase'),/looking right as car 2/)
+  assert.match(await moment('last-right').textContent(),/Last look · Right · car 2/)
+  await jump('passed-2',468)
+  assert.match(await text('junction-phase'),/Car 2 cleared/)
+  await number('cleared',2)
+  await jump('entry',589)
+  assert.match(await text('shared-reading'),/Right · Last look · 3.3 s before entry/)
+  assert.equal(await badge('cleared').getAttribute('display'),'none')
+  await click('compare-junction')
+  assert.equal(await by('timeline').inputValue(),'422')
+  await page.setViewportSize({width:1280,height:800})
+  await savedReplay()
+  await incident()
+  return {first:284,second:468,collision:422,entry:589}
+}

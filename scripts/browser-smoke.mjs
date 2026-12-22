@@ -134,6 +134,7 @@ const smoke = [
   'tests/browser-pedestrian-guide.mjs',
   'tests/browser-junction-guide.mjs',
   'tests/browser-junction-comparison.mjs',
+  'tests/browser-junction-queue.mjs',
   'tests/browser-traffic-lights.js',
   'tests/browser-mobile-replay.mjs',
   'tests/browser-touch-example.mjs',
