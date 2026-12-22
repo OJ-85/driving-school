@@ -230,6 +230,7 @@ const smoke = [
   'tests/browser-progress-return.mjs',
   'tests/browser-risk-lessons.js',
   'tests/browser-replay-time.mjs',
+  'tests/browser-gamepad-replay.mjs',
   'tests/browser-horn.js',
   'tests/browser-mirrors.js',
   'tests/browser-mouse-look.js',

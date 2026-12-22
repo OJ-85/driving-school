@@ -550,6 +550,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .replay-segment{display:grid;grid-template-columns:1fr 5.5rem;gap:.6rem;margin-top:.6rem;font-variant-numeric:tabular-nums}
 .replay-segment :is(button,select){min-width:0;margin:0;padding:.4rem;min-height:2.75rem}
 #replay-lead{text-wrap:balance}
+.replay-steps{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.6rem}
+.replay-steps button{min-width:0;min-height:2.75rem;padding:.4rem;font-size:.92rem;overflow-wrap:anywhere}
+.replay-steps button[aria-disabled=true]{color:#52685d;background:#edf2eb;cursor:default}
+#moment-status:empty{margin:0}
+#moment-status:not(:empty),#feedback #gamepad-result,#gamepad-replay{margin:.6rem 0 0;padding:.6rem .75rem;background:#edf2eb;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+#moment-status:not(:empty){border-left:3px solid #185b73;color:#123e50;background:#e8f3f6}
 #jump,#compare-junction{margin-top:.55rem;width:100%}
 #comparison-note:empty{margin:0}
 #comparison-note:not(:empty){margin:.6rem 0 0;padding:.65rem .8rem;border-left:3px solid #245e49;background:#e5ebe3;color:#214c3f;font-size:.94rem;line-height:1.45}

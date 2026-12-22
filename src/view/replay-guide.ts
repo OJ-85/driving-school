@@ -87,6 +87,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
   compact.addEventListener('change',placePreview)
   let guide:ReturnType<typeof guideFor>
   const controls=new Map<HTMLButtonElement,number>()
+  const positions:{tick:number,label:string,view?:Marker['view']}[]=[]
   toggle.addEventListener('change',redraw)
 
   function open(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
@@ -98,6 +99,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     checks.replaceChildren()
     moments.replaceChildren()
     controls.clear()
+    positions.length=0
     const meeting=guide?.world==='narrow-street' ? guide.meeting : undefined
     el('meeting-signs').hidden=!meeting
     if(meeting) for(const side of ['player','oncoming'] as const) {
@@ -139,6 +141,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
         row.type='button'
         row.addEventListener('click',()=>seek(tick,view))
         controls.set(row,tick)
+        positions.push({tick,label,view})
       }
       parent.append(row)
     }
@@ -198,7 +201,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     }
   }
 
-  return {open,update,
+  return {open,update,positions,
     project(frame:Session,camera?:PerspectiveCamera) {
       el('viewport').classList.toggle('side-replay-labels',!!camera && (frame.world==='narrow-street' || frame.world==='cycle-turn' || frame.world==='left-turn' || frame.world==='school'))
       el('viewport').classList.toggle('roundabout-replay',!!camera && frame.world==='roundabout')

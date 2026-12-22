@@ -101,6 +101,7 @@ import { threePointText, turnFeedback } from '../content/three-point-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
 import { minuteTicks, ReplayCursor, replayTime, timelineClock } from './replay-time'
+import { replayMoments } from './replay-moments'
 import { junctionMistakeTick } from './junction-replay'
 import { cycleTurnConflictTick } from './cycle-turn-guide'
 import { leftTurnIncidentTick } from './left-turn-guide'
@@ -750,6 +751,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   const seekStatus = el('replay-seek-status')
   const speed = el('replay-speed') as HTMLSelectElement
   const lead = el('replay-lead') as HTMLButtonElement
+  const previousMoment=el('previous-moment'), nextMoment=el('next-moment'), momentStatus=el('moment-status')
+  let moments:ReturnType<typeof replayMoments>
   function prepareTimeline(last:number) {
     cursor = new ReplayCursor(last)
     timeline.max = String(last)
@@ -805,6 +808,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     // back to that frame, but not after playback moves past it.
     if (selectedFinding && selectedFinding.tick !== index && selectedFinding.tick !== target) selectedFinding = undefined
     timeline.value = String(index)
+    if(previousMoment.ariaDisabled!==String(index===0)) previousMoment.ariaDisabled=String(index===0)
+    if(nextMoment.ariaDisabled!==String(index===moments.last)) nextMoment.ariaDisabled=String(index===moments.last)
     const frame = frameAt(index)
     replayGuide.update(frame,driver,replayLanguage)
     horn(playing && (!!frame.horn || passedHorn))
@@ -827,11 +832,22 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     redraw()
   }
   function seekTo(tick:number, announce=false) {
+    momentStatus.textContent = ''
     selectedFinding = undefined
     cursor.seek(tick)
     update()
     seekStatus.textContent = announce ? timeline.getAttribute('aria-valuetext') : ''
   }
+  function stepMoment(direction:-1|1) {
+    const moment=moments.step(cursor.tick,direction)
+    if(!moment) return
+    if(moment.view) driver=moment.view==='driver'
+    seekTo(moment.tick)
+    momentStatus.textContent=replayTime(moment.tick,replayLanguage,clock.long,2)+' · '+moment.label
+    momentStatus.scrollIntoView({block:'nearest'})
+  }
+  previousMoment.addEventListener('click',()=>stepMoment(-1))
+  nextMoment.addEventListener('click',()=>stepMoment(1))
   function inspectLights(tick:number) {
     driver = true
     seekTo(tick,true)
@@ -844,6 +860,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (minute.value !== '') seekTo(Number(minute.value),true)
   })
   function playbackChanged() {
+    momentStatus.textContent = ''
     if (cursor.playing) activateAudio()
     seekStatus.textContent = ''
     update()
@@ -1066,6 +1083,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     playback = ReplayFrames.fromFrames(record, frames)
     pitches = pitchTrack(frames)
     const start = retry?.fromTick, history = driveHistoryText[language]
+    const findings=language==='fi' ? assessment.events : translateSavedAssessment(assessment,end,language).events
+    moments=replayMoments(frames.length-1,language,
+      findings.map(({tick,title})=>({tick,label:title})),replayGuide.positions,options,
+      start===undefined ? [] : [{tick:start,label:history.seekRetry}])
+    previousMoment.textContent='‹ '+moments.copy.previous
+    nextMoment.textContent=moments.copy.next+' ›'
+    momentStatus.textContent=''
     retryStart.hidden = start === undefined
     retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+replayTime(start,language)
     retryStart.onclick = start === undefined ? null : () => seekTo(start)
@@ -1117,7 +1141,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         compare.onclick = function watchExample() {
           const title = el('title'), description = el('description')
           cursor.pause()
-          const original = { cursor, driver, selectedFinding, rate:speed.value, title:title.textContent, description:description.textContent }
+          const original = { cursor, driver, selectedFinding, rate:speed.value, title:title.textContent,
+            description:description.textContent, moment:momentStatus.textContent }
           loadReplay(demo, 0, undefined, undefined, language, labels.exampleCar)
           speed.value = original.rate
           title.textContent = labels.comparison
@@ -1131,6 +1156,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
             driver = original.driver
             selectedFinding = original.selectedFinding
             speed.value = original.rate
+            momentStatus.textContent = original.moment
             title.textContent = original.title
             description.textContent = original.description
             el('feedback').hidden = false

@@ -256,6 +256,10 @@ Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**.
 
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
+Avaa ajopalautteesta uusinta oikean painikeryhmän vasemmalla painikkeella (X). Ylin painike (Y) avaa esimerkkivirheen, kun se on tarjolla. Uusinnassa X käynnistää ja pysäyttää toiston, Y vaihtaa kuvakulmaa ja oikea yläpainike (RB) vaihtaa ajosta toiseen Koivukadun vertailussa. Ristiohjaimen ylänuoli vie merkittyyn tapahtumaan tai ajon alkuun ja alanuoli toistaa edeltävät viisi sekuntia. Palaa painamalla A tai B. Jos irrotat ohjaimen, toisto pysähtyy.
+
+Selaa uusintaa ristiohjaimen vasemmalla ja oikealla nuolella tai painikkeilla **Edellinen hetki** ja **Seuraava hetki**. Voit siirtyä havaintoon, hallintalaitteen käyttöön, arvioituun tapahtumaan tai uusinnan merkkikohtaan. Samalla hetkellä tehdyt toimet näkyvät yhdessä. Myös ajon alkuun, loppuun ja uuden yrityksen alkukohtaan voi siirtyä näin.
+
 Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 17 väistät lumella ja ajat kaarteen jäällä. Tunnilla 18 harjoittelet suojatietä hämärässä ja kohtaamista pimeällä maantiellä. Tunnilla 19 sovitat lähestymisesi pakettiauton ja lumivallin peittämään näkymään. Tunnilla 20 jarrutat nopeuksista 20 ja 50 km/h sekä kuivalla asfaltilla että jäällä. Avaa **Edistyminen → Tunti 20 · Omat pysähtymismatkat** verrataksesi neljän ajon mittauksia. Taulukosta näet ennen jarrutusta kuljetun matkan, jarrutusmatkan ja kokonaismatkan.
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.

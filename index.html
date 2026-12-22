@@ -686,6 +686,7 @@
       </section>
       <section id="feedback" hidden>
         <h2 id="feedback-title"></h2>
+        <p id="gamepad-result" hidden></p>
         <p id="retry-summary" hidden></p>
         <p id="feedback-body"></p>
         <p id="feedback-tip"></p>
@@ -735,6 +736,12 @@
           <button type="button" class="secondary" id="replay-lead"></button>
           <select id="replay-speed"></select>
         </div>
+        <div class="replay-steps">
+          <button type="button" class="secondary" id="previous-moment"></button>
+          <button type="button" class="secondary" id="next-moment"></button>
+        </div>
+        <p id="moment-status" role="status"></p>
+        <p id="gamepad-replay" hidden></p>
         <button type="button" class="secondary" id="retry-start" hidden></button>
         <button type="button" class="secondary" id="compare-junction" hidden></button>
         <p id="comparison-note" role="status"></p>
@@ -1198,6 +1205,7 @@
       <summary data-input-text="gamepad">Peliohjain</summary>
       <p id="gamepad-status" role="status">Kytke peliohjain ja paina sen painiketta.</p>
       <dl>
+        <dt data-input-text="padReview">Uusinta</dt><dd data-input-text="padReviewHelp"></dd>
         <dt data-input-text="steering">Ohjaus ja polkimet</dt><dd data-input-text="steeringHelp">Ohjaa vasemmalla sauvalla. Oikea liipaisin on kaasu ja vasen jarru.</dd>
         <dt data-input-text="gears">Vaihteet</dt><dd data-input-text="gearHelp">Pidä jarrua painettuna. Oikean painikeryhmän alin painike valitsee D:n, oikea R:n, vasen N:n ja ylin P:n.</dd>
         <dt data-input-text="observations">Vilkut ja havainnointi</dt><dd data-input-text="observationHelp">Yläreunan painikkeet käyttävät vilkkuja. Valintapainike (Back / Select) kytkee hätävilkut. Katso sivulle oikealla sauvalla. Paina samalla sauvaa tarkistaaksesi katveen. Ristiohjaimen vasen, ylös ja oikea näyttävät vastaavat peilit.</dd>
