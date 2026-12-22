@@ -9,6 +9,64 @@ function device(index: number, mapping: GamepadMappingType = 'standard'): Drivin
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
 
+it('repeats only while browsing exercises and stops on focus loss or a chord',()=>{
+  const pad=device(0)
+  const read=createGamepad(()=>[pad],()=>{})
+  function sample(time:number|undefined,...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en','ready',time).picker
+  }
+  sample(0)
+  expect(sample(1,15)).toBe('right')
+  expect(sample(500,15)).toBeUndefined()
+  expect(sample(501,15)).toBe('right')
+  expect(sample(650,15)).toBeUndefined()
+  expect(sample(651,15)).toBe('right')
+  expect(sample(undefined,15)).toBeUndefined()
+  expect(sample(2000,15)).toBeUndefined()
+  expect(sample(2100,14)).toBe('left')
+  expect(sample(2700,14,12)).toBeUndefined()
+  expect(sample(2800,14)).toBeUndefined()
+  expect(sample(3000,5)).toBe('next-mode')
+  expect(sample(3800,5)).toBeUndefined()
+})
+
+it('keeps drive selection separate from signals, replay and driving',()=>{
+  const pad=device(0)
+  let attached=true
+  const read=createGamepad(()=>attached?[pad]:[],()=>{})
+  function sample(context:'ready'|'result'|'exam-menu'|undefined,...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en',context)
+  }
+  sample('ready')
+  for(const [key,picker] of [[4,'previous-mode'],[5,'next-mode'],[12,'up'],[13,'down'],
+    [14,'left'],[15,'right'],[2,'activate'],[3,'brief']] as const) {
+    expect(sample('ready',key)).toMatchObject({picker,actions:[],exam:undefined,menu:undefined,replay:undefined})
+    expect(sample('ready',key).picker).toBeUndefined()
+    expect(sample('result',key).replay).toBeUndefined()
+    expect(sample(undefined).actions).toEqual([])
+  }
+  for(const keys of [[0,5],[2,4],[12,15],[4,5]]) {
+    expect(sample('ready',...keys)).toMatchObject({menu:undefined,picker:undefined,replay:undefined})
+    expect(sample('ready',keys[0]).picker).toBeUndefined()
+    sample('ready')
+  }
+  expect(sample('result',2).replay).toBe('play')
+  expect(sample('result',3).replay).toBe('camera')
+  expect(sample('exam-menu',14).exam).toBe('left')
+  expect(sample('result',15).picker).toBe('right')
+  expect(sample('ready',0).menu).toBe('primary')
+  expect(sample('ready',1).menu).toBe('leave')
+  attached=false
+  expect(sample('ready').disconnected).toBe(true)
+  attached=true
+  expect(sample('ready',5).picker).toBeUndefined()
+  sample('ready')
+  expect(sample(undefined,5).actions).toEqual(['signalRight'])
+  expect(sample('result',5).picker).toBeUndefined()
+})
+
 it('requires a single fresh exam navigation command and consumes it before the next screen',()=>{
   const pad=device(0)
   let connected=true

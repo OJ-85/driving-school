@@ -256,6 +256,10 @@ Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**.
 
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
+Vaihda harjoittelutapaa yläpainikkeilla LB ja RB. Valittavana ovat **Skenaariot**, **Opetuspolku**, **Vapaa ajo** ja **Koeajo**. Siirry ennen ajoa kentästä toiseen ristiohjaimen ylä- ja alanuolella. Vaihda arvoa vasemmalla ja oikealla nuolella. Harjoitusluettelossa voit pitää nuolta pohjassa. Avaa suodattimet tai valitse korostettu painike painamalla X. Y näyttää tehtävän ohjeen ja A aloittaa ajon.
+
+Opetuspolulla voit valita avoimen tunnin tai palata aiemmin suoritettuun tai ohitettuun tuntiin. Voit myös avata lisäharjoituksen ja palata siitä painamalla B. Tunnin ohittaminen vaatii erillisen valinnan. Avaa ensin ohituskohta, siirry sen painikkeeseen ja vahvista painamalla X.
+
 Lähtötarkastuksessa oikean painikeryhmän oikea painike (B) vaihtaa istuinkorkeutta, vasen (X) sulkee oven ja ylin (Y) kiinnittää vyön. Tarkista peilit ristiohjaimen nuolilla ←, ↑ ja →. Teknisessä tarkastuksessa oikea yläpainike (RB) näyttää tarkastettavan kohteen. Pidä vasenta yläpainiketta (LB) pohjassa ja hyväksy kohde painamalla X tai merkitse se korjattavaksi painamalla Y. Päätä tarkastus alimmalla painikkeella (A).
 
 Autosta poistuttaessa X kytkee seisontajarrun ja Y sammuttaa moottorin. Ristiohjaimen vasen nuoli näyttää vasemman peilin. Tarkista vasen katve painamalla oikeaa sauvaa (R3) ja kallistamalla sitä vasemmalle. Avaa ovi painamalla RB ja poistu autosta painamalla A.

@@ -1,0 +1,218 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function gamepadPicker(page,base) {
+  const {by,text,ready,click}=await replayBrowser(page)
+  await page.addInitScript(()=>{
+    const pad={index:0,id:'Driving menu pad',mapping:'standard',connected:true,axes:[0,0,0,0],
+      buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+    window.pad=pad
+    Object.defineProperty(navigator,'getGamepads',{value:()=>[pad.connected ? pad : null]})
+  })
+  const press=(...keys)=>page.evaluate(keys=>{
+    for(const n of keys) window.pad.buttons[n]={pressed:true,value:1}
+    window.advance()
+    window.advance()
+    for(const n of keys) window.pad.buttons[n]={pressed:false,value:0}
+    window.advance()
+  },keys)
+  const focus=()=>page.evaluate(()=>document.activeElement.id)
+  const mode=()=>by('drive-panel').getAttribute('data-mode')
+  const active=()=>page.locator('#learning-mode [aria-pressed=true]').getAttribute('id')
+  const visible=async target=>assert.ok(await target.evaluate(node=>{
+    const rect=node.getBoundingClientRect()
+    return [rect.top+2,rect.bottom-2].every(y=>node.contains(document.elementFromPoint(rect.left+rect.width/2,y)))
+  }),await target.textContent())
+  async function move(id) {
+    for(let i=0;i<18;i++) {
+      if(await focus()===id) {
+        await visible(by(id))
+        return
+      }
+      await press(13)
+    }
+    assert.fail('Unable to reach '+id+' from the controller')
+  }
+  async function expand(id) {
+    const section=by(id)
+    for(let i=0;i<18;i++) {
+      if(await section.locator('summary:focus').count()) {
+        await press(2)
+        assert.ok(await section.evaluate(node=>node.open))
+        return
+      }
+      await press(13)
+    }
+    assert.fail('Unable to open '+id)
+  }
+  async function chooseLabel(id,label) {
+    await move(id)
+    const field=by(id)
+    const distance=await field.evaluate((node,label)=>{
+      const index=Array.from(node.options).findIndex(option=>option.text===label)
+      return index<0 ? -1 : (index-node.selectedIndex+node.length)%node.length
+    },label)
+    assert.ok(distance>=0,label)
+    for(let i=0;i<distance;i++) await press(15)
+    assert.equal(await field.locator('option:checked').textContent(),label)
+  }
+  async function start() {
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await press(0)
+    assert.equal(await mode(),'drive')
+    assert.ok(await by('gamepad-picker').isHidden())
+  }
+  await page.setViewportSize({width:1120,height:720})
+  await page.goto(base)
+  await ready()
+  await page.waitForFunction(()=>!document.getElementById('guided-mode').hasAttribute('aria-busy'),null,{polling:25})
+  await press()
+  assert.equal(await active(),'solo-mode')
+  assert.match(await text('gamepad-picker'),/vaihda harjoittelutapaa/)
+  await press(3)
+  assert.equal(await focus(),'title')
+  await press(13)
+  assert.equal(await focus(),'exercise-pack')
+  await press(15)
+  assert.equal(await by('exercise-pack').inputValue(),'koivula')
+  assert.equal(await by('exercise').inputValue(),'koivula-departure')
+  await press(13)
+  assert.ok(await page.locator('#exercise-filters summary:focus').count())
+  await press(13)
+  assert.equal(await focus(),'exercise','Closed filters must be skipped')
+  await press(14)
+  assert.equal(await by('exercise').inputValue(),'koivula-school-zone')
+  await press(15)
+  await press(15)
+  await press(15)
+  assert.equal(await by('exercise').inputValue(),'koivula-right')
+  assert.ok(await by('traffic-density').isDisabled())
+  await page.evaluate(()=>{
+    window.pad.buttons[15].pressed=true
+    window.advance()
+    window.advance(31)
+  })
+  assert.equal(await by('exercise').inputValue(),'koivula-stop')
+  await click('open-settings')
+  await page.evaluate(()=>window.advance(20))
+  await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+  await page.evaluate(()=>{
+    window.advance(40)
+    window.pad.buttons[15].pressed=false
+    window.advance()
+  })
+  assert.equal(await by('exercise').inputValue(),'koivula-stop')
+  await move('exercise')
+  await press(14)
+  await press(14)
+  assert.equal(await by('exercise').inputValue(),'koivula-right')
+  await press(13)
+  assert.notEqual(await focus(),'traffic-density')
+  await move('exercise-pack')
+  await press(13)
+  await press(2)
+  await chooseLabel('exercise-topic','Suojatieharjoitus')
+  await chooseLabel('exercise-area','Liikennetilanteiden ennakointi ja hallinta')
+  assert.equal(await by('exercise').inputValue(),'koivula-stopped-at-crossing')
+  assert.equal(await by('exercise').locator('option').count(),1)
+  await move('clear-filters')
+  await press(2)
+  assert.equal(await by('exercise').locator('option').count(),12)
+  await move('exercise')
+  await press(15,13)
+  assert.equal(await by('exercise').inputValue(),'koivula-stopped-at-crossing')
+  await press(3)
+  await visible(by('title'))
+  await start()
+  await press(9)
+  assert.equal(await mode(),'paused')
+  await press(1)
+  assert.equal(await mode(),'ready')
+  await press(5)
+  assert.equal(await active(),'guided-mode')
+  assert.equal(await by('lesson').inputValue(),'1')
+  await press(15)
+  assert.equal(await by('lesson').inputValue(),'1','The controller must respect locked lessons')
+  await move('lesson-language')
+  await press(15)
+  assert.match(await text('gamepad-picker'),/byt övningsläge/)
+  await press(15)
+  assert.match(await text('gamepad-picker'),/switch mode/)
+  await move('lesson-series')
+  await press(15)
+  assert.equal(await by('lesson').inputValue(),'17')
+  assert.equal(await by('lesson').locator('option:disabled').count(),3)
+  await press(14)
+  assert.equal(await by('lesson').inputValue(),'1')
+  await expand('lesson-extras')
+  await press(13)
+  const extra=by('lesson-extras').locator('button:focus')
+  const exercise=await extra.getAttribute('data-exercise')
+  await press(2)
+  assert.equal(await by('exercise').inputValue(),exercise)
+  await press(1)
+  assert.equal(await extra.getAttribute('data-exercise'),exercise)
+  await expand('lesson-skip')
+  assert.equal(await by('lesson').inputValue(),'1')
+  await move('skip-lesson')
+  await press(2)
+  await page.waitForFunction(()=>document.getElementById('lesson').value==='2',null,{polling:25,timeout:5000})
+  await press(14)
+  assert.equal(await by('lesson').inputValue(),'1')
+  await start()
+  await press(0)
+  assert.equal(await mode(),'result')
+  await press(2)
+  assert.equal(await mode(),'replay')
+  await press(1)
+  assert.equal(await mode(),'result')
+  await press(5)
+  assert.equal(await active(),'free-mode')
+  assert.equal(await mode(),'ready')
+  await page.setViewportSize({width:320,height:680})
+  await press(15)
+  assert.equal(await by('free-destination').inputValue(),'2')
+  await press(13)
+  await press(15)
+  assert.equal(await by('free-traffic-density').inputValue(),'busy')
+  await press(13)
+  await press(2)
+  assert.ok(await by('free-itinerary').evaluate(node=>node.open))
+  await press(5)
+  assert.equal(await active(),'exam-mode')
+  await visible(by('gamepad-picker'))
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/pad-menu.png'})
+  await press(15)
+  assert.equal(await by('exam-format').inputValue(),'full')
+  await visible(by('exam-format'))
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/pad-picker.png'})
+  await move('exam-directions')
+  await press(15)
+  assert.equal(await by('exam-directions').inputValue(),'text')
+  await move('exam-format')
+  await press(14)
+  assert.equal(await by('exam-format').inputValue(),'short')
+  await click('open-settings')
+  await press(5)
+  await press(15)
+  assert.equal(await active(),'exam-mode')
+  assert.equal(await by('exam-format').inputValue(),'short')
+  await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+  await page.evaluate(()=>{window.pad.connected=false;window.advance()})
+  assert.ok(await by('gamepad-picker').isHidden())
+  await page.evaluate(()=>{
+    window.pad.connected=true
+    window.pad.buttons[5].pressed=true
+    window.advance()
+    window.pad.buttons[5].pressed=false
+    window.advance()
+  })
+  assert.equal(await active(),'exam-mode')
+  await press(5)
+  assert.equal(await active(),'solo-mode')
+  await press(4)
+  assert.equal(await active(),'exam-mode')
+  await start()
+  assert.ok(await by('cabin-check').isVisible())
+  return {modes:4,filters:2,locked:true,skippedAndRevisited:true,extra:exercise,languages:3,formats:2,reconnect:true}
+}
