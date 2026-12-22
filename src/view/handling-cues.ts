@@ -15,7 +15,7 @@ import { cityCueText } from '../content/city-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { riskCueText } from '../content/risk-cue-text'
 import { peltotieText } from '../content/peltotie-text'
-import { manualGuidance } from './launch-coaching'
+import { manualGuidance, type ClutchControl } from './launch-coaching'
 
 const cues = {
   fi: {
@@ -271,10 +271,10 @@ function exitGuidance(exit:VehicleExit,tick:number,language:LessonLanguage,key:K
   return {action:cabinAction(copy.open,'open-driver-door',pad),hint:copy.clearShoulder}
 }
 
-export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,pad=false,clutchPedal=false) {
+export function handlingGuidance(s:PracticeState,language:LessonLanguage,key:KeyLabel,pad=false,clutch:ClutchControl='button') {
   if (s.variant==='exit' && s.exit) return exitGuidance(s.exit,s.tick,language,key,pad)
   if (s.variant==='inspection') return cabinGuidance(s.cabin,language,key,pad)
-  if (s.manual) return manualGuidance(s,language,key,clutchPedal)
+  if (s.manual) return manualGuidance(s,language,key,clutch)
   if (s.turn) return threePointGuidance(s,language,key)
   if (s.variant==='reverseCorner') return reverseCornerGuidance(s,language,key)
   if (s.drill==='steering') return gateGuidance(s,language,key)

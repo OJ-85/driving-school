@@ -2,7 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { inputSettingsText } from '../content/input-settings-text'
 import { drivingHelp, keyActions, keyMessages } from '../content/key-settings-text'
-import { createWheelGuide } from './wheel-guide'
+import { createDrivingGuide } from './wheel-guide'
 import { actions, assignAlternate, availableKeys, assignKey, cleanAlternates, defaultAlternates, defaultKeys, fallbackAction, keyName, loadLayoutNames, readAlternates, readBindings, type Action, type Alternates, type Bindings } from '../controls/bindings'
 
 const storageKey = preferenceKeys.bindings
@@ -25,7 +25,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   const secondSelectors = new Map<Action, HTMLSelectElement>()
   const keycaps = Array.from(document.querySelectorAll<HTMLElement>('[data-control]'))
   const keyboardLabel = (action: Action, locale = language) => keyName(bindings[action], locale)
-  const wheel = createWheelGuide(keyboardLabel)
+  const guide = createDrivingGuide(keyboardLabel)
   function renderNotice() {
     const copy = keyMessages[language]
     let text = ''
@@ -55,7 +55,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
       if (cap.hasAttribute('data-alternate')) cap.hidden = !key
       cap.textContent = key ? keyName(key, language) : ''
     }
-    wheel.render(language)
+    guide.render(language)
   }
   function apply(next: Bindings, message: NonNullable<typeof notice>, nextAlternates = alternates) {
     notice = message
@@ -171,8 +171,8 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   return {
     setLanguage,
     action(code: string) { return lookup.get(code) ?? fallbackAction(code, bound => lookup.get(bound)) },
-    wheel, keyboardLabel,
-    label(action: Action, locale = language) { return wheel.label(action, locale) ?? keyboardLabel(action, locale) },
+    guide, keyboardLabel,
+    label(action: Action, locale = language) { return guide.label(action, locale) ?? keyboardLabel(action, locale) },
     get open() { return dialog.open },
   }
 }
