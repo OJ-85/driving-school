@@ -65,12 +65,19 @@ function brakeDemand(footBrake: number, parkingBrake = false) {
   return parkingBrake ? Math.max(footBrake, 0.45) : footBrake
 }
 export const laneSpeedCap = 12
+const rollingResistance = .45
+const laneBraking = 7.2
+// Steady pedal position for the comparison driver, after the pedal lag settles.
+export function exampleBrakeDemand(deceleration:number,grip?:number) {
+  const capacity=grip===undefined ? laneBraking : grip-rollingResistance
+  return Math.min(1,Math.max(0,(deceleration-rollingResistance)/capacity))
+}
 // Lane-following lessons share the same longitudinal dynamics and pedal lag.
-export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input, brakeDeceleration = 7.2) {
+export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input, brakeDeceleration = laneBraking) {
   const { pedal, brake } = pedals(previous, input)
   const dt = 1 / HZ
   const thrust = input.parkingBrake ? 0 : 2.6 * pedal
-  const speed = Math.max(0, Math.min(laneSpeedCap, previous.speed + (thrust - brakeDeceleration * brakeDemand(brake, input.parkingBrake) - 0.45) * dt))
+  const speed = Math.max(0, Math.min(laneSpeedCap, previous.speed + (thrust - brakeDeceleration * brakeDemand(brake, input.parkingBrake) - rollingResistance) * dt))
   return { pedal, brake, speed, z: previous.z - speed * dt }
 }
 

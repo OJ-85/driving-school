@@ -126,9 +126,13 @@ export function crossingClosePass(ahead: number, carX: number, previousX: number
   if (gap > 0 && gap <= nearMissClearance && clearance(ahead, walkerX) > gap) return { gap, speedKmh }
 }
 
+export function crossingGrip({season,surface,z}:CrossingState) {
+  return season ? seasonalDeceleration(season,z) : surface && brakingSurfaces[surface].deceleration
+}
+
 export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier, gradeSpeed = true): CrossingState {
   if (previous.outcome !== 'driving') return previous
-  const grip = previous.season ? seasonalDeceleration(previous.season,previous.z) : previous.surface && brakingSurfaces[previous.surface].deceleration
+  const grip = crossingGrip(previous)
   const motion = followLane(previous, input, grip === undefined ? undefined : grip - 0.45)
   const tick = previous.tick + 1
   const frontZ = motion.z - halfLength

@@ -59,7 +59,7 @@ function projectPaths(camera:PerspectiveCamera,state:Session) {
 type Marker={key:string,label:string,tick?:number,missing?:string,view?:'driver'|'above'}
 
 function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
-  return junctionGuide(frames,language,inputs,exampleCar) ?? crossingGuide(frames,language,inputs) ??
+  return junctionGuide(frames,language,inputs,exampleCar) ?? crossingGuide(frames,language,inputs,exampleCar) ??
     roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
     departureGuide(frames,language) ?? laneChangeGuide(frames,language) ?? narrowStreetGuide(frames,language) ??
     busStopGuide(frames,language,inputs) ?? parkingGuide(frames,language) ?? kamppiGuide(frames,language,inputs) ??

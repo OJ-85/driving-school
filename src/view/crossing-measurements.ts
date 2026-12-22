@@ -37,7 +37,7 @@ export function crossingGap(frame:CrossingState) {
   return {gap,path:'M'+u+' '+v+' L'+(u+(x-u)*gap/length)+' '+(v+(z-v)*gap/length)}
 }
 
-export function crossingMeasurements(frames:readonly Session[],inputs:readonly Input[],guide:CrossingReplay,language:LessonLanguage) {
+export function crossingMeasurements(frames:readonly Session[],inputs:readonly Input[],guide:CrossingReplay,language:LessonLanguage,exampleCar?:string) {
   const text=labels[language],copy=sharedStreetReplayText[language]
   const {distance,speed}=replayUnits(language)
   const own:Position[]=[],walker:Position[]=[]
@@ -64,7 +64,7 @@ export function crossingMeasurements(frames:readonly Session[],inputs:readonly I
     const {tick,z,walkerX}=frame
     const front=z-carHalfSize.y
     const moving=frame.runStartedAt!==null && !frame.waitingForCar && walkerX>crossingRoad.endX
-    const lines=[copy.own+' · '+speed(frame.speed,crossingRoad.lane.street.limit)]
+    const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed,crossingRoad.lane.street.limit)]
     if(front>=crossingEdge) lines.push(text.edge+' '+distance(front-crossingEdge))
     if(guide.van && front>=crossingRoad.centerZ)
       lines.push((front>=vanFront?text.van:text.beyond)+' '+distance(Math.abs(front-vanFront)))

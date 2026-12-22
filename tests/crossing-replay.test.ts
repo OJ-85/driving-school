@@ -199,6 +199,11 @@ it('separates moving with misted glass from waiting for the demister',()=>{
   expect(safe.tick('mist')).toBeUndefined()
   expect(safe.tick('demisted')).toBe(270)
   expect(safe.phase(270)).toBe('demisted')
+  const parked=crossingGuide(safe.frames,'en',safe.record.inputs)!
+  expect(parked.describe(safe.frames[0]).message).toContain('Switch on the demister')
+  expect(parked.describe(safe.frames[269]).message).toContain('Warm air')
+  expect(crossingGuide(early.frames,'en',early.record.inputs)!.describe(early.frames[early.tick('mist')!]).message)
+    .toContain('Driving with misted windows')
 })
 
 it.each(['slush','leaves'] as const)('uses the recorded axles and braking time on %s',season=>{
