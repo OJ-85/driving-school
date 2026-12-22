@@ -53,7 +53,7 @@ import { parkingClearance } from '../learning/parking-feedback'
 import { parkingPlacement, rearCheckCurrent, type ParkingState } from '../sim/parking'
 import { bayMotion, curbMotion } from '../sim/parking-guidance'
 import { guidedTaskText } from '../content/guided-task-translations'
-import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, laneChangeConflict, lanePreparation, type LaneChangeState } from '../sim/lane-change'
+import { busLaneStage, changeSteering, laneApproach, laneChangeFinish, laneChangeConflict, lanePreparation, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
@@ -773,10 +773,9 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
   if (s.busLane && busLaneStage(s) === 'after') return copy.busLaneEnded
   if (s.phase === 'approach') {
     if (!coach) return copy.laneTask[s.target]+' '+copy.finish(distance)
-    if (s.rearAmbulance && s.z-s.trafficZ < 5+s.speed*0.8)
-      return copy.ambulanceApproach(key('mirror-center',language))
-    if (s.zipper && (s.z > zipperTaper.startZ+8 || s.z-s.trafficZ < 5+s.speed*0.8))
-      return copy.zipperApproach
+    const approach=laneApproach(s)
+    if (approach==='ambulance') return copy.ambulanceApproach(key('mirror-center',language))
+    if (approach==='zipper') return copy.zipperApproach
     const conflict = laneChangeConflict(s)
     const ready = lanePreparation(s)
     const left = s.target === 'left', side = copy.side[s.target]

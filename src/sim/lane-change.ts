@@ -1,6 +1,6 @@
 import laneChange from '../content/lane-change.json'
 import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
-import { pavementContact as intersectsStrips, roadUserContact } from './collisions'
+import { carHalfSize, pavementContact as intersectsStrips, roadUserContact } from './collisions'
 import { advanceRearAmbulance, type RearAmbulance } from './emergency-vehicle'
 import { gazeTarget } from './observation'
 import { trackClosePass, type PassSample } from './close-pass'
@@ -81,14 +81,31 @@ function needsRearBraking(gap:number, speed:number, closing:number) {
   return gap >= 0 && closing >= 0 && gap < 1.5 + 0.8*speed + closing**2/10
 }
 
+// Project both vehicles onto the street axis, including the changing
+// heading of the learner's car. The gap is negative during overlap.
+export function laneSpacing(s:LaneChangeState,z=s.trafficZ,halfLength=carHalfSize.y) {
+  const extent = carHalfSize.y*Math.abs(Math.cos(s.heading)) + carHalfSize.x*Math.abs(Math.sin(s.heading)) + halfLength
+  const delta = z-s.z
+  const gap = Math.abs(delta)-extent
+  const position = gap<=0 ? 'alongside' : delta<0 ? 'ahead' : 'behind'
+  return {position,gap,extent} as const
+}
+
+// Keep the initial coaching prompt until the adjacent car has moved
+// ahead and the zipper merge is near the taper.
+export function laneApproach(s:LaneChangeState) {
+  const close=s.z-s.trafficZ < 5+s.speed*laneChange.triggers.shortGapSeconds
+  if (s.rearAmbulance && close) return 'ambulance'
+  if (s.zipper && (s.z>zipperTaper.startZ+8 || close)) return 'zipper'
+}
+
 // Project the current spacing onto the target lane, without moving either
 // car. Absence of a warning is not a prediction of the driver's next move.
 export function laneChangeConflict(s:LaneChangeState) {
-  const extent = 2.2*Math.abs(Math.cos(s.heading)) + 0.9*Math.abs(Math.sin(s.heading)) + 2.2
-  const delta = s.trafficZ-s.z
-  if (Math.abs(delta) <= extent) return 'alongside'
-  if (needsRearBraking(delta-extent,s.trafficSpeed,s.trafficSpeed-s.speed*Math.cos(s.heading))) return 'closing'
-  if (delta < 0 && -delta-extent < s.speed*laneChange.triggers.shortGapSeconds) return 'ahead'
+  const {position,gap,extent} = laneSpacing(s)
+  if (position==='alongside') return 'alongside'
+  if (position==='behind' && needsRearBraking(gap,s.trafficSpeed,s.trafficSpeed-s.speed*Math.cos(s.heading))) return 'closing'
+  if (position==='ahead' && gap < s.speed*laneChange.triggers.shortGapSeconds) return 'ahead'
   if (s.zipper && s.zipper.followerZ-s.z-extent < s.zipper.followerSpeed*laneChange.triggers.shortGapSeconds)
     return 'follower'
 }

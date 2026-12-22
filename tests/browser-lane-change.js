@@ -26,6 +26,58 @@ async root => {
       if(await page.locator('#junction-paths').isHidden()!==driver) throw Error('Wrong camera at '+key)
       return Number(await page.locator('#timeline').inputValue())
     }
+    async function compare(route,locale=language) {
+      const field=id=>page.locator('#'+id)
+      const read=id=>field(id).textContent()
+      const snapshot=()=>Promise.all([field('timeline').inputValue(),read('title'),read('rule-events'),read('moment-status'),
+        read('junction-phase'),read('shared-reading'),read('camera'),field('replay-speed').inputValue()])
+      const before=await snapshot()
+      await field('compare-junction').press('Enter')
+      await page.evaluate(()=>window.advanceFrame())
+      const car={fi:'Keltainen auto',sv:'Den gula bilen',en:'Yellow car'}[locale]
+      if(!(await read('title')).includes(locale==='fi'?'Asemakadulla':'Asemakatu') || !await field('feedback').isHidden() ||
+          !(await read('comparison-note')).toLowerCase().includes(car.toLowerCase())) throw Error('Missing comparison for '+route)
+      const inside=route==='ambulance' ? await moment('interior-1',true) : 0
+      const first=await moment('firstMirror-1',true)
+      if(!(await read('shared-reading')).startsWith(car)) throw Error('Missing example car in '+locale)
+      const ahead=await moment('adjacent-ahead-')
+      if(!(await read('shared-reading')).includes('cm ')) throw Error('Missing small gap at clearance')
+      const mirror=await moment('mirror-1',true)
+      const signal=await moment('signal-1',true)
+      const shoulder=await moment('shoulder-1',true)
+      const start=await moment('start-')
+      const visible=await field('junction-phase').evaluate(phase=>{
+        const bounds=phase.getBoundingClientRect()
+        const road=document.getElementById('viewport').getBoundingClientRect()
+        const x=(bounds.left+bounds.right)/2
+        return document.activeElement===phase && road.top>=-1 && road.bottom<=innerHeight+1 &&
+          [bounds.top+1,bounds.bottom-1].every(y=>document.elementFromPoint(x,y)===phase)
+      })
+      if(!visible) throw Error('Lane change explanation or road hidden for '+route+' in '+locale)
+      const order=[inside,first,ahead,mirror,signal,shoulder,start]
+      if(!order.every((tick,i)=>!i || tick>order[i-1])) throw Error('Wrong check order for '+route+' '+order)
+      if(route==='zipper' || route==='ambulance') {
+        if((await read('shared-reading')).split('\n').length!==3 || !(await field('trace-extra-future').getAttribute('d')))
+          throw Error('Missing second vehicle in '+route)
+      }
+      if(process.env.LANE_SCREENSHOTS) await page.screenshot({path:'output/lane-demo-'+route+'-'+locale+'.png',scale:'css'})
+      const settled=await moment('settled-')
+      if(settled<=start) throw Error('Example did not complete the lane change')
+      if(route==='bus' && settled>=await moment('bus-active-')) throw Error('Example entered the bus lane section too early')
+      if(route==='ambulance' && settled>=await moment('passed-')) throw Error('Example did not move over before the pass')
+      await field('timeline').evaluate(node=>{
+        node.value=node.max
+        node.dispatchEvent(new Event('input',{bubbles:true}))
+        window.advanceFrame()
+      })
+      if(!/tuloksesi säilyi|resultat ändrades inte|result is unchanged/.test(await read('junction-phase')))
+        throw Error('Missing lane change example result')
+      await click('compare-junction')
+      await page.evaluate(()=>window.advanceFrame())
+      if(JSON.stringify(before)!==JSON.stringify(await snapshot()) || await read('comparison-note') ||
+        !await field('compare-junction').evaluate(node=>node===document.activeElement))
+        throw Error('Failed to restore '+route+' replay in '+locale)
+    }
     const guided = async () => {
       await page.locator('#guided-mode:not([aria-busy="true"]):enabled').waitFor()
       await click('guided-mode')
@@ -130,6 +182,7 @@ async root => {
         await page.setViewportSize({width:800,height:620})
       }
       if(await moment('settled-')<=started) throw Error('Lane change ended before starting')
+      await compare(left?'left':'right')
       await click('primary')
       if (left) await click('continue-lesson')
     }
@@ -165,6 +218,7 @@ async root => {
       await field('rule-events').getByRole('button',{name:new RegExp(copy.reserved)}).evaluate(node=>node.click())
       if(!(await field('timestamp').textContent()).includes(copy.sign)) throw Error('Missing bus-lane replay status')
       if(await moment('bus-active-')>=await moment('bus-after-')) throw Error('Incorrect bus lane boundaries')
+      await compare('bus')
       await page.reload()
       await field('exercise').selectOption('koivula-zipper')
       if(await drive(true,true,false,true)!==copy.zipper) throw Error('Missing clean zipper result')
@@ -174,6 +228,7 @@ async root => {
       await moment('zipper-')
       if(!(await field('trace-extra-future').getAttribute('d')) || (await field('shared-reading').textContent()).split('\n').length!==3)
         throw Error('Missing second zipper car')
+      await compare('zipper')
       await page.reload()
       await field('exercise').selectOption('koivula-emergency-behind')
       if(await drive(false,true,false,false,true)!==copy.ambulance) throw Error('Missing clean ambulance result')
@@ -193,6 +248,8 @@ async root => {
       await field('observations').selectOption(saved)
       if(saved!==at || await field('timeline').inputValue()!==at) throw Error('Archived ambulance pass time changed')
       if(await moment('passed-')!==Number(saved) || !(await field('trace-extra-past').getAttribute('d'))) throw Error('Missing archived ambulance path')
+      await page.setViewportSize({width:360,height:740})
+      await compare('ambulance',language==='sv'?'en':'sv')
       return {lesson:10,language,busLane:true,zipper:true,ambulancePassTick:at,savedPassTick:saved}
     }
     await click('solo-mode')
@@ -207,6 +264,7 @@ async root => {
     if(closest!=='184' || !detail.includes('Väli oli 8 cm ja ajonopeus 29 km/h')) throw Error('Wrong adjacent-car frame or clearance at '+closest+' · '+detail)
     if(await near.locator('..').locator('time,a').count()) throw Error('Side clearance received a statutory limit')
     if(await moment('closest-')!==184 || !(await page.locator('#junction-phase').textContent()).includes('8 cm')) throw Error('Incorrect clearance marker')
+    await compare('near')
     await page.reload()
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,false)
