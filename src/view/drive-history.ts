@@ -472,6 +472,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     // The selected drive can differ from the one behind the recommendation.
     const index = report.assessment.events.indexOf(event)
     evidence.onclick = () => void openReplay({from:'recommendation',report,index})
+    return event
   }
 
   function refreshObservations(rows:DriveReport[],language:LessonLanguage) {
@@ -588,8 +589,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
       return tr
     }))
-    void showRecommendation(weakest, language, suggestion)
     picker.replaceChildren(...rows.map(row => new Option(driveLabel(row), row.id)))
+    return showRecommendation(weakest, language, suggestion)
   }
 
   function availableReports(stored: readonly DriveReport[] = []) {
@@ -625,7 +626,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
     showAchievements(rows, passed, partial, lessonLanguage())
     el('achievements').hidden = false
-    render(rows, stored?.passed)
+    const recommendation = render(rows, stored?.passed)
     const observations = refreshObservations(rows, lessonLanguage())
     el('instructor-plans').hidden = false
     if (!rows.length) return
@@ -633,13 +634,23 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const ready = select(report?.id ?? rows[0].id)
     if (!report || document.activeElement !== initialFocus) return
     const source = drive?.source
-    if (!source || source.from === 'recommendation') return focusDrive()
+    if (!source) return focusDrive()
     // Reopening reads fresh objects. A tick alone can identify several findings.
     const event = report.assessment.events[source.index]
     const previous = source.report.assessment.events[source.index]
     if (report.endedAt !== source.report.endedAt || !event || event.tick !== previous.tick ||
         event.title !== previous.title || event.area !== previous.area || event.section !== previous.section) return focusDrive()
-    const observation = source.from === 'plan' || source.from === 'recurring' ? observations[source.from]?.get(event) : undefined
+    // The suggestion can change while a replay is open. Only return to it
+    // when it still refers to this exact report and finding.
+    const selection = generation
+    const canFocus = () => dialog.open && generation === selection && document.activeElement === initialFocus
+    let observation: HTMLElement | undefined
+    if (source.from === 'recommendation') {
+      if (await recommendation === event) observation = el('history-evidence')
+      if (!canFocus()) return
+    } else if (source.from === 'plan' || source.from === 'recurring') {
+      observation = observations[source.from]?.get(event)
+    }
     if (observation && observation.getClientRects().length) {
       observation.focus()
       observation.scrollIntoView({block:'center'})
@@ -647,9 +658,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
     // A translated report may still be reconstructing its replay. Respect the
     // learner if they closed the dialog or moved to another control meanwhile.
-    const selection = generation
     await ready
-    if (dialog.open && generation === selection && document.activeElement === initialFocus) focusFinding(source.index)
+    if (canFocus()) focusFinding(source.index)
   }
 
   backup.addEventListener('click', () => {
@@ -666,6 +676,16 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   picker.addEventListener('change', () => select(picker.value))
   el('open-history').addEventListener('click', () => void open())
   el('history-replay').addEventListener('click', () => void openReplay())
+  // Windows WebKit can stall during native select key handling if the
+  // dialog closes synchronously. Let the picker finish processing Escape.
+  dialog.addEventListener('cancel', event => {
+    if (!event.cancelable || event.defaultPrevented || document.activeElement !== picker) return
+    event.preventDefault()
+    const visit = generation
+    setTimeout(() => {
+      if (dialog.open && generation === visit) dialog.close()
+    }, 0)
+  })
   // The queued close event can belong to a previous visit to this dialog.
   dialog.addEventListener('close', () => { if (!dialog.open) generation++ })
   return {
