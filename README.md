@@ -256,6 +256,10 @@ Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**.
 
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
+Lähtötarkastuksessa oikean painikeryhmän oikea painike (B) vaihtaa istuinkorkeutta, vasen (X) sulkee oven ja ylin (Y) kiinnittää vyön. Tarkista peilit ristiohjaimen nuolilla ←, ↑ ja →. Teknisessä tarkastuksessa oikea yläpainike (RB) näyttää tarkastettavan kohteen. Pidä vasenta yläpainiketta (LB) pohjassa ja hyväksy kohde painamalla X tai merkitse se korjattavaksi painamalla Y. Päätä tarkastus alimmalla painikkeella (A).
+
+Autosta poistuttaessa X kytkee seisontajarrun ja Y sammuttaa moottorin. Ristiohjaimen vasen nuoli näyttää vasemman peilin. Tarkista vasen katve painamalla oikeaa sauvaa (R3) ja kallistamalla sitä vasemmalle. Avaa ovi painamalla RB ja poistu autosta painamalla A.
+
 Avaa ajopalautteesta uusinta oikean painikeryhmän vasemmalla painikkeella (X). Ylin painike (Y) avaa esimerkkivirheen, kun se on tarjolla. Uusinnassa X käynnistää ja pysäyttää toiston, Y vaihtaa kuvakulmaa ja oikea yläpainike (RB) vaihtaa ajosta toiseen Koivukadun vertailussa. Ristiohjaimen ylänuoli vie merkittyyn tapahtumaan tai ajon alkuun ja alanuoli toistaa edeltävät viisi sekuntia. Palaa painamalla A tai B. Jos irrotat ohjaimen, toisto pysähtyy.
 
 Selaa uusintaa ristiohjaimen vasemmalla ja oikealla nuolella tai painikkeilla **Edellinen hetki** ja **Seuraava hetki**. Voit siirtyä havaintoon, hallintalaitteen käyttöön, arvioituun tapahtumaan tai uusinnan merkkikohtaan. Samalla hetkellä tehdyt toimet näkyvät yhdessä. Myös ajon alkuun, loppuun ja uuden yrityksen alkukohtaan voi siirtyä näin.

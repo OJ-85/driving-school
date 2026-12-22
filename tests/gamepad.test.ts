@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { createGamepad, type DrivingGamepad } from '../src/controls/gamepad'
+import { nextSeat, type Checklist } from '../src/controls/cabin-pad'
 import { playRecording, driveScenario } from '../src/sim/headless'
 import { moveVehicle, neutral } from '../src/sim/vehicle'
 
@@ -7,6 +8,42 @@ function device(index: number, mapping: GamepadMappingType = 'standard'): Drivin
   return { index, mapping, id: 'Ohjain ' + index, connected: true, axes: [0.1, 0, -0.8, 0],
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
+
+it('cycles seat heights from an unset seat and wraps after the high position',()=>{
+  expect(nextSeat(null)).toBe('seat-low')
+  expect(nextSeat('seat-low')).toBe('seat-middle')
+  expect(nextSeat('seat-middle')).toBe('seat-high')
+  expect(nextSeat('seat-high')).toBe('seat-low')
+})
+
+it('keeps checklist commands separate from gears, indicators, menus and replay controls',()=>{
+  const pad=device(0)
+  const read=createGamepad(()=>[pad],()=>{})
+  function sample(task:Checklist|undefined,...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en',task)
+  }
+  sample(undefined)
+  for(const [keys,inspection,exit] of [
+    [[0],'finish','leave-vehicle'],[[1],'seat',undefined],[[2],'door','parking-brake'],
+    [[3],'belt','stop-engine'],[[5],'inspect-component','open-driver-door'],
+    [[4,2],'approve-component',undefined],[[4,3],'hold-component',undefined],
+    [[4,2,3],undefined,undefined],[[0,1],undefined,undefined],
+  ] as const) {
+    for(const task of ['inspection','exit'] as const) {
+      expect(sample(task,...keys)).toMatchObject({
+        cabin:task==='inspection'?inspection:exit,actions:[],menu:undefined,replay:undefined,
+      })
+      expect(sample(task,...keys).cabin).toBeUndefined()
+      expect(sample(undefined,...keys)).toMatchObject({actions:[],menu:undefined,replay:undefined})
+      expect(sample(undefined).actions).toEqual([])
+    }
+  }
+  expect(sample('inspection',14).check).toBe('mirror-left')
+  expect(sample('exit',11).check).toBe('shoulder-left')
+  expect(sample('inspection',9).actions).toEqual(['pause'])
+  expect(sample(undefined,0,5).actions).toEqual(['drive','signalRight'])
+})
 
 it('uses standard mapping, filters stick drift and fires each switch once per press', () => {
   const pad = device(1)

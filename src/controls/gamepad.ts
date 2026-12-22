@@ -1,4 +1,5 @@
 import { stickValue } from './comfort'
+import { cabinCommand, type Checklist } from './cabin-pad'
 import { controllerText } from '../content/controller-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { Action } from './bindings'
@@ -20,6 +21,8 @@ const layered: ReadonlyArray<readonly [number, Action]> = [
 ]
 /** Held on the layer, the D-pad down button sounds the horn. */
 const HORN = 13
+// Checklist shortcuts take over the gear buttons and right bumper.
+const checklistOverrides = new Set<Action>(['drive','reverse','neutral','park','signalRight','second','third'])
 /** Outside a drive, A takes the main step and B goes back. */
 export type MenuPress = 'primary' | 'leave'
 const replayButtons = [
@@ -39,7 +42,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let layerUsed = false
   let clutchStick = false
 
-  return (language: LessonLanguage = 'fi') => {
+  return (language: LessonLanguage = 'fi', checklist?:Checklist) => {
     let devices: readonly (DrivingGamepad | null)[] = []
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
@@ -65,15 +68,17 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const layer = down.has(LAYER)
     const pressed = (n: number) => !changed && down.has(n) && !previous.has(n)
     const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
-    const actions = map.filter(([n]) => pressed(n)).map(([, action]) => action)
-    if (layer && (actions.length || down.has(HORN))) layerUsed = true
+    const cabin = checklist && cabinCommand(checklist,layer,pressed)
+    const actions = map.filter(([n,action]) => pressed(n) && !(checklist && checklistOverrides.has(action)))
+      .map(([, action]) => action)
+    if (layer && (checklist || actions.length || down.has(HORN))) layerUsed = true
     // Releasing the bumper without using the layer signals left, as the bumper alone always did.
     if (!changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
     if (!layer) layerUsed = false
-    const menu: MenuPress | undefined = layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
+    const menu: MenuPress | undefined = checklist || layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
     // Sample the edges in every mode so a held gear or mirror button cannot
     // activate a replay control as the drive ends.
-    const replay = layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
+    const replay = checklist || layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
     const horn = layer && down.has(HORN)
     previous = down
     // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
@@ -93,7 +98,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
+    return { actions, cabin, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
       steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
   }
 }
