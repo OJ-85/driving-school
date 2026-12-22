@@ -1195,7 +1195,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           title.textContent = labels.comparison
           description.textContent = labels.example
           el('feedback').hidden = true
-          note.textContent = labels.comparisonHelp
+          const junction = end.world==='street' ? end.junction : undefined
+          note.textContent = junction==='stop' || junction==='yield' || junction==='winterYield' || junction==='rainYield'
+            ? labels.signedHelp[junction] : labels.comparisonHelp
           compare.textContent = exampleCar ? labels.backToExample : labels.backToReplay
           compare.onclick = () => {
             loadOriginal()

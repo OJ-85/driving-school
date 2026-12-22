@@ -7,6 +7,12 @@ export const junctionPractice = {
   fi:{
     compare:'Vertaa toiseen ajoon',backToExample:'Takaisin esimerkkivirheeseen',backToReplay:'Takaisin omaan uusintaan',
     comparison:'Väistäminen samassa risteyksessä',
+    signedHelp:{
+      stop:'Aluksi aita peittää näkymän vasemmalle. Kuljettaja pysähtyy viivalle, katsoo uudelleen molempiin suuntiin ja ylittää risteyksen. Oma tuloksesi säilyy.',
+      yield:'Kuljettaja seuraa liikennettä molemmista suunnista ja tarkistaa välin vielä ennen risteykseen ajoa. Oma tuloksesi säilyy.',
+      rainYield:'Kuljettaja kytkee pyyhkimet, hidastaa märällä tiellä ja tarkistaa molemmat suunnat ennen ylitystä. Oma tuloksesi säilyy.',
+      winterYield:'Lumivalli peittää ensin näkymän vasemmalle. Kuljettaja hidastaa ja katsoo uudelleen vallin ohi ennen ylitystä. Oma tuloksesi säilyy.',
+    },
     comparisonHelp:'Sama lähtötilanne. Kuljettaja katsoo molempiin suuntiin ja päästää oikealta tulevan liikenteen ensin. Sinun tuloksesi ei muutu.',
     sample:'Katso esimerkkivirhe',example:'Esimerkkiajo',
     preview:'Katso esimerkkiajo risteyksessä',close:'Sulje esimerkkiajo',exampleCar:'Keltainen auto',
@@ -27,6 +33,12 @@ export const junctionPractice = {
   sv:{
     compare:'Jämför med en annan körning',backToExample:'Tillbaka till misstaget',backToReplay:'Tillbaka till din repris',
     comparison:'Väjning i samma korsning',
+    signedHelp:{
+      stop:'Först skymmer staketet sikten åt vänster. Föraren stannar vid linjen, tittar åt båda hållen igen och kör över korsningen. Ditt resultat ändras inte.',
+      yield:'Föraren följer trafiken från båda hållen och kontrollerar luckan igen före korsningen. Ditt resultat ändras inte.',
+      rainYield:'Föraren slår på vindrutetorkarna, saktar in på den våta vägen och tittar åt båda hållen före korsningen. Ditt resultat ändras inte.',
+      winterYield:'Först skymmer snövallen sikten åt vänster. Föraren saktar in och tittar igen förbi vallen före korsningen. Ditt resultat ändras inte.',
+    },
     comparisonHelp:'Samma utgångsläge. Föraren tittar åt båda hållen och låter trafiken från höger köra först. Ditt resultat ändras inte.',
     sample:'Visa ett exempel på ett misstag',example:'Exempelkörning',
     preview:'Se ett exempel i en korsning',close:'Stäng exempelkörningen',exampleCar:'Den gula bilen',
@@ -47,6 +59,12 @@ export const junctionPractice = {
   en:{
     compare:'Compare another drive',backToExample:'Back to the example mistake',backToReplay:'Back to your replay',
     comparison:'Giving way at the same junction',
+    signedHelp:{
+      stop:'The fence blocks the first view to the left. The driver stops at the line, looks both ways again and crosses. Your result stays the same.',
+      yield:'The driver watches traffic from both directions and checks the gap again before entering. Your result stays the same.',
+      rainYield:'The driver switches on the wipers, slows on the wet road and checks both directions before crossing. Your result stays the same.',
+      winterYield:'The snowbank blocks the first view to the left. The driver slows down and looks past the snowbank again before crossing. Your result stays the same.',
+    },
     comparisonHelp:'Same starting traffic. The driver looks both ways and lets traffic from the right go first. Your result stays the same.',
     sample:'Watch an example mistake',example:'Example drive',
     preview:'Watch an example at a junction',close:'Close example drive',exampleCar:'Yellow car',

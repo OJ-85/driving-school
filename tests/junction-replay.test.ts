@@ -229,6 +229,25 @@ it('distinguishes a late look from a side check and leaves the empty crossing em
   expect(replay.describe(frames.at(-1)!).message).toContain('without checking the right')
 })
 
+it('marks the last fresh look on each approach and shows only wiper settings observed by that tick',()=>{
+  const record=newRecording(85,'koivula-rain-yield')
+  record.inputs=Array.from({length:250},(_,i)=>({
+    ...neutral,gas:true,look:i===0 || i===30 || (i>=90 && i<120) ? -1 : i===10 || i===150 ? 1 : 0,
+    wipers:(i>=20 && i<60) || i>=140,
+  }))
+  const frames=reconstruct(record) as State[]
+  const guide=junctionGuide(frames,'en',record.inputs)!
+  expect(guide.timeline.filter(m=>m.key.startsWith('last-'))).toEqual([
+    {key:'last-left',tick:91,label:'Last look · Left'},
+    {key:'last-right',tick:151,label:'Last look · Right'},
+  ])
+  expect(guide.describe(frames[30]).reading).toContain('Left · Wipers off')
+  expect(guide.describe(frames[31]).reading).toContain('Left · Wipers on')
+  expect(guide.describe(frames[91]).reading).toContain('Left · Wipers off')
+  expect(guide.describe(frames[151]).reading).toContain('Right · Wipers on')
+  expect(guide.describe(frames[192]).reading).toContain('Left · Last look · 1.68 s before entry · Wipers off\nRight · Last look · 0.68 s before entry · Wipers on')
+})
+
 it('keeps the wiper setting from each look, even if a driver changes it during a conflict',()=>{
   const record=newRecording(85,'koivula-rain-yield')
   record.inputs=Array.from({length:400},(_,i)=>({
