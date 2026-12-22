@@ -6,6 +6,78 @@ function rig(wheel: number, pedal: number, index = 0): DrivingGamepad {
   return { id: 'Ratti', mapping: 'standard', index, connected: true, axes: [wheel, pedal], buttons: [] }
 }
 
+const mapped: WheelProfile = {
+  version: 1, left: {device: 'Ratti', kind: 'axis', channel: 0, rest: 0, end: -1}, right: 1,
+  gas: {device: 'Ratti', kind: 'axis', channel: 1, rest: 1, end: -1},
+  brake: {device: 'Ratti', kind: 'button', channel: 0, rest: 0, end: 1},
+  buttons: {drive: 1, signalLeft: 2, 'mirror-left': 3, 'shoulder-right': 4, lookLeft: 5, horn: 6, pause: 7, clutchLift: 8, clutchDown: 9},
+}
+
+it('keeps wheel buttons distinct from pedals on the same device and rejects invalid stored mappings', () => {
+  expect(validProfile(mapped)).toBe(true)
+  expect(validProfile({...mapped, buttons:{pause: 0}, brake: {...mapped.brake, device:'Other'}})).toBe(true)
+  for (const buttons of [null, [], {gas: 1}, {drive: 0}, {drive: 1, pause: 1}, {pause: -1}, {pause: 1.5}, {horn:'2'}]) {
+    expect(validProfile({...mapped, buttons} as WheelProfile)).toBe(false)
+  }
+})
+
+function wheelRig() {
+  let wheel = rig(0, 1)
+  let profile = mapped
+  const read = createGamepad(() => [wheel], () => {}, pads => ({profile, input: wheelInput(profile,pads)}))
+  const hold = (...down: number[]) => {
+    wheel = {...wheel, buttons: Array.from({length: 10}, (_, n) => ({
+      pressed: down.includes(n), value: Number(down.includes(n)), touched: down.includes(n),
+    }))}
+  }
+  return { read, hold, reconnect(index:number) { wheel = rig(0, 1, index) },
+    map(next:WheelProfile) { profile = next } }
+}
+
+it('maps one-shot switches separately from held controls and restores the previous gaze on release', () => {
+  const {read,hold} = wheelRig()
+  hold(); read()
+  hold(0,1,2,3,6,8)
+  expect(read()).toMatchObject({brake:1, actions:['signalLeft','drive'], check:'mirror-left', horn:true, clutchLift:true})
+  expect(read()).toMatchObject({actions:[], check:'mirror-left', horn:true})
+  hold(3,8,9)
+  expect(read()).toMatchObject({clutch:1, clutchLift:false})
+  expect(read()).toMatchObject({clutch:1, clutchLift:false})
+  hold(3,8)
+  expect(read()).toMatchObject({clutch:undefined, clutchLift:true})
+  hold(3,4)
+  expect(read()).toMatchObject({check:'shoulder-right', horn:false, clutchLift:false})
+  hold(3,4,5)
+  expect(read()).toMatchObject({look:-1, check:undefined})
+  hold(3)
+  expect(read()).toMatchObject({look:0, check:'mirror-left'})
+  hold(); expect(read().check).toBeUndefined()
+})
+
+it('requires fresh presses on connect, reassignment, menu exit and resume', () => {
+  const {read,hold,reconnect,map} = wheelRig()
+  hold(1,3,6,7)
+  expect(read()).toMatchObject({actions:[], horn:false, check:undefined})
+  expect(read().actions).toEqual([])
+  hold(); read()
+  hold(1,3,7)
+  expect(read('fi','ready')).toMatchObject({actions:[],menu:undefined,check:undefined})
+  expect(read()).toMatchObject({actions:[],check:undefined})
+  hold(); read()
+  hold(7); expect(read().actions).toEqual(['pause'])
+  expect(read('fi','paused').actions).toEqual([])
+  hold(); read('fi','paused')
+  hold(1,6,7)
+  expect(read('fi','paused').actions).toEqual(['pause'])
+  expect(read()).toMatchObject({actions:[],horn:false})
+  reconnect(2); hold(2,6)
+  expect(read()).toMatchObject({actions:[],disconnected:true,horn:false})
+  map({...mapped,buttons:{pause:2}})
+  expect(read().actions).toEqual([])
+  hold(); read()
+  hold(2); expect(read().actions).toEqual(['pause'])
+})
+
 it('calibrates a reversed, asymmetric wheel and opposite pedals sharing one axis', () => {
   const neutral = neutralControls([rig(0.1, -0.1)])
   const sample = (wheel: number, pedal: number) => captureTravel(neutral, [rig(wheel, pedal)], () => true)!

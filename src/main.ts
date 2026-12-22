@@ -1984,9 +1984,10 @@ function drawFrame(time: number) {
       // A connected pad or wheel with no driving keys held drives the car directly, without keyboard smoothing.
       if (pad.connected && !keyboardSteering && !keys.has('gas') && !keys.has('brake')) consumed = { ...consumed, analog: true }
       // A calibrated clutch pedal drives the clutch directly unless a clutch key is in use.
-      const pedalClutch = 'manual' in state && state.manual && !keys.has('clutchLift') ? pad.clutch : undefined
+      const lifting = keys.has('clutchLift') || pad.clutchLift
+      const pedalClutch = 'manual' in state && state.manual && !lifting ? pad.clutch : undefined
       // The lift key speeds up the longer it is held, so a careless launch can stall.
-      live.clutchHeld = keys.has('clutchLift') ? live.clutchHeld + 1 : 0
+      live.clutchHeld = lifting ? live.clutchHeld + 1 : 0
       const liftedClutch = live.clutchHeld && 'manual' in state && state.manual ? keyboardClutch(state.manual.clutch, live.clutchHeld) : undefined
       const clutch = once.clutch ?? liftedClutch ?? pedalClutch
       if (clutch !== undefined) consumed = { ...consumed, clutch }

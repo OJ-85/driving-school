@@ -35,7 +35,7 @@ export const inputSettingsText = {
     wheelHelp: 'Kytke ratti ja polkimet. Käytä ensin kumpaakin poljinta ja paina ratin painiketta, jotta selain tunnistaa laitteet. Keskitä sitten ratti ja vapauta polkimet.',
     cancel: 'Peru kalibrointi',
     forget: 'Poista kalibrointi',
-    wheelKeys: 'Vaihda vaihdetta, käytä vilkkuja ja tarkista peilit näppäimistöllä.',
+    wheelKeys: 'Kalibroinnin jälkeen voit määrittää ajotoimintoja ratin painikkeille. Näppäimistö toimii edelleen.',
   },
   sv: {
     keys: 'Tangenter',
@@ -73,7 +73,7 @@ export const inputSettingsText = {
     wheelHelp: 'Anslut ratten och pedalerna. Tryck på båda pedalerna i tur och ordning och på en knapp på ratten så att webbläsaren hittar enheterna. Centrera sedan ratten och släpp upp pedalerna.',
     cancel: 'Avbryt kalibreringen',
     forget: 'Ta bort kalibreringen',
-    wheelKeys: 'Använd tangentbordet för att växla, använda blinkers och kontrollera speglarna.',
+    wheelKeys: 'Efter kalibreringen kan du tilldela körfunktioner till rattens knappar. Tangentbordet fungerar fortfarande.',
   },
   en: {
     keys: 'Keyboard',
@@ -111,6 +111,6 @@ export const inputSettingsText = {
     wheelHelp: 'Connect the wheel and pedals. Operate each pedal and press a button on the wheel so the browser can detect the devices. Then centre the wheel and release the pedals.',
     cancel: 'Cancel calibration',
     forget: 'Remove calibration',
-    wheelKeys: 'Use the keyboard to change gears, signal and check the mirrors.',
+    wheelKeys: 'After calibration you can assign driving actions to wheel buttons. You can still use the keyboard.',
   },
 }

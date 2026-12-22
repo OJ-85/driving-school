@@ -1,4 +1,14 @@
 import type { DrivingGamepad } from './gamepad'
+import type { Action } from './bindings'
+
+export const wheelActions = [
+  'signalLeft', 'signalRight', 'hazardLights', 'horn',
+  'mirror-left', 'mirror-center', 'mirror-right', 'shoulder-left', 'shoulder-right', 'lookLeft', 'lookRight',
+  'drive', 'reverse', 'neutral', 'park', 'parkingBrake', 'second', 'third', 'clutchDown', 'clutchLift', 'restart',
+  'headlights', 'frontFog', 'rearFog', 'wipers', 'demister', 'spotHazard', 'pause',
+] as const satisfies readonly Action[]
+export type WheelAction = typeof wheelActions[number]
+export type WheelButtons = Partial<Record<WheelAction, number>>
 
 export type Devices = readonly (DrivingGamepad | null)[]
 export interface Travel {
@@ -16,6 +26,8 @@ export interface WheelProfile {
   brake: Travel
   /** Optional: a wheel set without a clutch pedal uses the keyboard clutch. */
   clutch?: Travel
+  /** Button indices on the steering device, independent of its connection order. */
+  buttons?: WheelButtons
 }
 
 export function sameControl(a: Travel, b: Travel) {
@@ -65,6 +77,27 @@ function opposite(a: number, rest: number, b: number) {
   return (a - rest) * (b - rest) < 0
 }
 
+export function pedalButton(profile: WheelProfile, channel: number) {
+  return [profile.gas, profile.brake, profile.clutch].some(t =>
+    t?.device === profile.left.device && t.kind === 'button' && t.channel === channel)
+}
+
+function validButtons(profile: WheelProfile) {
+  const { buttons } = profile
+  if (buttons === undefined) return true
+  if (!buttons || typeof buttons !== 'object' || Array.isArray(buttons)) return false
+  const assigned = Object.values(buttons)
+  return new Set(assigned).size === assigned.length &&
+    Object.keys(buttons).every(key => wheelActions.some(action => action === key)) &&
+    assigned.every(channel => Number.isSafeInteger(channel) && channel >= 0 && !pedalButton(profile, channel))
+}
+
+export function pressedChannels(buttons: readonly GamepadButton[]) {
+  const down: number[] = []
+  buttons.forEach((button, channel) => { if (button.pressed) down.push(channel) })
+  return down
+}
+
 export function validProfile(p: WheelProfile) {
   const valid = (t: Travel) => t && typeof t.device === 'string' && t.device.length > 0 &&
     (t.kind === 'axis' || t.kind === 'button') && Number.isSafeInteger(t.channel) && t.channel >= 0 &&
@@ -74,7 +107,8 @@ export function validProfile(p: WheelProfile) {
     valid({...p.left, end: p.right}) && opposite(p.left.end, p.left.rest, p.right) &&
     valid(p.gas) && valid(p.brake) && !sameControl(p.left, p.gas) && !sameControl(p.left, p.brake) &&
     (!sameControl(p.gas, p.brake) || (p.gas.rest === p.brake.rest && opposite(p.gas.end, p.gas.rest, p.brake.end))) &&
-    (p.clutch === undefined || (valid(p.clutch) && [p.left, p.gas, p.brake].every(t => !sameControl(t, p.clutch!))))
+    (p.clutch === undefined || (valid(p.clutch) && [p.left, p.gas, p.brake].every(t => !sameControl(t, p.clutch!)))) &&
+    validButtons(p)
 }
 
 function fraction(raw: number, rest: number, end: number) {
@@ -94,6 +128,7 @@ export function wheelInput(profile: WheelProfile, devices: Devices) {
   return {
     id: 'wheel:' + [wheel.index, accelerator.index, pedal.index].join('/'),
     name: wheel.id,
+    buttons: wheel.buttons,
     steer: fraction(turn, profile.left.rest, profile.right) - fraction(turn, profile.left.rest, profile.left.end),
     gas: fraction(gas, profile.gas.rest, profile.gas.end),
     brake: fraction(brake, profile.brake.rest, profile.brake.end),
