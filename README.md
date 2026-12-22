@@ -262,6 +262,8 @@ Kalibroinnin jälkeen valitse kohdassa **Ratin painikkeet** ajotoiminto ja paina
 
 Pidä peilin, olkatarkistuksen tai äänimerkin painiketta pohjassa käytön ajan. Vilkulle ja vaihteelle riittää yksi painallus. Kahden polkimen ratilla voit määrittää käsivaihteisiin harjoituksiin erikseen **Kytkin pohjaan** ja **Nosta kytkintä**. **Tauko** keskeyttää ja jatkaa ajoa. Määritykset toimivat ratin omilla painikkeilla myös silloin, kun polkimet ovat erillisessä laitteessa. Kalibroinnin poistaminen poistaa myös määritykset.
 
+Kun kalibroitu ratti ja polkimet ovat käytössä, avaa **Ajohallinta → Ratti käytössä**. Näet ratin painikkeet, polkimet ja vastaavat näppäimet rinnakkain. Harjoituksen aikana ohje näyttää esimerkiksi **Painike 3** tai **Jarrupoljin**. Jos erillinen kytkinpoljin irtoaa, ohje vaihtuu kytkimelle määritettyyn ratin painikkeeseen tai näppäimeen. Ratin, kaasun tai jarrun irtoaminen keskeyttää ajon. Voit jatkaa näppäimistöllä.
+
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
 
 Vaihda harjoittelutapaa yläpainikkeilla LB ja RB. Valittavana ovat **Skenaariot**, **Opetuspolku**, **Vapaa ajo** ja **Koeajo**. Siirry ennen ajoa kentästä toiseen ristiohjaimen ylä- ja alanuolella. Vaihda arvoa vasemmalla ja oikealla nuolella. Harjoitusluettelossa voit pitää nuolta pohjassa. Avaa suodattimet tai valitse korostettu painike painamalla X. Y näyttää tehtävän ohjeen ja A aloittaa ajon.

@@ -13,6 +13,14 @@ async root => {
     })
     const page = await ctx.newPage()
     const language = await root.evaluate(() => new URL(location.href).searchParams.get('checkLanguage') || 'fi')
+    const copy = {
+      fi: {controls:'Havainnot ja hallintalaitteet', cockpit:'Vaihda ohjaamoon', saved:'Tallennettu uusinta', reminder:'Sumuvalot selkeällä säällä',
+        changes:['Etusumuvalot päälle','Takasumuvalo päälle','Etusumuvalot pois','Takasumuvalo pois']},
+      sv: {controls:'Observationer och reglage', cockpit:'Visa från förarplatsen', saved:'Sparad repris', reminder:'Dimljus i klart väder',
+        changes:['Främre dimljus på','Bakre dimljus på','Främre dimljus av','Bakre dimljus av']},
+      en: {controls:'Observations and controls', cockpit:'Switch to driver view', saved:'Saved replay', reminder:'Fog lights in clear weather',
+        changes:['Front fog lights on','Rear fog light on','Front fog lights off','Rear fog light off']},
+    }[language]
     const lights = {fi:['Etusumuvalot','Takasumuvalo'],sv:['Dimstrålkastare','Dimbakljus'],en:['Front fog lights','Rear fog light']}[language]
     await page.goto(root.url())
     await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
@@ -66,12 +74,11 @@ async root => {
     }
     const base = await sample()
     const readings = []
-    const changes = [['l','Etusumuvalot päälle',true,false],['j','Takasumuvalo päälle',true,true],
-      ['l','Etusumuvalot pois',false,true],['j','Takasumuvalo pois',false,false]]
-    for (const [key,label,front,rear] of changes) {
+    const changes = [['l',true,false],['j',true,true],['l',false,true],['j',false,false]]
+    for (const [key,front,rear] of changes) {
       await page.keyboard.press(key)
       readings.push(await sample())
-      if ((await page.locator('#instructor-remark').textContent()).includes('Sumuvalot selkeällä säällä')) throw Error('Clear-weather reminder in fog')
+      if ((await page.locator('#instructor-remark').textContent()).includes(copy.reminder)) throw Error('Clear-weather reminder in fog')
       await status(front,rear)
     }
     if (readings[0].road < base.road+2 || readings[2].road > base.road+1)
@@ -81,21 +88,21 @@ async root => {
     await page.evaluate(()=>{for(let i=0;i<180 && document.getElementById('review').hidden;i++) window.advance(8)})
     await page.keyboard.up('ArrowUp')
     await click('review')
+    const log = page.getByLabel(copy.controls)
     const verify = async () => {
       if (await page.locator('#fog-light-feedback').isVisible()) throw Error('Clear-weather advice in fog replay')
-      const log = page.getByLabel('Havainnot ja hallintalaitteet')
       await log.waitFor()
-      if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
+      if (await page.locator('#camera').textContent() === copy.cockpit) await click('camera')
       const seek = async (i,overhead=false) => {
-        const match = log.locator('option').filter({hasText:changes[i][1]})
+        const match = log.locator('option').filter({hasText:copy.changes[i]})
         await log.selectOption(await match.getAttribute('value'))
         if (overhead) await click('camera')
         return sample()
       }
       for (const i of [3,0,2,1]) {
         const actual = await seek(i)
-        await status(changes[i][2],changes[i][3])
-        if (actual.hash !== readings[i].hash) throw Error('Recorded beam differs at '+changes[i][1])
+        await status(changes[i][1],changes[i][2])
+        if (actual.hash !== readings[i].hash) throw Error('Recorded beam differs at '+copy.changes[i])
       }
       const rearOn = await seek(1,true), rearOff = await seek(0,true)
       if (rearOn.red <= rearOff.red+25) throw Error('Exterior rear lamp: '+JSON.stringify({rearOn,rearOff}))
@@ -107,11 +114,10 @@ async root => {
     await click('open-history')
     await page.locator('#history-replay').waitFor()
     await click('history-replay')
-    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
+    await page.locator('#stage').filter({hasText:copy.saved}).waitFor()
     const rearLamp = await verify()
     await page.setViewportSize({width:360,height:780})
-    const log = page.getByLabel('Havainnot ja hallintalaitteet')
-    await log.selectOption(await log.locator('option').filter({hasText:'Takasumuvalo päälle'}).getAttribute('value'))
+    await log.selectOption(await log.locator('option').filter({hasText:copy.changes[1]}).getAttribute('value'))
     await frame()
     await status(true,true)
     const viewport = await page.locator('.viewport').boundingBox()
@@ -119,6 +125,6 @@ async root => {
       const field = await page.locator('#'+id).boundingBox()
       if (field.x < viewport.x || field.x+field.width > viewport.x+viewport.width+1) throw Error('Clipped dashboard field: '+id)
     }
-    return {roadOff:base.road,roadOn:readings[0].road,rearLamp,independentSwitches:true,archiveMatched:true}
+    return {language,roadOff:base.road,roadOn:readings[0].road,rearLamp,independentSwitches:true,archiveMatched:true}
   } finally { await ctx.close() }
 }

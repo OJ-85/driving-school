@@ -67,7 +67,7 @@ export function createInstructor(keyLabel: KeyLabel) {
   let events: RatedEvent[] = []
   let shown: RatedEvent | undefined
   let shownOpening: InstructorCue | undefined
-  let shownFog: ReturnType<typeof clearWeatherFogLights>
+  let shownFogTip: string | undefined
   let cue: InstructorCue | undefined
   let shownLanguage: LessonLanguage = 'fi'
   function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
@@ -105,8 +105,10 @@ export function createInstructor(keyLabel: KeyLabel) {
       source = undefined
       // The next practice frame rebuilds the events, including after a retry.
     }
-    if (next === shown && opening === shownOpening && fog === shownFog && shownLanguage === language) return cue
-    shownFog = fog
+    // Connecting a wheel can change the controls without changing the lights.
+    const reminder = fog && fogLightReminder(fog,language,keyLabel)
+    if (next === shown && opening === shownOpening && reminder?.tip === shownFogTip && shownLanguage === language) return cue
+    shownFogTip = reminder?.tip
     shownLanguage = language
     shownOpening = opening
     cue = next ? correctionCue(next.tip) : opening
@@ -115,8 +117,7 @@ export function createInstructor(keyLabel: KeyLabel) {
     let tip = next?.tip ?? (opening && voice[opening])
     let heading = 'Opettaja · ' + (next?.title ?? 'Tunti ' + lessonNumber)
     panel.lang = 'fi'
-    if (fog) {
-      const reminder = fogLightReminder(fog,language,keyLabel)
+    if (reminder) {
       heading = reminder.title
       tip = reminder.tip
       panel.lang = language
