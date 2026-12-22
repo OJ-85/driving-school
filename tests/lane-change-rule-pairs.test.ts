@@ -141,6 +141,7 @@ it('records the following driver braking even if the learner returns and retries
 it('keeps the original and repeated checks separate after abandoning a change',()=>{
   const run=drive('left',500,(s,input)=>{
     if(s.tick===190) input.signal='left'
+    if(s.tick===198 || s.tick===199) input.check='mirror-left'
     if(s.tick===210) input.check='mirror-left'
     if(s.tick===220) input.check='shoulder-left'
     if(s.tick>=240 && s.tick<500) input.steer=s.tick<254?-1:steerToLane(s,1.9)
@@ -153,6 +154,7 @@ it('keeps the original and repeated checks separate after abandoning a change',(
   const returned=guide.timeline.find(m=>m.key.startsWith('abort-'))!
   expect(returned.tick).toBeGreaterThan(starts[0].tick)
   expect(returned.tick).toBeLessThan(starts[1].tick)
+  expect(guide.checks.filter(m=>m.key.startsWith('firstMirror-'))).toMatchObject([{key:'firstMirror-1',tick:199}])
   expect(guide.checks.find(m=>m.key==='mirror-1')).toMatchObject({tick:211})
   expect(guide.checks.find(m=>m.key==='mirror-2')).toMatchObject({tick:471})
   expect(guide.checks.find(m=>m.key==='signal-2')).toMatchObject({tick:459})

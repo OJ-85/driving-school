@@ -82,7 +82,8 @@ import { railwayReplayText } from '../content/railway-replay-text'
 import { roadworksText } from '../content/roadworks-text'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
-import { laneChangeHeading } from './lane-change-guide'
+import { laneChangeExample } from '../sim/lane-change-example'
+import { laneChangeComparison, laneChangeHeading } from './lane-change-guide'
 import { axlesOnPatch } from '../content/seasonal-crossing'
 import { crossingSpeed } from './crossing-guide'
 import { crossingReplayText } from '../content/crossing-replay-text'
@@ -747,6 +748,10 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
 }
 
 function comparisonDrive(source:Recording,end:Session,language:LessonLanguage) {
+  if(end.world==='lane-change') {
+    const record=laneChangeExample(source)
+    return record && {record,...laneChangeComparison(end,language)}
+  }
   if(end.world==='departure') {
     const record=departureExample(source)
     const copy=curbDepartureText[language]
@@ -849,7 +854,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const junctionIncident = end.world === 'street' && (end.turner || end.tram || end.junction==='emergency' ||
       end.junction==='empty' || end.junction==='priority' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
       junctions[end.junction].control==='signals' || end.junction==='right')
-    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
+    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','lane-change','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')
     phase.focus({preventScroll:true})
@@ -958,7 +963,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   jump.addEventListener('click', () => {
     const end = playback!.last
-    if(end.world==='departure' || (end.world==='course' && end.cornerRun)) driver=false
+    if(end.world==='departure' || end.world==='lane-change' || (end.world==='course' && end.cornerRun)) driver=false
     seekTo((end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0)
     explainReplayEvent()
   })
@@ -975,7 +980,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     observations.selectedIndex = 0
     seekTo(position)
     const end=playback!.last
-    if (end.world==='school' || end.world==='departure' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
+    if (end.world==='school' || end.world==='departure' || end.world==='lane-change' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
   })
   function loadReplay(record: Recording, at?: number | RatedEvent, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
     replayLanguage = language
@@ -1212,7 +1217,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     },
     focusSavedEvent() {
       const end=playback!.last
-      if (end.world==='departure' || (end.world==='street' && (end.turner || end.tram || end.junction==='emergency' ||
+      if (end.world==='departure' || end.world==='lane-change' || (end.world==='street' && (end.turner || end.tram || end.junction==='emergency' ||
         end.junction==='empty' || end.junction==='priority' || junctions[end.junction].control==='B5'))) explainReplayEvent()
       else play.focus()
     },
