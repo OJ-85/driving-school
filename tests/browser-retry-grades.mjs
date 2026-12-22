@@ -52,6 +52,8 @@ export default async function retryGradeCheck(page,base) {
     assert.equal(await text('feedback-tip'),locale==='fi'?turn.tip:(await text('improvement')).split(' · ').slice(1).join(' · '))
     await by('primary').press('Enter')
     await by('history-content').waitFor()
+    await page.locator('#history-evidence:focus').waitFor({timeout:5000})
+    assert.equal(await by('history-drive').inputValue(),report.id)
     if(locale==='en'){
       await by('share-progress').locator('summary').evaluate(node=>node.click())
       await by('share-recommendation').check()
@@ -74,9 +76,23 @@ export default async function retryGradeCheck(page,base) {
         assert.ok((await teacher.locator('#report-observations li').textContent()).includes(title))
       } finally { await teacher.close() }
     }
-    // Send Escape from a dialog button. A native select can consume Escape in WebKit.
-    await by('history').locator('.history-heading button').press('Escape')
+    // Repeated Escape from this native selector used to hang Windows WebKit.
+    await by('history-drive').focus()
+    await page.keyboard.press('Escape')
     await by('history').waitFor({state:'hidden'})
   }
-  return {languages:3,wholeDrive:2,retry:3,average:2.5,practiceTick:turn.tick}
+  // A deferred cancel from the old visit must not dismiss a newly opened report.
+  await click('open-history')
+  await by('history-content').waitFor()
+  await by('history-drive').focus()
+  await by('history').evaluate(dialog=>{
+    dialog.requestClose()
+    dialog.close()
+    document.getElementById('open-history').click()
+  })
+  await by('history-content').waitFor({timeout:5000})
+  assert.equal(await by('history-drive').inputValue(),report.id)
+  await page.keyboard.press('Escape')
+  await by('history').waitFor({state:'hidden'})
+  return {languages:3,wholeDrive:2,retry:3,average:2.5,practiceTick:turn.tick,selectorEscape:true,reopened:true}
 }

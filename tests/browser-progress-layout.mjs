@@ -105,17 +105,18 @@ export default async function progressLayout(page,base) {
     await checkDetail(selected)
     // The selected 50 km/h report is not the source of the recommendation.
     const source=await samples.last().getAttribute('data-drive')
-    const event=await page.evaluate(id=>new Promise((resolve,reject)=>{
+    const report=await page.evaluate(id=>new Promise((resolve,reject)=>{
       const request=indexedDB.open('ajovuoro')
       request.onerror=()=>reject(request.error)
       request.onsuccess=()=>{
         const db=request.result
         const read=db.transaction('drive-reports').objectStore('drive-reports').get(id)
-        read.onsuccess=()=>resolve(read.result.assessment.weakest.worst)
+        read.onsuccess=()=>resolve(read.result)
         read.onerror=()=>reject(read.error)
         db.close()
       }
     }),source)
+    const event=report.assessment.weakest.worst
     const evidence=by('history-evidence')
     assert.ok((await evidence.textContent()).startsWith(review+' · '))
     assert.equal(await evidence.locator('span').textContent(),locale==='fi'?event.title:event.titles[locale])
@@ -123,11 +124,48 @@ export default async function progressLayout(page,base) {
     await by('replay-tools').waitFor()
     assert.equal(Number(await by('timeline').inputValue()),event.tick)
     await by('primary').press('Enter')
-    await page.locator('#history-drive:focus').waitFor({timeout:3000})
+    await page.locator('#history-evidence:focus').waitFor({timeout:3000})
     assert.equal(await picker.inputValue(),source)
     assert.match(await text('history-drive-title'),/30 km\/h/)
-    await page.keyboard.press('Escape')
+    assert.ok(await evidence.evaluate(node=>{
+      const box=node.getBoundingClientRect(), parent=node.closest('dialog').getBoundingClientRect()
+      return box.top>=parent.top && box.bottom<=parent.bottom
+    }))
+    await page.keyboard.press('Tab')
+    assert.ok(await by('history-practice').evaluate(node=>node===document.activeElement))
+    if(locale==='en'){
+      // Another tab saves a newer report with the same finding at the same tick.
+      // The new recommendation must not take focus away from the reviewed event.
+      await evidence.press('Enter')
+      await by('replay-tools').waitFor()
+      const newer=await page.evaluate(row=>new Promise((resolve,reject)=>{
+        const request=indexedDB.open('ajovuoro')
+        request.onerror=()=>reject(request.error)
+        request.onsuccess=()=>{
+          const db=request.result, tx=db.transaction('drive-reports','readwrite')
+          row.id=crypto.randomUUID().replaceAll('-','')
+          row.endedAt++
+          tx.objectStore('drive-reports').add(row)
+          tx.oncomplete=()=>{db.close();resolve(row.id)}
+          tx.onabort=()=>reject(tx.error)
+        }
+      }),report)
+      await by('primary').press('Enter')
+      const original=page.locator('#saved-events button:focus')
+      await original.waitFor({timeout:5000})
+      assert.equal(await picker.locator('option').first().getAttribute('value'),newer)
+      assert.equal(await picker.inputValue(),source)
+      assert.equal(await original.locator('span').textContent(),event.titles.en)
+      await evidence.press('Enter')
+      assert.equal(await picker.inputValue(),newer)
+      assert.ok(await page.locator('#saved-events li:focus').isVisible())
+    }
+    if(locale==='fi'){
+      await page.keyboard.press('Enter')
+      assert.equal(await by('exercise').inputValue(),report.assessment.weakest.practiceId)
+      assert.ok(await by('exercise').evaluate(node=>node===document.activeElement))
+    }else await page.keyboard.press('Escape')
     await dialog.waitFor({state:'hidden'})
   }
-  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], compare:true, replayReturn:true, practiceEvidence:true}
+  return {grades:5, languages:['fi','sv','en'], widths:[1280,320], compare:true, replayReturn:true, practiceEvidence:true, changedRecommendation:true}
 }

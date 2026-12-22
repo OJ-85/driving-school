@@ -606,6 +606,8 @@ Jos sama havainto on kirjattu useassa viidestä viimeisimmästä harjoitusajosta
 
 **Tarkastele tapahtumaa** näyttää suosituksen perusteena olevan havainnon ja sen ajankohdan. Painike avaa uusinnan tapahtumahetkeen, vaikka ajohistoriasta olisi valittu toinen suoritus. Jos tallenne on poistunut, kohdistus siirtyy saman tapahtuman kirjalliseen palautteeseen. Tallennettu tapahtuman nimi näkyy valitulla kielellä, jos käännös on saatavilla.
 
+Uusinnan jälkeen kohdistus palaa **Tarkastele tapahtumaa** -painikkeeseen. Paina sarkainta ja sitten Enteriä, niin suositeltu harjoitus avautuu harjoitusvalikossa. Jos suositus vaihtui uusinnan aikana, palaat katsomasi ajon havaintoon. Esc sulkee edistymisnäkymän myös ajovalitsimesta.
+
 Valitse arvosana tai suoritus ajohistoriasta nähdäksesi harjoituksen koko nimen ja alkuperäisen palautteen. Alleviivattu arvosana kuuluu valittuun ajoon. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Kun palaat tapahtumasta, kohdistus siirtyy samaan tapahtumapainikkeeseen. Jos tallenne poistui katselun aikana, voit lukea tapahtuman kirjallisen palautteen. Koko ajon uusinnasta palaat saman ajon valintaan. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
 
 Suosituspainike näyttää myös jarrutusharjoituksen lähtönopeuden, risteyksen liikennetiheyden tai vertailuradan ABS- ja ESC-asetukset. Kun ehdotus koskee samaa harjoitusta, saat sen ajon asetukset, johon ehdotus perustuu. Voit tarkastella muita suorituksia vaihtamatta suositusta. Jos vanhan ajon asetuksia ei löydy palautteesta eikä uusinnasta tai peli ehdottaa eri harjoitusta, saat ehdotetun harjoituksen oletusasetukset.
