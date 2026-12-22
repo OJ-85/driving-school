@@ -10,6 +10,15 @@ import { manualGuidance } from '../src/view/launch-coaching'
 
 beforeAll(prepareCollisions)
 
+it.each(['fi','sv','en'] as const)('guides a continuous clutch pedal without asking for taps in %s', language => {
+  const first = stepPractice(startPractice('manual'), {...neutral, clutch:1, selectGear:'D'})
+  const pedal = manualGuidance(first, language, action => action, true)
+  expect(pedal.action).toContain('(gas)')
+  expect(pedal.action).not.toContain('(clutchLift)')
+  expect(pedal.hint).toBe(guide(first, language).hint)
+  expect(guide(first, language).action).toContain('(clutchLift)')
+})
+
 const guide=(s:PracticeState,lang:LessonLanguage='en')=>manualGuidance(s,lang,(action,locale)=>{
   if (lang!==locale) throw Error('Wrong binding language')
   return action

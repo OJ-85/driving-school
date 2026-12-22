@@ -57,6 +57,7 @@ import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
 import { manualDrivingText } from './content/manual-driving-text'
+import { wheelGuideText } from './content/wheel-guide-text'
 import { milestoneText } from './content/learner-milestones'
 import { pickerText, topicLabel } from './content/scenario-picker-text'
 import { rainyRoad } from './content/scenario-conditions'
@@ -610,7 +611,7 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage,reportClip)
+const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.keyboardLabel('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage,reportClip)
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
@@ -1617,6 +1618,7 @@ function practiceCue(s: PracticeState) {
     }
     if (manual.hill && s.gear === 'D' && s.parkingBrake) return cue.hillBite(controls.label('parkingBrake', language))
     if (s.gear === 'N') return cue.selectFirst(controls.label('clutchDown', language), controls.label('drive', language))
+    if (controls.wheel.clutchPedal) return wheelGuideText[language].lift + '.'
     return cue.bite(controls.label('clutchLift', language))
   }
   if (s.cornerRun) {
@@ -1689,13 +1691,15 @@ function showBasicControls(frame: Session) {
     return
   }
   if (frame.world === 'course' && frame.manual) {
-    note.textContent = manualControlText[language].help
+    const lift = controls.wheel.label('clutchLift', language)
+    note.textContent = controls.wheel.clutchPedal ? wheelGuideText[language].manual
+      : lift ? wheelGuideText[language].buttonLift(lift) : manualControlText[language].help
     return
   }
   const weather = frame.world === 'crossing' ? crossingEnvironment(frame) : undefined
   const fogLights = weather === 'fog' || weather === 'snowfall'
   const copy = residentialCueText[language]
-  note.textContent = 'gear' in frame ? copy.controls : copy.automaticLane
+  note.textContent = 'gear' in frame ? copy.controls : controls.wheel.connected ? wheelGuideText[language].lane : copy.automaticLane
   if (fogLights) note.textContent += ' ' + visibilityText[language].fogHelp(controls.label('frontFog',language),controls.label('rearFog',language))
 }
 function nightControls(animal = false, language = cockpitLanguage()) {
@@ -1921,6 +1925,10 @@ function drawFrame(time: number) {
   const browsing=(disc || mode==='ready' && document.activeElement===exercise) && !document.hidden &&
     !el('drive-panel').hidden && !document.querySelector('dialog[open]')
   const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined)
+  if (controls.wheel.update(wheelSettings.buttons, wheelSettings.active)) {
+    showBasicControls(freePreview ?? state)
+    live.dirty = true
+  }
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   live.padBrake = pad.brake
   const standardPad = pad.connected && !pad.wheel
@@ -2045,7 +2053,7 @@ function drawFrame(time: number) {
         driveAction=guidance?.action
         if (state.world==='crossing') driveAction=crossingAction(state,language,controls.label)
         if (state.world==='course' && state.tick>=live.rejectedGearUntil) {
-          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label,live.standardPad)
+          const cue=state.braking ? brakingCue(state.braking,language) : handlingGuidance(state,language,controls.label,live.standardPad,controls.wheel.clutchPedal)
           drivingHint=cue?.hint
           driveAction=cue?.action ?? riskTrackAction(state,language,controls.label,direct)
         }

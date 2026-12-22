@@ -1,5 +1,6 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { manualDrivingText } from '../content/manual-driving-text'
+import { wheelGuideText } from '../content/wheel-guide-text'
 import type { Action, KeyLabel } from '../controls/bindings'
 import { gearLimit, shiftSequence, type GearChange } from '../sim/gear-change'
 import { course, type PracticeState } from '../sim/practice'
@@ -101,7 +102,7 @@ function nextRatio(s:PracticeState,shift:GearChange,clutch:number) {
   return s.speed>=(clutch>=.95 ? 6 : 24/3.6) ? 3 : 2
 }
 
-export function manualGuidance(s:PracticeState, language:LessonLanguage, key:KeyLabel) {
+export function manualGuidance(s:PracticeState, language:LessonLanguage, key:KeyLabel, clutchPedal=false) {
   const manual=s.manual!
   const {clutch,hill,launched,running,shift}=manual
   const t=copy[language], cue=manualDrivingText[language]
@@ -156,7 +157,10 @@ export function manualGuidance(s:PracticeState, language:LessonLanguage, key:Key
   if (hill && !s.speed && !s.parkingBrake && !readyUphill)
     return {action:secure,hint:t.stopped}
   if (s.gear==='N') return {action:clutch<.95 ? down : control(t.first,'drive'),hint:t.ready}
-  if (!biting) return {action:gas+' · '+control(t.tap,'clutchLift'),hint:t.bite}
+  if (!biting) {
+    const lift = clutchPedal ? wheelGuideText[language].lift : control(t.tap,'clutchLift')
+    return {action:gas+' · '+lift,hint:t.bite}
+  }
   if (hill && s.parkingBrake) {
     const action=readyUphill ? gas+' · '+control(t.release,'parkingBrake') : gas+' · '+t.hold
     return {action,hint:t.uphill}

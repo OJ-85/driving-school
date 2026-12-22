@@ -19,6 +19,7 @@ export function createWheelSettings() {
     if (validProfile(data)) saved = data
   } catch { /* Use session settings when storage is unavailable. */ }
   let devices: Devices = []
+  let active: ReturnType<typeof wheelInput>
   let step: Step | undefined, neutral: Travel[] = [], left: Travel | undefined, right = 0, gas: Travel | undefined, brake: Travel | undefined
   let draft: WheelProfile | undefined
 
@@ -111,7 +112,7 @@ export function createWheelSettings() {
 
   function poll(connected: Devices) {
     devices = connected
-    const active = saved && wheelInput(saved, devices)
+    active = saved && wheelInput(saved, devices)
     if (dialog.open && panel.open) {
       const sample = draft ? wheelInput(draft, devices) : !step ? active : undefined
       const pct = (v: number) => Math.round(v * 100) + percentSuffix
@@ -125,6 +126,8 @@ export function createWheelSettings() {
   }
   return {
     poll,
+    get active() { return active },
+    get buttons() { return saved?.buttons },
     setLanguage(language: LessonLanguage) {
       locale = language
       copy = controllerText[language]
