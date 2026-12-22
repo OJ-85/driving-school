@@ -13,8 +13,11 @@ export default async function ruralHandoff(page,base) {
   const mode=()=>by('drive-panel').getAttribute('data-mode')
   const skip=by('rural-skip')
   await page.addInitScript(progress=>{
-    localStorage.setItem('ajovuoro.exam-in-progress',JSON.stringify(progress))
-    localStorage.setItem('ajovuoro.briefing-language','en')
+    if(!sessionStorage.getItem('rural-start')) {
+      localStorage.setItem('ajovuoro.exam-in-progress',JSON.stringify(progress))
+      localStorage.setItem('ajovuoro.briefing-language','en')
+      sessionStorage.setItem('rural-start','1')
+    }
     const pad={index:0,id:'Exam controller',mapping:'standard',connected:true,axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
     window.pad=pad
@@ -145,5 +148,86 @@ export default async function ruralHandoff(page,base) {
   assert.equal(await mode(),'paused')
   assert.notEqual(await text('title'),'Fast-forward complete')
   assert.notEqual(await text('primary'),'Resume and drive')
-  return {start,fast,brake,handoff,languages:3}
+  // End the attempt off course so the interrupted stage is the last in the report.
+  await click('primary')
+  await advance()
+  await page.keyboard.down('KeyD')
+  await page.evaluate(()=>{
+    for(let i=0;i<80 && document.getElementById('drive-panel').dataset.mode==='drive';i++)window.advance(8)
+  })
+  await page.keyboard.up('KeyD')
+  assert.equal(await mode(),'self-assessment')
+  await by('self-assessment').evaluate(form=>{
+    for(const select of form.querySelectorAll('select')) select.value='3'
+    form.requestSubmit()
+  })
+  assert.equal(await mode(),'result')
+  // The recovery warning stays hidden while the initial write is in flight.
+  const saved=await page.evaluate(async()=>{
+    const db=await new Promise((ok,fail)=>{
+      const open=indexedDB.open('ajovuoro')
+      open.onsuccess=()=>ok(open.result)
+      open.onerror=()=>fail(open.error)
+    })
+    const readStages=()=>new Promise((ok,fail)=>{
+      const read=db.transaction('exam-replays').objectStore('exam-replays').getAll()
+      read.onsuccess=()=>ok(read.result)
+      read.onerror=()=>fail(read.error)
+    })
+    let rows=await readStages()
+    const deadline=performance.now()+5000
+    while(!rows.length && performance.now()<deadline) {
+      await new Promise(resolve=>setTimeout(resolve,50))
+      rows=await readStages()
+    }
+    db.close()
+    const summary=rows.find(Array.isArray)?.[2]
+    if(!summary) throw Error('Missing rural stage in the saved exam')
+    const replay=rows.find(row=>row.scenarioId===summary.scenarioId)
+    return {ticks:summary.ticks,assistedTicks:summary.assistedTicks,assisted:replay.assisted,
+      inputs:replay.runs.reduce((ticks,run)=>ticks+run.ticks,0)}
+  })
+  const expected=[[start+1,fast],[brake+5,brake+36],[before+1,normal+32],[normal+37,handoff]]
+  const automatic=expected.reduce((sum,[first,last])=>sum+last-first+1,0)
+  assert.deepEqual(saved.assisted,expected)
+  assert.equal(saved.ticks,saved.inputs)
+  assert.equal(saved.assistedTicks,automatic)
+  const manual=Math.round((saved.inputs-automatic)*100/60)/100
+  const minutes=Math.floor(automatic/3600)
+  const seconds=Math.round((automatic%3600)*100/60)/100
+  assert.equal(await page.locator('#description .rural-time').textContent(),
+    'On the rural stage you drove for '+manual+' s and the game drove for '+minutes+' min '+seconds+' s. Both count towards the total time.')
+  await click('developer-toggle')
+  await advance()
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/rural-time.png'})
+  await click('exam-run-2')
+  await advance()
+  async function checkChanges(begin,takeover,game,learner) {
+    await by('replay-tools').waitFor()
+    const moments=label=>by('observations').locator('option').filter({hasText:label}).evaluateAll(nodes=>nodes.map(node=>Number(node.value)))
+    assert.deepEqual(await moments(begin),expected.map(([first])=>first))
+    assert.deepEqual(await moments(takeover),expected.map(([,last])=>last+1))
+    await by('observations').selectOption(String(fast+1))
+    await advance()
+    assert.equal(await by('timeline').inputValue(),String(fast+1))
+    assert.match(await text('timestamp'),learner)
+    assert.match(await by('timeline').getAttribute('aria-valuetext'),learner)
+    await click('previous-moment')
+    await advance()
+    assert.equal(await by('timeline').inputValue(),String(start+1))
+    assert.match(await text('timestamp'),game)
+    assert.match(await by('timeline').getAttribute('aria-valuetext'),game)
+  }
+  await checkChanges('Fast-forward started','You took control',/Game was driving/,/You were driving/)
+  await page.reload()
+  await ready()
+  await advance()
+  await language('sv')
+  await click('open-history')
+  await by('saved-exam-run-2').waitFor()
+  assert.match(await page.locator('#history-exam-summary .rural-time').textContent(),/På landsvägen körde du i .+ och spelet i 4 min/)
+  await click('saved-exam-run-2')
+  await advance()
+  await checkChanges('Snabbspolningen började','Du tog över styrningen',/Spelet körde/,/Du körde/)
+  return {start,fast,brake,handoff,automatic,manual,languages:3}
 }

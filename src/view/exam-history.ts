@@ -6,7 +6,7 @@ import { examResultText } from '../content/exam-result-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { newestFirst, unpackReplay } from '../learning/history'
 import { readExamHistory, saveExamAttempt, readExamReplayIndex, readExamReplay, saveExamReplays } from '../learning/progress'
-import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages } from './exam'
+import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages, showRuralTime } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
 import type { RatedEvent } from '../learning/assessment'
 
@@ -211,6 +211,9 @@ export function createExamHistory(openPack: (id: FailurePackId, attemptId:string
           missing(stages === undefined ? copy.noRecording : copy.damagedRecording,0)
           if (focusId) replayStatus.focus()
           return
+        }
+        for(const {ticks,assistedTicks} of stages) {
+          if(ticks!==undefined && assistedTicks!==undefined) showRuralTime(el('history-exam-summary'),language,ticks,assistedTicks)
         }
         if (available) {
           const suspect = damaged.get(attempt.id)

@@ -126,6 +126,7 @@ import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
 import { createRoadCaptions } from './view/road-captions'
 import { ruralAutopilot, ruralSkipTarget } from './sim/rural-autopilot'
+import { assistedRoute, recordAssistance } from './sim/rural-assistance'
 import { createRuralSkip, ruralSkipText } from './view/rural-skip'
 import { kallioDrivingHint, navigationSpeech, type DrivingSpeech } from './view/driving-speech'
 import { comfort } from './controls/comfort'
@@ -1138,6 +1139,7 @@ function resetDrive() {
   previousFreeStep=undefined
   practiceCheckpoint = -1
   recording = selectedRecording()
+  if (exam && recording.scenarioId===assistedRoute) recording.assisted=[]
   state = startRecording(recording)
   live.pitch = 0
   developerView?.reset()
@@ -1967,6 +1969,7 @@ function drawFrame(time: number) {
       if (skipTarget !== undefined && state.world === 'rural-tour') {
         const { analog: _analog, ...manual } = consumed
         consumed = { ...manual, ...ruralAutopilot(state) }
+        recordAssistance(recording.assisted ??= [],recording.inputs.length+1)
       }
       if(freePreview) {
         consumed={...consumed,navigate:freeDestinations[freePreview.destination]}

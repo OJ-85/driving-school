@@ -1,6 +1,7 @@
 import type { ExamReplayArchive, ExamReplaySummary } from './exam'
 import { savedReplayTicks, validSavedAssessment } from './drive-sync'
 import { isPlainObject } from '../sim/drive-input'
+import { assistedRoute, assistedTicks } from '../sim/rural-assistance'
 
 export type ExamReplayStage = ExamReplayArchive[number]
 // A full driving test currently records up to six sequential stages.
@@ -12,12 +13,15 @@ export function examStageTicks(value: unknown): number | undefined {
   if (typeof summary.scenarioId !== 'string' || replay.scenarioId !== summary.scenarioId) return
   const ticks = savedReplayTicks(replay)
   if (ticks !== undefined && (summary.ticks === undefined || summary.ticks === ticks) &&
-      validExamSummary(summary,ticks)) return ticks
+      validExamSummary(summary,ticks) && summary.assistedTicks===assistedTicks(replay.assisted)) return ticks
 }
 
 export function validExamSummary(summary: ExamReplaySummary, limit: number) {
   if (!summary) return false
   const ticks = summary.ticks === undefined ? limit : summary.ticks
+  const assisted=summary.assistedTicks
+  if (assisted!==undefined && (summary.scenarioId!==assistedRoute || summary.ticks===undefined ||
+      !Number.isSafeInteger(assisted) || assisted<0 || assisted>ticks)) return false
   if (!Number.isSafeInteger(ticks) || ticks < 0 || ticks > limit || !validSavedAssessment(summary.assessment,ticks)) return false
   for (const events of [summary.en,summary.sv]) {
     if (!Array.isArray(events) || events.length !== summary.assessment.events.length ||
