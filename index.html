@@ -449,9 +449,10 @@
       <a id="kallio-drive-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
       <form id="disc-panel" hidden aria-label="Pysäköintikiekko">
         <p id="disc-arrival"></p>
-        <label><span id="disc-label">Kiekon aika</span> <input id="disc-time" type="time" step="60" aria-describedby="disc-hint"></label>
+        <label><span id="disc-label">Kiekon aika</span> <input id="disc-time" type="time" step="60" aria-describedby="disc-hint disc-pad"></label>
         <button type="submit" id="disc-submit">Jätä auto</button>
         <small id="disc-hint">Tyhjä aika jättää auton ilman kiekkoa.</small>
+        <div id="disc-pad" hidden><output for="disc-time" aria-live="polite"></output> <span></span></div>
       </form>
       <section id="attention-panel" hidden aria-label="Tilanne ohjaamossa">
         <p id="attention-cue" role="status"></p>
@@ -1211,6 +1212,7 @@
         <dt data-input-text="padReview">Uusinta</dt><dd data-input-text="padReviewHelp"></dd>
         <dt data-input-text="padPicker"></dt><dd data-input-text="padPickerHelp"></dd>
         <dt data-input-text="padPause"></dt><dd data-input-text="padPauseHelp"></dd>
+        <dt data-input-text="padDisc"></dt><dd data-input-text="padDiscHelp"></dd>
         <dt data-input-text="padRoute"></dt><dd data-input-text="padRouteHelp"></dd>
         <dt data-input-text="padCabin">Lähtötarkastus ja autosta poistuminen</dt><dd data-input-text="padCabinHelp"></dd>
         <dt data-input-text="padRatings"></dt><dd data-input-text="padRatingsHelp"></dd>

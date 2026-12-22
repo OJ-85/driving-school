@@ -34,13 +34,18 @@ type Direction = 'up' | 'down' | 'left' | 'right'
 export type ExamPress = Direction | 'accept' | 'back' | 'review'
 export type PickerPress = Direction | 'previous-mode' | 'next-mode' | 'activate' | 'brief'
 export type PausePress = Direction | 'activate' | 'map'
-type Panel = 'exam-menu' | 'ready' | 'result' | 'paused'
+export type DiscPress = Direction | 'clear' | 'submit'
+type Panel = 'exam-menu' | 'ready' | 'result' | 'paused' | 'disc'
 const directions = new Map<number,Direction>([[12,'up'],[13,'down'],[14,'left'],[15,'right']])
 const examButtons = new Map<number,ExamPress>([[0,'accept'],[1,'back'],[2,'review']])
 const panelKeys=[0,1,2,3,4,5,9,...directions.keys()]
 
 function panelPress(context:Panel,key:number) {
   const arrow=directions.get(key)
+  if(context==='disc') {
+    const disc:DiscPress|undefined=key===0 ? 'submit' : key===2 ? 'clear' : arrow
+    return {disc}
+  }
   const exam=context==='exam-menu' ? arrow ?? examButtons.get(key) : undefined
   const menu:MenuPress|undefined=context==='exam-menu' ? undefined : key===0 ? 'primary' : key===1 ? 'leave' : undefined
   const pause:PausePress|undefined=context==='paused' ? (key===2 ? 'activate' : key===3 ? 'map' : arrow) : undefined
@@ -63,7 +68,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let clutchStick = false
   let repeatAt:number|undefined
 
-  return (language: LessonLanguage = 'fi', context?:Checklist|Panel, exerciseTime?:number) => {
+  return (language: LessonLanguage = 'fi', context?:Checklist|Panel, repeatTime?:number) => {
     let devices: readonly (DrivingGamepad | null)[] = []
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
@@ -89,16 +94,17 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const layer = down.has(LAYER)
     const pressed = (n: number) => !changed && down.has(n) && !previous.has(n)
     const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
-    // Only the focused exercise list repeats. Require a fresh, unambiguous
-    // press after losing focus, reconnecting or returning from a drive.
-    const screen=context==='exam-menu' || context==='ready' || context==='result' || context==='paused'
+    // Repeat arrows only on the exercise list and disc clock. A held button
+    // cannot start editing on arrival, on reconnect or after a pause.
+    const screen=context==='exam-menu' || context==='ready' || context==='result' || context==='paused' || context==='disc'
     const held=screen && down.size ? panelKeys.filter(n=>down.has(n)) : undefined
     const key=held?.length===1 ? held[0] : -1
     let fire=pressed(key)
-    if(context!=='ready' || exerciseTime===undefined || changed || (key!==14 && key!==15)) repeatAt=undefined
-    else if(fire) repeatAt=exerciseTime+500
-    else if(repeatAt!==undefined && exerciseTime>=repeatAt) {
-      repeatAt=exerciseTime+150
+    const repeatable=context==='disc' ? directions.has(key) : context==='ready' && (key===14 || key===15)
+    if(!repeatable || repeatTime===undefined || changed) repeatAt=undefined
+    else if(fire) repeatAt=repeatTime+500
+    else if(repeatAt!==undefined && repeatTime>=repeatAt) {
+      repeatAt=repeatTime+150
       fire=true
     }
     const panel=screen ? panelPress(context,fire ? key : -1) : undefined
@@ -107,7 +113,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       .map(([, action]) => action)
     // A mirror or other driving control may still be held from before the
     // pause. A fresh Start press resumes unless another key was just pressed.
-    if(context==='paused' && pressed(9) && !held?.some(n=>n!==9 && pressed(n))) actions.push('pause')
+    if((context==='paused' || context==='disc') && pressed(9) && !held?.some(n=>n!==9 && pressed(n))) actions.push('pause')
     if (layer && (context || actions.length || down.has(HORN))) layerUsed = true
     // Releasing the bumper without using the layer signals left, as the bumper alone always did.
     if (!context && !changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
@@ -116,7 +122,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     // Sample the edges in every mode so a held gear or mirror button cannot
     // activate a replay control as the drive ends.
     const replay = context ? panel?.replay : layer || menu ? undefined : replayButtons.find(([n]) => pressed(n))?.[1]
-    const horn = layer && down.has(HORN)
+    const horn = context!=='disc' && layer && down.has(HORN)
     previous = down
     // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
     const pull = Math.max(0, pad?.axes[3] ?? 0)
@@ -124,9 +130,9 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     if (pull > 0.3) clutchStick = true
     const stickClutch = clutchStick ? Math.min(1, Math.max(0, (pull - 0.2) / 0.75)) : undefined
     const horizontal = pad?.axes[2] ?? 0
-    const look = horizontal < -0.5 ? -1 : horizontal > 0.5 ? 1 : 0
+    const look = context==='disc' ? 0 : horizontal < -0.5 ? -1 : horizontal > 0.5 ? 1 : 0
     let check: Check | undefined
-    if (layer) check = undefined
+    if (layer || context==='disc') check = undefined
     else if (down.has(11) && look) check = look < 0 ? 'shoulder-left' : 'shoulder-right'
     else if (down.has(14)) check = 'mirror-left'
     else if (down.has(15)) check = 'mirror-right'
@@ -135,7 +141,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, cabin, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
+    return { actions, cabin, disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
       steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
   }
 }

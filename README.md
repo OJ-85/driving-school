@@ -142,6 +142,8 @@ Valitse **Skenaariot → Jalankulkija lähestyy suojatietä** ja vaihda **Olosuh
 
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy. Jos selaimessa ei ole kellonajan valitsinta, kirjoita aika muodossa 09.15 tai 09:15. Virheellisen kellonajan voi korjata ennen vastauksen tallentamista.
 
+Peliohjaimella asetat tunnit ristiohjaimen vasemmalla ja oikealla nuolella ja minuutit ylä- ja alanuolella. Voit pitää nuolta painettuna. X tyhjentää ajan. A vahvistaa valinnan ja jättää auton. Jos aika on tyhjä, jätät auton ilman kiekkoa. Tauko säilyttää keskeneräisen ajan, ja harjoituksen aloittaminen alusta tyhjentää sen.
+
 Kaikissa kahdeksassa pysäköintiharjoituksessa voit tarkastella tallennettua ajoa suomeksi, ruotsiksi tai englanniksi. Valitse uusinnan **Havainnot ja pysäköinti** -valikosta esimerkiksi peruutuksen alku, auton pysähtyminen tai P-asennon valinta. Kiekkopaikalla voit verrata saapumisaikaa kiekkoon merkitsemääsi aikaan. Risteyksen tai suojatien lähellä näet vapaan välin auton lähimmästä kohdasta.
 
 Yläkuvan valkoinen viiva mittaa välin auton lähimmästä kulmasta suojatien tai risteyksen reunaan. Turkoosi katkoviiva osoittaa viiden metrin rajan. Merkkitehtävissä keltainen viiva näyttää sen merkin alueen, jonka mukaan pysähdystä arvioidaan. Seuraa, milloin auton takakulma ohittaa alueen rajan. Kiekkotehtävässä voit verrata pysähtymishetkeä, P-asennon valintaa ja kiekon aikaa.
