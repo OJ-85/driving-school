@@ -1,6 +1,6 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { inputSettingsText } from '../content/input-settings-text'
-import type { PickerPress } from '../controls/gamepad'
+import type { PausePress, PickerPress } from '../controls/gamepad'
 import type { Mode } from './lesson-path'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -21,17 +21,49 @@ function available(node:HTMLElement) {
 const mainField=()=>['exercise','lesson','free-destination','exam-format'].map(id=>el(id) as HTMLSelectElement).find(available)
 
 export function pickerPadHelp(mode:Mode,connected:boolean,language:LessonLanguage) {
-  const hint=el('gamepad-picker')
-  hint.hidden=!connected || el('learning-mode').hidden || (mode!=='ready' && mode!=='result')
-  if(hint.hidden) return
+  const menu=el('gamepad-picker'), pause=el('gamepad-pause')
+  menu.hidden=!connected || el('learning-mode').hidden || (mode!=='ready' && mode!=='result')
+  pause.hidden=!connected || mode!=='paused'
+  if(menu.hidden && pause.hidden) return
+  const hint=mode==='paused' ? pause : menu
   const copy=inputSettingsText[language]
   hint.lang=language
-  const help=mode==='ready' ? copy.padPickerHelp : copy.padModes
+  const help=mode==='paused' ? copy.padPauseHelp+(el('free-reroute').hidden ? '' : ' · '+copy.padRouteHelp)
+    : mode==='ready' ? copy.padPickerHelp : copy.padModes
   hint.replaceChildren(...help.split(' · ').map(label=>{
     const group=document.createElement('span')
     group.textContent=label+' '
     return group
   }))
+}
+
+export function pressPause(press:PausePress) {
+  if(el('gamepad-pause').hidden) return
+  if(press==='left' || press==='right') {
+    const destination=el('free-next-destination') as HTMLSelectElement
+    if(available(destination)) cycle(destination,press==='left' ? -1 : 1)
+    return
+  }
+  if(press==='map') {
+    const map=el('free-itinerary')
+    const summary=map.querySelector('summary')!
+    if(!available(summary)) return
+    summary.click()
+    summary.focus({preventScroll:true})
+    map.scrollIntoView({block:'center',behavior:'instant'})
+    return
+  }
+  const buttons=Array.from(el('actions').querySelectorAll('button')).filter(available)
+  const index=buttons.findIndex(button=>button===document.activeElement)
+  // Never pick a default for X. Ending or restarting requires a visible selection.
+  if(press==='activate') {
+    if(index>=0) buttons[index].click()
+    return
+  }
+  if(!buttons.length) return
+  const step=press==='up' ? -1 : 1
+  const next=index<0 ? (step<0 ? buttons.length-1 : 0) : (index+step+buttons.length)%buttons.length
+  reveal(buttons[next])
 }
 
 function reveal(node:HTMLElement) {

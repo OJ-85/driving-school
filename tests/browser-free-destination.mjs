@@ -86,5 +86,27 @@ export default async function changeDestination(page,base) {
   await by('history-replay').waitFor()
   await click('history-replay')
   assert.deepEqual(await checkReplay(),ticks)
-  return {ticks,archived:true,languages:3}
+
+  // A keyboard user can also finish while paused. An immediate pause before
+  // the first simulation step must not create an empty drive.
+  await page.reload()
+  await by('startup').waitFor({state:'hidden'})
+  await click('free-mode')
+  await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+  await click('primary')
+  await page.keyboard.press('Escape')
+  assert.ok(await select.isVisible())
+  assert.ok(await by('free-finish').isHidden())
+  await page.keyboard.press('Escape')
+  await step(1)
+  await step(20)
+  await page.keyboard.press('Escape')
+  assert.ok(await by('gamepad-pause').isHidden())
+  await select.selectOption('park')
+  await by('free-finish').press('Enter')
+  await by('review').waitFor()
+  await click('review')
+  assert.equal(await by('timeline').getAttribute('max'),'20')
+  assert.equal(await by('junction-guide').locator('button').filter({hasText:'Destination changed'}).count(),0)
+  return {ticks,archived:true,languages:3,keyboardFinish:true}
 }

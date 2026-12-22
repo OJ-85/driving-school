@@ -7,7 +7,7 @@ import { checkFreeCarPasses } from '../src/sim/free-car-pass'
 import { startFreeDrive, type FreeDriveState } from '../src/sim/free-driving'
 import { startNeighbourCar } from '../src/sim/free-traffic'
 import { playRecording } from '../src/sim/headless'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { finishPausedFreeDrive, newRecording, reconstruct, recordInput } from '../src/sim/replay'
 import { neutral } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
@@ -40,6 +40,34 @@ it.each([[545,false],[548,true]] as const)('finishing the drive at tick %i score
   const end=reconstruct(record).at(-1) as FreeDriveState
   expect(end.outcome).toBe('finished')
   expect(end.events.some(e=>e.rule==='carNearMiss')).toBe(expected)
+})
+
+it.each([[545,false],[548,true]] as const)('ends a paused drive at %i without moving or losing close pass evidence',async(tick,expected)=>{
+  const record=newRecording(85,freeDriveId,'busy')
+  for(let t=0;t<tick;t++) recordInput(record.inputs,{...neutral,gas:t>=55})
+  const frames=reconstruct(record) as FreeDriveState[]
+  const paused=frames[tick]
+  const shared=record.inputs[tick-1]
+  expect(record.inputs[tick-2]).toBe(shared)
+  const end=finishPausedFreeDrive(record,frames[tick-1])
+  expect(end).toMatchObject({tick,outcome:'finished',x:paused.x,z:paused.z,speed:paused.speed,
+    distance:paused.distance,neighbour:paused.neighbour,districtTraffic:paused.districtTraffic})
+  expect(end.events.some(e=>e.rule==='carNearMiss')).toBe(expected)
+  expect(record.inputs).toHaveLength(tick)
+  expect(shared.cabin).toBeUndefined()
+  expect(record.inputs[tick-1]).toEqual({...shared,cabin:'finish'})
+  expect((await playRecording(packReplay(record))).state).toEqual(end)
+})
+
+it('preserves a destination change on the final recorded frame and rejects a stale frame',async()=>{
+  const record=newRecording(85,freeDriveId)
+  record.inputs.push(neutral,{...neutral,navigate:'park',signal:'right'})
+  const frames=reconstruct(record) as FreeDriveState[]
+  expect(()=>finishPausedFreeDrive(record,frames[0])).toThrow()
+  expect(record.inputs[1].cabin).toBeUndefined()
+  const end=finishPausedFreeDrive(record,frames[1])
+  expect(end).toMatchObject({outcome:'finished',destination:2,signal:'right',tick:2})
+  expect((await playRecording(packReplay(record))).state).toEqual(end)
 })
 
 it('measures turned bodies and keeps simultaneous encounters with district cars separate',()=>{

@@ -52,7 +52,7 @@ import { nightLesson } from './view/exercises'
 import { schoolCue } from './view/school-cue'
 import { screenedCrossingText } from './content/screened-crossing-text'
 import { schoolZoneText } from './content/school-zone-text'
-import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
+import { advanceSession, authoredRecording, exampleConflict, finishPausedFreeDrive, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
@@ -111,7 +111,7 @@ import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
 import { gamepadReviewHelp, pressReplayButton } from './view/replay-gamepad'
 import { examPadHelp, pressExamReport, pressRating } from './view/exam-gamepad'
-import { pickerPadHelp, pressPicker } from './view/picker-gamepad'
+import { pickerPadHelp, pressPause, pressPicker } from './view/picker-gamepad'
 import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
@@ -265,6 +265,7 @@ const freeDensity = el('free-traffic-density') as HTMLSelectElement
 const freeDestination = el('free-destination') as HTMLSelectElement
 const freeNextDestination = el('free-next-destination') as HTMLSelectElement
 let freePreview:FreeDriveState|undefined
+let previousFreeStep:FreeDriveState|undefined
 let freeDriving = false
 let finishFreeDrive = false
 let daily: DailyChallenge | undefined
@@ -659,7 +660,9 @@ function show(next: Mode, preloadPhysics = true) {
     else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
       el('title').focus({ preventScroll: true })
     // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
-    if (next === 'result' && el('exam-report').contains(document.activeElement)) {
+    if(next==='paused' && previous==='drive' && live.standardPad && !document.querySelector('dialog[open]')) {
+      el('gamepad-pause').scrollIntoView({block:'start'})
+    } else if (next === 'result' && el('exam-report').contains(document.activeElement)) {
       document.activeElement?.scrollIntoView({block:'center'})
     } else if (next === 'result' || (next==='self-assessment' && live.standardPad)) {
       const panel = el('drive-panel'), label = el('title').previousElementSibling ?? el('title')
@@ -965,7 +968,7 @@ function show(next: Mode, preloadPhysics = true) {
   if(!el('free-reroute').hidden && visible.world==='free-drive') freeNextDestination.selectedIndex=visible.destination
   renderFreeItinerary(el('free-itinerary'),freeDriving && !externalReplay && visible.world==='free-drive' &&
     (next==='ready' || next==='paused') ? visible : undefined,language)
-  el('free-finish').hidden = !freeDriving || next !== 'drive'
+  el('free-finish').hidden = !freeDriving || !(next==='drive' || (next==='paused' && previousFreeStep))
   if (freeDriving) {
     el('solo-mode').setAttribute('aria-pressed','false')
     for (const id of ['exercise-picker','traffic-options','details']) el(id).hidden = true
@@ -1141,6 +1144,7 @@ function selectedRecording() {
 }
 function resetDrive() {
   freePreview=undefined
+  previousFreeStep=undefined
   practiceCheckpoint = -1
   recording = selectedRecording()
   state = startRecording(recording)
@@ -1226,7 +1230,15 @@ freeNextDestination.addEventListener('change',()=>{
   renderFreeItinerary(el('free-itinerary'),preview,language)
   el('description').textContent=freeCue(preview,language)
 })
-el('free-finish').addEventListener('click',() => { if (freeDriving && mode === 'drive') finishFreeDrive=true })
+el('free-finish').addEventListener('click',() => {
+  if(!freeDriving) return
+  if(mode==='drive') finishFreeDrive=true
+  if(mode==='paused' && previousFreeStep) {
+    state=finishPausedFreeDrive(recording,previousFreeStep)
+    developerView?.capture(state)
+    finishPractice()
+  }
+})
 el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
 el('ask-examiner').addEventListener('click',()=>{
   if(!exam || mode!=='drive') return
@@ -1299,6 +1311,7 @@ function retryPractice(source:Recording, prompt:RetryPrompt) {
   })
   recording = retry.record
   state = retry.state
+  previousFreeStep=undefined
   practiceCheckpoint = state.tick
   retryPrompt = prompt
   show('paused')
@@ -1872,11 +1885,23 @@ function pressMenuButton(press: 'primary' | 'leave') {
   const target = order.map(id => el(id) as HTMLButtonElement).find(button => !button.hidden && !button.disabled && button.offsetParent !== null)
   target?.click()
 }
+function finishPractice() {
+  const task = recording.scenarioId === freeDriveId ? freeLesson : exerciseChoices.find(item => item.id === recording.scenarioId)!
+  const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
+  const report = driveReport(state, task.id, title, path.lessonNumber, practiceCheckpoint)
+  if (daily) report.dailyDay = daily.day
+  history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
+  path.noteDrive(report)
+  practiceStatistics?.record(report)
+  if (daily) void updateDailyProgress()
+  show('result')
+  if (freeDriving) el('title').focus()
+}
 function drawFrame(time: number) {
   const checklist=mode!=='drive' ? undefined : state.world==='course' && state.drill==='inspection' ? 'inspection'
     : exitFrame(state) ? 'exit' : undefined
   const examMenu=mode==='self-assessment' || (mode==='result' && !!exam)
-  const context=examMenu ? 'exam-menu' : mode==='ready' || mode==='result' ? mode : checklist
+  const context=examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
   const browsing=mode==='ready' && document.activeElement===exercise && !document.hidden &&
     !el('drive-panel').hidden && !document.querySelector('dialog[open]')
   const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined)
@@ -1891,13 +1916,14 @@ function drawFrame(time: number) {
   }
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.disconnected && mode === 'replay') review.pause()
-  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam || pad.picker) &&
+  else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam || pad.picker || pad.pause) &&
       !document.hidden && !el('drive-panel').hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') {
       if(pad.cabin) cabinCheck.press(pad.cabin)
       pad.actions.forEach(pressDriveAction)
     }
+    else if (pad.pause) pressPause(pad.pause)
     else if (pad.picker) pressPicker(mode,pad.picker)
     else if (pad.exam) {
       if(mode==='self-assessment') pressRating(pad.exam)
@@ -1973,6 +1999,7 @@ function drawFrame(time: number) {
       recordInput(recording.inputs, consumed)
       const wasManual = 'gear' in state
       const previousSpeed = state.speed
+      if(freeDriving && state.world==='free-drive') previousFreeStep=state
       state = advanceSession(state, consumed, recording.version)
       live.pitch = nextPitch(live.pitch, previousSpeed, state.speed)
       developerView?.capture(state)
@@ -2049,18 +2076,7 @@ function drawFrame(time: number) {
         }
       } else if (editorPreview) {
         show('result')
-      } else {
-        const task = recording.scenarioId === freeDriveId ? freeLesson : exerciseChoices.find(item => item.id === recording.scenarioId)!
-        const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
-        const report = driveReport(state, task.id, title, path.lessonNumber, practiceCheckpoint)
-        if (daily) report.dailyDay = daily.day
-        history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
-        path.noteDrive(report)
-        practiceStatistics?.record(report)
-        if (daily) void updateDailyProgress()
-        show('result')
-        if (freeDriving) el('title').focus()
-      }
+      } else finishPractice()
     }
   } else if (theory.active) theory.advance(elapsed)
   else if (clips.active) clips.advance(elapsed)
