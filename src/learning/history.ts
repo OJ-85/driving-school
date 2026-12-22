@@ -22,6 +22,8 @@ export interface DriveReport {
   ticks: number
   /** Last tick restored from a recording before the learner took control. */
   retryFromTick?: number
+  /** Only a direct clip handoff, including a whole exercise started from clip feedback. */
+  clipId?: string
   outcome: Exclude<Session['outcome'], 'driving'>
   assessment: ReturnType<typeof assess>
 }

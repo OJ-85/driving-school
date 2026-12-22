@@ -304,6 +304,10 @@ Valitse riskiklipin palautteesta **Aja tilanne itse**. Tarkista aloituskuva ja n
 
 Peliohjaimen Select avaa esikatselun. A jatkaa klipin alusta, X valitsee koko harjoituksen ja B peruu esikatselun. Ajopalautteessa **Palaa riskiklipin palautteeseen** avaa saman kuvan ja oman havaintosi. Jos tulit klippiin teoriakysymyksestä tai edistymisnäkymästä, voit palata sieltä lähtönäkymään.
 
+Löydät klipistä aloittamasi ajot edistymisnäkymän ajohistoriasta nimellä **Riskiklippiajo**. Jos aloitit kesken ajon, **Näytä oman ajon alku** vie uusinnassa hetkeen, jolloin otit auton hallintaan. Valitse raportista **Harjoittele samaa riskiklippiä**, kun haluat kokeilla havaitsemista uudelleen. Voit palata samaan raporttiin myös silloin, kun ajon tallenne on jo poistunut historiasta.
+
+Ajohistoriaan tallentuu klipin tunniste. Havaintohetki ja valittu palautekuva säilyvät vain nykyisen harjoituksen ajan. Kun jaat viimeisimmät ajot opettajalle, kesken klipin aloitettu suoritus näkyy nimellä **Oma osuus**. Jakolinkki ei sisällä klipin tunnistetta tai hallinnan siirtymisaikaa. Vanhoissa raporteissa ei ole linkkiä klippiin.
+
 **Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin, ensimmäiseen jarrutukseen ja hetkeen, jolloin väli jalankulkijaan tai pyöräilijään oli pienimmillään. Yläkuva näyttää molempien kulkureitit ja lyhyen välin pisteviivalla. Vertaa nopeuksia pyöräilijän hidastaessa ja tarkista Kauppakujalla, oliko myös auton takaosa portin sisäpuolella pysähtyessäsi.
 
 **Kaksikaistaisen ympyrän sisäkaistalta Puistotielle** alkaa Asemanaukion sisäkaistalta. Seuraa oikeaa peiliä ja katvetta, anna takaviistosta lähestyvälle autolle tilaa ja vaihda ulkokaistalle. Kaistanvaihtomerkin palauduttua näytä poistumismerkki ennen Puistotietä. Tarvittaessa voit kiertää uuden kierroksen. Uusinnassa voit palata kaistanvaihdon kohdalle.

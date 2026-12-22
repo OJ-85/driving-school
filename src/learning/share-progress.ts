@@ -46,7 +46,7 @@ export function summarizeProgress(rows: readonly DriveReport[], created: number,
         if (title !== row.title) titles[language] = title.slice(0,200)
       }
       return {title:row.title.slice(0,200), ended:row.endedAt, outcome:row.outcome, faults:attemptEvents(row).length,
-        ...(row.retryFromTick !== undefined && {retry:true as const}),
+        ...(row.retryFromTick !== undefined && (row.clipId ? {partial:true as const} : {retry:true as const})),
         ...(row.lesson !== undefined && {lesson:row.lesson}), ...(Object.keys(titles).length && {titles})}
     }),
   }

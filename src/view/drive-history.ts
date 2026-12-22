@@ -32,7 +32,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { practicePacks, packProgress, type PracticePack } from '../content/practice-packs'
 import { dailyProgress } from '../learning/daily-challenge'
 import { reviewDateLabel } from '../learning/theory-review'
-import { hazardProgress, type HazardClip } from '../learning/hazard-catalog'
+import { driveClip, hazardProgress, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 
 const el = (id: string) => document.getElementById(id)!
@@ -64,6 +64,11 @@ function practiceLabel(settings: PracticeSettings, language: LessonLanguage) {
     const copy = riskCourseText[language]
     return 'ABS ' + (settings.assists.abs ? copy.on : copy.off) + ', ESC ' + (settings.assists.esc ? copy.on : copy.off)
   }
+}
+
+function attemptLabel(report:DriveReport, language:LessonLanguage) {
+  const copy = driveHistoryText[language]
+  return report.clipId ? copy.clip.retry+' · ' : report.retryFromTick === undefined ? '' : copy.retry+' · '
 }
 
 function historyTitle(report: DriveReport, language: LessonLanguage) {
@@ -307,6 +312,12 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-drive-title').textContent = historyTitle(report, language)
     const available = canReplay(id)
     showJunctionPractice(report, language)
+    const clip = driveClip(report)
+    const source = el('history-source-clip') as HTMLButtonElement
+    source.hidden = !clip
+    source.disabled = (el('open-clips') as HTMLButtonElement).disabled
+    source.textContent = clip ? copy.clip.open + ' · ' + clipTitle(clip,language) : ''
+    source.onclick = clip ? () => revisitClip(clip,source) : null
     const fromBackup = temporary?.id === id
     el('history-replay').hidden = !available
     el('history-replay').textContent = fromBackup ? copy.playBackup : copy.replay
@@ -315,10 +326,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     backup.hidden = available
     backup.disabled = false
     backup.textContent = copy.backup
-    const activity = report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
+    const activity = clip ? copy.clip.retry : report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
       : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
     const retry = report.retryFromTick === undefined ? [] :
-      [copy.resumed(decimal(report.retryFromTick / HZ, language)), copy.newEvents(attemptEvents(report).length)]
+      [(clip ? copy.clip : copy).resumed(decimal(report.retryFromTick / HZ, language)), copy.newEvents(attemptEvents(report).length)]
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
       historyTime(report.ticks,language), copy.events(report.assessment.events.length), ...retry].join(' · ')
     const cached = translations.get(report)?.[language]
@@ -379,7 +390,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
             const index = report.assessment.events.indexOf(score.worst)
             findingTitle(fresh,score.worst,language,assessment.events[index]?.title)
           }
-          appendRetryGrade(evidence,score,language,fresh)
+          appendRetryGrade(evidence,score,language,report.clipId,fresh)
         }
       } else {
         evidence.textContent = row.strength ?? copy.none
@@ -402,11 +413,24 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const original = report.assessment.events[i]
       const title = document.createElement('span')
       findingTitle(title,original,language,event.title)
-      if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append(driveHistoryText[language].inherited + ' · ')
+      if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append((report.clipId ? driveHistoryText[language].clip : driveHistoryText[language]).inherited + ' · ')
       jump.append(historyTime(event.tick,language) + ' · ', title)
       item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
       return item
     }))
+  }
+
+  function clipTitle(clip:HazardClip, language:LessonLanguage) {
+    return language === 'fi' ? clip.title : hazardClipTranslations[clip.id]?.[language].title ?? clip.title
+  }
+
+  function revisitClip(clip:HazardClip, focus:HTMLElement) {
+    const selectedId = picker.value
+    dialog.close()
+    openClip(clip,async () => {
+      await open({id:selectedId})
+      if (dialog.open && picker.value === selectedId && !focus.hidden) focus.focus()
+    })
   }
 
   function showClips(passed:ReadonlySet<string>, weakest:ReturnType<typeof progressByArea>['weakest']) {
@@ -425,16 +449,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     button.hidden = !suggested
     button.disabled = (el('open-clips') as HTMLButtonElement).disabled
     if (!suggested) { button.onclick = null; return }
-    const title = language === 'fi' ? suggested.title : hazardClipTranslations[suggested.id]?.[language].title
-    button.textContent = copy.next + ' · ' + (title ?? suggested.title)
-    button.onclick = () => {
-      const selectedId = picker.value
-      dialog.close()
-      openClip(suggested,async () => {
-        await open({id:selectedId})
-        if (dialog.open) el('history-clips-title').focus()
-      })
-    }
+    button.textContent = copy.next + ' · ' + clipTitle(suggested,language)
+    button.onclick = () => revisitClip(suggested,el('history-clips-title'))
   }
 
   async function showRecommendation(weakest: ReturnType<typeof progressByArea>['weakest'], language: LessonLanguage,
@@ -504,7 +520,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
         button.setAttribute('aria-describedby',heading.id)
         const title=document.createElement('span'), when=document.createElement('small'), action=document.createElement('span')
         title.textContent=historyTitle(report,language)
-        when.textContent=(report.retryFromTick===undefined ? '' : history.retry+' · ')+date.format(report.endedAt)
+        when.textContent=attemptLabel(report,language)+date.format(report.endedAt)
         action.textContent=(canReplay(report.id) ? history.recording : history.written)+' · '+historyTime(event.tick,language)
         button.append(title,when,action)
         button.onclick=()=>void openReplay({from:'recurring',report,index})
@@ -564,7 +580,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const historyCopy = driveHistoryText[language], assessment = assessmentText[language]
     const date = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'medium' })
     const driveLabel = (row: DriveReport) => date.format(row.endedAt) + ' · ' +
-      (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
+      attemptLabel(row,language) +
       (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language)
     const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {

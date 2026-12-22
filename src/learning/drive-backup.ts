@@ -7,7 +7,7 @@ import { DriveImportError, migrateExport } from './save-format'
 function sameDrive(report: DriveReport, local: DriveReport) {
   return report.id === local.id && report.endedAt === local.endedAt && report.scenarioId === local.scenarioId &&
     report.ticks === local.ticks && report.outcome === local.outcome && report.retryFromTick === local.retryFromTick &&
-    report.lesson === local.lesson && report.dailyDay === local.dailyDay
+    report.clipId === local.clipId && report.lesson === local.lesson && report.dailyDay === local.dailyDay
 }
 
 type Row = {key: IDBValidKey, value: unknown}
