@@ -37,13 +37,18 @@ export type ExamPress = Direction | 'accept' | 'back' | 'review'
 export type PickerPress = Direction | 'previous-mode' | 'next-mode' | 'activate' | 'brief'
 export type PausePress = Direction | 'activate' | 'map'
 export type DiscPress = Direction | 'clear' | 'submit'
-type Panel = 'exam-menu' | 'ready' | 'result' | 'paused' | 'disc'
+export type ClipPress = Direction | 'start' | 'leave' | 'review' | 'next' | 'cue' | 'deadline' | 'pause'
+const clipButtons = new Map<number,ClipPress>([
+  [0,'start'], [1,'leave'], [2,'review'], [3,'next'], [4,'cue'], [5,'deadline'], [9,'pause'],
+])
+type Panel = 'clip' | 'exam-menu' | 'ready' | 'result' | 'paused' | 'disc'
 const directions = new Map<number,Direction>([[12,'up'],[13,'down'],[14,'left'],[15,'right']])
 const examButtons = new Map<number,ExamPress>([[0,'accept'],[1,'back'],[2,'review']])
 const panelKeys=[0,1,2,3,4,5,9,...directions.keys()]
 
 function panelPress(context:Panel,key:number) {
   const arrow=directions.get(key)
+  if(context==='clip') return {clip:arrow ?? clipButtons.get(key)}
   if(context==='disc') {
     const disc:DiscPress|undefined=key===0 ? 'submit' : key===2 ? 'clear' : arrow
     return {disc}
@@ -98,25 +103,28 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const layer = down.has(LAYER)
     const pressed = (n: number) => !changed && down.has(n) && !previous.has(n)
     const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
-    // Repeat arrows only on the exercise list and disc clock. A held button
+    // Only lists, the clip timeline and the disc clock allow repeats. A held button
     // cannot start editing on arrival, on reconnect or after a pause.
-    const screen=context==='exam-menu' || context==='ready' || context==='result' || context==='paused' || context==='disc'
+    const screen=context==='clip' || context==='exam-menu' || context==='ready' || context==='result' || context==='paused' || context==='disc'
     const held=screen && down.size ? panelKeys.filter(n=>down.has(n)) : undefined
     const key=held?.length===1 ? held[0] : -1
     let fire=pressed(key)
-    const repeatable=context==='disc' ? directions.has(key) : context==='ready' && (key===14 || key===15)
+    const repeatable=context==='disc' ? directions.has(key) : (context==='ready' || context==='clip') && (key===14 || key===15)
     if(!repeatable || repeatTime===undefined || changed) repeatAt=undefined
     else if(fire) repeatAt=repeatTime+500
     else if(repeatAt!==undefined && repeatTime>=repeatAt) {
-      repeatAt=repeatTime+150
+      repeatAt=repeatTime+(context==='clip' ? 50 : 150)
       fire=true
     }
     const panel=screen ? panelPress(context,fire ? key : -1) : undefined
     const cabin = context==='inspection' || context==='exit' ? cabinCommand(context,layer,pressed) : undefined
     const actions = panel ? [] : map.filter(([n,action]) => pressed(n) && !(context && checklistOverrides.has(action)))
       .map(([, action]) => action)
-    const rim = wheelButtons(profile?.buttons, wheel?.buttons, changed, !screen, !screen || context === 'paused' || context === 'disc')
-    if (rim) actions.push(...rim.actions)
+    const clip = context === 'clip'
+    const rim = wheelButtons(profile?.buttons, wheel?.buttons, changed, !screen,
+      !screen || context === 'paused' || context === 'disc' || clip, clip)
+    if (rim && !clip) actions.push(...rim.actions)
+    const clipPress = clip && rim ? (rim.actions.includes('pause') ? 'pause' : rim.actions.includes('spotHazard') ? 'down' : undefined) : panel?.clip
     // A mirror or other driving control may still be held from before the
     // pause. A fresh Start press resumes unless another key was just pressed.
     if((context==='paused' || context==='disc') && pressed(9) && !held?.some(n=>n!==9 && pressed(n))) actions.push('pause')
@@ -159,7 +167,8 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       (brake > .08 ? 8 : 0) | (gas > .08 ? 16 : 0)
     const inputStarted = !!pad && (newPress || !!(axes & ~axesInUse))
     axesInUse = axes
-    return { inputStarted, actions, cabin, disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? gas, brake: wheel?.brake ?? brake,
+    return { inputStarted, actions, cabin, clip:clipPress, clipScroll:clip ? stick(pad?.axes[1]) : 0,
+      disc:panel?.disc, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? gas, brake: wheel?.brake ?? brake,
       steer: wheel?.steer ?? steer, wheel: !!wheel,
       clutch: rim?.clutchDown ? 1 : wheel ? wheel.clutch : stickClutch,
       menu, replay, horn: rim?.horn ?? horn, connected: !!(wheel || pad), look: rim?.look ?? look,

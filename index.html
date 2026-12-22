@@ -967,9 +967,10 @@
       <select id="clip-select"></select>
       <p class="lead" id="clip-instructions">Katso tilannetta kuljettajan paikalta. Ilmoita, kun näet vaaran kehittyvän. Ensimmäinen painallus tallentuu.</p>
       <p id="clip-status" role="status"></p>
+      <p id="clip-pad" hidden></p>
       <dl id="clip-keys">
-        <div><dt id="clip-mark-label">Havaitsin vaaran</dt><dd><kbd data-control="spotHazard"></kbd> <kbd data-control="spotHazard" data-alternate hidden></kbd></dd></div>
-        <div><dt id="clip-pause-label">Tauko</dt><dd><kbd data-control="pause"></kbd> <kbd data-control="pause" data-alternate hidden></kbd></dd></div>
+        <div><dt id="clip-mark-label">Havaitsin vaaran</dt><dd><kbd id="clip-pad-mark" hidden></kbd> <kbd data-control="spotHazard"></kbd> <kbd data-control="spotHazard" data-alternate hidden></kbd></dd></div>
+        <div><dt id="clip-pause-label">Tauko</dt><dd><kbd id="clip-pad-pause" hidden></kbd> <kbd data-control="pause"></kbd> <kbd data-control="pause" data-alternate hidden></kbd></dd></div>
       </dl>
       <div class="clip-buttons">
         <button id="clip-start" type="button" aria-describedby="clip-instructions clip-keys">Käynnistä klippi</button>
@@ -978,6 +979,7 @@
       </div>
       <section id="clip-feedback" hidden aria-labelledby="clip-result">
         <h2 id="clip-result" tabindex="-1"></h2>
+        <p id="clip-pad-feedback" hidden></p>
         <div id="clip-timing">
           <div id="clip-window"></div>
           <div id="clip-offset"></div>

@@ -9,7 +9,7 @@ const el=(id:string)=>document.getElementById(id)!
 // rebuild the entire scenario list or hide the current driving options.
 const selector=[
   '#exercise-picker select','#exercise-filters summary','#clear-filters','#assist-options input',
-  '#tools-summary','#open-daily','#lesson','#lesson-outline :is(select,button,summary)',
+  '#tools-summary','#open-daily','#open-clips','#lesson','#lesson-outline :is(select,button,summary)',
   '#free-route select','#free-itinerary summary','#exam-format-picker :is(select,button)',
   '#exam-itinerary summary','#exam-briefing :is(select,button,summary)',
 ].join(',')

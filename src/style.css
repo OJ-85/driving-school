@@ -140,6 +140,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #clip-panel h1{margin-top:0}
 #clip-panel label{font-weight:650}
 #clip-panel p{line-height:1.5}
+#clip-pad,#clip-pad-feedback{font-size:.92rem;padding:.55rem .7rem;border-left:3px solid #35634b;background:#e5ebe3;color:#214836}
 #clip-keys{display:grid;gap:.35rem;margin:0 0 .65rem;font-size:.95rem}
 #clip-keys>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .6rem}
 #clip-keys dd{display:flex;gap:.3rem;flex-wrap:wrap;margin:0}
