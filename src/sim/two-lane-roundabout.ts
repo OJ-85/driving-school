@@ -21,6 +21,7 @@ function recent(at:number|null,tick:number) {
   return at!==null && tick-at<=5*HZ
 }
 
+const carLength=4.4
 function outerTraffic(car:Vehicle,s:RoundaboutState) {
   const {laneRadius}=twoLaneRoundabout.map
   const angle=Math.atan2(car.x,car.z)
@@ -34,6 +35,12 @@ function outerTraffic(car:Vehicle,s:RoundaboutState) {
   return {separation,tangent,closing,gapNeeded}
 }
 
+// Use the same signed arc and car lengths as the lane change check.
+export function outerCarPosition(s:RoundaboutState) {
+  const {separation}=outerTraffic(s,s)
+  return Math.abs(separation)<=carLength ? 'beside' : separation>0 ? 'behind' : 'ahead'
+}
+
 export function outerLanePreparation(s:RoundaboutState) {
   const {map}=twoLaneRoundabout
   const {mirrorAt,shoulderAt}=s.dual!
@@ -43,7 +50,7 @@ export function outerLanePreparation(s:RoundaboutState) {
   const lead=2
   const crossing=s.tick+lead*HZ
   const mirror=recent(mirrorAt,crossing), shoulder=recent(shoulderAt,crossing)
-  const gap=Math.abs(separation)-4.4
+  const gap=Math.abs(separation)-carLength
   // While we are still on the smaller circle we can catch a car ahead
   // faster than our speed along the outer lane would suggest.
   const gaining=tangent*map.laneRadius/Math.hypot(s.x,s.z)-s.trafficSpeed
@@ -61,7 +68,7 @@ export function followingOuterCar(s:RoundaboutState) {
   const {separation,tangent}=outerTraffic(s,s)
   // Keep the gap open while settling into the outer lane or taking another lap.
   const pace=tangent*twoLaneRoundabout.map.laneRadius/Math.hypot(s.x,s.z)
-  return separation<0 && -separation-4.4<s.speed*1.5 && pace>s.trafficSpeed-1.5
+  return separation<0 && -separation-carLength<s.speed*1.5 && pace>s.trafficSpeed-1.5
 }
 
 export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2,measureBody:boolean):RoundaboutState {
@@ -87,7 +94,7 @@ export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2,
     }
   }
   const {separation,tangent,closing,gapNeeded}=outerTraffic(car,s)
-  const gap=separation-4.4
+  const gap=separation-carLength
   const sharesLane=dual.changing || dual.outerAt!==null
   const braking=sharesLane && !dual.exiting && gap>=-2 && closing>0 && gap<gapNeeded
   if(braking && dual.changing) record('outerGap')

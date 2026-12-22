@@ -35,6 +35,50 @@ export default async function roundaboutGuide(page,base) {
     await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
     await page.screenshot({path:'output/ring-'+key+'.png'})
   }
+  async function compare(dual,title,car) {
+    const snapshot=()=>Promise.all([by('timeline').inputValue(),text('title'),text('rule-events'),
+      text('junction-phase'),text('shared-reading'),text('camera'),by('replay-speed').inputValue()])
+    const before=await snapshot()
+    await by('compare-junction').press('Enter')
+    await draw()
+    assert.match(await text('title'),title)
+    assert.match(await text('comparison-note'),dual ? /lane change|kaistanvaihtoa/ : /circulating car|passera/)
+    assert.ok(await by('feedback').isHidden())
+    assert.ok(await by('jump').isHidden())
+    if(dual) {
+      const first=await jump('firstMirror')
+      assert.match(await text('shared-reading'),/Behind|Takana/)
+      assert.ok(first<await jump('mirror'))
+      assert.match(await text('shared-reading'),/Ahead|Edellä/)
+      assert.ok(await jump('shoulder')<await jump('laneSignal'))
+      assert.match(await text('shared-reading'),/Right indicator on|Oikea vilkku päällä/)
+      const change=await jump('change')
+      assert.ok(change<await jump('outer'))
+      assert.match(await text('shared-reading'),/Indicator off|Vilkku pois/)
+    } else {
+      const first=await jump('lookLeft')
+      const passing=await jump('passing')
+      const last=await jump('lastLook')
+      assert.ok(first<passing && passing<last && last<await jump('passed'))
+      assert.match(await text('shared-reading'),/To give-way line|Till väjningslinjen/)
+      assert.ok(await jump('entry')<await jump('first'))
+    }
+    assert.match(await text('shared-reading'),car)
+    await visibleExplanation(page)
+    if(process.env.ROUNDABOUT_SCREENSHOTS) await page.screenshot({path:'output/ring-comparison-'+page.viewportSize().width+'.png'})
+    assert.ok(await jump('indicate')<await jump('leave'))
+    await by('timeline').evaluate(node=>{
+      node.value=node.max
+      node.dispatchEvent(new Event('input',{bubbles:true}))
+      window.advance()
+    })
+    assert.match(await text('junction-phase'),/tuloksesi säilyi|resultat ändrades inte|result is unchanged/)
+    await click('compare-junction')
+    await draw()
+    assert.deepEqual(await snapshot(),before)
+    assert.equal(await text('comparison-note'),'')
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'compare-junction')
+  }
   async function drive(dual,wait,cancel=false) {
     await by('exercise').selectOption(dual ? 'asemanaukio-two-lane' : 'koivula-roundabout')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
@@ -122,6 +166,7 @@ export default async function roundaboutGuide(page,base) {
   assert.equal(await page.locator('.roundabout-replay').count(),0)
   assert.ok(await by('junction-paths').isHidden())
   assert.equal(await text('shared-reading'),atBrake)
+  await compare(false,/Another drive at the same roundabout/,/^Yellow car/)
   await click('primary')
   await language('sv')
   await savedReplay()
@@ -130,6 +175,7 @@ export default async function roundaboutGuide(page,base) {
   assert.match(await text('shared-reading'),/Bromsar · Avstånd/)
   assert.equal(await jump('contact'),contact)
   await visibleExplanation(page)
+  await compare(false,/En annan körning/,/^Den gula bilen/)
 
   await reload()
   await page.setViewportSize({width:740,height:580})
@@ -202,6 +248,7 @@ export default async function roundaboutGuide(page,base) {
   const leave=await jump('leave')
   await checkExit(1320,840,22)
   assert.ok(change<outer && outer<indicate && indicate<leave)
+  await compare(true,/Another drive at the same roundabout/,/^Yellow car/)
   await click('show-paths')
   await draw()
   assert.ok(await by('junction-paths').isHidden())
@@ -223,6 +270,7 @@ export default async function roundaboutGuide(page,base) {
   assert.match(await text('junction-phase'),/ulkokaistalle/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await shot('mobile')
+  await compare(true,/Toinen ajo samassa kiertoliittymässä/,/^Keltainen auto/)
   await click('primary')
   await language('sv')
   await savedReplay()

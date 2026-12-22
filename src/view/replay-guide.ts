@@ -60,7 +60,7 @@ type Marker={key:string,label:string,tick?:number,missing?:string,view?:'driver'
 
 function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
   return junctionGuide(frames,language,inputs,exampleCar) ?? crossingGuide(frames,language,inputs,exampleCar) ??
-    roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language,exampleCar) ?? leftTurnGuide(frames,language,exampleCar) ??
+    roundaboutGuide(frames,language,exampleCar) ?? cycleTurnGuide(frames,language,exampleCar) ?? leftTurnGuide(frames,language,exampleCar) ??
     departureGuide(frames,language) ?? laneChangeGuide(frames,language) ?? narrowStreetGuide(frames,language) ??
     busStopGuide(frames,language,inputs) ?? parkingGuide(frames,language) ?? kamppiGuide(frames,language,inputs) ??
     kallioGuide(frames,language,inputs) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
