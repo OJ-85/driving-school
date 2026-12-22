@@ -42,6 +42,68 @@ async root => {
       if(await marker.getAttribute('aria-current')!=='time') throw Error('Wrong marker selected for '+key)
       return Number(await field('timeline').inputValue())
     }
+    async function checkGaze() {
+      const problem=await page.evaluate(()=>{
+        const gaze=document.getElementById('gaze')
+        const box=gaze.getBoundingClientRect()
+        if(gaze.hidden || gaze.scrollWidth>gaze.clientWidth+1) return 'Missing or clipped gaze'
+        for(const node of document.querySelectorAll('.location,.mirror,.mirror span,.instrument')) {
+          const other=node.getBoundingClientRect()
+          if(Math.min(box.right,other.right)>Math.max(box.left,other.left) &&
+             Math.min(box.bottom,other.bottom)>Math.max(box.top,other.top))
+            return gaze.textContent+' overlaps '+(node.id || node.textContent)
+        }
+      })
+      if(problem) throw Error(problem+' at '+page.viewportSize().width+'px')
+    }
+    async function compare(lang) {
+      const read=id=>field(id).textContent()
+      const snapshot=()=>Promise.all([field('timeline').inputValue(),read('title'),read('rule-events'),
+        read('junction-phase'),read('shared-reading'),read('camera'),field('replay-speed').inputValue()])
+      const before=await snapshot()
+      await field('compare-junction').press('Enter')
+      await page.evaluate(()=>window.advanceDeparture())
+      const car={fi:'Keltainen auto',sv:'Den gula bilen',en:'Yellow car'}[lang]
+      if(!(await read('comparison-note')).toLowerCase().includes(car.toLowerCase()) || !await field('feedback').isHidden())
+        throw Error('Missing departure comparison in '+lang)
+      const mirror=await moment('mirror')
+      await checkGaze()
+      const shoulder=await moment('shoulder')
+      await checkGaze()
+      const signal=await moment('signal')
+      const alongside=await moment('alongside-157')
+      const clear=await moment('ahead-228')
+      const last=await moment('lastMirror')
+      await checkGaze()
+      const reading=await read('shared-reading')
+      if(!await field('junction-paths').isHidden() || !reading.startsWith(car) ||
+        !reading.includes(labels[lang].ahead) || !reading.includes(lang==='en'?'1.65 s':'1,65 s'))
+        throw Error('Wrong final mirror check '+reading)
+      await visibleExplanation()
+      if(process.env.BAY_SCREENSHOTS) await page.screenshot({path:'output/bay-mirror-'+page.viewportSize().width+'.png',scale:'css'})
+      const blind=await moment('lastShoulder')
+      const move=await moment('moved')
+      if(!(await read('shared-reading')).startsWith(car+' · '+(lang==='en'?'0.2':'0,2')+' km/h'))
+        throw Error('The rolling car should show a non-zero speed')
+      const overlap=await moment('overlap')
+      const order=[mirror,shoulder,signal,alongside,clear,last,blind,move,overlap]
+      if(!order.every((tick,i)=>!i || tick>order[i-1]) || await field('junction-paths').isHidden())
+        throw Error('Unexpected departure sequence '+order)
+      await visibleExplanation()
+      if(process.env.BAY_SCREENSHOTS) await page.screenshot({path:'output/bay-merge-'+page.viewportSize().width+'.png',scale:'css'})
+      await field('timeline').evaluate(node=>{
+        node.value=node.max
+        node.dispatchEvent(new Event('input',{bubbles:true}))
+        window.advanceDeparture()
+      })
+      if(!/tuloksesi säilyi|resultat ändrades inte|result is unchanged/.test(await read('junction-phase')))
+        throw Error('Missing example result in '+lang)
+      await click('compare-junction')
+      await page.evaluate(()=>window.advanceDeparture())
+      if(JSON.stringify(before)!==JSON.stringify(await snapshot()) || await read('comparison-note') ||
+        !await field('compare-junction').evaluate(node=>node===document.activeElement))
+        throw Error('Did not restore original departure in '+lang)
+    }
     async function setLanguage(lang){
       await field('startup').waitFor({state:'hidden'})
       await field('open-settings').click()
@@ -135,6 +197,7 @@ async root => {
       if(!['32 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
     }
     await seekPass(language)
+    await compare(language)
     if(process.env.ROUTE_SCREENSHOTS) {
       await page.setViewportSize({width:1280,height:1040})
       await page.evaluate(()=>window.advanceDeparture())
@@ -147,7 +210,7 @@ async root => {
     if (moved!==145 || alongside!==158 || cleared!==253 || !(await field('timestamp').textContent()).includes(labels[language].ahead)) throw Error('Passing car position was incorrect')
     await field('history-save-status').waitFor({state:'hidden'})
     await page.reload()
-    const savedLanguage=language==='sv' ? 'en' : 'sv'
+    const savedLanguage={fi:'sv',sv:'en',en:'fi'}[language]
     await setLanguage(savedLanguage)
     await page.setViewportSize({width:320,height:520})
     await click('open-history')
@@ -157,6 +220,7 @@ async root => {
     await visibleExplanation()
     if(await field('timeline').inputValue()!=='245') throw Error('Saved close pass opened at the wrong tick')
     await seekPass(savedLanguage)
+    await compare(savedLanguage)
     if (await jump(labels[savedLanguage].moved)!==moved || await jump(labels[savedLanguage].ahead)!==cleared) throw Error('Saved departure markers changed')
     await page.setViewportSize({width:1024,height:600})
     await page.reload()
@@ -165,7 +229,7 @@ async root => {
     if(await field('junction-checks').locator('span[data-moment="missing-shoulder"]').count()!==1 ||
       await field('junction-checks').locator('button[data-moment="shoulder"]').count()!==0) throw Error('Late shoulder check counted before moving')
     const late=await moment('late-shoulder')
-    const delay=savedLanguage==='sv' ? '0,25 s efter att bilen började rulla' : '0.25 s after you started moving'
+    const delay={fi:'0,25 s liikkeellelähdön jälkeen',sv:'0,25 s efter att bilen började rulla',en:'0.25 s after you started moving'}[savedLanguage]
     if(late!==71 || !await field('junction-paths').isHidden() || !(await field('junction-phase').textContent()).includes(delay))
       throw Error('Wrong late check at '+late+' '+await field('junction-phase').textContent())
     await visibleExplanation()

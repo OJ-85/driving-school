@@ -87,6 +87,14 @@ export function departureCheck(gaze:DepartureState['gaze']) {
   if(gaze==='shoulder-left') return 'shoulder'
 }
 
+// Look ahead along the current heading and let the steering return to
+// centre before asking for a correction in the other direction.
+export function departureSteering(s:DepartureState) {
+  const projectedX = s.x + 0.2 * s.speed * Math.sin(s.heading)
+  const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - projectedX) * 0.24))
+  return s.heading > desired + 0.11 ? -1 : s.heading < desired - 0.11 ? 1 : 0
+}
+
 export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 42): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
