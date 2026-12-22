@@ -11,6 +11,25 @@ export default async function signedJunctions(page,base) {
     assert.equal(await moment(key).getAttribute('aria-current'),'time')
     return Number(await by('timeline').inputValue())
   }
+  async function compare(note,check) {
+    const original=async()=>Promise.all([by('timeline').inputValue(),text('junction-phase'),text('rule-events'),text('title')])
+    const before=await original()
+    await by('compare-junction').press('Enter')
+    await page.evaluate(()=>window.advance())
+    assert.match(await text('comparison-note'),note)
+    assert.ok(await by('feedback').isHidden())
+    assert.ok(await by('jump').isHidden())
+    for (const key of ['braking','collision','missedStop','lateStop']) assert.equal(await moment(key).count(),0)
+    await check()
+    const lastLeft=await jump('last-left')
+    assert.ok(lastLeft<await jump('last-right'))
+    await jump('entry')
+    assert.equal(await by('junction-entry-edge').getAttribute('stroke'),'#65f4b1')
+    await click('compare-junction')
+    await page.evaluate(()=>window.advance())
+    assert.deepEqual(await original(),before)
+    assert.equal(await text('comparison-note'),'')
+  }
   async function screenshot(name,keepFocus=false) {
     if(process.env.JUNCTION_SCREENSHOTS || process.env.ROUTE_SCREENSHOTS) {
       if(!keepFocus) await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
@@ -64,6 +83,9 @@ export default async function signedJunctions(page,base) {
   await screenshot('yield')
   const impact=await jump('collision')
   assert.match(await text('junction-phase'),/which direction/)
+  await compare(/traffic from both directions/,async()=>{
+    assert.ok(await jump('left')<await jump('right'))
+  })
   await click('primary')
   await language('sv')
   await savedReplay()
@@ -85,6 +107,10 @@ export default async function signedJunctions(page,base) {
   assert.equal(await by('junction-gaze').getAttribute('stroke'),'#ff755a')
   assert.ok(rainEntry<lateRight && brake<await jump('collision'))
   assert.match(await text('shared-reading'),/efter infarten · Torkare på/)
+  await compare(/vindrutetorkarna/,async()=>{
+    await jump('left')
+    assert.match(await text('shared-reading'),/Vänster · Torkare på/)
+  })
   await click('primary')
   await language('en')
   await page.setViewportSize({width:320,height:568})
@@ -125,6 +151,14 @@ export default async function signedJunctions(page,base) {
   assert.ok(stopped<entry)
   assert.match(await text('junction-phase'),/tarkistamatta aidan ohi/)
   assert.match(await text('rule-events'),/tarkistamatta aidan ohi/)
+  await compare(/pysähtyy viivalle/,async()=>{
+    assert.match(await moment('own-brake').textContent(),/Keltaisen auton jarrutus/)
+    const stop=await jump('stopped')
+    assert.match(await text('shared-reading'),/0 km\/h/)
+    assert.ok(stop<await jump('left'))
+    assert.notEqual(await path('junction-gaze'),fenceRay)
+    await screenshot('comparison')
+  })
   await click('primary')
   await language('sv')
   await page.setViewportSize({width:320,height:520})
@@ -139,6 +173,11 @@ export default async function signedJunctions(page,base) {
   await visibleExplanation(page)
   assert.equal(Number(await by('timeline').inputValue()),entry)
   assert.match(await text('junction-phase'),/fri sikt förbi staketet/)
+  await compare(/staketet/,async()=>{
+    assert.ok(await jump('blocked')<await jump('visible'))
+    assert.ok(await jump('stopped')<await jump('left'))
+    await visibleExplanation(page)
+  })
   await reload()
   await language('en')
   await page.setViewportSize({width:390,height:844})
@@ -199,5 +238,9 @@ export default async function signedJunctions(page,base) {
   const visible=await jump('visible')
   assert.match(await text('junction-phase'),/see past/)
   assert.ok(blocked<visible && visible<await jump('entry'))
+  await compare(/snowbank/,async()=>{
+    assert.ok(await jump('blocked')<await jump('visible'))
+    assert.ok(await jump('visible')<=await jump('left'))
+  })
   return {impact,rainEntry,lateRight,brake,fence,opens,stopped,recheck,missed,crossed,late,blocked,visible}
 }

@@ -92,7 +92,9 @@ Valitse tapahtuma tai siirrä aikajana haluamaasi kohtaan. **Edeltävät 5 s** n
 
 Voit tutustua uusintaan kosketusnäytöllä jo ennen ensimmäistä harjoitusajoa. Valitse **Katso esimerkkiajo risteyksessä** ja seuraa keltaista autoa. Voit vaihtaa kuvakulmaa ja hypätä törmäyshetkeen. **Sulje esimerkkiajo** palauttaa sinut aiemmin valitsemaasi harjoitukseen. Esimerkistä ei synny merkintää ajohistoriaan.
 
-Koivukadun tasa-arvoisen risteyksen uusinnassa **Vertaa toiseen ajoon** näyttää saman lähtötilanteen uudelleen. Seuraa, miten keltainen auto hidastaa ja päästää oikealta tulevan liikenteen ensin. **Takaisin omaan uusintaan** tai **Takaisin esimerkkivirheeseen** palauttaa sinut samaan hetkeen ja kuvakulmaan. Vertailu toimii myös ajohistoriasta avatussa uusinnassa. Se ei muuta arvosanaa eikä lisää ajokertaa.
+Koivukadun uusinnassa **Vertaa toiseen ajoon** näyttää toisen suorituksen samasta lähtötilanteesta ja samalla liikenteellä. Tasa-arvoisessa risteyksessä keltainen auto päästää oikealta tulevan liikenteen ensin. Kärkikolmion kohdalla voit verrata molempien sivukatujen tarkistuksia kuivalla tiellä, sateessa ja lumivallin takana. STOP-harjoituksessa seuraa, miten auto pysähtyy viivalle ja kuljettaja tarkistaa vasemman sivukadun uudelleen aidan ohi.
+
+Ensimmäinen ja viimeinen katse näkyvät erikseen, kun samaan suuntaan on katsottu useasti ennen risteykseen ajoa. Sateessa lukema kertoo myös pyyhkimien tilan katseen hetkellä. **Takaisin omaan uusintaan** tai **Takaisin esimerkkivirheeseen** palauttaa sinut samaan hetkeen ja kuvakulmaan. Vertailu toimii myös ajohistoriasta avatussa uusinnassa. Se ei muuta arvosanaa eikä lisää ajokertaa.
 
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 

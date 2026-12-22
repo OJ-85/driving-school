@@ -3,10 +3,10 @@ import { authoredStreetVariant } from '../content/authored-shared-street'
 import { authoredOncomingVariant, authoredRiderVariant } from '../content/authored-turns'
 import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
-import { HZ, junctions, neutral, passedPlayerLane, scenario, start, step, type Input, type State } from './intersection'
+import { HZ, junctions, neutral, passedPlayerLane, scenario, start, step, stopLineGap, type Input, type State } from './intersection'
 import { courseFile, drills } from '../content/course-scenarios'
 import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
-import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
+import { brakingSurfaces, isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { combinedVersion, reverseVersion, startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
 import { startRuralTour,stepRuralTour,type RuralTourState } from './rural-tour'
@@ -468,12 +468,46 @@ export function exampleConflict() {
   return record
 }
 
+/** Keep the signed junction's approach, surface and traffic. Only the inputs change. */
+function signedExample(record:Recording, initial:State):Recording | undefined {
+  const queue = new Set(initial.traffic.map(car=>car.id))
+  const stop = initial.junction==='stop'
+  const snow = initial.junction==='winterYield'
+  const grip = snow ? brakingSurfaces.snow.deceleration : initial.rain ? brakingSurfaces.wet.deceleration : undefined
+  // Match followLane's rolling resistance and ease onto the brake near the line.
+  const targetDeceleration = 2
+  const brakeDemand = (targetDeceleration - .45) / (grip===undefined ? 7.2 : grip - .45)
+  let state:Session = initial
+  let braking = false
+  let clearAt:number|undefined
+  while (state.world==='street' && state.outcome==='driving' && state.tick<30*HZ) {
+    const {tick,z,x,speed,traffic} = state
+    const waiting = traffic.some(car=>queue.has(car.id) && !passedPlayerLane(car,x))
+    if (!waiting && (!stop || state.stoppedAtLine)) clearAt ??= tick
+    // Recheck both sides in the gap before moving off. At STOP the initial
+    // glance is behind the fence, so look again from the stationary car.
+    const scan = clearAt===undefined ? tick % (2*HZ) : tick-clearAt
+    const go = clearAt!==undefined && scan>=HZ
+    braking ||= stopLineGap(z) <= 1.2 + speed*speed/(2*targetDeceleration)
+    const look = (stop && braking && !state.stoppedAtLine) ? 0 : scan<HZ/2 ? -1 : scan<HZ ? 1 : 0
+    const input:Input = { ...neutral, look, brake:!go && braking ? brakeDemand : false,
+      gas:go && speed<7, ...(state.rain && {wipers:true}) }
+    recordInput(record.inputs,input)
+    state = advanceSession(state,input,record.version)
+    if (state.world!=='street' || state.events.length) return
+  }
+  if (state.world==='street' && state.outcome==='finished' && state.sawLeft && state.sawRight
+    && (!stop || state.stoppedAtLine)) return record
+}
+
 /** Replay the original Koivukatu start with a second set of driver inputs. */
 export function yieldExample(source: Recording): Recording | undefined {
-  if (source.scenarioId !== scenario.id || source.authored) return
+  const junction = roadScenarios.junctionById.get(source.scenarioId)
+  if (!junction || source.authored || !['right','yield','stop','rainYield','winterYield'].includes(junction)) return
   const record: Recording = { ...source, inputs: [] }
   let state = startRecording(record)
-  if (state.world !== 'street' || state.junction !== 'right') return
+  if (state.world !== 'street') return
+  if (state.junction !== 'right') return signedExample(record,state)
   // Busy traffic starts with a second car. Later arrivals join far upstream.
   const queue = new Set(state.traffic.map(car => car.id))
   while (state.world === 'street' && state.outcome === 'driving' && state.tick < 20 * HZ) {

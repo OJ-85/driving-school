@@ -9,7 +9,7 @@ import {carHalfSize} from '../sim/collisions'
 import type {State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import {HZ} from '../sim/vehicle'
-import type {JunctionReplay} from './junction-replay'
+import {latestAt,type JunctionReplay} from './junction-replay'
 import {rightCarNumber} from './junction-measurements'
 import {replayUnits} from './replay-units'
 
@@ -34,7 +34,7 @@ const winterStops={
 const sides=['left','right'] as const
 type Side=typeof sides[number]
 
-export function junctionScanGuide(frames:readonly Session[],{moments,junction,stream}:JunctionReplay,language:LessonLanguage) {
+export function junctionScanGuide(frames:readonly Session[],{moments,junction,stream,signed}:JunctionReplay,language:LessonLanguage) {
   const {entry}=moments
   const copy=junctionReplayText[language]
   const {scan}=copy
@@ -42,7 +42,7 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction,st
   const repeated:Partial<Record<Side,{tick:number,car:string}>>={}
   const cars=new Map<number,number>()
   const suffix=(n?:number)=>n ? ' · '+junctionFeedback[language].vehicle+' '+n : ''
-  const wipers:Partial<Record<Side,string>>={}
+  const wipers:Record<Side,{tick:number,value:string}[]>={left:[],right:[]}
   const timeline:{tick:number,key:string,label:string}[]=[]
   const winter=junctionWinter(junction)
   const stops=winterStops[language]
@@ -72,7 +72,7 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction,st
     previous=gaze
     if(gaze!=='left' && gaze!=='right') continue
     // A held gaze can span two cars. Only a fresh input starts another look.
-    if(junction==='right' && (entry===undefined || tick<entry)) {
+    if((junction==='right' || signed) && (entry===undefined || tick<entry)) {
       const number=stream && gaze==='right' ? rightCarNumber(frame) : undefined
       if(number && !cars.has(number)) cars.set(number,tick)
       const first=moments[gaze]
@@ -84,9 +84,10 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction,st
       late[gaze]=tick
       timeline.push({tick,key:'late-'+gaze,label:scan.late+' · '+copy[gaze]})
     }
-    if(frame.rain && tick===(moments[gaze] ?? late[gaze])) {
+    if(frame.rain && (tick===(moments[gaze] ?? late[gaze]) || tick===repeated[gaze]?.tick)) {
       const text=visibilityText[language]
-      wipers[gaze]=frame.rain.wipers ? text.wipersOn : text.wipersOff
+      const value=frame.rain.wipers ? text.wipersOn : text.wipersOff
+      if(wipers[gaze].at(-1)?.value!==value) wipers[gaze].push({tick,value})
     }
   }
 
@@ -118,11 +119,10 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction,st
     const look=last?.tick ?? moments[side] ?? late[side]
     const blocked=side==='left' && moments.blocked!==undefined
     const missing=copy[side]+' · '+(blocked ? copy.obscured : copy.missing)
-    const approach=wipers[side] ? copy[side]+' · '+wipers[side] : undefined
     const atEdge=look===entry && late[side]===look
     const result=look===undefined || entry===undefined ? missing :
-      [copy[side],last && scan.last,atEdge && scan.late,timing(look,entry),wipers[side]].filter(Boolean).join(' · ')
-    return {look,missing,approach,result}
+      [copy[side],last && scan.last,atEdge && scan.late,timing(look,entry),wipers[side].at(-1)?.value].filter(Boolean).join(' · ')
+    return {look,missing,result}
   })
 
   function describe(frame:State,reading:string,message:string) {
@@ -132,8 +132,9 @@ export function junctionScanGuide(frames:readonly Session[],{moments,junction,st
       if(tick===openStop) message=stops.openNote
       if(junction==='empty') message=sawLeft && sawRight ? residentialCueText[language].checked :
         sawLeft ? scan.lookRight : sawRight ? scan.lookLeft : copy.phase.emptyApproach
-      for(const {look,approach} of checks) {
-        if(look!==undefined && tick>=look && approach) reading+='\n'+approach
+      for(const side of sides) {
+        const status=latestAt(wipers[side],tick)
+        if(status) reading+='\n'+copy[side]+' · '+status.value
       }
       return {message,reading}
     }

@@ -21,6 +21,8 @@ const labels={
   en:{brake:'Your braking',early:'Stopped short of the practice zone',line:'To stop line',past:'Past stop line',entry:'To junction',car:'Car'},
 }
 
+const exampleBrake={fi:'Keltaisen auton jarrutus',sv:'Den gula bilens inbromsning',en:'Yellow car braking'}
+
 const lateStopText={
   fi:{label:'Pysähdys viivan jälkeen',message:(gap:string)=>`Auto pysähtyi vasta, kun keula oli ${gap} viivan yli. Vertaa pysähdystä viivan ylityshetkeen.`},
   sv:{label:'Stopp efter linjen',message:(gap:string)=>`När bilen stannade var fronten ${gap} förbi linjen. Jämför med ögonblicket då du passerade linjen.`},
@@ -135,7 +137,8 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const remaining=z-carHalfSize.y-edge(z)
     if(!frame.turner && !braked && startedBraking(inputs,tick)) {
       braked=true
-      moments.push({key:'own-brake',tick,label:text.brake+' · '+speed(previous?.speed ?? frame.speed)})
+      const brakeLabel=exampleCar ? exampleBrake[language] : text.brake
+      moments.push({key:'own-brake',tick,label:brakeLabel+' · '+speed(previous?.speed ?? frame.speed)})
     }
     if(stop && previous && previous.speed>0 && frame.speed===0 && frame.outcome!=='collision') {
       if(remaining>stopTolerance) moments.push({key:'short-'+tick,tick,label:text.early+' · '+distance(remaining)})
