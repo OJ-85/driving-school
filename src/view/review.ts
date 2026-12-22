@@ -88,6 +88,7 @@ import { crossingReplayText } from '../content/crossing-replay-text'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
 import { crossingExample } from '../sim/crossing-example'
+import { cycleTurnExample } from '../sim/cycle-turn-example'
 import { nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
@@ -741,6 +742,29 @@ function captionFor(frame: Session, context: CaptionContext): string[] {
   return (caption?.(frame, context) ?? []).filter((part): part is string => !!part)
 }
 
+function comparisonDrive(source:Recording,end:Session,language:LessonLanguage) {
+  if(end.world==='cycle-turn') {
+    const record=cycleTurnExample(source)
+    const copy=cycleTurnReplayText[language]
+    return record && {record,title:copy.comparison,note:copy.compareHelp}
+  }
+  if(end.world==='crossing') {
+    const record=crossingExample(source)
+    const copy=crossingReplayText[language].comparison
+    const note=crossings.scenarios[end.crossing].stoppedVan ? copy.van : end.glass ? copy.glass :
+      end.season ? copy.season : end.runStartedAt!==undefined ? copy.child : copy.open
+    return record && {record,title:copy.title,note}
+  }
+  if(end.world==='street') {
+    const record=yieldExample(source)
+    const copy=junctionPractice[language]
+    const {junction}=end
+    const note=junction==='stop' || junction==='yield' || junction==='winterYield' || junction==='rainYield'
+      ? copy.signedHelp[junction] : copy.comparisonHelp
+    return record && {record,title:copy.comparison,note}
+  }
+}
+
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
   let playback: ReplayFrames | undefined
   let pitches = new Float32Array()
@@ -1178,7 +1202,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const end = loadOriginal()
       const start = retry?.fromTick
       const compare = el('compare-junction'), note = el('comparison-note')
-      const demo = end.world==='crossing' ? crossingExample(record) : yieldExample(record)
+      const demo = comparisonDrive(record,end,language)
       note.textContent = ''
       compare.hidden = !demo
       compare.onclick = null
@@ -1191,21 +1215,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           cursor.pause()
           const original = { cursor, driver, selectedIndex, rate:speed.value, title:title.textContent,
             description:description.textContent, moment:momentStatus.textContent }
-          loadReplay(demo, 0, undefined, undefined, language, labels.exampleCar)
+          loadReplay(demo.record, 0, undefined, undefined, language, labels.exampleCar)
           speed.value = original.rate
           description.textContent = labels.example
           el('feedback').hidden = true
-          if (end.world==='crossing') {
-            const copy=crossingReplayText[language].comparison
-            title.textContent=copy.title
-            note.textContent=crossings.scenarios[end.crossing].stoppedVan ? copy.van : end.glass ? copy.glass :
-              end.season ? copy.season : end.runStartedAt!==undefined ? copy.child : copy.open
-          } else {
-            const junction = end.world==='street' ? end.junction : undefined
-            title.textContent = labels.comparison
-            note.textContent = junction==='stop' || junction==='yield' || junction==='winterYield' || junction==='rainYield'
-              ? labels.signedHelp[junction] : labels.comparisonHelp
-          }
+          title.textContent = demo.title
+          note.textContent = demo.note
           compare.textContent = exampleCar ? labels.backToExample : labels.backToReplay
           compare.onclick = () => {
             loadOriginal()
