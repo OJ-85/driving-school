@@ -10,6 +10,34 @@ function device(index: number, mapping: GamepadMappingType = 'standard'): Drivin
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
 
+it('keeps hazard clip controls isolated from the chooser and only repeats timeline steps',()=>{
+  const pad=device(0)
+  let attached=true
+  const read=createGamepad(()=>attached?[pad]:[],()=>{})
+  const sample=(time:number|undefined,...keys:number[])=>{
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en','clip',time)
+  }
+  sample(0)
+  for (const [i,clip] of [[0,'start'],[1,'leave'],[2,'review'],[3,'next'],[4,'cue'],[5,'deadline'],
+    [9,'pause'],[12,'up'],[13,'down'],[14,'left'],[15,'right']] as const) {
+    expect(sample(1,i)).toMatchObject({clip,actions:[],picker:undefined,replay:undefined,menu:undefined})
+    expect(sample(500,i).clip).toBeUndefined()
+    expect(sample(501,i).clip).toBe(i===14 || i===15 ? clip : undefined)
+    sample(502)
+  }
+  expect(sample(undefined,13,9).clip).toBeUndefined()
+  expect(sample(undefined,13).clip).toBeUndefined()
+  attached=false
+  expect(sample(undefined).disconnected).toBe(true)
+  attached=true
+  expect(sample(undefined,13).clip).toBeUndefined()
+  expect(sample(2200,13).clip).toBeUndefined()
+  sample(2300)
+  expect(sample(undefined,15).clip).toBe('right')
+  expect(sample(4000,15).clip).toBeUndefined()
+})
+
 it('edits both disc fields independently using the same clock as typed answers',()=>{
   expect(adjustDisc('','left')).toBe('23:00')
   expect(adjustDisc('23:17','right')).toBe('00:17')

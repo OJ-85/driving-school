@@ -10,7 +10,7 @@ export function createWheelButtons() {
   const held = new Set<WheelAction>()
 
   return (bindings: WheelButtons | undefined, buttons: readonly GamepadButton[] | undefined,
-    changed: boolean, driving: boolean, canPause: boolean) => {
+    changed: boolean, driving: boolean, canPause: boolean, clip=false) => {
     if (!bindings || !buttons) {
       mapping = undefined
       held.clear()
@@ -33,7 +33,8 @@ export function createWheelButtons() {
       if (reset || previous.has(action)) continue
       if (action === 'pause') {
         if (canPause) actions.push(action)
-      } else if (driving) {
+      } else if (clip && action === 'spotHazard') actions.push(action)
+      else if (driving) {
         const hold = isCheck(action) || action === 'lookLeft' || action === 'lookRight' ||
           action === 'horn' || action === 'clutchDown' || action === 'clutchLift'
         if (hold) held.add(action)

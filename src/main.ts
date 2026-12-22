@@ -612,7 +612,12 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.keyboardLabel('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage,reportClip)
+const clips = createHazardClips(() => { live.dirty = true },() => show(mode),
+  () => controls.keyboardLabel('spotHazard',path.preferredLanguage()),sound,path.preferredLanguage,reportClip,
+  () => live.standardPad ? {pad:true,mark:'↓',pause:'Start'} : {
+    pad:false,mark:controls.guide.label('spotHazard',path.preferredLanguage()),
+    pause:controls.guide.label('pause',path.preferredLanguage()),
+  })
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
@@ -1930,13 +1935,14 @@ function drawFrame(time: number) {
     : exitFrame(state) ? 'exit' : undefined
   const examMenu=mode==='self-assessment' || (mode==='result' && !!exam)
   const disc=mode==='drive' && state.world==='parking' && state.disc?.arrival!==undefined
-  const context=disc ? 'disc' : examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
-  const browsing=(disc || mode==='ready' && document.activeElement===exercise) && !document.hidden &&
-    !el('drive-panel').hidden && !document.querySelector('dialog[open]')
+  const context=clips.active ? 'clip' : disc ? 'disc' : examMenu ? 'exam-menu' : mode==='ready' || mode==='result' || mode==='paused' ? mode : checklist
+  const browsing=(clips.active ? clips.reviewing : (disc || mode==='ready' && document.activeElement===exercise) &&
+    !el('drive-panel').hidden) && !document.hidden && !document.querySelector('dialog[open]')
   const pad = pollGamepad(path.preferredLanguage(),context,browsing ? time : undefined,
     live.pending.clutch !== undefined || keys.has('clutchLift'))
   const standardPad = pad.connected && !pad.wheel
-  if (controls.guide.update(wheelSettings.buttons, wheelSettings.active, standardPad, pad.inputStarted)) {
+  const guideChanged = controls.guide.update(wheelSettings.buttons, wheelSettings.active, standardPad, pad.inputStarted)
+  if (guideChanged) {
     showBasicControls(freePreview ?? state)
     live.dirty = true
   }
@@ -1949,7 +1955,17 @@ function drawFrame(time: number) {
     examPadHelp(standardPad,path.preferredLanguage())
     pickerPadHelp(mode,standardPad,path.preferredLanguage())
   }
-  if (pad.disconnected && mode === 'drive') show('paused')
+  let clipScroll = 0
+  const playingClip = clips.playing
+  if (clips.active) {
+    if (guideChanged) clips.controllerHelp()
+    if (pad.disconnected) clips.pausePlayback()
+    else if ((pad.clip || pad.clipScroll) && !document.hidden && !document.querySelector('dialog[open]')) {
+      if (pad.clip) clips.press(pad.clip)
+      else if (!clips.running) clipScroll = pad.clipScroll
+    }
+  }
+  else if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.disconnected && mode === 'replay') review.pause()
   else if ((pad.actions.length || pad.menu || pad.replay || pad.cabin || pad.exam || pad.picker || pad.pause || pad.disc) &&
       !document.hidden && !el('drive-panel').hidden && !document.querySelector('dialog[open]')) {
@@ -1968,7 +1984,9 @@ function drawFrame(time: number) {
     else if (pad.menu) pressMenuButton(mode==='replay' ? 'primary' : pad.menu)
     else if (pad.replay) pressReplayButton(mode,pad.replay)
   }
+  // Starting or resuming a drive resets live.last during input dispatch.
   const elapsed = live.last ? Math.min((time - live.last) / 1000, 0.15) : 0
+  if (clipScroll) window.scrollBy({top:clipScroll * elapsed * 600,behavior:'instant'})
   if (mode === 'drive') {
     media.sample(live.last ? (time - live.last) / 1000 : 0)
     const input: Input = {
@@ -2122,7 +2140,9 @@ function drawFrame(time: number) {
       } else finishPractice()
     }
   } else if (theory.active) theory.advance(elapsed)
-  else if (clips.active) clips.advance(elapsed)
+  // A controller press applies to the displayed frame. Starting or resuming
+  // must not consume the time spent waiting on the preceding screen.
+  else if (clips.active) clips.advance(playingClip ? elapsed : 0)
   else if (mode === 'replay') review.advance(elapsed)
   live.last = time
   if (live.dirty && render) {

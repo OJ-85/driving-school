@@ -1,6 +1,8 @@
 import { clipFrames, clipPassKey, clipReviewRange, clipTiming, hazardClips } from '../learning/hazard-clips'
 import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
+import { clipPadText } from '../content/clip-pad-text'
+import type { ClipPress } from '../controls/gamepad'
 import { issueReportText } from '../content/issue-report-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { clipReviewDates, lawReviewLabel, sectionLabel, trafficActEditions } from '../content/law-reviews'
@@ -14,7 +16,8 @@ import { HZ } from '../sim/vehicle'
 const el = (id: string) => document.getElementById(id)!
 
 export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage,
-  reportClip: (clip: HazardClip, frame: number, citation: {title:string, url:string}) => void) {
+  reportClip: (clip: HazardClip, frame: number, citation: {title:string, url:string}) => void,
+  controller: () => {pad:boolean, mark?:string, pause?:string}) {
   const copy = () => hazardPlayerText[language()]
   const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:2,maximumFractionDigits:2}) + ' s'
   const translation = (id:string) => {
@@ -49,10 +52,34 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   let destination: {from:'progress'|'theory', resume:()=>void} | undefined
   const leaveLabel = () => destination?.from === 'theory' ? copy().backToTheory : destination ? copy().back : copy().leave
 
+  function controllerHelp() {
+    if (panel.hidden) return
+    const device = controller(), labels = clipPadText[language()]
+    const result = phase === 'result'
+    const ready = phase === 'ready' || phase === 'unavailable'
+    const help = el('clip-pad'), feedback = el('clip-pad-feedback')
+    help.hidden = !device.pad || result
+    feedback.hidden = !device.pad || !result
+    if (device.pad) {
+      const actions = result ? [labels.review, response !== null && labels.response, labels.result]
+        : [ready && labels.choose, labels.mark]
+      const target = result ? feedback : help
+      target.textContent = [...actions, !next.hidden && labels.next, (ready || result) && labels.scroll, labels.leave].filter(Boolean).join(' · ')
+    }
+    const markCap = el('clip-pad-mark'), pauseCap = el('clip-pad-pause')
+    markCap.hidden = !device.mark
+    pauseCap.hidden = !device.pause
+    markCap.textContent = device.mark ?? ''
+    pauseCap.textContent = device.pause ?? ''
+    react.textContent = copy().mark + ' (' + [device.mark,reactionKey()].filter(Boolean).join(' / ') + ')'
+    pause.textContent = (phase === 'paused' ? copy().resume : copy().pause) + (device.pause ? ' (' + device.pause + ')' : '')
+  }
+
   function showNext() {
     const clip = nextUnfinishedClip(passed,selected)
     next.hidden = !clip || phase === 'playing' || phase === 'paused' || phase === 'loading'
     if (clip) next.textContent = copy().next + ' · ' + (translation(clip.id)?.title ?? clip.title)
+    controllerHelp()
   }
 
   function progress() {
@@ -80,8 +107,6 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     start.textContent = phase === 'result' ? copy().retry : phase === 'unavailable' ? copy().reload : copy().start
     react.hidden = pause.hidden = !running
     react.disabled = phase !== 'playing' || response !== null
-    react.textContent = copy().mark + ' (' + reactionKey() + ')'
-    pause.textContent = phase === 'paused' ? copy().resume : copy().pause
     el('clip-feedback').hidden = phase !== 'result'
     shortcuts.hidden = phase === 'result'
     el('clip-instructions').hidden = phase === 'result'
@@ -121,12 +146,19 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     buttons()
   }
   select.addEventListener('change',load)
+  function focusClip(target:HTMLElement) {
+    target.focus()
+    if (controller().pad) {
+      target.scrollIntoView({block:'start',behavior:'instant'})
+      requestAnimationFrame(keepControlsVisible)
+    }
+  }
   next.addEventListener('click',() => {
     const clip = nextUnfinishedClip(passed,selected)
     if (!clip || next.hidden) return
     select.value = clip.id
     void load()
-    select.focus()
+    focusClip(select)
   })
   function open(clip?:HazardClip, onReturn?:typeof destination) {
     if (clip) select.value = clip.id
@@ -138,7 +170,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     progress()
     void readProgress().then(acceptSyncedClips).catch(() => { el('clip-storage').hidden = false })
     void load()
-    select.focus()
+    focusClip(select)
   }
   el('open-clips').addEventListener('click',() => open())
   el('clip-leave').addEventListener('click',() => {
@@ -201,8 +233,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (panel.hidden || !matchMedia('(max-width:760px) and (min-height:480px)').matches) return
     const active = document.activeElement
     let first: HTMLElement, last: HTMLElement
-    if (active === issue) {
-      first = last = issue
+    if (active === select || active === el('clip-result') || active === seek || active === issue) {
+      first = last = active as HTMLElement
     } else if (review) {
       first = el('clip-track')
       last = reviewButton
@@ -267,7 +299,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       void savePassedTask(key).catch(() => { el('clip-storage').hidden = false })
     }
     buttons()
-    el('clip-result').focus()
+    focusClip(el('clip-result'))
   }
   start.addEventListener('click',() => {
     if (phase === 'unavailable') { void load(); return }
@@ -309,6 +341,41 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     }
   }
   pause.addEventListener('click',toggle)
+  function press(command:ClipPress) {
+    if (panel.hidden) return
+    if (command === 'leave') return el('clip-leave').click()
+    if (phase === 'playing' || phase === 'paused') {
+      if (command === 'pause') toggle()
+      if (command === 'down') mark()
+      return
+    }
+    if (command === 'start') return start.click()
+    if (command === 'next' && !next.hidden) return next.click()
+    if (phase !== 'result') {
+      if (command === 'left' || command === 'right') {
+        const step = command === 'left' ? -1 : 1
+        select.selectedIndex = (select.selectedIndex + step + select.length) % select.length
+        select.dispatchEvent(new Event('change',{bubbles:true}))
+        focusClip(select)
+      }
+      return
+    }
+    if (command === 'review' || (command === 'pause' && review)) {
+      reviewButton.focus()
+      return reviewButton.click()
+    }
+    if (command === 'up') {
+      pauseReview()
+      return focusClip(el('clip-result'))
+    }
+    if (command === 'left' || command === 'right') {
+      move(Math.max(0, Math.min(frames.length-1, Math.floor(position) + (command === 'left' ? -1 : 1))))
+    } else if (command === 'cue' || command === 'deadline') el('clip-' + command).click()
+    else if (command === 'down' && response !== null) el('clip-response').click()
+    else return
+    seek.focus()
+    seek.scrollIntoView({block:'center',behavior:'instant'})
+  }
   window.addEventListener('blur',pausePlayback)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pausePlayback() })
   seek.addEventListener('input',() => move(seek.valueAsNumber))
@@ -331,7 +398,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   setLanguage()
   return {
-    setLanguage, acceptSyncedClips, open, keepControlsVisible,
+    setLanguage, acceptSyncedClips, open, keepControlsVisible, press, controllerHelp, pausePlayback,
+    get reviewing() { return phase === 'result' },
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get playing() { return phase === 'playing' || review?.paused === false },

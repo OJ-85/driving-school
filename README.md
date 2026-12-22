@@ -294,6 +294,10 @@ Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 1
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
 
+Valitse peliohjaimella **Skenaariot → Teoria ja työkalut → Riskiklipit**. Siirry ristiohjaimen ylä- ja alanuolella ja avaa valinta painamalla X. Valitse klippi vasemmalla tai oikealla nuolella. Käynnistä klippi painamalla A. Merkitse havainto ristiohjaimen alanuolella. Ensimmäinen painallus tallentuu. Start keskeyttää klipin ja jatkaa sitä. Voit käyttää myös ratille määritettyjä havainto- ja taukopainikkeita.
+
+Palautteessa X käynnistää tai pysäyttää hidastuksen. LB näyttää hyväksytyn havaintoajan alun, RB sen lopun ja alanuoli oman havaintosi. Selaa kuva kerrallaan vasemmalla ja oikealla nuolella. Ylänuoli vie takaisin palautteen alkuun. Voit vierittää tekstiä vasemmalla sauvalla. A aloittaa uuden yrityksen, Y valitsee seuraavan suorittamattoman klipin ja B palaa edelliseen näkymään.
+
 Kun katsot riskiklippiä puhelimella, näet nopeuden ja merkkivalot ajokuvan alla. Voit selata vastauksia kuvan pysyessä näkyvissä. Jos käännät puhelimen vaaka-asentoon, kuva ja kysymys näkyvät rinnakkain, kun leveys riittää.
 
 **Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin, ensimmäiseen jarrutukseen ja hetkeen, jolloin väli jalankulkijaan tai pyöräilijään oli pienimmillään. Yläkuva näyttää molempien kulkureitit ja lyhyen välin pisteviivalla. Vertaa nopeuksia pyöräilijän hidastaessa ja tarkista Kauppakujalla, oliko myös auton takaosa portin sisäpuolella pysähtyessäsi.

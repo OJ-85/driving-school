@@ -186,6 +186,7 @@ const smoke = [
   'tests/browser-wildlife.js',
   'tests/browser-wildlife-languages.js',
   'tests/browser-hazard-timing.mjs',
+  'tests/browser-hazard-gamepad.mjs',
   'tests/browser-hazard-issue.mjs',
   'tests/browser-hazard-keys.mjs',
   'tests/browser-hazard-accessibility.mjs',
