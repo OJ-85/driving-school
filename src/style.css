@@ -90,6 +90,11 @@ html:has(body.clips-open){scroll-padding-top:calc(var(--sticky-playback,0px) + v
 #te-sections li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem;padding:.65rem 0;border-top:1px solid #cdd5cd}
 #te-sections strong{display:block}
 #te-sections span{font-variant-numeric:tabular-nums}
+#te-retry{padding:1rem;margin:1.15rem 0;background:#e6eee6;border-radius:.5rem}
+#te-retry p{margin:.5rem 0}
+#te-retry-progress{font-weight:650}
+#te-retry button{margin-top:.35rem;max-width:100%;overflow-wrap:anywhere}
+#te-retry-form button{flex:1 1 11rem}
 #te-overview,#te-mistakes{border-top:1px solid #bccbbd}
 :is(#te-overview,#te-mistakes) summary{cursor:pointer;padding:.75rem 0;font-weight:650}
 #te-overview{padding-bottom:.1rem}
@@ -198,12 +203,12 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #sign-picture{display:grid;place-items:center;width:100%;min-width:0;background:#fff;border:1px solid #c5d0c6;border-radius:.5rem}
 #sign-picture:has(img){position:sticky;top:calc(-1 * var(--dialog-padding));align-self:start;z-index:1;height:var(--sign-height,min(9rem,40svh))}
 #sign-picture img{width:96%;height:100%;min-height:0;object-fit:contain}
-:is(#sign-answers,#theory-answers,#te-answers){min-width:0;margin:0;padding:0;border:0}
-:is(#sign-answers,#theory-answers,#te-answers) legend{font-weight:600;margin-bottom:.45rem}
-:is(#sign-answers,#theory-answers,#te-answers) label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid var(--control-border);border-radius:.4rem;line-height:1.35;cursor:pointer}
-:is(#sign-answers,#theory-answers,#te-answers) input{width:1rem;height:1rem;flex:none;margin:0;accent-color:#214c3f}
-:is(#sign-answers,#theory-answers,#te-answers) label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
-:is(#sign-answers,#theory-answers,#te-answers) label.correct{background:#dcebdd}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers){min-width:0;margin:0;padding:0;border:0}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) legend{font-weight:600;margin-bottom:.45rem}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid var(--control-border);border-radius:.4rem;line-height:1.35;cursor:pointer}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) input{width:1rem;height:1rem;flex:none;margin:0;accent-color:#214c3f}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
+:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) label.correct{background:#dcebdd}
 #sign-submit{grid-column:2}
 /* On stacked questions reserve the sign's height when scrolling to a choice. */
 #sign-answer-form:has(#sign-picture .guide-board){display:flex;flex-direction:column;--sign-height:min(13rem,32svh)}
@@ -411,9 +416,9 @@ button.secondary{color:#244b3e;background:transparent;border-color:var(--control
 button.secondary:hover:enabled{background:#e5ebe3}
 button:disabled{opacity:.55;cursor:default}
 button[aria-busy=true]{cursor:progress}
-:focus-visible,:is(#sign-answers,#theory-answers,#te-answers) input:focus{outline:3px solid #ac5a00;outline-offset:3px}
+:focus-visible,:is(#sign-answers,#theory-answers,#te-answers,#te-retry-answers) input:focus{outline:3px solid #ac5a00;outline-offset:3px}
 aside :focus-visible,#settings :focus-visible{scroll-margin-block:.5rem}
-:is(#theory-answers,#te-answers) label{scroll-margin-block:.5rem}
+:is(#theory-answers,#te-answers,#te-retry-answers) label{scroll-margin-block:.5rem}
 h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #manual-controls,#vehicle-exit,#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
 #cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}

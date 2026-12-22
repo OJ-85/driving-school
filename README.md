@@ -336,6 +336,12 @@ Jos haluat keskittyä virheisiin, avaa **Tarkastele virheitä ja vastaamatta jä
 
 Edellinen ja seuraava kysymys selaavat valitsemaasi luetteloa. Numeronäkymästä aloitettu selaus kattaa koko kokeen, virheluettelosta aloitettu selaus vain väärin vastatut ja ohitetut tehtävät. **Palaa tulokseen** vie takaisin viimeksi tarkastelemasi kysymyksen kohdalle. Tarkastelu ei muuta pisteitä tai välikertausta.
 
+Valitse tuloksesta **Harjoittele virheitä ja ohitettuja kysymyksiä**, kun haluat vastata uudelleen ilman aikarajaa. Kertauksessa tulevat ensin väärin vastatut kysymykset ja sitten vastaamatta jääneet. Näet alkuperäisen kysymysnumeron. Valitse vastaus ja **Tarkista vastaus**, niin saat perustelun ja lähteen. Voit myös siirtyä ajoharjoitukseen ja palata samaan palautteeseen.
+
+**Palaa tulokseen** näyttää kertauksen edistymisen erillään koepisteistä. **Jatka kertausta** avaa ensimmäisen vielä tarkistamattoman kysymyksen. Kun olet käynyt koko kierroksen läpi, **Yritä jäljellä olevia uudelleen** tarjoaa vain ne kysymykset, joihin vastasit edelleen väärin. Täydestä koetuloksesta voi siirtyä suoraan vastausten tarkasteluun.
+
+Tarkistetut harjoitusvastaukset päivittävät tavallista välikertausta. Samana päivänä oikein vastattu kysymys pysyy huomisen kertausjonossa, jos se oli jo ajoitettu sinne. Kokeen vastaukset ja pisteet eivät muutu. Kertauksen oma laskuri ja paikka säilyvät tässä näkymässä, kunnes poistut koetuloksesta, aloitat uuden kokeen tai päivität sivun.
+
 Jos 3D-ajo on käytettävissä, valitse kysymyksen tarkastelussa **Avaa ajoharjoitus**. Kun palaat harjoitusvalintaan, avaa **Teorian harjoituskokeen tulos** jatkaaksesi saman tehtävän tarkastelua. Riskikysymyksessä voit myös valita **Harjoittele havaintohetkeä tässä klipissä** ja palata suoraan tehtävään painikkeella **Palaa teoriakysymykseen**.
 
 Teoriaharjoituksen ja välikertauksen tuloksessa voit valita minkä tahansa kysymyksen kohdasta **Tarkastele kierroksen vastauksia**. Näet vaihtoehdot alkuperäisessä järjestyksessä, oikean vastauksen, perustelun ja lähteen. Jos vastasit väärin, näet myös oman valintasi ja voit avata ehdotetun ajoharjoituksen. **Jatka teoriaharjoitusta** tuo sinut takaisin samaan kysymykseen. **Palaa tulokseen** palauttaa kohdistuksen siihen kysymykseen, jota tarkastelit viimeksi.

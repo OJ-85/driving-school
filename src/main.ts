@@ -1131,7 +1131,7 @@ function revealKeyboardFocus(target:HTMLElement) {
   requestAnimationFrame(() => {
     // WebKit can move between radio buttons with arrow keys without
     // matching :focus-visible. Reveal the entire answer in either case.
-    const answer = target.closest('#theory-answers label, #te-answers label, #sign-answers label, #te-mark-controls label')
+    const answer = target.closest('#theory-answers label, #te-answers label, #te-retry-answers label, #sign-answers label, #te-mark-controls label')
     if (target !== document.activeElement || (!answer && !target.matches(':focus-visible'))) return
     const control = answer ?? target
     control.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
@@ -1625,7 +1625,7 @@ new ResizeObserver(([entry]) => {
   root.style.setProperty('--playback-height', Math.ceil(entry.contentRect.height) + 'px')
   clips.keepControlsVisible()
   const active = document.activeElement
-  if (active?.matches('#theory-question, #te-title, #theory-verdict, #te-answers input, #te-mark') &&
+  if (active?.matches('#theory-question, #te-title, #theory-verdict, #te-answers input, #te-retry-answers input, #te-mark') &&
       matchMedia('(max-width:760px) and (min-height:480px)').matches) {
     const target = active.closest('label') ?? active
     const box = target.getBoundingClientRect()

@@ -1,6 +1,6 @@
 import { localizedTheoryQuestion, theoryCitation, theoryExplanation, type TheoryQuestion } from '../content/theory'
-import { answers, type TheoryItem } from '../learning/theory'
-import { examProgress, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
+import { answers, submitTheory, type TheoryItem } from '../learning/theory'
+import { examProgress, examRetryProgress, examRetryRound, gradeTheoryExam, markCurrentQuestion, newTheoryExam, nextMarked, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type ExamRetryItem, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { currentDataReset } from '../controls/storage-keys'
@@ -23,7 +23,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   const mistakes = el('te-mistakes') as HTMLDetailsElement
   const overview = el('te-overview') as HTMLDetailsElement
   let missedIndices:number[] = []
-  type ReviewSource = 'all' | 'missed'
+  const retryOpen = button('te-retry-open'), retryForm = el('te-retry-form') as HTMLFormElement
+  const retryAnswers = el('te-retry-answers') as HTMLFieldSetElement, retryCheck = button('te-retry-check')
+  let retryRound:ExamRetryItem[] = []
+  type ReviewSource = 'all' | 'missed' | 'retry'
   let currentReview:{source:ReviewSource,position:number} | undefined
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
   const mark = el('te-mark') as HTMLInputElement, markedList = el('te-marked') as HTMLDetailsElement
@@ -87,18 +90,80 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     heading.textContent = grades.every(row=>row.passed) ? copy().passTitle : copy().failTitle
     return grades
   }
+  function updateRetry() {
+    const total = missedIndices.length
+    el('te-retry').hidden = !total
+    const {pending,remaining,correct} = examRetryProgress(retryRound,total)
+    retryOpen.hidden = !remaining
+    retryOpen.textContent = !retryRound.length ? copy().retryStart : pending >= 0 ? copy().retryResume : copy().retryRemaining
+    el('te-retry-progress').textContent = copy().retryScore+' · '+correct+'/'+total+(remaining ? '' : ' · '+copy().retryDone)
+  }
+  function openRetry() {
+    if (!exam?.ended || panel.hidden || !missedIndices.length) return
+    const {pending,remaining} = examRetryProgress(retryRound,missedIndices.length)
+    if (!remaining) return
+    if (pending < 0) retryRound = examRetryRound(exam,retryRound)
+    const position = Math.max(0,pending)
+    const {item,index} = retryRound[position]
+    currentReview = undefined
+    review.hidden = result.hidden = el('te-leave').hidden = true
+    retryForm.hidden = counter.hidden = false
+    const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
+    counter.textContent = copy().retryTitle+' · '+(position+1)+'/'+retryRound.length+' · '+copy().retryNumber+' '+(index+1)
+    heading.lang = contentLanguage
+    heading.textContent = question.prompt
+    heading.setAttribute('aria-describedby','te-counter')
+    showTheoryAnswers(retryAnswers,item,'te-retry-answer',answerLabels(question),answerLanguage(question,contentLanguage))
+    retryCheck.disabled = true
+    showMedia(question,contentLanguage)
+    focusHeading()
+  }
+  retryOpen.onclick = openRetry
+  retryAnswers.onchange = event => {
+    // Keep Tab and the pinned clip aligned with the selected answer in WebKit.
+    if (event.target instanceof HTMLInputElement) event.target.focus({preventScroll:true})
+    retryCheck.disabled = false
+  }
+  retryForm.onsubmit = event => {
+    event.preventDefault()
+    if (!exam?.ended || panel.hidden || retryForm.hidden) return
+    const position = retryRound.findIndex(({item})=>item.answer === undefined)
+    const answer = new FormData(retryForm).get('te-retry-answer')
+    if (position < 0 || answer === null) return
+    const {item} = retryRound[position]
+    if (!submitTheory(item,Number(answer))) return
+    // The existing answer queue serializes this after the original exam save.
+    void saveAnswers([item],Date.now()).catch(()=>reportNotice('reviewStorage'))
+    showReview('retry',position)
+  }
+  function returnFromRetry() {
+    if (!exam?.ended) return
+    currentReview = undefined
+    showMedia()
+    retryForm.hidden = review.hidden = counter.hidden = true
+    result.hidden = el('te-leave').hidden = false
+    heading.removeAttribute('aria-describedby')
+    resultTitle(exam)
+    updateRetry()
+    const target = retryOpen.hidden ? el('te-retry-progress') : retryOpen
+    target.focus()
+  }
+  button('te-retry-back').onclick = returnFromRetry
   // Review uses the original item indices, without moving the saved exam cursor.
   function showReview(source:ReviewSource,position:number) {
     if (!exam?.ended || panel.hidden) return
-    const index = source === 'all' ? position : missedIndices[position]
-    const item = exam.items[index]
+    const retry = source === 'retry'
+    const index = retry ? retryRound[position]?.index : source === 'all' ? position : missedIndices[position]
+    const item = retry ? retryRound[position]?.item : exam.items[index]
     if (!item) return
-    const count = source === 'all' ? exam.items.length : missedIndices.length
+    const count = retry ? retryRound.length : source === 'all' ? exam.items.length : missedIndices.length
     currentReview = {source,position}
-    result.hidden = true
+    result.hidden = retryForm.hidden = true
+    el('te-leave').hidden = retry
     review.hidden = counter.hidden = false
     const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
-    counter.textContent = copy().kinds[question.kind] + ' · ' + (index+1) + '/' + exam.items.length +
+    counter.textContent = (retry ? copy().retryTitle+' · '+copy().retryNumber+' '+(index+1)
+      : copy().kinds[question.kind] + ' · ' + (index+1) + '/' + exam.items.length) +
       (item.answer === undefined ? '' : ' · '+copy().outcomes[outcome(item)])
     heading.setAttribute('aria-describedby','te-counter')
     heading.lang = contentLanguage
@@ -111,7 +176,9 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     const citation = theoryCitation(question,contentLanguage)
     law.href = citation.url
     law.textContent = citation.title
-    el('te-review-scope').textContent = copy()[source]+' · '+(position+1)+'/'+count
+    el('te-review-scope').textContent = (source === 'retry' ? copy().retryTitle : copy()[source])+' · '+(position+1)+'/'+count
+    previous.hidden = retry
+    next.hidden = retry && position === count-1
     previous.disabled = position === 0
     next.disabled = position === count-1
     showMedia(question,contentLanguage,{
@@ -121,9 +188,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     focusHeading()
   }
   previous.onclick = () => { if (currentReview) showReview(currentReview.source,currentReview.position-1) }
-  next.onclick = () => { if (currentReview) showReview(currentReview.source,currentReview.position+1) }
+  next.onclick = () => {
+    if (currentReview?.source === 'retry') openRetry()
+    else if (currentReview) showReview(currentReview.source,currentReview.position+1)
+  }
   button('te-review-back').onclick = () => {
     if (!exam?.ended || review.hidden || !currentReview) return
+    if (currentReview.source === 'retry') return returnFromRetry()
     showMedia()
     review.hidden = counter.hidden = true
     result.hidden = false
@@ -137,6 +208,9 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   }
   function clearReview() {
     currentReview = undefined
+    retryRound = []
+    retryForm.hidden = true
+    el('te-leave').hidden = false
     missedIndices = []
     el('te-overview-sections').replaceChildren()
     mistakes.querySelector('ol')!.replaceChildren()
@@ -157,6 +231,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       return li
     }))
     missedIndices = items.flatMap((item,index)=>item.answer !== item.question.correct ? [index] : [])
+    updateRetry()
     overview.open = !missedIndices.length
     showTheoryOverview(items,language(),index=>showReview('all',index))
     mistakes.open = false

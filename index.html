@@ -948,6 +948,12 @@
       </div>
       <div id="te-result" hidden>
         <p id="te-end-reason"></p><ul id="te-scores"></ul>
+        <section id="te-retry" aria-labelledby="te-retry-title" hidden>
+          <h2 id="te-retry-title" data-te-copy="retryTitle"></h2>
+          <p id="te-retry-help" data-te-copy="retryHelp"></p>
+          <p id="te-retry-progress" tabindex="-1"></p>
+          <button type="button" id="te-retry-open" aria-describedby="te-retry-help te-retry-progress"></button>
+        </section>
         <details id="te-overview">
           <summary data-te-copy="allQuestions">Tarkastele kaikkia kysymyksiä</summary>
           <ul id="te-key"></ul>
@@ -957,6 +963,13 @@
         <details id="te-mistakes"><summary data-te-copy="mistakes">Tarkastele virheitä ja vastaamatta jääneitä</summary><ol></ol></details>
         <button id="te-again" data-te-copy="again" type="button">Uusi harjoituskoe</button>
       </div>
+      <form id="te-retry-form" hidden>
+        <fieldset id="te-retry-answers"><legend data-te-copy="choose"></legend></fieldset>
+        <div class="sign-actions">
+          <button id="te-retry-check" type="submit" data-te-copy="retryCheck" disabled></button>
+          <button id="te-retry-back" type="button" class="secondary" data-te-copy="backToResult"></button>
+        </div>
+      </form>
       <div id="te-review" hidden>
         <p id="te-review-missing" data-te-copy="none" hidden>Ei vastausta.</p>
         <ol id="te-review-choices"></ol>
