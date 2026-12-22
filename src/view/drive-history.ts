@@ -9,6 +9,8 @@ import { riskCourseText } from '../content/risk-course-text'
 import { examFailure, translateSavedAssessment, type RatedEvent } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
+import { sharedReportText } from '../content/shared-progress-text'
+import { recentObservations } from '../learning/lesson-evidence'
 import { pickerText } from '../content/scenario-picker-text'
 import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
@@ -40,7 +42,7 @@ const historyTime = (tick:number, language:LessonLanguage) =>
 
 type PracticeOptions = PracticeSettings & { lesson?: number }
 type ReplaySource = { report: DriveReport, index: number } & (
-  { from: 'report' | 'recommendation' } | { from: 'plan', lesson: number }
+  { from: 'report' | 'recommendation' | 'recurring' } | { from: 'plan', lesson: number }
 )
 
 function findingTitle(node: HTMLElement, event: RatedEvent, language: LessonLanguage, replayTitle?: string) {
@@ -217,7 +219,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       return
     }
     select(report.id)
-    refreshPlans([...displayed.values()], lessonLanguage())
+    refreshObservations([...displayed.values()], lessonLanguage())
     el('history-replay').focus()
   }
 
@@ -255,8 +257,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       replayIds.delete(report.id)
       if (temporary?.id === report.id) temporary = undefined
       select(report.id)
-      refreshPlans([...displayed.values()], lessonLanguage())
-      if (source?.from === 'recommendation') focusFinding(source.index)
+      refreshObservations([...displayed.values()], lessonLanguage())
+      if (source?.from === 'recommendation' || source?.from === 'recurring') focusFinding(source.index)
       else replayStatus.focus()
     }
   }
@@ -297,6 +299,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     if (!report) return
     dialog.querySelectorAll<HTMLButtonElement>('.history-sample').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.drive === id))
+    })
+    el('history-recurring').querySelectorAll('button').forEach(button=>{
+      button.setAttribute('aria-current',String(button.dataset.drive===id))
     })
     const language = lessonLanguage(), copy = driveHistoryText[language]
     el('history-drive-title').textContent = historyTitle(report, language)
@@ -469,6 +474,47 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     evidence.onclick = () => void openReplay({from:'recommendation',report,index})
   }
 
+  function refreshObservations(rows:DriveReport[],language:LessonLanguage) {
+    const plan=refreshPlans(rows,language)
+    const recurring=new Map<RatedEvent,HTMLButtonElement>()
+    const panel=el('history-recurring')
+    const {total,groups}=recentObservations(rows)
+    const copy=sharedReportText[language], history=driveHistoryText[language]
+    panel.hidden=!groups.length
+    panel.lang=language
+    panel.querySelector('summary')!.textContent=copy.observations+' · '+groups.length
+    panel.querySelector('p')!.textContent=copy.window(total)+' '+history.compare
+    const date=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'})
+    panel.querySelector('ol')!.replaceChildren(...groups.map((group,i)=>{
+      const item=document.createElement('li'), heading=document.createElement('h4')
+      heading.id='recurring-title-'+i
+      const event=group[0].event
+      findingTitle(heading,event,language)
+      const area=document.createElement('p')
+      area.textContent=assessmentText[language].areas[event.area]+' · '+copy.frequency(group.length,total)
+      item.append(heading,area)
+      for(const {report,event} of group) {
+        const index=report.assessment.events.indexOf(event)
+        const button=document.createElement('button')
+        button.type='button'
+        button.className='secondary'
+        button.dataset.drive=report.id
+        button.setAttribute('aria-current',String(report.id===picker.value))
+        button.setAttribute('aria-describedby',heading.id)
+        const title=document.createElement('span'), when=document.createElement('small'), action=document.createElement('span')
+        title.textContent=historyTitle(report,language)
+        when.textContent=(report.retryFromTick===undefined ? '' : history.retry+' · ')+date.format(report.endedAt)
+        action.textContent=(canReplay(report.id) ? history.recording : history.written)+' · '+historyTime(event.tick,language)
+        button.append(title,when,action)
+        button.onclick=()=>void openReplay({from:'recurring',report,index})
+        recurring.set(event,button)
+        item.append(button)
+      }
+      return item
+    }))
+    return {plan,recurring}
+  }
+
   function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined) {
     const language = lessonLanguage(), milestones = milestoneText[language]
     for (const id of ['koivula','finland'] as const) {
@@ -580,7 +626,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     showAchievements(rows, passed, partial, lessonLanguage())
     el('achievements').hidden = false
     render(rows, stored?.passed)
-    const observations = refreshPlans(rows, lessonLanguage())
+    const observations = refreshObservations(rows, lessonLanguage())
     el('instructor-plans').hidden = false
     if (!rows.length) return
     const report = drive && displayed.get(drive.id)
@@ -593,7 +639,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const previous = source.report.assessment.events[source.index]
     if (report.endedAt !== source.report.endedAt || !event || event.tick !== previous.tick ||
         event.title !== previous.title || event.area !== previous.area || event.section !== previous.section) return focusDrive()
-    const observation = source.from === 'plan' && observations?.get(event)
+    const observation = source.from === 'plan' || source.from === 'recurring' ? observations[source.from]?.get(event) : undefined
     if (observation && observation.getClientRects().length) {
       observation.focus()
       observation.scrollIntoView({block:'center'})

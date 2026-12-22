@@ -35,6 +35,15 @@ export default async function progressAccessibility(page,base) {
     await by('history-practice').waitFor()
     const count=await rows.count()
     assert.ok(count>=2)
+    const repeated=by('history-recurring')
+    if(!await repeated.evaluate(node=>node.open)) await repeated.locator('summary').press('Enter')
+    const links=repeated.locator('li').first().getByRole('button')
+    assert.equal(await links.count(),2)
+    for(const button of await links.all()) {
+      await checkContrast(button)
+      for(const field of await button.locator('span, small').all()) await checkContrast(field,true)
+    }
+    assert.ok(await dialog.evaluate(node=>node.scrollWidth===node.clientWidth))
     await by('history-practice').focus()
     for(let i=0;i<count;i++) {
       const row=rows.nth(i),grades=row.getByRole('button')

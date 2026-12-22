@@ -3,10 +3,10 @@ import { attemptEvents, newestFirst, progressByArea, type DriveReport } from './
 import type { ExamSummary, InstructorSnapshot, LessonProgress, ReportTitles } from './instructor-snapshot'
 import { lessonPath, lessons } from './lessons'
 import { savedDriveTitle } from './saved-drive-title'
-import { recurringObservations } from './lesson-evidence'
+import { observationSummary, recentObservations } from './lesson-evidence'
 
 export function sharedObservations(rows: readonly DriveReport[]) {
-  return recurringObservations([...rows].sort(newestFirst).slice(0, 5)).slice(0, 5)
+  return recentObservations(rows).groups.map(observationSummary)
 }
 
 export interface PathProgress { lessons?: LessonProgress, exam?: ExamSummary }
