@@ -55,7 +55,7 @@ export default async function examResume(page, base) {
   assert.ok(await resume.isHidden(), 'The button goes away once the exam has stages')
   // A full browser store cannot prevent continuing in this tab or wipe the older save.
   await openExam()
-  await page.evaluate(()=>{
+  const rejectNextSave=()=>page.evaluate(()=>{
     const write=Storage.prototype.setItem
     Storage.prototype.setItem=function(key,value) {
       if(key==='ajovuoro.exam-in-progress') {
@@ -65,11 +65,39 @@ export default async function examResume(page, base) {
       return write.call(this,key,value)
     }
   })
+  await rejectNextSave()
   await inspect()
   const warning=page.locator('#exam-save-warning')
   await warning.filter({hasText:'Viimeisintä osuutta ei voitu tallentaa'}).waitFor()
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ajovuoro.exam-in-progress'))),saved)
   await button('Aloita osuus').click()
   assert.ok(await warning.isHidden())
-  return { saved: saved.stages.length,truncatedBlocked:true,quotaWarning:true }
+  const readPause=()=>page.evaluate(()=>localStorage.getItem('ajovuoro.exam-in-progress'))
+  const frames=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))))
+  await frames()
+  await page.locator('#ask-examiner').click()
+  const confirmation=page.locator('#exam-pause-saved')
+  await confirmation.waitFor()
+  const paused=await readPause()
+  assert.ok(JSON.parse(paused).paused.runs.length)
+  await openExam()
+  assert.equal(await resume.textContent(),'Jatka koeajoa taukokohdasta')
+  await resume.click()
+  await confirmation.waitFor()
+  assert.equal(await page.locator('#drive-panel').getAttribute('data-mode'),'paused')
+  assert.equal(await readPause(),paused)
+  await page.locator('#primary').click()
+  await frames()
+  await rejectNextSave()
+  await page.keyboard.press('Escape')
+  await warning.waitFor()
+  assert.ok(await confirmation.isHidden())
+  assert.equal(await readPause(),paused,'A failed pause must preserve the previous recording')
+  await page.locator('#primary').click()
+  await frames()
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await confirmation.waitFor()
+  assert.ok(await warning.isHidden())
+  assert.notEqual(await readPause(),paused)
+  return { saved: saved.stages.length,truncatedBlocked:true,quotaWarning:true,paused:true,blur:true }
 }

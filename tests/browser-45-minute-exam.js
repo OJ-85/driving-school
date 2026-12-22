@@ -32,10 +32,6 @@ async (root,{language:requested,controls,prepare}={})=>{
       if(!res.ok) throw Error('Run scripts/full-exam-fixture.mjs before this check')
       return res.json()
     })
-    await page.evaluate(({seed,stages})=>{
-      window.examFixtures=stages
-      window.examRouteSeed=seed
-    },fixture)
     const click=id=>page.locator('#'+id).evaluate(node=>node.click())
     const ready=()=>page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await ready()
@@ -45,10 +41,10 @@ async (root,{language:requested,controls,prepare}={})=>{
       await page.locator('#settings form[method="dialog"] button').click()
     }
     await click('exam-mode')
-    await page.evaluate(()=>{
+    await page.evaluate(seed=>{
       const random=crypto.getRandomValues.bind(crypto)
-      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(window.examRouteSeed-1) : random(array)
-    })
+      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(seed-1) : random(array)
+    },fixture.seed)
     await page.locator('#exam-format').selectOption('full')
     if(await page.locator('#exam-streets li').count()!==6) throw Error('Missing stages on the itinerary')
     const leg=page.locator('#exam-streets li').nth(2)
@@ -59,7 +55,8 @@ async (root,{language:requested,controls,prepare}={})=>{
     if(original===selected || !selected.includes('Järvitie')) throw Error('Route did not change')
     const itinerary=await page.locator('#exam-streets li').allTextContents()
     const titles=[]
-    for(const [index,{title:finnishTitle,id,ticks}] of fixture.stages.entries()){
+    let restoredAt=0
+    for(const [index,{title:finnishTitle,id,ticks,runs}] of fixture.stages.entries()){
       if(prepare) console.log('Driving',index+1,id,ticks,'ticks')
       const title=language==='fi' ? finnishTitle : index===2 ? labels.rural : itinerary[index]
       await ready()
@@ -74,8 +71,7 @@ async (root,{language:requested,controls,prepare}={})=>{
         await click('primary')
         await page.evaluate(()=>window.examStep(1))
       }
-      const result=await page.evaluate(async({index,signed,board})=>{
-        const stage=window.examFixtures[index]
+      const drive=(commands,partial=false)=>page.evaluate(async({id,commands,partial,signed,board})=>{
         const el=id=>document.getElementById(id)
         const held=new Set(), signs=new Set()
         const send=(code,on)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
@@ -86,7 +82,7 @@ async (root,{language:requested,controls,prepare}={})=>{
           send(code,on)
         }
         let frames=0
-        for(const {input,ticks} of stage.runs){
+        for(const {input,ticks} of commands){
           set('ArrowUp',input.gas);set('ArrowDown',input.brake)
           set('KeyA',input.steer===-1);set('KeyD',input.steer===1)
           set('ArrowLeft',input.look===-1);set('ArrowRight',input.look===1)
@@ -102,9 +98,34 @@ async (root,{language:requested,controls,prepare}={})=>{
           }
         }
         for(const code of held) send(code,false)
-        if(el('drive-panel').dataset.mode==='drive') throw Error('Stage unfinished: '+stage.id+' '+el('description').textContent)
+        if((el('drive-panel').dataset.mode==='drive')!==partial) throw Error('Unexpected stage boundary: '+id+' '+el('description').textContent)
         return {signs:signs.size,next:el('title').textContent}
-      },{index,signed,board:labels.board})
+      },{id,commands,partial,signed,board:labels.board})
+      let start=0
+      if(index===2){
+        // Release the steering on a straight stretch before pausing. The
+        // remaining keyboard commands must still finish the very same route.
+        for(const run of runs){
+          restoredAt+=run.ticks
+          start++
+          if(restoredAt>=25*60*60 && !run.input.steer && run.ticks>=32) break
+        }
+        if(start===runs.length) throw Error('No rural pause point')
+        await drive(runs.slice(0,start),true)
+        await click('primary')
+        await page.locator('#exam-pause-saved').waitFor()
+        const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ajovuoro.exam-in-progress')))
+        if(saved.stages.length!==2 || saved.paused.runs.reduce((n,run)=>n+run.ticks,0)!==restoredAt) throw Error('Missing rural inputs')
+        await page.reload()
+        await page.locator('#startup').waitFor({state:'hidden'})
+        await click('exam-mode')
+        await click('resume-exam')
+        await page.locator('#exam-pause-saved').waitFor()
+        if(await page.locator('#drive-panel').getAttribute('data-mode')!=='paused') throw Error('Reload started driving')
+        await click('primary')
+        await page.evaluate(()=>window.examStep(1))
+      }
+      const result=await drive(runs.slice(start))
       if(signed && result.signs!==2) throw Error('Exam did not display both destination boards')
       titles.push(title)
     }
@@ -166,6 +187,6 @@ async (root,{language:requested,controls,prepare}={})=>{
     if(JSON.stringify(saved)!==JSON.stringify(live)) throw Error('Replays changed after reload')
     if(audio.size!==3) throw Error('Missing rural navigation audio: '+[...audio].join(', '))
     const {seed,roadTicks,highwayTicks,used80}=fixture
-    return {duration,seed,roadTicks,highwayTicks,used80,grades,stages:titles,replays:saved,history:true,ruralAudio:[...audio]}
+    return {duration,seed,roadTicks,highwayTicks,used80,restoredAt,grades,stages:titles,replays:saved,history:true,ruralAudio:[...audio]}
   }finally{await ctx.close()}
 }
