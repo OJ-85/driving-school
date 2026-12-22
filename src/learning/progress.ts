@@ -11,10 +11,11 @@ const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
 const examReplays = 'exam-replays'
+export const examDrafts = 'exam-drafts'
 export { exams as examAttemptsStore, examReplays as examReplaysStore }
 export function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ajovuoro', 6)
+    const request = indexedDB.open('ajovuoro', 7)
     request.onupgradeneeded = event => {
       if (event.oldVersion < 1) request.result.createObjectStore(store)
       if (event.oldVersion < 2) {
@@ -25,6 +26,7 @@ export function openProgress(): Promise<IDBDatabase> {
       if (event.oldVersion < 4) request.result.createObjectStore(theoryReviews, { keyPath: 'id' })
       if (event.oldVersion < 5) request.result.createObjectStore(theoryChanges)
       if (event.oldVersion < 6) request.result.createObjectStore(examReplays)
+      if (event.oldVersion < 7) request.result.createObjectStore(examDrafts)
     }
     request.onerror = () => reject(request.error)
     request.onblocked = () => {
@@ -39,7 +41,8 @@ export function openProgress(): Promise<IDBDatabase> {
 export async function exportProgress() {
   const db = await openProgress()
   try {
-    const names = Array.from(db.objectStoreNames)
+    // Unfinished driving tests stay in this profile, as with inline saves.
+    const names = Array.from(db.objectStoreNames).filter(name=>name!==examDrafts)
     return await new Promise<Record<string, { key: IDBValidKey, value: unknown }[]>>((resolve, reject) => {
       const tx = db.transaction(names)
       const pending = names.map(name => {
