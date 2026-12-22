@@ -33,20 +33,22 @@ export type ReplayPress = typeof replayButtons[number][1]
 type Direction = 'up' | 'down' | 'left' | 'right'
 export type ExamPress = Direction | 'accept' | 'back' | 'review'
 export type PickerPress = Direction | 'previous-mode' | 'next-mode' | 'activate' | 'brief'
-type Panel = 'exam-menu' | 'ready' | 'result'
+export type PausePress = Direction | 'activate' | 'map'
+type Panel = 'exam-menu' | 'ready' | 'result' | 'paused'
 const directions = new Map<number,Direction>([[12,'up'],[13,'down'],[14,'left'],[15,'right']])
 const examButtons = new Map<number,ExamPress>([[0,'accept'],[1,'back'],[2,'review']])
-const panelKeys=[0,1,2,3,4,5,...directions.keys()]
+const panelKeys=[0,1,2,3,4,5,9,...directions.keys()]
 
 function panelPress(context:Panel,key:number) {
   const arrow=directions.get(key)
   const exam=context==='exam-menu' ? arrow ?? examButtons.get(key) : undefined
   const menu:MenuPress|undefined=context==='exam-menu' ? undefined : key===0 ? 'primary' : key===1 ? 'leave' : undefined
-  const picker:PickerPress|undefined=key===4 ? 'previous-mode' : key===5 ? 'next-mode' :
+  const pause:PausePress|undefined=context==='paused' ? (key===2 ? 'activate' : key===3 ? 'map' : arrow) : undefined
+  const picker:PickerPress|undefined=context==='paused' ? undefined : key===4 ? 'previous-mode' : key===5 ? 'next-mode' :
     context==='ready' ? (key===2 ? 'activate' : key===3 ? 'brief' : arrow) :
     context==='result' && (arrow==='left' || arrow==='right') ? arrow : undefined
   const replay:ReplayPress|undefined=context==='result' ? (key===2 ? 'play' : key===3 ? 'camera' : undefined) : undefined
-  return {exam,menu,picker,replay}
+  return {exam,menu,picker,replay,pause}
 }
 
 const stick = (value?: number) => stickValue(value)
@@ -89,7 +91,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
     // Only the focused exercise list repeats. Require a fresh, unambiguous
     // press after losing focus, reconnecting or returning from a drive.
-    const screen=context==='exam-menu' || context==='ready' || context==='result'
+    const screen=context==='exam-menu' || context==='ready' || context==='result' || context==='paused'
     const held=screen && down.size ? panelKeys.filter(n=>down.has(n)) : undefined
     const key=held?.length===1 ? held[0] : -1
     let fire=pressed(key)
@@ -103,6 +105,9 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const cabin = context==='inspection' || context==='exit' ? cabinCommand(context,layer,pressed) : undefined
     const actions = panel ? [] : map.filter(([n,action]) => pressed(n) && !(context && checklistOverrides.has(action)))
       .map(([, action]) => action)
+    // A mirror or other driving control may still be held from before the
+    // pause. A fresh Start press resumes unless another key was just pressed.
+    if(context==='paused' && pressed(9) && !held?.some(n=>n!==9 && pressed(n))) actions.push('pause')
     if (layer && (context || actions.length || down.has(HORN))) layerUsed = true
     // Releasing the bumper without using the layer signals left, as the bumper alone always did.
     if (!context && !changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
@@ -130,7 +135,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, cabin, exam:panel?.exam, picker:panel?.picker, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
+    return { actions, cabin, exam:panel?.exam, picker:panel?.picker, pause:panel?.pause, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
       steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, replay, horn, connected: !!(wheel || pad), look, check } as const
   }
 }

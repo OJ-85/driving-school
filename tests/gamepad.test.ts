@@ -9,6 +9,46 @@ function device(index: number, mapping: GamepadMappingType = 'standard'): Drivin
     buttons: Array.from({length: 17}, () => ({ pressed: false, value: 0, touched: false })) }
 }
 
+it('isolates paused navigation, resume and confirmation from driving controls',()=>{
+  const pad=device(0)
+  const read=createGamepad(()=>[pad],()=>{})
+  function sample(...keys:number[]) {
+    pad.buttons.forEach((button,i)=>Object.assign(button,{pressed:keys.includes(i)}))
+    return read('en','paused')
+  }
+  sample()
+  for(const [key,pause] of [[2,'activate'],[3,'map'],[12,'up'],[13,'down'],[14,'left'],[15,'right']] as const) {
+    expect(sample(key)).toMatchObject({pause,actions:[],picker:undefined,replay:undefined,menu:undefined})
+    expect(sample(key).pause).toBeUndefined()
+    expect(read('en','result').replay).toBeUndefined()
+    sample()
+  }
+  for(const keys of [[2,13],[9,0],[1,15],[4,2]]) {
+    expect(sample(...keys)).toMatchObject({pause:undefined,menu:undefined,actions:[]})
+    expect(sample(keys[0])).toMatchObject({pause:undefined,menu:undefined,actions:[]})
+    sample()
+  }
+  expect(sample(9).actions).toEqual(['pause'])
+  expect(sample(0).menu).toBe('primary')
+  expect(sample(1).menu).toBe('leave')
+})
+
+it('allows Start to resume with a mirror still held from the drive',()=>{
+  const pad=device(0)
+  const read=createGamepad(()=>[pad],()=>{})
+  read()
+  Object.assign(pad.buttons[14],{pressed:true})
+  expect(read().check).toBe('mirror-left')
+  Object.assign(pad.buttons[9],{pressed:true})
+  expect(read().actions).toEqual(['pause'])
+  expect(read('fi','paused').actions).toEqual([])
+  Object.assign(pad.buttons[9],{pressed:false})
+  expect(read('fi','paused').pause).toBeUndefined()
+  Object.assign(pad.buttons[9],{pressed:true})
+  expect(read('fi','paused')).toMatchObject({actions:['pause'],pause:undefined,menu:undefined})
+  expect(read()).toMatchObject({actions:[],check:'mirror-left'})
+})
+
 it('repeats only while browsing exercises and stops on focus loss or a chord',()=>{
   const pad=device(0)
   const read=createGamepad(()=>[pad],()=>{})

@@ -64,6 +64,8 @@ Valitse uusinnassa **Jarrutus ruudun luona** tai **Koko auto ruudussa**. Vertaa 
 
 Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Navigaattori kertoo suomeksi seuraavan käännöksen ja kadun nimen sekä ilmoittaa saapumisesta. Jos valitset toisen kadun, kuulet päivitetyn ohjeen. Tekstiohjeet näkyvät valitsemallasi kielellä myös silloin, kun mykistät puhutut reittiohjeet ääniasetuksissa. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
 
+Voit päättää vapaan ajon myös tauolla. Valitse **Päätä ajo**, niin saat palautteen ja uusinnan täsmälleen tauon alkukohtaan asti. Tauolla esikatseltu määränpää tulee voimaan vasta, kun jatkat ajoa. Jos päätät ajon tauolla, esikatselu ei muuta tallennettua reittiä.
+
 Koivulassa sininen nimikilpi tien oikealla puolella kertoo seuraavan risteävän kadun nimen. Voit verrata sitä navigaattorin kääntymisohjeeseen tai suunnistaa ilman opastusta.
 
 T-risteysten ja mutkien ulkoreunoilla jalkakäytävä jatkuu risteyksen poikki. Reunakivi näyttää, missä ajorata päättyy. Uusinnan yläkuvasta voit verrata auton ajolinjaa reunakiveen.
@@ -259,6 +261,8 @@ Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja 
 Vaihda harjoittelutapaa yläpainikkeilla LB ja RB. Valittavana ovat **Skenaariot**, **Opetuspolku**, **Vapaa ajo** ja **Koeajo**. Siirry ennen ajoa kentästä toiseen ristiohjaimen ylä- ja alanuolella. Vaihda arvoa vasemmalla ja oikealla nuolella. Harjoitusluettelossa voit pitää nuolta pohjassa. Avaa suodattimet tai valitse korostettu painike painamalla X. Y näyttää tehtävän ohjeen ja A aloittaa ajon.
 
 Opetuspolulla voit valita avoimen tunnin tai palata aiemmin suoritettuun tai ohitettuun tuntiin. Voit myös avata lisäharjoituksen ja palata siitä painamalla B. Tunnin ohittaminen vaatii erillisen valinnan. Avaa ensin ohituskohta, siirry sen painikkeeseen ja vahvista painamalla X.
+
+Pidä tauko oikealla valikkopainikkeella. Tauolla voit valita toiminnon ristiohjaimen ylä- ja alanuolella ja vahvistaa sen painamalla X. Vapaassa ajossa voit vaihtaa määränpäätä vasemmalla ja oikealla nuolella ja avata reittikartan painamalla Y. A jatkaa ajoa ja B poistuu tallentamatta keskeneräistä ajoa. Jos haluat vapaan ajon palautteen, valitse **Päätä ajo** ja paina X.
 
 Lähtötarkastuksessa oikean painikeryhmän oikea painike (B) vaihtaa istuinkorkeutta, vasen (X) sulkee oven ja ylin (Y) kiinnittää vyön. Tarkista peilit ristiohjaimen nuolilla ←, ↑ ja →. Teknisessä tarkastuksessa oikea yläpainike (RB) näyttää tarkastettavan kohteen. Pidä vasenta yläpainiketta (LB) pohjassa ja hyväksy kohde painamalla X tai merkitse se korjattavaksi painamalla Y. Päätä tarkastus alimmalla painikkeella (A).
 

@@ -420,6 +420,22 @@ export function retryBeforeEvent(source: Recording, eventTick: number, capture?:
   return {record,state}
 }
 
+/** End on the exact step where the learner paused. Running the final input
+ * again from its original state also settles pending close passes as it
+ * would if Finish had been pressed while driving. */
+export function finishPausedFreeDrive(record:Recording,previous:FreeDriveState) {
+  const index=record.inputs.length-1
+  if(record.scenarioId!==freeDriveId || previous.scenarioId!==freeDriveId ||
+     previous.outcome!=='driving' || previous.tick!==index)
+    throw Error('Vapaan ajon viimeinen askel puuttuu.')
+  // Equal samples share an object, including samples in the source of a retry.
+  const input:Input={...record.inputs[index],cabin:'finish'}
+  const end=advanceSession(previous,input,record.version)
+  if(end.world!=='free-drive' || end.outcome!=='finished') throw Error('Vapaata ajoa ei voi päättää.')
+  record.inputs[index]=input
+  return end
+}
+
 export function reconstruct(record: Recording) {
   const frames = [startRecording(record)]
   for (const input of record.inputs) {
