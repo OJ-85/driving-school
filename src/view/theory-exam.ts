@@ -5,6 +5,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { currentDataReset } from '../controls/storage-keys'
 import { showReviewedAnswers, showTheoryAnswers } from './theory-answers'
+import { outcome, showTheoryOverview } from './theory-overview'
 
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
@@ -20,8 +21,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   const questions = el('te-questions'), confirm = el('te-confirm'), result = el('te-result'), intro = el('te-intro')
   const review = el('te-review'), previous = button('te-review-prev'), next = button('te-review-next')
   const mistakes = el('te-mistakes') as HTMLDetailsElement
-  let missedIndices:number[] = [], reviewPosition = 0
-  let resumePosition:number | undefined
+  const overview = el('te-overview') as HTMLDetailsElement
+  let missedIndices:number[] = []
+  type ReviewSource = 'all' | 'missed'
+  let currentReview:{source:ReviewSource,position:number} | undefined
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
   const mark = el('te-mark') as HTMLInputElement, markedList = el('te-marked') as HTMLDetailsElement
   const nextMark = button('te-next-marked')
@@ -85,16 +88,19 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     return grades
   }
   // Review uses the original item indices, without moving the saved exam cursor.
-  function showReview(position:number) {
+  function showReview(source:ReviewSource,position:number) {
     if (!exam?.ended || panel.hidden) return
-    const index = missedIndices[position]
+    const index = source === 'all' ? position : missedIndices[position]
     const item = exam.items[index]
-    if (!item || item.answer === item.question.correct) return
-    reviewPosition = position
+    if (!item) return
+    const count = source === 'all' ? exam.items.length : missedIndices.length
+    currentReview = {source,position}
     result.hidden = true
     review.hidden = counter.hidden = false
     const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
-    counter.textContent = copy().kinds[question.kind] + ' · ' + (index+1) + '/' + exam.items.length
+    counter.textContent = copy().kinds[question.kind] + ' · ' + (index+1) + '/' + exam.items.length +
+      (item.answer === undefined ? '' : ' · '+copy().outcomes[outcome(item)])
+    heading.setAttribute('aria-describedby','te-counter')
     heading.lang = contentLanguage
     heading.textContent = question.prompt
     el('te-review-missing').hidden = item.answer !== undefined
@@ -102,29 +108,38 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     const reason = el('te-review-reason'), law = el('te-review-law') as HTMLAnchorElement
     reason.lang = law.lang = contentLanguage
     reason.textContent = theoryExplanation(question,contentLanguage)
-    const source = theoryCitation(question,contentLanguage)
-    law.href = source.url
-    law.textContent = source.title
+    const citation = theoryCitation(question,contentLanguage)
+    law.href = citation.url
+    law.textContent = citation.title
+    el('te-review-scope').textContent = copy()[source]+' · '+(position+1)+'/'+count
     previous.disabled = position === 0
-    next.disabled = position === missedIndices.length-1
+    next.disabled = position === count-1
     showMedia(question,contentLanguage,{
-      leave() {
-        resumePosition = position
-        hidePanel()
-      },
+      leave:hidePanel,
       resume:openExam,
     })
     focusHeading()
   }
-  previous.onclick = () => showReview(reviewPosition-1)
-  next.onclick = () => showReview(reviewPosition+1)
+  previous.onclick = () => { if (currentReview) showReview(currentReview.source,currentReview.position-1) }
+  next.onclick = () => { if (currentReview) showReview(currentReview.source,currentReview.position+1) }
   button('te-review-back').onclick = () => {
-    if (!exam?.ended || review.hidden) return
+    if (!exam?.ended || review.hidden || !currentReview) return
     showMedia()
     review.hidden = counter.hidden = true
     result.hidden = false
+    heading.removeAttribute('aria-describedby')
     resultTitle(exam)
-    mistakes.querySelectorAll('button')[reviewPosition]?.focus()
+    const {source,position} = currentReview
+    currentReview = undefined
+    const list = source === 'all' ? overview : mistakes
+    list.open = true
+    list.querySelectorAll('button')[position]?.focus()
+  }
+  function clearReview() {
+    currentReview = undefined
+    missedIndices = []
+    el('te-overview-sections').replaceChildren()
+    mistakes.querySelector('ol')!.replaceChildren()
   }
   function showResult(attempt: TheoryExam) {
     heading.removeAttribute('aria-describedby')
@@ -142,6 +157,8 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       return li
     }))
     missedIndices = items.flatMap((item,index)=>item.answer !== item.question.correct ? [index] : [])
+    overview.open = !missedIndices.length
+    showTheoryOverview(items,language(),index=>showReview('all',index))
     mistakes.open = false
     mistakes.hidden = !missedIndices.length
     mistakes.querySelector('ol')!.replaceChildren(...missedIndices.map((index,position)=>{
@@ -173,7 +190,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       link.className = 'secondary'
       link.dataset.index = String(index)
       link.textContent = copy().reviewQuestion + ' ' + (index+1)
-      link.onclick = () => showReview(position)
+      link.onclick = () => showReview('missed',position)
       li.append(title,learner,correction,reason,law,link)
       return li
     }))
@@ -317,6 +334,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     showQuestion()
   }
   function start() {
+    clearReview()
     exam = newTheoryExam(Date.now())
     persist()
     updateOpen()
@@ -348,11 +366,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     focusHeading()
     if (exam?.ended) {
       showResult(exam)
-      if (resumePosition !== undefined) {
-        mistakes.open = true
-        showReview(resumePosition)
-        resumePosition = undefined
-      }
+      if (currentReview) showReview(currentReview.source,currentReview.position)
     }
     else if (exam) enterAttempt()
   }
@@ -420,7 +434,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     el('drive-panel').hidden = false
   }
   button('te-leave').addEventListener('click',()=>{
-    if (exam?.ended) { exam = undefined; persist(); updateOpen() }
+    if (exam?.ended) { clearReview(); exam = undefined; persist(); updateOpen() }
     hidePanel()
     restore()
     open.focus()
@@ -435,7 +449,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       if (reset === undefined || currentDataReset() !== reset) throw new Error('Teoriakokeen tallennustila ei ole käytettävissä.')
       sessionStorage.setItem(theoryExamKey,packTheoryExam(attempt,reset))
       exam = attempt
-      resumePosition = undefined
+      clearReview()
       stopTimer()
     },
     get active() { return !panel.hidden },
