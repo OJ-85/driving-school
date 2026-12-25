@@ -1,0 +1,20 @@
+{
+ "version": "eira-kaivopuisto-landscape-v1",
+ "trees": 397,
+ "treeRows": 0,
+ "green": {
+  "park": 6,
+  "wood": 18,
+  "scrub": 28,
+  "grass": 105
+ },
+ "water": 0,
+ "coast": 16,
+ "skipped": [],
+ "sea": 40,
+ "islands": 9,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

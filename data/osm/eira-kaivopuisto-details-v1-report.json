@@ -1,0 +1,17 @@
+{
+ "version": "eira-kaivopuisto-details-v1",
+ "paths": {
+  "footway": 212,
+  "pedestrian": 18,
+  "path": 121,
+  "steps": 37,
+  "cycleway": 9
+ },
+ "squares": 2,
+ "benches": 75,
+ "roofs": {
+  "gabled": 8,
+  "flat": 4
+ },
+ "skipped": []
+}
