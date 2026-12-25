@@ -28,7 +28,9 @@ Jono- ja kaistanvaihtoharjoituksissa saat palautetta myös läheltä piti -tilan
 
 Muita Kampin reittejä voit tutkia kartalla ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Kartat on tarkoitettu harjoitteluun. Valojen ajoitus on harjoitusta varten laadittu.
 
-Valitse Kampin kartalla **Näytä 3D-näkymä**. Käännä näkymää vetämällä tai nuolinäppäimillä ja zoomaa hiiren rullalla tai näppäimillä **+** ja **−**. Pääset takaisin katukartalle painamalla **Näytä kartta** myös latauksen aikana. Länsisataman, Hakaniemen ja Kehä I:n 3D-näkymät avautuvat työkalujen kautta. Valittu katu säilyy, kun suljet näkymän ja avaat sen uudelleen saman pelikerran aikana.
+Valitse Kampin kartalla **Näytä 3D-näkymä**. Käännä näkymää vetämällä tai nuolinäppäimillä ja zoomaa hiiren rullalla tai näppäimillä **+** ja **−**. Pääset takaisin katukartalle painamalla **Näytä kartta** myös latauksen aikana. Valittu katu säilyy, kun suljet näkymän ja avaat sen uudelleen saman pelikerran aikana.
+
+Valitse **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät**, kun haluat katsella muita tuotuja alueita. Valitse alue ja katu. Voit ladata 3D-kartat alueryhmittäin ilman verkkoa käytettäviksi asetusten offline-kohdasta. Uuden alueen lisäämisen ohje on [kartta-aineiston kuvauksessa](data/osm/README.md#uuden-alueen-lisääminen).
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)
 

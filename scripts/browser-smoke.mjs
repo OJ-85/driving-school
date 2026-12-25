@@ -1,6 +1,7 @@
 // @ts-check
 // Runs a smoke subset of the tests/browser-*.js scripts against a production preview.
 // Usage: npm run test:smoke [-- --browser=firefox tests/browser-flow.js ...]
+// npm run test:smoke:helsinki runs the 3D view of every Helsinki area instead, also in shards.
 // Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -10,6 +11,7 @@ import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
 import { smokeBatch, smokeOptions } from './smoke-options.mjs'
 import { smokeProgress } from './smoke-progress.mjs'
+import { readAreas } from './import-helsinki.mjs'
 
 const smoke = [
   'tests/browser-flow.js',
@@ -149,7 +151,6 @@ const smoke = [
   'tests/browser-mobile-replay.mjs',
   'tests/browser-touch-example.mjs',
   // New scripts go last, so the shards keep the scripts they already ran.
-  'tests/browser-lansisatama-3d.mjs',
   'tests/browser-roundabout-guide.mjs',
   'tests/browser-cycle-turn-guide.mjs',
   'tests/browser-left-turn-guide.mjs',
@@ -157,8 +158,6 @@ const smoke = [
   'tests/browser-turn-markings.js',
   'tests/browser-scooter-picture-languages.js',
   'tests/browser-offline-helsinki.js',
-  'tests/browser-hakaniemi-3d.mjs',
-  'tests/browser-keha-3d.mjs',
   'tests/browser-departure-clearance.js',
   'tests/browser-departure-coaching.mjs',
   'tests/browser-lane-coaching.mjs',
@@ -269,15 +268,14 @@ const smoke = [
   'tests/browser-roundabout-navigation.js',
   'tests/browser-free-driving-voice.js',
   'tests/browser-crossing-comparison.mjs',
-  'tests/browser-keskusta-3d.mjs',
-  'tests/browser-katajanokka-3d.mjs',
-  'tests/browser-sornainen-3d.mjs',
 ]
 // The default suite can run in batches. Explicit file lists always run in full.
-const {engine,requested,batch,resume,label,launch:options} = smokeOptions(process.argv.slice(2), {
+const args = process.argv.slice(2)
+const suite = args.includes('--helsinki') ? readAreas().filter(area => !area.base).map(area => 'tests/browser-helsinki-3d.mjs?area=' + area.id) : smoke
+const {engine,requested,batch,resume,label,launch:options} = smokeOptions(args.filter(arg => arg !== '--helsinki'), {
   fallbackToEdge: process.platform === 'win32' && !existsSync(chromium.executablePath()),
 })
-const files = requested.length ? requested : smokeBatch(smoke,batch)
+const files = requested.length ? requested : smokeBatch(suite,batch)
 if (batch) console.log('Browser shard',batch)
 const outDir = process.env.AJOVUORO_SMOKE_DIST || 'dist'
 const server = await preview({
@@ -335,16 +333,16 @@ try {
     let passed = false
     try {
       // Node fixtures own their origin and navigation. Browser-only scripts use the normal preview.
-      const fixture = file.endsWith('.mjs')
       // Browser-only scripts can select a locale through the preview URL.
       const [path, query] = file.split('?', 2)
+      const fixture = path.endsWith('.mjs')
       if (!fixture) await page.goto(query ? base + '?' + query : base)
-      const run = fixture ? (await import(pathToFileURL(resolve(file)).href)).default
+      const run = fixture ? (await import(pathToFileURL(resolve(path)).href)).default
         : new Function('return (' + (await readFile(path, 'utf8')).trim().replace(/;$/, '') + ')')()
       /** @type {NodeJS.Timeout | undefined} */
       let timer
       const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out after 150 s')), 150_000) })
-      const result = await Promise.race([run(page, base), limit]).finally(() => clearTimeout(timer))
+      const result = await Promise.race([run(page, base, new URLSearchParams(query)), limit]).finally(() => clearTimeout(timer))
       if (errors.length) throw new Error('page errors: ' + errors.join(' | '))
       console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
       passed = true

@@ -1,0 +1,11 @@
+# Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä
+
+Toinen laajempi alue (backlog B-82) kattaa Länsisataman, Jätkäsaaren, Ruoholahden ja Länsiväylän Lauttasaaren sillalle asti: noin 1 881 × 2 057 metriä (rajaus 24.895–24.929 E, 60.1490–60.1675 N). Alue on yksi [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.8950,60.1490,24.9290,60.1675), koska vastauksessa on alle 50 000 solmua (43 849). Vastaus haettiin 13.12.2026, ja sen SHA-256 oli `af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e`. Tieverkko, maisema ja yksityiskohdat ovat saman vastauksen kolme erillistä otetta, joten niillä on sama origo.
+
+Suorita `node scripts/import-helsinki.mjs --area lansisatama`, `--area lansisatama --landscape` ja `--area lansisatama --details`. Aluetuonti säilyttää nyt myös moottoritiet, valtatiet ja rampit (`motorway`, `trunk` ja `*_link`). Moottoritie ja sen ramppi ovat yksisuuntaisia, ellei tagi muuta kerro. Kampin ote ei muutu, koska siinä ei ole näitä tieluokkia.
+
+Otteessa on 641 tieosaa (niistä Länsiväylän moottoritie, rampit, Lauttasaaren silta ja Crusellinsilta), 251 raitiotieosaa, 70 liikennevaloa, 60 pysäkkiä, 12 kääntymisrajoitusta ja 575 rakennusta, sekä 2 756 puuta ja 2 850 polkua. Raportin `lansisatama-v1-report.json` mukaan 202 tieosan kaistamäärä on arvioitu, ja 28 tieosalta puuttuu nopeusrajoitus (enimmäkseen nimettömiä satama- ja huoltoteitä). Täydennystiedosto `lansisatama-v1-overrides.json` antaa Lapinrinteen seitsemälle pihakatuosuudelle 20 km/h:n rajoituksen [tieliikennelain 43 §:n](https://www.finlex.fi/fi/lainsaadanto/2018/729) mukaan.
+
+**Meri.** OSM ei merkitse merta alueena vaan rantaviivana (`natural=coastline`), jonka vasemmalla puolella on maa. Tuonti yhdistää rantaviivan tieosat ketjuiksi, rajaa ne otteen reunaan ja sulkee meren otteen reunaa pitkin myötäpäivään seuraavaan rantaviivan alkuun. Meri pilkotaan näkymän 250 metrin ruutuihin, jotta jokainen ruutu piirtää oman osansa. Rantaviivan sisään jäävät suljetut renkaat ovat saaria. Raportti luettelee rantaviivan otteen sisällä alkavat tai päättyvät kohdat. Laiturin 1,6 metrin graniittireuna 0,5 metrin korkeudella ja siltojen metrin kaiteet ovat mallinnusratkaisuja.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.

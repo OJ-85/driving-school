@@ -1,0 +1,47 @@
+{
+  "id": "katajanokka",
+  "name": "Katajanokka ja Katajanokan terminaali",
+  "region": "centre",
+  "goals": [
+    "harbour traffic",
+    "ferry queues",
+    "trams",
+    "bridges"
+  ],
+  "streets": [
+    "Katajanokanlaituri",
+    "Pohjoisranta",
+    "Kanavakatu",
+    "Satamakatu"
+  ],
+  "bounds": {
+    "minlat": 60.162,
+    "minlon": 24.958,
+    "maxlat": 60.172,
+    "maxlon": 24.982
+  },
+  "version": "katajanokka-v1",
+  "levelsByType": true,
+  "smallLevels": 60,
+  "extracted": "2026-12-14",
+  "sourceSha256": "21c66ce70abcba3f1b4847cd6a51cdbdbf6f06abdb6a66f005c05f79eaa50ff6",
+  "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09",
+  "landscape": {
+    "version": "katajanokka-landscape-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09",
+    "sourceSha256": "8329ab7453685a0b1aff71aa439fcef4dbc806a1df205bda48f78a87b27d22f6"
+  },
+  "details": {
+    "version": "katajanokka-details-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09",
+    "sourceSha256": "55b3b84ec044e5c94727d516e5052dc03c63c748d0bd4ec94409470cece253cf"
+  },
+  "parts": {
+    "version": "katajanokka-parts-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09",
+    "sourceSha256": "8f5f09d1b3f38fd141bdd4d6f378a2bc26e97e5f1a8d82b9cc15578f7ea968d7"
+  }
+}

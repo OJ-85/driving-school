@@ -1,0 +1,7 @@
+# Kallio–Hakaniemi
+
+Kolmas laajempi alue (backlog B-82) kattaa Kallion ja Hakaniemen Siltasaaren rannasta Sturenkadulle: noin 1 327 × 1 279 metriä (rajaus 24.940–24.964 E, 60.1765–60.1880 N). Alue on yksi [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9400,60.1765,24.9640,60.1880) (34 270 solmua). Vastaus haettiin 13.12.2026, ja sen SHA-256 oli `a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf`. Tieverkko, maisema, yksityiskohdat ja rakennusosat ovat saman vastauksen neljä otetta. Kallion kirkon pieni ote (`kallio-v1`) ja sen ajot eivät muutu.
+
+Suorita `node scripts/import-helsinki.mjs --area kallio-hakaniemi` sekä samat valitsimet `--landscape`, `--details` ja `--parts`. Otteessa on 757 tieosaa, 123 raitiotieosaa, 56 liikennevaloa, 73 pysäkkiä, 24 kääntymisrajoitusta, 699 rakennusta ja 96 rakennusosaa sekä 1 317 puuta ja 2 109 polkua. Raportissa on 12 kaistaristiriitaa: Helsinginkadun, Viidennen linjan ja Hämeentien yksisuuntaisilla osilla `turn:lanes` luettelee kaksi tai kolme kaistaa, vaikka `lanes=1` tai kaistamäärä puuttuu. Niitä ei ole korjattu, koska oikeaa kaistamäärää ei ole tarkistettu kadulta. Täydennystiedosto antaa yhdelle nimettömälle pihakadulle 20 km/h:n rajoituksen tieliikennelain 43 §:n mukaan, joten jokaisella tieosalla on rajoitus.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.

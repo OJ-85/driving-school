@@ -78,8 +78,8 @@ async root => {
       const urls = new Set((await cache.keys()).map(request => request.url))
       // The base pack includes the Kamppi street network. Its 3D layers
       // and the other Helsinki maps require a separate download.
-      const optionalMap = /^assets\/(?:kamppi-(?:landscape|details|parts)|kallio-hakaniemi|keha-i|lansisatama)-.*\.js$/
-      const other = file => optionalMap.test(file) || (file.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1] ?? language) !== language
+      if (!Object.values(build.parts).includes('helsinki-centre')) throw Error('No optional Helsinki maps in the build')
+      const other = file => build.parts[file] || (file.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1] ?? language) !== language
       const files = Object.keys(build.offline).filter(file => !other(file))
       const missing = files.filter(file => !urls.has(new URL(file, location.href).href))
       if (missing.length) throw Error('Missing ' + missing.join(', '))

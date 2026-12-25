@@ -1,0 +1,59 @@
+{
+  "id": "keha-i",
+  "name": "Kehä I, Tuusulanväylä–Lahdenväylä",
+  "region": "north-east",
+  "goals": [
+    "signalised arterial",
+    "interchanges",
+    "weaving"
+  ],
+  "streets": [
+    "Kehä I",
+    "Tuusulanväylä",
+    "Lahdenväylä",
+    "Malminkaari"
+  ],
+  "bounds": {
+    "minlat": 60.236,
+    "minlon": 24.935,
+    "maxlat": 60.249,
+    "maxlon": 25.045
+  },
+  "version": "keha-i-v1",
+  "levelsByType": true,
+  "extracted": "2026-12-13",
+  "sourceSha256": "8ed110fab6832dcf61da0e7f23954114ec7f67e864807d27bae96dc0e16ef78e",
+  "tiles": [
+    {
+      "bbox": "24.935,60.236,24.9625,60.249",
+      "responseSha256": "514252d297e9b8d0e2562586e2f39098df3bdeb3021427ddf619d769279eb799"
+    },
+    {
+      "bbox": "24.9625,60.236,24.99,60.249",
+      "responseSha256": "7b2b9b1d3471fbf5a914a036a534fd222e2444422d71abf73d3beadc08a29683"
+    },
+    {
+      "bbox": "24.99,60.236,25.0175,60.249",
+      "responseSha256": "2b47ac19d01d4f460010e3ea34d2c5c88106f955d7279ad2a39d4c3bbdae81d6"
+    },
+    {
+      "bbox": "25.0175,60.236,25.045,60.249",
+      "responseSha256": "48c3aa5001cadd188e9ea4196ed442d9907bbd046154566af81a50e28e229ab4"
+    }
+  ],
+  "landscape": {
+    "version": "keha-i-landscape-v1",
+    "extracted": "2026-12-13",
+    "sourceSha256": "0c0c6dbaf55bcdbb555fce1834d0fe84aca09b06aa527e66320ce70768b524b7"
+  },
+  "details": {
+    "version": "keha-i-details-v1",
+    "extracted": "2026-12-13",
+    "sourceSha256": "83c463bfae6f5724cde816e89c530a57e52173dff691944cf9f2c659dea74c30"
+  },
+  "parts": {
+    "version": "keha-i-parts-v1",
+    "extracted": "2026-12-13",
+    "sourceSha256": "2a4eab7c8239f74d767fa11365b9a16ff5773004056e0fd1fe464d8efc2dc54c"
+  }
+}

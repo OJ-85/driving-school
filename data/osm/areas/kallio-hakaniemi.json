@@ -1,0 +1,44 @@
+{
+  "id": "kallio-hakaniemi",
+  "name": "Kallio–Hakaniemi",
+  "region": "centre",
+  "goals": [
+    "one-way streets",
+    "trams",
+    "cyclists"
+  ],
+  "streets": [
+    "Hämeentie",
+    "Helsinginkatu",
+    "Siltasaarenkatu",
+    "Sturenkatu"
+  ],
+  "bounds": {
+    "minlat": 60.1765,
+    "minlon": 24.94,
+    "maxlat": 60.188,
+    "maxlon": 24.964
+  },
+  "version": "kallio-hakaniemi-v1",
+  "extracted": "2026-12-13",
+  "sourceSha256": "fd16f02eae24fbafa9bba16836ec99a8155bfea65ad406acf9a1f301ec2f9a8c",
+  "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf",
+  "landscape": {
+    "version": "kallio-hakaniemi-landscape-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf",
+    "sourceSha256": "0d3343e94516b74306de50800f99b51a42d1990214f349e51491d6a61a2b7952"
+  },
+  "details": {
+    "version": "kallio-hakaniemi-details-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf",
+    "sourceSha256": "98c614f45594f90a0e15d6c5493e3f3fe3134e9e9e567b2ccf078473622c3038"
+  },
+  "parts": {
+    "version": "kallio-hakaniemi-parts-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf",
+    "sourceSha256": "19b2f5281d3500b92694b30dbdfe5053adc17593ebfc1a6c5a15a1cc8cf70acd"
+  }
+}

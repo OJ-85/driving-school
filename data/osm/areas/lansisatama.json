@@ -1,0 +1,45 @@
+{
+  "id": "lansisatama",
+  "name": "Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä",
+  "region": "centre",
+  "goals": [
+    "harbour traffic",
+    "Länsiväylä start",
+    "bridges",
+    "shoreline"
+  ],
+  "streets": [
+    "Länsiväylä",
+    "Lauttasaaren silta",
+    "Tyynenmerenkatu",
+    "Porkkalankatu"
+  ],
+  "bounds": {
+    "minlat": 60.149,
+    "minlon": 24.895,
+    "maxlat": 60.1675,
+    "maxlon": 24.929
+  },
+  "version": "lansisatama-v1",
+  "extracted": "2026-12-13",
+  "sourceSha256": "61246d91b15fce2f1c2986bbbb8dfa6636f087ac9ac69da0d485a6f00fd71668",
+  "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e",
+  "landscape": {
+    "version": "lansisatama-landscape-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e",
+    "sourceSha256": "c382335e3e10e72abe86412b8e592c53d755a2c985d7287556ae3fb557e09523"
+  },
+  "details": {
+    "version": "lansisatama-details-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e",
+    "sourceSha256": "94f0b6b80e84a053ea66f84131467d5d9b485e00603a76c162d824d405968680"
+  },
+  "parts": {
+    "version": "lansisatama-parts-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e",
+    "sourceSha256": "4c44f03dc19a442c3da2e4e70494b798e4c284e44f29e8fb3bee474d7b3703c7"
+  }
+}

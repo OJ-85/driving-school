@@ -560,12 +560,7 @@
           <button id="open-scenario-editor" type="button" class="secondary" aria-haspopup="dialog">Skenaarioeditori</button>
           <button id="open-kallio-map" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kallion katukartta</button>
           <button id="open-kamppi-map" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kampin ja Mannerheimintien katukartta</button>
-          <button id="open-lansisatama-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D</button>
-          <button id="open-hakaniemi-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kallio ja Hakaniemi 3D</button>
-          <button id="open-keha-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kehä I Tuusulanväylältä Lahdenväylälle 3D</button>
-          <button id="open-keskusta-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Keskusta, Kauppatori ja Eteläsatama 3D</button>
-          <button id="open-katajanokka-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Katajanokka ja sen satama 3D</button>
-          <button id="open-sornainen-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Sörnäinen, Kalasatama ja Itäväylä 3D</button>
+          <button id="open-helsinki-view" type="button" class="secondary" aria-haspopup="dialog">Helsingin 3D-näkymät</button>
           <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
           <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
           <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -1102,57 +1097,13 @@
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>
-  <dialog id="lansisatama-view" aria-labelledby="lansisatama-title">
-    <h2 id="lansisatama-title" tabindex="-1" autofocus></h2>
-    <div><label for="lansisatama-street"></label><select id="lansisatama-street" disabled></select></div>
-    <p id="lansisatama-info" role="status"></p>
-    <canvas id="lansisatama-3d" tabindex="0" role="img" aria-describedby="lansisatama-help" hidden></canvas>
-    <p id="lansisatama-help"></p>
-    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
-    <form method="dialog"><button class="secondary"></button></form>
-  </dialog>
-  <dialog id="hakaniemi-view" aria-labelledby="hakaniemi-title">
-    <h2 id="hakaniemi-title" tabindex="-1" autofocus></h2>
-    <div><label for="hakaniemi-street"></label><select id="hakaniemi-street" disabled></select></div>
-    <p id="hakaniemi-info" role="status"></p>
-    <canvas id="hakaniemi-3d" tabindex="0" role="img" aria-describedby="hakaniemi-help" hidden></canvas>
-    <p id="hakaniemi-help"></p>
-    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
-    <form method="dialog"><button class="secondary"></button></form>
-  </dialog>
-  <dialog id="keha-view" aria-labelledby="keha-title">
-    <h2 id="keha-title" tabindex="-1" autofocus></h2>
-    <div><label for="keha-street"></label><select id="keha-street" disabled></select></div>
-    <p id="keha-info" role="status"></p>
-    <canvas id="keha-3d" tabindex="0" role="img" aria-describedby="keha-help" hidden></canvas>
-    <p id="keha-help"></p>
-    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
-    <form method="dialog"><button class="secondary"></button></form>
-  </dialog>
-  <dialog id="keskusta-view" aria-labelledby="keskusta-title">
-    <h2 id="keskusta-title" tabindex="-1" autofocus></h2>
-    <div><label for="keskusta-street"></label><select id="keskusta-street" disabled></select></div>
-    <p id="keskusta-info" role="status"></p>
-    <canvas id="keskusta-3d" tabindex="0" role="img" aria-describedby="keskusta-help" hidden></canvas>
-    <p id="keskusta-help"></p>
-    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
-    <form method="dialog"><button class="secondary"></button></form>
-  </dialog>
-  <dialog id="katajanokka-view" aria-labelledby="katajanokka-title">
-    <h2 id="katajanokka-title" tabindex="-1" autofocus></h2>
-    <div><label for="katajanokka-street"></label><select id="katajanokka-street" disabled></select></div>
-    <p id="katajanokka-info" role="status"></p>
-    <canvas id="katajanokka-3d" tabindex="0" role="img" aria-describedby="katajanokka-help" hidden></canvas>
-    <p id="katajanokka-help"></p>
-    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
-    <form method="dialog"><button class="secondary"></button></form>
-  </dialog>
-  <dialog id="sornainen-view" aria-labelledby="sornainen-title">
-    <h2 id="sornainen-title" tabindex="-1" autofocus></h2>
-    <div><label for="sornainen-street"></label><select id="sornainen-street" disabled></select></div>
-    <p id="sornainen-info" role="status"></p>
-    <canvas id="sornainen-3d" tabindex="0" role="img" aria-describedby="sornainen-help" hidden></canvas>
-    <p id="sornainen-help"></p>
+  <dialog id="helsinki-view" aria-labelledby="helsinki-title">
+    <h2 id="helsinki-title" tabindex="-1" autofocus></h2>
+    <div><label for="helsinki-area"></label><select id="helsinki-area" disabled></select></div>
+    <div><label for="helsinki-street"></label><select id="helsinki-street" disabled></select></div>
+    <p id="helsinki-info" role="status"></p>
+    <canvas id="helsinki-3d" tabindex="0" role="img" aria-describedby="helsinki-help" hidden></canvas>
+    <p id="helsinki-help"></p>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>
@@ -1330,8 +1281,11 @@
       <p>Lataa harjoitukset, äänet ja valitun kielen teoriakuvat. Suomenkieliset kuvat kuuluvat aina pakettiin. Voit lisätä toisen kielen vaihtamalla kieltä ja lataamalla sen kuvat. Päivitys säilyttää ladatut kielet. Voit avata pelin myöhemmin samassa selaimessa tai asentaa sen selaimen valikosta.</p>
       <button id="offline-save" type="button" class="secondary" disabled>Lataa peli offline-käyttöön</button>
       <p id="offline-status" role="status"></p>
-      <button id="offline-helsinki" type="button" class="secondary" hidden></button>
-      <p id="offline-helsinki-status" role="status" hidden></p>
+      <div id="offline-helsinki" hidden>
+        <p id="offline-helsinki-help"></p>
+        <ul></ul>
+        <p id="offline-helsinki-status" role="status"></p>
+      </div>
     </details>
     <details id="lesson-sync" name="settings-panel" hidden>
       <summary data-sync="title">Oppimisen synkronointi</summary>

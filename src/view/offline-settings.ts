@@ -1,9 +1,10 @@
 import { localSettingsText } from '../content/local-settings-text'
+import { helsinkiRegions, regionIds, type HelsinkiRegion } from '../content/helsinki-regions'
 import type { LessonLanguage } from '../content/lesson-translations'
 
-interface PackageReply { state: 'absent' | 'older' | 'ready' | 'failed', bytes?: number }
+interface PackageReply { state: 'absent' | 'older' | 'ready' | 'failed' | 'unavailable', bytes?: number }
 
-function askWorker(worker: ServiceWorker, save: boolean, language: LessonLanguage | 'helsinki', progress: (fraction: number) => void): Promise<PackageReply> {
+function askWorker(worker: ServiceWorker, save: boolean, language: LessonLanguage | `helsinki-${HelsinkiRegion}`, progress: (fraction: number) => void): Promise<PackageReply> {
   const channel = new MessageChannel()
   const updates = save ? new MessageChannel() : undefined
   return new Promise(resolve => {
@@ -30,13 +31,25 @@ export function createOfflineSettings(language: () => LessonLanguage) {
   const panel = document.getElementById('offline-panel') as HTMLDetailsElement
   const button = document.getElementById('offline-save') as HTMLButtonElement
   const status = document.getElementById('offline-status')!
-  const helsinkiButton = document.getElementById('offline-helsinki') as HTMLButtonElement
-  const helsinkiStatus = document.getElementById('offline-helsinki-status')!
-  // The Helsinki 3D map layers are an optional part, offered once the game itself is saved (B-83).
-  let helsinki: PackageReply['state'] | 'hidden' | 'saving' = 'hidden'
-  let helsinkiBytes = 0, helsinkiFraction = 0
+  // The Helsinki 3D map layers are optional, offered by region once the game itself is saved (B-83, B-100).
+  const mapPanel = document.getElementById('offline-helsinki')!
+  const mapHelp = document.getElementById('offline-helsinki-help')!
+  const mapStatus = document.getElementById('offline-helsinki-status')!
+  const maps = regionIds.map(region => {
+    const item = document.createElement('li')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'secondary'
+    button.id = 'offline-helsinki-' + region
+    button.addEventListener('click', () => void refreshMaps(region, true))
+    item.append(button)
+    return {region, item, button, state: 'unavailable' as PackageReply['state'] | 'saving', bytes: 0, fraction: 0}
+  })
+  mapPanel.querySelector('ul')!.append(...maps.map(map => map.item))
+  /** The region whose progress or result the status line tells. */
+  let reported: HelsinkiRegion | undefined
   let generation = 0
-  let phase: PackageReply['state'] | 'idle' | 'unsupported' | 'saving' | 'checking' = 'idle'
+  let phase: Exclude<PackageReply['state'], 'unavailable'> | 'idle' | 'unsupported' | 'saving' | 'checking' = 'idle'
   let bytes = 0
   let completedFraction = 0
 
@@ -56,28 +69,43 @@ export function createOfflineSettings(language: () => LessonLanguage) {
     } else {
       status.textContent = phase === 'idle' ? '' : copy[phase]
     }
-    const offered = phase === 'ready' && helsinki !== 'hidden'
-    helsinkiButton.hidden = helsinkiStatus.hidden = !offered
-    helsinkiButton.disabled = helsinki !== 'absent' && helsinki !== 'failed'
-    helsinkiButton.textContent = helsinki === 'ready' ? copy.helsinkiSaved : copy.helsinki
-    helsinkiStatus.textContent = helsinki === 'absent' ? copy.helsinkiSize((helsinkiBytes / 1000000).toLocaleString(locale, { maximumFractionDigits: 1 }))
-      : helsinki === 'ready' ? copy.helsinkiReady : helsinki === 'saving' ? copy.saving + (helsinkiFraction > 0 ? ' ' + helsinkiFraction.toLocaleString(locale, { style: 'percent' }) : '')
-      : helsinki === 'failed' ? copy.failed : ''
+    renderMaps()
   }
 
-  async function refreshHelsinki(save: boolean) {
+  function renderMaps() {
+    const locale = language(), copy = localSettingsText[locale]
+    mapPanel.hidden = phase !== 'ready' || maps.every(map => map.state === 'unavailable')
+    mapHelp.textContent = copy.helsinkiHelp
+    for (const {region, item, button, state, bytes} of maps) {
+      const name = helsinkiRegions[region][locale]
+      item.hidden = state === 'unavailable'
+      button.disabled = state !== 'absent' && state !== 'failed'
+      button.textContent = state === 'ready' ? copy.helsinkiSaved(name)
+        : copy.helsinkiSave(name, (bytes / 1000000).toLocaleString(locale, { maximumFractionDigits: 1 }))
+    }
+    const map = maps.find(map => map.region === reported)
+    const name = map && helsinkiRegions[map.region][locale]
+    mapStatus.textContent = !map || !name ? ''
+      : map.state === 'saving' ? copy.helsinkiSaving(name) + (map.fraction > 0 ? ' ' + map.fraction.toLocaleString(locale, { style: 'percent' }) : '')
+      : map.state === 'ready' ? copy.helsinkiReady(name) : map.state === 'failed' ? copy.failed : ''
+  }
+
+  async function refreshMaps(region: HelsinkiRegion, save: boolean) {
     const worker = navigator.serviceWorker?.controller
-    if (phase !== 'ready' || !worker || helsinki === 'saving') return
-    if (save) { helsinki = 'saving'; helsinkiFraction = 0; render() }
-    const result = await askWorker(worker, save, 'helsinki', fraction => {
+    const map = maps.find(map => map.region === region)!
+    if (phase !== 'ready' || !worker || map.state === 'saving') return
+    if (save) { map.state = 'saving'; map.fraction = 0; reported = region; renderMaps() }
+    const result = await askWorker(worker, save, `helsinki-${region}`, fraction => {
       const next = Math.floor(fraction * 10) / 10
-      if (helsinkiFraction === next) return
-      helsinkiFraction = next
-      render()
+      if (map.fraction === next) return
+      map.fraction = next
+      renderMaps()
     })
-    helsinki = result.state === 'older' ? 'hidden' : result.state
-    helsinkiBytes = result.bytes ?? 0
-    render()
+    // A status request sent before a download must not replace its progress.
+    if (!save && (map.state as string) === 'saving') return
+    map.state = result.state === 'older' ? 'unavailable' : result.state
+    map.bytes = result.bytes ?? map.bytes
+    renderMaps()
   }
 
   async function refresh(save: boolean) {
@@ -106,15 +134,14 @@ export function createOfflineSettings(language: () => LessonLanguage) {
       await refresh(false)
       return
     }
-    phase = result.state
+    phase = result.state === 'unavailable' ? 'failed' : result.state
     bytes = result.bytes ?? 0
     render()
-    await refreshHelsinki(false)
+    await Promise.all(regionIds.map(region => refreshMaps(region, false)))
   }
 
   panel.addEventListener('toggle', () => void refresh(false))
   button.addEventListener('click', () => void refresh(true))
-  helsinkiButton.addEventListener('click', () => void refreshHelsinki(true))
   navigator.serviceWorker?.addEventListener('controllerchange', () => void refresh(false))
   navigator.serviceWorker?.addEventListener('message', event => {
     if (event.source === navigator.serviceWorker.controller && event.data === 'offline-package-updated') void refresh(false)

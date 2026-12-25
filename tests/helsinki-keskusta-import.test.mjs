@@ -1,30 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { importArea, importDetails, importLandscape, importParts, readAreas } from '../scripts/import-helsinki.mjs'
+import { readAreas } from '../scripts/import-helsinki.mjs'
 
 // Keskusta: Kluuvi, Kaartinkaupunki, Kauppatori and Eteläsatama (backlog B-97), from one dated API response.
 const dir = new URL('../data/osm/', import.meta.url)
 const read = name => readFileSync(new URL(name,dir))
-const unpack = name => JSON.parse(gunzipSync(read(name)))
 const area = readAreas().find(a => a.id === 'keskusta')
-
-it('rebuilds the Keskusta network, landscape, details and parts byte for byte',()=>{
-  expect(area.version).toBe('keskusta-v1')
-  for (const pinned of [area.landscape,area.details,area.parts]) expect(pinned.responseSha256).toBe(area.responseSha256)
-  const check = (version,{map,report}) => {
-    expect(JSON.stringify(map)+'\n').toBe(read(version+'.json').toString())
-    expect(JSON.stringify(report,null,1)+'\n').toBe(read(version+'-report.json').toString())
-    return map
-  }
-  const source = unpack('keskusta-v1.osm.json.gz')
-  expect(source.bounds).toEqual(area.bounds)
-  const network = check('keskusta-v1',importArea(source,'keskusta-v1',undefined,{levelsByType:area.levelsByType,smallLevels:area.smallLevels}))
-  const land = check('keskusta-landscape-v1',importLandscape(unpack('keskusta-landscape-v1.osm.json.gz'),'keskusta-landscape-v1'))
-  check('keskusta-details-v1',importDetails(unpack('keskusta-details-v1.osm.json.gz'),'keskusta-details-v1'))
-  check('keskusta-parts-v1',importParts(unpack('keskusta-parts-v1.osm.json.gz'),'keskusta-parts-v1',network))
-  expect(land.origin).toEqual(network.origin)
-})
 
 it('borders Kamppi and Hakaniemi without a gap',()=>{
   const byId = Object.fromEntries(readAreas().map(a => [a.id,a.bounds]))

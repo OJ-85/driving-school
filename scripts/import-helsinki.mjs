@@ -330,7 +330,7 @@ export function drivingNetwork(map,architecture,church) {
 }
 
 // ---------------------------------------------------------------------------
-// Area extracts (data/osm/areas.json). Kallio above keeps its own pinned pipeline.
+// Area extracts (one settings file each in data/osm/areas/). Kallio above keeps its own pinned pipeline.
 // An area extract keeps the tags a lane-level network needs (B-67): lane counts per
 // direction, turn lanes, bus and tram lanes, signals, crossings, stops, tram track
 // and turn restrictions. The importer also writes a validation report.
@@ -341,13 +341,18 @@ const areaRoadTags = ['highway','name','name:sv','maxspeed','oneway','junction',
   'access','vehicle','motor_vehicle','psv','bus','tram','embedded_rails','cycleway','cycleway:left','cycleway:right',
   'cycleway:both','bridge','layer','oneway:psv','oneway:bus']
 const areaNodeTags = ['highway','crossing','crossing:markings','traffic_signals','traffic_signals:direction','direction',
-  'railway','public_transport','bus','tram','name','name:sv']
+  'railway','public_transport','bus','tram','light_rail','name','name:sv']
 const areaBuildingTags = ['building','height','building:levels','name','type']
 const controlKinds = {traffic_signals:'signals',crossing:'crossing',give_way:'give_way',stop:'stop'}
 const pick = (tags,keys) => Object.fromEntries(keys.filter(k => tags?.[k] !== undefined).map(k => [k,tags[k]]))
 const isBuilding = e => e.tags?.building && e.tags.building !== 'no'
-const isTram = e => e.type === 'way' && e.tags?.railway === 'tram'
-const isStop = n => n.tags?.railway === 'tram_stop' || n.tags?.highway === 'bus_stop' ||
+// Line 15 (Raide-Jokeri) and the Kruunusillat tram are light_rail in OSM, on the same metre gauge as the
+// trams. Depot yards and tunnels are left out.
+const isTram = e => e.type === 'way' && (e.tags?.railway === 'tram' ||
+  (e.tags?.railway === 'light_rail' && e.tags.service !== 'yard' && e.tags.tunnel !== 'yes'))
+const isTramStop = n => n.tags?.railway === 'tram_stop' || n.tags?.tram === 'yes' ||
+  (['station','halt'].includes(n.tags?.railway) && n.tags.light_rail === 'yes')
+const isStop = n => n.tags?.railway === 'tram_stop' || (n.tags?.light_rail === 'yes' && isTramStop(n)) || n.tags?.highway === 'bus_stop' ||
   (n.tags?.public_transport === 'platform' && (n.tags.bus === 'yes' || n.tags.tram === 'yes'))
 const inside = (n,b) => n.lat >= b.minlat && n.lat <= b.maxlat && n.lon >= b.minlon && n.lon <= b.maxlon
 
@@ -463,6 +468,10 @@ export function inheritLimits(roads) {
   return inherited
 }
 
+// With `houseLevels` (m²), an untagged building of an unspecific type below that footprint has two storeys.
+// Suburbs hold thousands of `building=yes` houses, which would otherwise stand six storeys high.
+const unspecificTypes = new Set(['yes','residential','duplex'])
+
 // Suburban areas are mostly sheds, garages and small houses; with `levelsByType` an untagged
 // building gets a storey count from its building type instead of the city-centre six storeys.
 export const levelsByType = {shed:1,garage:1,garages:1,carport:1,roof:1,canopy:1,hut:1,kiosk:1,toilets:1,
@@ -480,6 +489,7 @@ export function importArea(source,version,overrides,options = {}) {
   const report = {version,overridden:[],inheritedLimit:[],laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
   if (options.levelsByType) report.levelsByType = 0
   if (options.smallLevels) report.smallLevels = 0
+  if (options.houseLevels) report.houseLevels = 0
   report.overridden = applyOverrides(ways,overrides)
   const used = new Set()
   const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
@@ -514,7 +524,7 @@ export function importArea(source,version,overrides,options = {}) {
       n.tags?.highway !== 'turning_circle') report.deadEnds.push({way:r.id,node:id})
   }
 
-  const tram = [...ways.values()].filter(w => w.tags.railway === 'tram').map(w => {
+  const tram = [...ways.values()].filter(isTram).map(w => {
     w.nodes.forEach(point)
     return {id:w.id,nodes:w.nodes,...(w.tags.embedded ? {embedded:w.tags.embedded} : {})}
   })
@@ -526,7 +536,7 @@ export function importArea(source,version,overrides,options = {}) {
   }))
   controls.forEach(c => point(c.id))
   const stops = [...osmNodes.values()].filter(isStop).map(n => ({id:n.id,
-    kind:n.tags.railway === 'tram_stop' || n.tags.tram === 'yes' ? 'tram' : 'bus',
+    kind:isTramStop(n) ? 'tram' : 'bus',
     name:n.tags.name ?? null,sv:n.tags['name:sv'] ?? null,point:project(n,origin)}))
 
   const roadIds = new Set(roads.map(r => r.id))
@@ -552,10 +562,14 @@ export function importArea(source,version,overrides,options = {}) {
     }
     const ring = ids => ids.map(point)
     // With `smallLevels` (m²), an untagged kiosk, toilet or pavilion below that footprint is one storey.
-    if (options.smallLevels && !Number.isFinite(levels) && !Number.isFinite(h) &&
-      outer.reduce((sum,ids) => sum + Math.abs(ringArea(ring(ids))),0) < options.smallLevels) {
+    const unknown = !Number.isFinite(levels) && !Number.isFinite(h)
+    const size = unknown ? outer.reduce((sum,ids) => sum + Math.abs(ringArea(ring(ids))),0) : 0
+    if (options.smallLevels && unknown && size < options.smallLevels) {
       levels = 1
       report.smallLevels++
+    } else if (options.houseLevels && unknown && size < options.houseLevels && unspecificTypes.has(tags.building)) {
+      levels = 2
+      report.houseLevels++
     }
     buildings.push({id,outer:outer.map(ring),inner:inner.map(ring),
       ...(Number.isFinite(h) ? {height:h} : {}),...(Number.isFinite(levels) ? {levels} : {})})
@@ -1049,7 +1063,8 @@ export function importParts(source,version,network) {
 }
 
 export function readAreas() {
-  return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
+  const areas = new URL('areas/',directory)
+  return readdirSync(areas).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(readFileSync(new URL(f,areas),'utf8')))
 }
 
 // Keep the playable station corridor independent of the full lazy-loaded map.
@@ -1127,7 +1142,7 @@ function runArea(name,input) {
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const overrideFile = new URL(area.version+'-overrides.json',directory)
   const overrides = existsSync(overrideFile) ? JSON.parse(readFileSync(overrideFile,'utf8')) : undefined
-  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels})
+  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels,houseLevels:area.houseLevels})
   if (area.version==='kamppi-v1')
     writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
