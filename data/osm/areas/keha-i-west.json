@@ -1,0 +1,61 @@
+{
+  "id": "keha-i-west",
+  "name": "Kehä I, Konala–Hämeenlinnanväylä",
+  "region": "west",
+  "goals": [
+    "signalised arterial",
+    "interchanges",
+    "weaving"
+  ],
+  "streets": [
+    "Kehä I",
+    "Vihdintie",
+    "Kaupintie",
+    "Kantelettarentie"
+  ],
+  "bounds": {
+    "minlat": 60.224,
+    "minlon": 24.855,
+    "maxlat": 60.249,
+    "maxlon": 24.935
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "keha-i-west-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.855,60.224,24.895,60.2365",
+      "responseSha256": "6898e6ec283cc6d92bf578a11a40dfaec211abaebc348304e63a2ff752581563"
+    },
+    {
+      "bbox": "24.855,60.2365,24.895,60.249",
+      "responseSha256": "dc43a3bae1a77e3592f2656c0d7143ca8550b8e0c1913d4e027ea031254717a4"
+    },
+    {
+      "bbox": "24.895,60.224,24.935,60.2365",
+      "responseSha256": "d00b1827133ddb425f04557106b8d67d35bd43c0205caf51b332aa96580fe89f"
+    },
+    {
+      "bbox": "24.895,60.2365,24.935,60.249",
+      "responseSha256": "dd2b6b22772c174cf0e87f7bee005c241106bbbc6d977d65111111b7011260a5"
+    }
+  ],
+  "landscape": {
+    "version": "keha-i-west-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "3f3dce29208049dd798e3de30b177af2928dbdf54a946a9e311e4f7a4c199bb7"
+  },
+  "details": {
+    "version": "keha-i-west-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "8b93f921ab43274442cd40f9889e47a337217fbc657de5d1d8c496c0de71cb9c"
+  },
+  "parts": {
+    "version": "keha-i-west-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f0df5435ab05d0aff325eba2f63dfc840144aa9f4d371cac05ece9c8e9245ab3"
+  },
+  "sourceSha256": "d16917dd1ed30349f52c4bbf3f97972b52914ff1ed14751c380cd923f941720d"
+}

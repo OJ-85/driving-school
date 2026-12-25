@@ -1,0 +1,27 @@
+{
+ "version": "keha-i-west-details-v1",
+ "paths": {
+  "cycleway": 1175,
+  "footway": 2727,
+  "path": 1325,
+  "steps": 230,
+  "pedestrian": 9
+ },
+ "squares": 55,
+ "benches": 318,
+ "roofs": {
+  "gabled": 2065,
+  "flat": 328,
+  "untagged": 117,
+  "hipped": 103,
+  "skillion": 122,
+  "many": 6,
+  "quadruple_saltbox": 3,
+  "saltbox": 29,
+  "pyramidal": 8,
+  "gambrel": 6,
+  "double_saltbox": 2,
+  "mansard": 1
+ },
+ "skipped": []
+}

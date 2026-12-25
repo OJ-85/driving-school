@@ -1,0 +1,46 @@
+{
+ "version": "keha-i-west-landscape-v1",
+ "trees": 3634,
+ "treeRows": 3,
+ "green": {
+  "scrub": 291,
+  "park": 80,
+  "wood": 299,
+  "grass": 720,
+  "garden": 6,
+  "playground": 93,
+  "flowerbed": 42
+ },
+ "water": 13,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r71491",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8188357",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r13101402",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14265011",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r15658481",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r15857886",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r21410814",
+   "reason": "members outside the extract"
+  }
+ ]
+}

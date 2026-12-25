@@ -1,0 +1,18 @@
+{
+ "version": "keha-i-west-parts-v1",
+ "parts": 280,
+ "raised": 64,
+ "roofs": {
+  "untagged": 168,
+  "flat": 60,
+  "gabled": 15,
+  "hipped": 3,
+  "quadruple_saltbox": 4,
+  "skillion": 24,
+  "round": 6
+ },
+ "hosts": 37,
+ "partial": 46,
+ "outside": 7,
+ "skipped": []
+}
