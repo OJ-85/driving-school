@@ -83,6 +83,18 @@ it('keeps only the tags and elements the network needs from an API response',()=
   expect(report.missingLimit).toEqual([10])
 })
 
+it('imports light rail as tram tracks and stops, without depot yards and tunnels',()=>{
+  const bounds = {minlat:0,minlon:0,maxlat:1,maxlon:1}
+  const node = (id,tags) => ({type:'node',id,version:1,lat:0.5,lon:0.5,...(tags ? {tags} : {})})
+  const rail = (id,tags) => ({type:'way',id,version:1,nodes:[1,2],tags:{railway:'light_rail',gauge:'1000',...tags}})
+  const raw = {bounds,elements:[node(1),node(2),node(3,{railway:'station',light_rail:'yes',public_transport:'station',name:'Viikki'}),
+    node(4,{railway:'station',subway:'yes',name:'Metro'}),
+    rail(10),rail(11,{bridge:'yes'}),rail(12,{service:'yard'}),rail(13,{tunnel:'yes'}),{...rail(14),tags:{railway:'tram'}},{...rail(15),tags:{railway:'subway'}}]}
+  const {map} = importArea(extractAreaSource(raw),'test-v1')
+  expect(map.tram.map(w => w.id)).toEqual([10,11,14])
+  expect(map.stops.map(s => [s.id,s.kind,s.name])).toEqual([[3,'tram','Viikki']])
+})
+
 it('applies checked tag overrides and fills a missing limit only from agreeing neighbours on the same street',()=>{
   const ways = new Map([[1,{id:1,tags:{highway:'residential',lanes:'3',note:'x'}}]])
   expect(applyOverrides(ways,{ways:{1:{tags:{'lanes:forward':'2',note:null},reason:'test'}}})).toEqual([1])

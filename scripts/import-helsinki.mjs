@@ -341,13 +341,18 @@ const areaRoadTags = ['highway','name','name:sv','maxspeed','oneway','junction',
   'access','vehicle','motor_vehicle','psv','bus','tram','embedded_rails','cycleway','cycleway:left','cycleway:right',
   'cycleway:both','bridge','layer','oneway:psv','oneway:bus']
 const areaNodeTags = ['highway','crossing','crossing:markings','traffic_signals','traffic_signals:direction','direction',
-  'railway','public_transport','bus','tram','name','name:sv']
+  'railway','public_transport','bus','tram','light_rail','name','name:sv']
 const areaBuildingTags = ['building','height','building:levels','name','type']
 const controlKinds = {traffic_signals:'signals',crossing:'crossing',give_way:'give_way',stop:'stop'}
 const pick = (tags,keys) => Object.fromEntries(keys.filter(k => tags?.[k] !== undefined).map(k => [k,tags[k]]))
 const isBuilding = e => e.tags?.building && e.tags.building !== 'no'
-const isTram = e => e.type === 'way' && e.tags?.railway === 'tram'
-const isStop = n => n.tags?.railway === 'tram_stop' || n.tags?.highway === 'bus_stop' ||
+// Line 15 (Raide-Jokeri) and the Kruunusillat tram are light_rail in OSM, on the same metre gauge as the
+// trams. Depot yards and tunnels are left out.
+const isTram = e => e.type === 'way' && (e.tags?.railway === 'tram' ||
+  (e.tags?.railway === 'light_rail' && e.tags.service !== 'yard' && e.tags.tunnel !== 'yes'))
+const isTramStop = n => n.tags?.railway === 'tram_stop' || n.tags?.tram === 'yes' ||
+  (['station','halt'].includes(n.tags?.railway) && n.tags.light_rail === 'yes')
+const isStop = n => n.tags?.railway === 'tram_stop' || (n.tags?.light_rail === 'yes' && isTramStop(n)) || n.tags?.highway === 'bus_stop' ||
   (n.tags?.public_transport === 'platform' && (n.tags.bus === 'yes' || n.tags.tram === 'yes'))
 const inside = (n,b) => n.lat >= b.minlat && n.lat <= b.maxlat && n.lon >= b.minlon && n.lon <= b.maxlon
 
@@ -514,7 +519,7 @@ export function importArea(source,version,overrides,options = {}) {
       n.tags?.highway !== 'turning_circle') report.deadEnds.push({way:r.id,node:id})
   }
 
-  const tram = [...ways.values()].filter(w => w.tags.railway === 'tram').map(w => {
+  const tram = [...ways.values()].filter(isTram).map(w => {
     w.nodes.forEach(point)
     return {id:w.id,nodes:w.nodes,...(w.tags.embedded ? {embedded:w.tags.embedded} : {})}
   })
@@ -526,7 +531,7 @@ export function importArea(source,version,overrides,options = {}) {
   }))
   controls.forEach(c => point(c.id))
   const stops = [...osmNodes.values()].filter(isStop).map(n => ({id:n.id,
-    kind:n.tags.railway === 'tram_stop' || n.tags.tram === 'yes' ? 'tram' : 'bus',
+    kind:isTramStop(n) ? 'tram' : 'bus',
     name:n.tags.name ?? null,sv:n.tags['name:sv'] ?? null,point:project(n,origin)}))
 
   const roadIds = new Set(roads.map(r => r.id))
