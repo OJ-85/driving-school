@@ -1,5 +1,9 @@
 async root => {
   const context = await root.context().browser().newContext({viewport:{width:1280,height:800}})
+  // The drives run in real time: low graphics keeps the software renderer from slowing the simulation.
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('ajovuoro.media')) localStorage.setItem('ajovuoro.media', JSON.stringify({version:1,graphics:'low'}))
+  })
   try {
     const results = []
     for (const drive of ['red','amber','wait','speed']) {
