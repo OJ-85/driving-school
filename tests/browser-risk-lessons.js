@@ -27,12 +27,35 @@ async root => {
         localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys}))
       }
       let time = 0, pending = []
+      // Software WebGL queues every rendered frame. Drain it now and then so the
+      // accelerated clock never leaves a whole drive of GPU work in front of a reload.
+      // The checks read texts and replay ticks, so the software renderer draws only every tenth frame.
+      let drawn = true
+      const contexts = [], getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (...args) {
+        const context = getContext.apply(this, args)
+        if (context && /^webgl/.test(args[0]) && !contexts.includes(context)) {
+          contexts.push(context)
+          for (const draw of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']) {
+            const original = context[draw]
+            context[draw] = function (...values) { if (drawn) original.apply(this, values) }
+          }
+        }
+        return context
+      }
+      let rendered = 0
+      const drain = () => {
+        drawn = ++rendered % 10 === 0
+        if (rendered % 25) return
+        for (const gl of contexts) if (!gl.isContextLost()) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      }
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceFrame = (ticks=1) => {
         time += ticks*1000/60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
+        drain()
       }
     },locale)
     const page = await ctx.newPage()

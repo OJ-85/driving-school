@@ -108,6 +108,16 @@ export default async function signPictures(root,base) {
     await by('sign-submit').click()
     assert.ok(await by('sign-chosen').isHidden())
     await key('Escape')
+    // The answer is saved in the background; reload only once IndexedDB holds it.
+    await page.waitForFunction(()=>new Promise(resolve=>{
+      const open=indexedDB.open('ajovuoro')
+      open.onerror=()=>resolve(false)
+      open.onsuccess=()=>{
+        const read=open.result.transaction('passed-tasks').objectStore('passed-tasks').getKey('liikennemerkki/F1.1')
+        read.onsuccess=()=>{open.result.close();resolve(read.result!==undefined)}
+        read.onerror=()=>{open.result.close();resolve(false)}
+      }
+    }),null,{polling:100})
     await page.reload()
     await by('startup').waitFor({state:'hidden'})
     await by('open-signs').click()
