@@ -1,0 +1,55 @@
+{
+  "id": "ruskeasuo-haaga",
+  "name": "Ruskeasuo ja Haaga",
+  "region": "west",
+  "goals": [
+    "multi-lane roundabout",
+    "light rail",
+    "tunnel",
+    "motorway start"
+  ],
+  "streets": [
+    "Haagan liikenneympyrä",
+    "Mannerheimintie",
+    "Vihdintie",
+    "Hakamäentie",
+    "Nuijamiestentie"
+  ],
+  "bounds": {
+    "minlat": 60.198,
+    "minlon": 24.88,
+    "maxlat": 60.224,
+    "maxlon": 24.915
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "ruskeasuo-haaga-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.88,60.198,24.915,60.211",
+      "responseSha256": "9697e02d46e29a28c26cde247fe958e1936d2f90e942c6fc3955b46431dee245"
+    },
+    {
+      "bbox": "24.88,60.211,24.915,60.224",
+      "responseSha256": "461db7b06c9fe3ca832e4ad34c85d453d2dc371104028fe34a7e2a2dc8c4f42a"
+    }
+  ],
+  "landscape": {
+    "version": "ruskeasuo-haaga-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "ac92cbe44295e910e6ddf9189f2dddea68c066513ad447c23d119d38ae695a8d"
+  },
+  "details": {
+    "version": "ruskeasuo-haaga-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "b81435671d741b0360fee05f36b66d3471576db98ab8f9f99a2ae47791e5a43d"
+  },
+  "parts": {
+    "version": "ruskeasuo-haaga-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "a6f5d5d130f2174139067b4e74c21c95e39088137b7dddf2dafe297323f3814b"
+  },
+  "sourceSha256": "fe2857570080a23bee156b27d8c3291559c13eecd14df72e9081f4c56522ef44"
+}

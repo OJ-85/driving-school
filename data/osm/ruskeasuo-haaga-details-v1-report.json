@@ -1,0 +1,27 @@
+{
+ "version": "ruskeasuo-haaga-details-v1",
+ "paths": {
+  "cycleway": 541,
+  "steps": 188,
+  "footway": 1643,
+  "path": 743,
+  "pedestrian": 11
+ },
+ "squares": 162,
+ "benches": 176,
+ "roofs": {
+  "flat": 167,
+  "hipped": 55,
+  "gabled": 349,
+  "gabled_height_moved": 28,
+  "skillion": 90,
+  "untagged": 48,
+  "side_hipped": 3,
+  "saltbox": 24,
+  "pyramidal": 7,
+  "gambrel": 1,
+  "mansard": 1,
+  "half-hipped": 1
+ },
+ "skipped": []
+}

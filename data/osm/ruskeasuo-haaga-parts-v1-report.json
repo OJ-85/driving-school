@@ -1,0 +1,26 @@
+{
+ "version": "ruskeasuo-haaga-parts-v1",
+ "parts": 161,
+ "raised": 54,
+ "roofs": {
+  "untagged": 127,
+  "skillion": 5,
+  "flat": 13,
+  "gabled": 14,
+  "hipped": 1,
+  "gabled_height_moved": 1
+ },
+ "hosts": 26,
+ "partial": 37,
+ "outside": 1,
+ "skipped": [
+  {
+   "id": "pw322726031",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw581407500",
+   "reason": "top below base"
+  }
+ ]
+}
