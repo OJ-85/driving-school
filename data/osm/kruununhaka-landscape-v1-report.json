@@ -1,0 +1,27 @@
+{
+ "version": "kruununhaka-landscape-v1",
+ "trees": 119,
+ "treeRows": 0,
+ "green": {
+  "park": 5,
+  "playground": 3,
+  "scrub": 55,
+  "wood": 15,
+  "flowerbed": 2,
+  "grass": 36
+ },
+ "water": 11,
+ "coast": 6,
+ "skipped": [
+  {
+   "id": "r64489",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 22,
+ "islands": 1,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}
