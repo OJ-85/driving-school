@@ -1,0 +1,37 @@
+{
+ "version": "vuosaari-harbour-landscape-v1",
+ "trees": 324,
+ "treeRows": 0,
+ "green": {
+  "grass": 132,
+  "wood": 46,
+  "scrub": 92,
+  "park": 2
+ },
+ "water": 2,
+ "coast": 34,
+ "skipped": [
+  {
+   "id": "r199025",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r336572",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r13168150",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r19127651",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r20462425",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 115,
+ "islands": 23
+}

@@ -1,0 +1,47 @@
+{
+  "id": "vuosaari-harbour",
+  "name": "Vuosaaren satama",
+  "region": "vuosaari",
+  "goals": [
+    "heavy traffic",
+    "harbour access",
+    "rural road"
+  ],
+  "streets": [
+    "Seilorinkatu",
+    "Satamakaari",
+    "Rahtarinkatu",
+    "Itäreimarintie"
+  ],
+  "bounds": {
+    "minlat": 60.205,
+    "minlon": 25.165,
+    "maxlat": 60.235,
+    "maxlon": 25.215
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "vuosaari-harbour-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "aa38630b78ef668439d2de9d2898ec548ae3e812baabd0d331cacaecd2475238",
+  "landscape": {
+    "version": "vuosaari-harbour-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aa38630b78ef668439d2de9d2898ec548ae3e812baabd0d331cacaecd2475238",
+    "sourceSha256": "b7602e808e240c0bccafbf2bf379965d23b59a952df2f9c2cabd7e16e8ad34e5"
+  },
+  "details": {
+    "version": "vuosaari-harbour-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aa38630b78ef668439d2de9d2898ec548ae3e812baabd0d331cacaecd2475238",
+    "sourceSha256": "90a3c61f16551a26daf2c2f39175c5f0f29cd7e1e808c7c2f424f4e93967e1ca"
+  },
+  "parts": {
+    "version": "vuosaari-harbour-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aa38630b78ef668439d2de9d2898ec548ae3e812baabd0d331cacaecd2475238",
+    "sourceSha256": "0482e957c4dc3d2d61fb276bb50b7be09eb074f5eefc824614101e96a9a851c1"
+  },
+  "sourceSha256": "ee7790f5f21cc01b6272af733a3361fc5dfaa101677a1534c950b01b9bab2081"
+}

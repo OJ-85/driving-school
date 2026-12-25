@@ -1,0 +1,242 @@
+{
+ "version": "vuosaari-parts-v1",
+ "parts": 1369,
+ "raised": 642,
+ "roofs": {
+  "untagged": 1174,
+  "skillion": 160,
+  "flat": 26,
+  "round": 4,
+  "gabled": 4,
+  "dome": 1
+ },
+ "hosts": 96,
+ "partial": 41,
+ "outside": 23,
+ "skipped": [
+  {
+   "id": "pw1433437865",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1433437870",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014508",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014509",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014510",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014511",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014512",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014513",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014515",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014516",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014517",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014544",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014545",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014546",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014547",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014548",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014549",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014550",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014551",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014552",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014553",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014554",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014555",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014563",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014564",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014569",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014570",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014571",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014572",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014580",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014581",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014582",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014583",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014584",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014585",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014586",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014587",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014588",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014589",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014590",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014591",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014592",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014593",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014594",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014601",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014602",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014603",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014604",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014605",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014608",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014610",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014611",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551014614",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1551750209",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1574018656",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1574952386",
+   "reason": "top below base"
+  }
+ ]
+}

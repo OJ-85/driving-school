@@ -1,0 +1,57 @@
+{
+  "id": "kontula-mellunmaki",
+  "name": "Kontula, Mellunmäki ja Vartioharju",
+  "region": "vuosaari",
+  "goals": [
+    "arterial end",
+    "bus traffic",
+    "equal junctions"
+  ],
+  "streets": [
+    "Kontulantie",
+    "Itäväylä",
+    "Mellunmäentie",
+    "Länsimäentie"
+  ],
+  "bounds": {
+    "minlat": 60.218,
+    "minlon": 25.085,
+    "maxlat": 60.249,
+    "maxlon": 25.14
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "kontula-mellunmaki-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.085,60.218,25.1125,60.2335",
+      "responseSha256": "5fea2ed3c5421124f1ee79f85dbcff37d32614e7713a0384d034be1c7ad1a952"
+    },
+    {
+      "bbox": "25.1125,60.218,25.14,60.2335",
+      "responseSha256": "03e80623f451f59a82fbd35ae0c2d6f602734631286579f32e82f624bfff0efd"
+    },
+    {
+      "bbox": "25.085,60.2335,25.14,60.249",
+      "responseSha256": "e2fb8232d485fb546e8ac89f7a6beb17a312ced620c3618142ad6928396aa16c"
+    }
+  ],
+  "landscape": {
+    "version": "kontula-mellunmaki-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "154f93e4c81c25243d9f4c57469582664dbbe1fa19c3af37c54b63cadd7a3978"
+  },
+  "details": {
+    "version": "kontula-mellunmaki-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "42f48d2ecd4c3a65a4dc35f8cdad8a0a913c169c11bb371e7c449da1d4dd9e67"
+  },
+  "parts": {
+    "version": "kontula-mellunmaki-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "d1dddf77c0f6e34ca81dc73337e7d33bc47fc6525c65b8b45a33f45d993e0485"
+  },
+  "sourceSha256": "a229aada7b908b6a7a542207f79924c6975f6cd989ca584dfd6bb51d78aeb235"
+}

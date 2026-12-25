@@ -1,0 +1,44 @@
+{
+ "version": "kontula-mellunmaki-landscape-v1",
+ "trees": 641,
+ "treeRows": 8,
+ "green": {
+  "wood": 212,
+  "park": 43,
+  "grass": 451,
+  "scrub": 131,
+  "playground": 86,
+  "garden": 1,
+  "flowerbed": 5
+ },
+ "water": 10,
+ "coast": 2,
+ "skipped": [
+  {
+   "id": "r151877",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r306965",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18320942",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18321941",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18726290",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r21106346",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 3,
+ "islands": 0
+}

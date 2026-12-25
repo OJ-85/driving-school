@@ -1,0 +1,23 @@
+{
+ "version": "vuosaari-harbour-details-v1",
+ "paths": {
+  "cycleway": 61,
+  "footway": 116,
+  "path": 340,
+  "steps": 11
+ },
+ "squares": 3,
+ "benches": 16,
+ "roofs": {
+  "gabled": 9,
+  "skillion": 3,
+  "cone": 2,
+  "dome": 4,
+  "hipped": 2,
+  "untagged": 3,
+  "gambrel": 2,
+  "pyramidal": 1,
+  "round": 1
+ },
+ "skipped": []
+}

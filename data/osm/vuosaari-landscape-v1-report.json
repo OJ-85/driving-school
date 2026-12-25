@@ -1,0 +1,47 @@
+{
+ "version": "vuosaari-landscape-v1",
+ "trees": 2415,
+ "treeRows": 11,
+ "green": {
+  "wood": 126,
+  "park": 23,
+  "grass": 693,
+  "scrub": 367,
+  "playground": 109,
+  "flowerbed": 38
+ },
+ "water": 9,
+ "coast": 6,
+ "skipped": [
+  {
+   "id": "r199025",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r306965",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1204774",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1304754",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r3705938",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r7057712",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r21319544",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 16,
+ "islands": 4
+}

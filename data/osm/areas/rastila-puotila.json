@@ -1,0 +1,53 @@
+{
+  "id": "rastila-puotila",
+  "name": "Rastila, Puotila ja Vartiokylä",
+  "region": "vuosaari",
+  "goals": [
+    "bridge",
+    "equal junctions",
+    "residential streets"
+  ],
+  "streets": [
+    "Vuotie",
+    "Meri-Rastilan tie",
+    "Kallvikintie",
+    "Puotilantie"
+  ],
+  "bounds": {
+    "minlat": 60.198,
+    "minlon": 25.105,
+    "maxlat": 60.218,
+    "maxlon": 25.135
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "rastila-puotila-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.105,60.198,25.135,60.208",
+      "responseSha256": "f15ece87a4dbe3b9c64fb8be972162b73fd15df26f116c099c3d97ccb3efee75"
+    },
+    {
+      "bbox": "25.105,60.208,25.135,60.218",
+      "responseSha256": "4188ee85e16b32b9e204c77586ed41501ebbbbdf675031a7b705fbf29c1ee500"
+    }
+  ],
+  "landscape": {
+    "version": "rastila-puotila-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "33fc1b3750682faf56493b473b98c52dc9a50358175599a19bf59e62b93331dc"
+  },
+  "details": {
+    "version": "rastila-puotila-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "ad2a944c3df87d53c0199a1752a3d55e0f4d0d54ea6070ec6f8541d5a215a262"
+  },
+  "parts": {
+    "version": "rastila-puotila-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "fd677592701af066c6b4ff0d218ad02329214f758004574794f7c05a5db89dd2"
+  },
+  "sourceSha256": "f32a1cb317a13cb401bf6875b7afe6fc95b49ba8b5b6c8e45bb74df2f4190b63"
+}

@@ -1,0 +1,17 @@
+{
+ "version": "vuosaari-harbour-parts-v1",
+ "parts": 369,
+ "raised": 80,
+ "roofs": {
+  "untagged": 264,
+  "gabled": 26,
+  "skillion": 75,
+  "flat": 1,
+  "hipped": 1,
+  "pyramidal": 2
+ },
+ "hosts": 26,
+ "partial": 8,
+ "outside": 0,
+ "skipped": []
+}

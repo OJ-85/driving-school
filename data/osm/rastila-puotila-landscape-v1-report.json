@@ -1,0 +1,27 @@
+{
+ "version": "rastila-puotila-landscape-v1",
+ "trees": 1429,
+ "treeRows": 4,
+ "green": {
+  "wood": 77,
+  "grass": 241,
+  "park": 16,
+  "scrub": 162,
+  "playground": 86,
+  "flowerbed": 1
+ },
+ "water": 2,
+ "coast": 5,
+ "skipped": [
+  {
+   "id": "r1204774",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r19147366",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 25,
+ "islands": 0
+}
