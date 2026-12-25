@@ -186,3 +186,18 @@ export function surfaceFor(color: number): SurfaceKind | undefined {
 const grass = new Set([0x92a775, 0x90885d, 0xa6af76, 0x7da35a, 0x93a873])
 const slabs = new Set([0xbeb9a6, 0xb8a899, 0xcac9be])
 const snow = new Set([0xe7eeed, 0xcbd6d6, 0xf1f3eb])
+
+/**
+ * Draws flat ground slightly deeper the lower it lies under the paving (`top` metres), in proportion to the
+ * viewing distance. Stacked lawns are millimetres apart, which is too little for the depth buffer when
+ * seen from high above; close to the ground the shift is a few millimetres.
+ */
+export function stackedGround<M extends T.Material>(material: M, top = 0.042): M {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 groundDeeper = projectionMatrix * vec4(mvPosition.xyz * (1. + 0.06 * max(${top.toFixed(4)} - transformed.y, 0.)), 1.);
+      gl_Position.z = groundDeeper.z * gl_Position.w / groundDeeper.w;`)
+  }
+  material.customProgramCacheKey = () => 'stacked-ground-' + top
+  return material
+}

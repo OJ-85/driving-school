@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import kamppi from '../data/osm/kamppi-v1.json'
-import { buildingHeight, clearCorridor, partitionDistrict, tileOf, tilesAround, withDetails } from '../src/content/city-tiles'
+import { buildingHeight, clearCorridor, groundLevels, partitionDistrict, tileOf, tilesAround, withDetails } from '../src/content/city-tiles'
 
 it('splits roads per tile, keeps each building once and finds nearby tiles nearest first', () => {
   const map = {
@@ -77,4 +77,15 @@ it('puts each Kamppi footpath, square and bench in one tile and gives buildings 
   expect(tiles.reduce((n, t) => n + t.benches.length, 0)).toBe(details.benches.length)
   const roofed = map.buildings.filter(b => 'roof' in b)
   expect(roofed.length).toBe(Object.keys(details.roofs).length)
+})
+
+it('lifts a ground area above every area it overlaps, but not above its neighbours', () => {
+  const box = (x: number, z: number, w: number, d: number) => [[x, z], [x + w, z], [x + w, z + d], [x, z + d], [x, z]]
+  const park = {outer: [box(0, 0, 100, 100)], inner: [box(60, 60, 30, 30)]}
+  const beside = {outer: [box(100, 0, 50, 50)], inner: []}
+  const across = {outer: [box(-10, 40, 120, 10)], inner: []}
+  const lawn = {outer: [box(20, 42, 10, 5)], inner: []}
+  const inHole = {outer: [box(65, 65, 10, 10)], inner: []}
+  const levels = groundLevels([park, beside, across, lawn, inHole])
+  expect([park, beside, across, lawn, inHole].map(area => levels.get(area))).toEqual([0, 0, 1, 2, 0])
 })

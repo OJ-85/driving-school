@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { pitched, pitchedRoof, type RoofTags } from './city-roofs'
-import { surfaceDetail } from './surfaces'
+import { stackedGround, surfaceDetail } from './surfaces'
 import { litWindows, swaying } from './night'
-import { buildingHeight, partitionDistrict, tilesAround, type DistrictTile, type TileKey } from '../content/city-tiles'
+import { buildingHeight, groundLevels, partitionDistrict, tilesAround, type DistrictTile, type TileKey } from '../content/city-tiles'
 
 // Builds an imported OSM district (Kamppi) as 3D tiles around a point (backlog B-68, B-83).
 // Each tile merges its streets, tram rails and buildings into a handful of meshes, and tiles
@@ -349,7 +349,9 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
   walls.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   walls.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   walls.computeVertexNormals()
-  const roofPaint = tagColour(building.roof?.colour, sloped ? pitchedColour : roofColour)
+  // OSM names roof colours plainly ("red", "black"); soften them toward the usual roof, like the walls above.
+  const plainRoof = sloped ? pitchedColour : roofColour
+  const roofPaint = tagColour(building.roof?.colour, plainRoof).clone().lerp(plainRoof, 0.5)
   let roof: T.BufferGeometry
   if (sloped) {
     roof = new T.BufferGeometry()
@@ -403,6 +405,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     roads: skipRoads ? map.roads.filter(r => !skipRoads.has(r.id)) : map.roads,
     // A building part goes with the building that holds it.
     buildings: skipBuildings ? map.buildings.filter(b => !skipBuildings.has(b.host ?? b.id)) : map.buildings})
+  const levels = groundLevels((map.areas ?? []).filter(a => a.kind !== 'water'))
   const group = new T.Group()
   const point = (id: number) => map.nodes[id]
   // Flat layers pull forward in depth so they never fight with the ground seen from far away.
@@ -414,7 +417,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const facade = litWindows(new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide}), 'texture')
   const shopfront = new T.MeshStandardMaterial({color: 0xcfc8ba, map: shopTexture(), roughness: 0.7, side: T.DoubleSide})
   // Ground cover lies under the streets: a smaller depth pull than asphalt.
-  const turf = new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
+  const turf = stackedGround(new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2}))
   const water = new T.MeshStandardMaterial({color: 0x4b7a8f, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
   const bark = new T.MeshStandardMaterial({color: 0x5a4a3a, roughness: 1})
   const leaves = swaying(new T.MeshStandardMaterial({roughness: 0.9, flatShading: true}))
@@ -456,9 +459,10 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
 
   function build(tile: DistrictTile<DistrictMap>) {
     const mesh = new T.Group()
-    // Ground cover from large to small, each a little higher, so a lawn shows over its park.
-    const ground = tile.areas.filter(a => a.kind !== 'water').flatMap((area, i) =>
-      flatArea(area, 0.01 + Math.min(i, 30) * 0.001, new T.Color(groundColours[area.kind] ?? groundColours.grass)))
+    // Ground cover from large to small, overlapping ones 5 mm apart, so a lawn shows over its park
+    // without flicker. All stay under the paving at 42 mm.
+    const ground = tile.areas.filter(a => a.kind !== 'water').flatMap(area =>
+      flatArea(area, 0.01 + Math.min(levels.get(area) ?? 0, 6) * 0.005, new T.Color(groundColours[area.kind] ?? groundColours.grass)))
     // Squares and footpaths are paved over the lawns, in the same merged mesh (no extra draw call).
     ground.push(...tile.squares.flatMap(square => flatArea(square, 0.042, new T.Color(pavingColours.pedestrian))))
     for (const path of tile.paths) {
