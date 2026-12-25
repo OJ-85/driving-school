@@ -1,0 +1,25 @@
+{
+ "version": "kumpula-arabia-details-v1",
+ "paths": {
+  "pedestrian": 17,
+  "cycleway": 221,
+  "path": 146,
+  "footway": 1094,
+  "steps": 113
+ },
+ "squares": 44,
+ "benches": 151,
+ "roofs": {
+  "untagged": 209,
+  "flat": 18,
+  "skillion": 9,
+  "gabled": 52,
+  "hipped": 4,
+  "gambrel": 2,
+  "many": 2,
+  "saltbox": 1,
+  "mansard": 1,
+  "pitched": 1
+ },
+ "skipped": []
+}

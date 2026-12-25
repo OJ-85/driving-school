@@ -1,0 +1,36 @@
+{
+ "version": "kumpula-arabia-landscape-v1",
+ "trees": 1355,
+ "treeRows": 0,
+ "green": {
+  "wood": 56,
+  "park": 31,
+  "grass": 419,
+  "scrub": 188,
+  "playground": 34,
+  "flowerbed": 11,
+  "garden": 2
+ },
+ "water": 7,
+ "coast": 4,
+ "skipped": [
+  {
+   "id": "r105515",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r105968",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r236755",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8289781",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 38,
+ "islands": 0
+}

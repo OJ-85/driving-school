@@ -1,0 +1,47 @@
+{
+  "id": "kumpula-arabia",
+  "name": "Kumpula, Toukola ja Arabianranta",
+  "region": "inner-north",
+  "goals": [
+    "trams",
+    "bus lanes",
+    "signalised arterial"
+  ],
+  "streets": [
+    "Hämeentie",
+    "Kustaa Vaasan tie",
+    "Hermannin rantatie",
+    "Arabiankatu"
+  ],
+  "bounds": {
+    "minlat": 60.192,
+    "minlon": 24.964,
+    "maxlat": 60.212,
+    "maxlon": 24.995
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "kumpula-arabia-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "d57de3295e77d9962dd8ae68e90c4223955967b0a68c4327e8a54329942290f4",
+  "landscape": {
+    "version": "kumpula-arabia-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d57de3295e77d9962dd8ae68e90c4223955967b0a68c4327e8a54329942290f4",
+    "sourceSha256": "525016ed57827e147c2567af8fffb21639b897d521278c3e9b5bf2a3ad56f5ce"
+  },
+  "details": {
+    "version": "kumpula-arabia-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d57de3295e77d9962dd8ae68e90c4223955967b0a68c4327e8a54329942290f4",
+    "sourceSha256": "0549b3c8e15ad4caec08086a32087e6338c870db0edc0b13e8aae823c3133a89"
+  },
+  "parts": {
+    "version": "kumpula-arabia-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d57de3295e77d9962dd8ae68e90c4223955967b0a68c4327e8a54329942290f4",
+    "sourceSha256": "38262810af36ce70b7e43615888d8788cd5b9efa659d7b0fb477d923f25f8b25"
+  },
+  "sourceSha256": "37c3ac45b89c975a66dd918cc94c8276b827ccddb41aa813d701c63478cd3859"
+}
