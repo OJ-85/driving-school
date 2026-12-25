@@ -1,0 +1,47 @@
+{
+  "id": "etu-toolo",
+  "name": "Etu-Töölö ja Hietaniemi",
+  "region": "centre",
+  "goals": [
+    "trams",
+    "turn lanes",
+    "one-way grid",
+    "signalised arterial"
+  ],
+  "streets": [
+    "Runeberginkatu",
+    "Mechelininkatu",
+    "Arkadiankatu",
+    "Hietaniemenkatu"
+  ],
+  "bounds": {
+    "minlat": 60.1675,
+    "minlon": 24.903,
+    "maxlat": 60.1815,
+    "maxlon": 24.929
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "version": "etu-toolo-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "8fe544cf6dc4b1c86ce194928923b15d6b9a4f8e6c52595df3ddb53028d9bbc7",
+  "landscape": {
+    "version": "etu-toolo-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8fe544cf6dc4b1c86ce194928923b15d6b9a4f8e6c52595df3ddb53028d9bbc7",
+    "sourceSha256": "3f33c1a003a1fbe6e5c3733c6c39250ff6c220239d492665a39d9bf36af6647d"
+  },
+  "details": {
+    "version": "etu-toolo-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8fe544cf6dc4b1c86ce194928923b15d6b9a4f8e6c52595df3ddb53028d9bbc7",
+    "sourceSha256": "4bbb27686ecfd4d3422d0976c96377d3905892185ca7e6103d90c81d166d0936"
+  },
+  "parts": {
+    "version": "etu-toolo-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8fe544cf6dc4b1c86ce194928923b15d6b9a4f8e6c52595df3ddb53028d9bbc7",
+    "sourceSha256": "4cb1bc2cbeffcc166387b49ceb0233aa4048d8eb0b7eff2e16f70dafb6f0f7f9"
+  },
+  "sourceSha256": "2c9485a095a1c830207e2776c3b17350c2e4a92a82c262ebb7e7c8c0bffe0ad2"
+}

@@ -1,0 +1,27 @@
+{
+ "version": "etu-toolo-details-v1",
+ "paths": {
+  "cycleway": 110,
+  "footway": 1177,
+  "pedestrian": 8,
+  "path": 413,
+  "steps": 375
+ },
+ "squares": 26,
+ "benches": 147,
+ "roofs": {
+  "hipped": 13,
+  "gabled": 93,
+  "untagged": 10,
+  "side_hipped": 4,
+  "many": 5,
+  "saltbox": 2,
+  "gambrel": 6,
+  "pitched": 1,
+  "mansard": 1,
+  "flat": 9,
+  "skillion": 2,
+  "half-hipped": 1
+ },
+ "skipped": []
+}

@@ -1,0 +1,20 @@
+{
+ "version": "etu-toolo-parts-v1",
+ "parts": 131,
+ "raised": 33,
+ "roofs": {
+  "untagged": 85,
+  "hipped": 13,
+  "side_hipped": 3,
+  "gabled": 12,
+  "skillion": 7,
+  "flat": 8,
+  "gambrel": 1,
+  "pyramidal": 1,
+  "quadruple_saltbox": 1
+ },
+ "hosts": 21,
+ "partial": 24,
+ "outside": 7,
+ "skipped": []
+}
