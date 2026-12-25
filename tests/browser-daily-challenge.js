@@ -62,6 +62,10 @@ async root => {
 
     await page.goto(root.url())
     await ready()
+    // Hundreds of fast-forwarded frames per drive: low graphics keeps the software renderer inside the time limit.
+    await click('open-settings')
+    await page.locator('#graphics-quality').selectOption('low')
+    await page.locator('#settings form[method="dialog"] button').evaluate(node => node.click())
     await page.waitForFunction(() => !document.getElementById('guided-mode').disabled, null, {polling:25})
     await click('guided-mode')
     await page.locator('#lesson-language').selectOption(language)
