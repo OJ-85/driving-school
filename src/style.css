@@ -254,7 +254,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #issue-form summary{cursor:pointer;font-weight:600}
 #issue-form button{margin:.25rem .25rem .25rem 0}
 #issue-context{white-space:pre-line;overflow-wrap:anywhere}
-:is(#issue-dialog,#history,#settings) .history-heading{flex-wrap:wrap;overflow-wrap:anywhere}
+:is(#issue-dialog,#history,#settings,#sign-library) .history-heading{flex-wrap:wrap;overflow-wrap:anywhere}
 #issue-form button{max-width:100%;white-space:normal}
 #settings details{border-top:1px solid #c6d1c6;margin-top:.85rem;padding-top:.7rem}
 #settings summary{font-weight:650;cursor:pointer;overflow-wrap:anywhere}
@@ -854,6 +854,18 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
     }
   }
 }
+/* On a short phone the distraction choices fill the top of the road, so the
+   caption moves below the road while they are offered. */
+@media(max-width:760px) and (max-height:620px){
+  .viewport:has(+ #drive-panel[data-mode=drive]):has(> #attention-panel:not([hidden]):not(.reading)):has(> #road-caption:not([hidden])){
+    height:auto;grid-template-rows:max(16rem,48svh) auto auto;
+    > #road-caption{
+      grid-area:2/1;position:static;transform:none;width:100%;max-width:none;
+      background:#0a1612;border-radius:0;text-wrap:pretty
+    }
+    > .instrument{grid-area:3/1}
+  }
+}
 /* Keep the road height steady when an indicator lights up beside the tip. */
 @media(max-width:620px),(min-width:761px) and (max-width:950px){
   .viewport:has(+ #drive-panel[data-mode=drive]) .gauges{flex-basis:100%}
@@ -863,7 +875,8 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 }
 @media(max-width:480px),(min-width:761px) and (max-width:820px){
   .viewport:has(+ #drive-panel[data-mode=drive]) .mirror:not(.center) span{
-    width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:center;padding:.15rem
+    /* A smaller face keeps "sivupeili" and "backspegel" whole on two lines instead of three. */
+    width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:center;padding:.15rem;font-size:.7rem
   }
 }
 #siren-direction{position:absolute;left:50%;top:10.5rem;transform:translateX(-50%);margin:0;background:#b3261e;color:#fff;font-weight:700;padding:.3rem .7rem;border-radius:.4rem;z-index:4;pointer-events:none}
