@@ -1,6 +1,6 @@
 // @ts-check
 // Fetches a new Helsinki area from the OSM API, pins it and builds its four extracts (backlog B-100).
-// Write data/osm/areas/<id>.json first (id, name, region, goals, streets, bounds, levelsByType, smallLevels),
+// Write data/osm/areas/<id>.json first (id, name, region, goals, streets, bounds, levelsByType, smallLevels, houseLevels),
 // then run: node scripts/add-helsinki-area.mjs <id>
 // The command refuses an area that is already pinned; updated data needs a new version (data/osm/README.md).
 import { execFileSync } from 'node:child_process'

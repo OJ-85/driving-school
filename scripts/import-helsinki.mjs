@@ -468,6 +468,10 @@ export function inheritLimits(roads) {
   return inherited
 }
 
+// With `houseLevels` (m²), an untagged building of an unspecific type below that footprint has two storeys.
+// Suburbs hold thousands of `building=yes` houses, which would otherwise stand six storeys high.
+const unspecificTypes = new Set(['yes','residential','duplex'])
+
 // Suburban areas are mostly sheds, garages and small houses; with `levelsByType` an untagged
 // building gets a storey count from its building type instead of the city-centre six storeys.
 export const levelsByType = {shed:1,garage:1,garages:1,carport:1,roof:1,canopy:1,hut:1,kiosk:1,toilets:1,
@@ -485,6 +489,7 @@ export function importArea(source,version,overrides,options = {}) {
   const report = {version,overridden:[],inheritedLimit:[],laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
   if (options.levelsByType) report.levelsByType = 0
   if (options.smallLevels) report.smallLevels = 0
+  if (options.houseLevels) report.houseLevels = 0
   report.overridden = applyOverrides(ways,overrides)
   const used = new Set()
   const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
@@ -557,10 +562,14 @@ export function importArea(source,version,overrides,options = {}) {
     }
     const ring = ids => ids.map(point)
     // With `smallLevels` (m²), an untagged kiosk, toilet or pavilion below that footprint is one storey.
-    if (options.smallLevels && !Number.isFinite(levels) && !Number.isFinite(h) &&
-      outer.reduce((sum,ids) => sum + Math.abs(ringArea(ring(ids))),0) < options.smallLevels) {
+    const unknown = !Number.isFinite(levels) && !Number.isFinite(h)
+    const size = unknown ? outer.reduce((sum,ids) => sum + Math.abs(ringArea(ring(ids))),0) : 0
+    if (options.smallLevels && unknown && size < options.smallLevels) {
       levels = 1
       report.smallLevels++
+    } else if (options.houseLevels && unknown && size < options.houseLevels && unspecificTypes.has(tags.building)) {
+      levels = 2
+      report.houseLevels++
     }
     buildings.push({id,outer:outer.map(ring),inner:inner.map(ring),
       ...(Number.isFinite(h) ? {height:h} : {}),...(Number.isFinite(levels) ? {levels} : {})})
@@ -1133,7 +1142,7 @@ function runArea(name,input) {
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const overrideFile = new URL(area.version+'-overrides.json',directory)
   const overrides = existsSync(overrideFile) ? JSON.parse(readFileSync(overrideFile,'utf8')) : undefined
-  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels})
+  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels,houseLevels:area.houseLevels})
   if (area.version==='kamppi-v1')
     writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')

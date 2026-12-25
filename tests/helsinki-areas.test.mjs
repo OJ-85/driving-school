@@ -58,7 +58,7 @@ describe.each(areas.filter(a => a.pipeline !== 'kallio').map(a => [a.id,a]))('%s
     }
     const file = area.version+'-overrides.json'
     const overrides = existsSync(new URL(file,dir)) ? JSON.parse(read(file)) : undefined
-    const network = check(area,importArea(unpack(area),area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels}))
+    const network = check(area,importArea(unpack(area),area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels,houseLevels:area.houseLevels}))
     const landscape = check(area.landscape,importLandscape(unpack(area.landscape),area.landscape.version))
     const details = check(area.details,importDetails(unpack(area.details),area.details.version))
     const parts = check(area.parts,importParts(unpack(area.parts),area.parts.version,network))
