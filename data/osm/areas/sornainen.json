@@ -1,0 +1,47 @@
+{
+  "id": "sornainen",
+  "name": "Sörnäinen–Kalasatama ja Itäväylän alku",
+  "region": "centre",
+  "goals": [
+    "signalised arterial",
+    "motorway start",
+    "trams",
+    "turn lanes"
+  ],
+  "streets": [
+    "Itäväylä",
+    "Sörnäisten rantatie",
+    "Hermannin rantatie",
+    "Kalasatamankatu"
+  ],
+  "bounds": {
+    "minlat": 60.177,
+    "minlon": 24.964,
+    "maxlat": 60.192,
+    "maxlon": 24.995
+  },
+  "version": "sornainen-v1",
+  "levelsByType": true,
+  "smallLevels": 60,
+  "extracted": "2026-12-14",
+  "sourceSha256": "2e290e5b20e8139efd767b5865840e31ac4329ebcf8be15197c30645e0734aae",
+  "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382",
+  "landscape": {
+    "version": "sornainen-landscape-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382",
+    "sourceSha256": "51cd6e9558caa434695c9d90c729fc03ece856e91eb8a7a682ed47cc3baa2fbf"
+  },
+  "details": {
+    "version": "sornainen-details-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382",
+    "sourceSha256": "0d9bca8b270836b11e05ffabc942c19a34ccfacb6993f4206a2d41214f8ffb10"
+  },
+  "parts": {
+    "version": "sornainen-parts-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382",
+    "sourceSha256": "3218479902ff7a09e2fefe92ee0142dd539ea1dfe9995165b7dabd371d540293"
+  }
+}

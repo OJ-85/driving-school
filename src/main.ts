@@ -380,12 +380,7 @@ const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.n
   path.openStandalone(id)
   el('title').focus()
 })
-const renderLansisatamaView = createAreaView('lansisatama',path.preferredLanguage,()=>media.low)
-const renderHakaniemiView = createAreaView('hakaniemi',path.preferredLanguage,()=>media.low)
-const renderKehaView = createAreaView('keha',path.preferredLanguage,()=>media.low)
-const renderKeskustaView = createAreaView('keskusta',path.preferredLanguage,()=>media.low)
-const renderKatajanokkaView = createAreaView('katajanokka',path.preferredLanguage,()=>media.low)
-const renderSornainenView = createAreaView('sornainen',path.preferredLanguage,()=>media.low)
+const renderAreaView = createAreaView(path.preferredLanguage,()=>media.low)
 const setEditorLanguage=createScenarioEditor(draft=>{
   freeDriving = false
   planPractice = undefined
@@ -465,12 +460,7 @@ function updateMenuLanguage() {
   renderOfflineSettings()
   renderKallioMap()
   renderKamppiMap()
-  renderLansisatamaView()
-  renderHakaniemiView()
-  renderKehaView()
-  renderKeskustaView()
-  renderKatajanokkaView()
-  renderSornainenView()
+  renderAreaView()
   setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()

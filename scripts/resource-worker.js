@@ -17,11 +17,12 @@ const downloadPorts = new Map()
 const languagesKey = 'offline-languages.json'
 const releaseLanguagesKey = version => urlFor('offline-languages-' + encodeURIComponent(version) + '.json')
 const pictureLanguage = path => path.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1]
-// The Helsinki 3D map layers (trees, parks, footpaths and building parts of Kamppi, all of
-// Länsisatama, Kallio–Hakaniemi, Kehä I, Keskusta, Katajanokka and Sörnäinen) are an optional part, saved like a language under the name 'helsinki' (B-83).
-// The Kamppi street network stays in the base package: its street map and drives need it.
-const helsinkiLayer = path => /^assets\/(?:kamppi-(?:landscape|details|parts)-v\d+|(?:lansisatama|kallio-hakaniemi|keha-i|keskusta|katajanokka|sornainen)-(?:[a-z]+-)?v\d+)-[\w-]{8}\.js$/.test(path)
-const partOf = path => pictureLanguage(path) ?? (helsinkiLayer(path) ? 'helsinki' : undefined)
+// The Helsinki 3D map layers are optional parts, one per region, saved like a language under names
+// such as 'helsinki-centre' (B-83, B-100). The build lists which files belong to each part.
+// Earlier releases saved all maps of that time as 'helsinki'. Keep offering the regions they covered.
+const partOf = path => pictureLanguage(path) ?? build.parts[path]
+const optionalParts = new Set(Object.values(build.parts))
+const expand = part => part === 'helsinki' ? ['helsinki-centre', 'helsinki-north-east'].filter(name => optionalParts.has(name)) : [part]
 const wantedPaths = languages => Object.keys(build.offline).filter(path => {
   const part = partOf(path)
   return !part || languages.includes(part)
@@ -33,7 +34,7 @@ async function installedPackage() {
   if (!marker) return
   const version = await marker.json()
   const list = await saved(releaseLanguagesKey(version)) ?? await saved(urlFor(languagesKey))
-  if (list) return {version, languages:[...new Set(['fi', ...await list.json()])]}
+  if (list) return {version, languages:[...new Set(['fi', ...(await list.json()).flatMap(expand)])]}
   // The oldest packages included all languages. A later installer could write
   // the current shell and then fail before writing its list. Check the actual files.
   const all = ['fi','sv','en']
@@ -45,14 +46,15 @@ async function installedPackage() {
 }
 
 async function packageStatus(language) {
+  const requested = expand(language)
   const installed = await installedPackage()
   const wanted = languages => ({ bytes: sizeOf(wantedPaths(languages)) })
-  if (!installed) return { state: 'absent', ...wanted([language]) }
+  if (!installed) return { state: 'absent', ...wanted(requested) }
   const {version, languages} = installed
-  if (version !== build.version) return { state: 'older', ...wanted([...languages,language]) }
-  if (languages.includes(language)) return { state: 'ready', ...wanted(languages) }
+  if (version !== build.version) return { state: 'older', ...wanted([...languages,...requested]) }
+  if (requested.every(part => languages.includes(part))) return { state: 'ready', ...wanted(languages) }
   const have = new Set(wantedPaths(languages))
-  const missing = wantedPaths([...languages, language]).filter(path => !have.has(path))
+  const missing = wantedPaths([...languages, ...requested]).filter(path => !have.has(path))
   return { state: 'absent', bytes: sizeOf(missing) }
 }
 
@@ -65,7 +67,7 @@ async function matchesRelease(cache, path) {
 
 async function downloadPackage(language) {
   const installed = await installedPackage()
-  const languages = [...new Set([...(installed?.languages ?? ['fi']), language])]
+  const languages = [...new Set([...(installed?.languages ?? ['fi']), ...expand(language)])]
   const paths = new Set(wantedPaths(languages))
   const files = build.files.filter(path => paths.has(path))
   const keep = new Set([...paths].map(urlFor))
@@ -111,10 +113,12 @@ function saveLanguage(language) {
 
 self.addEventListener('message', event => {
   const [action, requested] = String(event.data).split(':')
-  const language = ['fi', 'sv', 'en', 'helsinki'].includes(requested) ? requested : 'fi'
+  const language = ['sv', 'en'].includes(requested) || String(requested).startsWith('helsinki') ? requested : 'fi'
   const [port, progress] = event.ports
   if (!port || !event.source?.url?.startsWith(scope) || (action !== 'offline-status' && action !== 'offline-save')) return
   event.waitUntil((async () => {
+    // A region without imported areas has nothing to save.
+    if (language.startsWith('helsinki-') && !optionalParts.has(language)) { port.postMessage({ state: 'unavailable' }); return }
     try {
       if (action === 'offline-save') {
         if (progress) downloadPorts.set(progress,language)

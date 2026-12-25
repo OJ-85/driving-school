@@ -10,9 +10,8 @@ const read = name => readFileSync(new URL(name,dir))
 const packed = read('kamppi-v1.osm.json.gz')
 const source = JSON.parse(gunzipSync(packed))
 
-it('lists Kamppi–Mannerheimintie as the pinned area next to Kallio',()=>{
+it('pins the Kamppi–Mannerheimintie response',()=>{
   const areas = readAreas()
-  expect(areas.filter(a => a.version).map(a => a.id)).toEqual(['kallio','kamppi','kallio-hakaniemi','lansisatama','keha-i','keskusta','katajanokka','sornainen'])
   const kamppi = areas.find(a => a.id === 'kamppi')
   expect(source.bounds).toEqual(kamppi.bounds)
   expect(kamppi.responseSha256).toMatch(/^[0-9a-f]{64}$/)

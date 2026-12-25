@@ -15,7 +15,27 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.files.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # A branch that only adds files of a new Helsinki area cannot change the other browser scripts'
+      # results, so it runs helsinki-3d alone. Main and every other branch run the whole suite.
+      - id: files
+        run: |
+          full=true
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            git diff --name-status --no-renames origin/main...HEAD > changed.txt
+            if [ -s changed.txt ] && ! grep -qvE '^A[[:space:]]+(data/osm/|src/view/areas/|tests/helsinki-)' changed.txt; then full=false; fi
+          fi
+          echo "full=$full" | tee -a "$GITHUB_OUTPUT"
   browser-smoke:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     # About 270 scripts: eight shards keep each one well inside the limit.
     timeout-minutes: 25
@@ -35,3 +55,22 @@ jobs:
       - run: npm run test:smoke
         env:
           SMOKE_SHARD: ${{ matrix.shard }}/8
+  helsinki-3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:smoke:helsinki
+        env:
+          SMOKE_SHARD: ${{ matrix.shard }}/2

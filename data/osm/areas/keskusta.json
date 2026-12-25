@@ -1,0 +1,49 @@
+{
+  "id": "keskusta",
+  "name": "Keskusta: Kluuvi, Kaartinkaupunki, Kauppatori ja Eteläsatama",
+  "region": "centre",
+  "goals": [
+    "trams",
+    "signals",
+    "one-way streets",
+    "pedestrian streets",
+    "harbour"
+  ],
+  "streets": [
+    "Pohjoisesplanadi",
+    "Aleksanterinkatu",
+    "Unioninkatu",
+    "Eteläranta",
+    "Kaisaniemenkatu"
+  ],
+  "bounds": {
+    "minlat": 60.155,
+    "minlon": 24.945,
+    "maxlat": 60.1765,
+    "maxlon": 24.958
+  },
+  "version": "keskusta-v1",
+  "levelsByType": true,
+  "smallLevels": 60,
+  "extracted": "2026-12-14",
+  "sourceSha256": "461feb1547a1b0abdba3668c53eeabb81ea53172dd18c237d59bd33a8bb289dd",
+  "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba",
+  "landscape": {
+    "version": "keskusta-landscape-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba",
+    "sourceSha256": "93733470c7d43836cff02c57da3aa1d471b450192d3d4a235480ddc7ae0cdff2"
+  },
+  "details": {
+    "version": "keskusta-details-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba",
+    "sourceSha256": "6009029f4d74eca6c0bc0efb8e7b8bb1a2cdcd9e7bca3825530001c88f47ad1b"
+  },
+  "parts": {
+    "version": "keskusta-parts-v1",
+    "extracted": "2026-12-14",
+    "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba",
+    "sourceSha256": "5363ef220565d3c5d24c32e6c73a7fb310d44e6672971ae3453e6e2132614517"
+  }
+}

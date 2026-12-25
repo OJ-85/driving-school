@@ -330,7 +330,7 @@ export function drivingNetwork(map,architecture,church) {
 }
 
 // ---------------------------------------------------------------------------
-// Area extracts (data/osm/areas.json). Kallio above keeps its own pinned pipeline.
+// Area extracts (one settings file each in data/osm/areas/). Kallio above keeps its own pinned pipeline.
 // An area extract keeps the tags a lane-level network needs (B-67): lane counts per
 // direction, turn lanes, bus and tram lanes, signals, crossings, stops, tram track
 // and turn restrictions. The importer also writes a validation report.
@@ -1049,7 +1049,8 @@ export function importParts(source,version,network) {
 }
 
 export function readAreas() {
-  return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
+  const areas = new URL('areas/',directory)
+  return readdirSync(areas).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(readFileSync(new URL(f,areas),'utf8')))
 }
 
 // Keep the playable station corridor independent of the full lazy-loaded map.

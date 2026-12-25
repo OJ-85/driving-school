@@ -1,0 +1,17 @@
+{
+  "id": "kallio",
+  "name": "Kallion kirkon ympäristö",
+  "region": "centre",
+  "base": true,
+  "bounds": {
+    "minlat": 60.1834,
+    "minlon": 24.9477,
+    "maxlat": 60.1852,
+    "maxlon": 24.9522
+  },
+  "version": "kallio-v1",
+  "extracted": "2026-12-12",
+  "sourceSha256": "f78225e54ebd1830c7374e11ccb27c2d4e10d93d4bd495c7450826b51c738f12",
+  "responseSha256": "d8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1",
+  "pipeline": "kallio"
+}

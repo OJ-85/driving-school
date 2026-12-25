@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, normalizePath } from 'vite'
 // Reject invalid bundled scenarios before starting the dev server or producing a release.
@@ -12,6 +12,19 @@ import './src/content/road-scenarios.ts'
 // deterministic Rust core, so collision results and replays are identical.
 const browserRapier = !process.env.VITEST
 const rapierModule = fileURLToPath(new URL('./scripts/rapier.js',import.meta.url))
+
+// The Helsinki 3D map layers are optional offline parts, one per region (backlog B-83, B-100). An area
+// marked `base` keeps its street network in the base package: its street map and drives need it.
+const areaFolder = new URL('./data/osm/areas/',import.meta.url)
+const optionalMaps = new Map(readdirSync(areaFolder).filter(file => file.endsWith('.json')).flatMap(file => {
+  const area = JSON.parse(readFileSync(new URL(file,areaFolder),'utf8'))
+  const layers = [!area.base && area,area.landscape,area.details,area.parts].filter(layer => layer && layer.version)
+  return layers.map(layer => [layer.version + '.json','helsinki-' + area.region])
+}))
+function optionalPart(chunk) {
+  const parts = new Set((chunk.moduleIds ?? []).map(id => id.includes('/data/osm/') ? optionalMaps.get(basename(id.split('?')[0])) : undefined))
+  return parts.size === 1 ? [...parts][0] : undefined
+}
 
 export default defineConfig({
   resolve: browserRapier ? {
@@ -66,6 +79,7 @@ export default defineConfig({
     writeBundle({ dir }, bundle) {
       const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3|svg|webp|wasm)$/.test(file)).sort()
       const offline = {}
+      const parts = Object.fromEntries(files.map(file => [file,optionalPart(bundle[file])]).filter(([,part]) => part))
       const sizes = {}
       let bytes = 0
       function describe(path, content) {
@@ -87,7 +101,7 @@ export default defineConfig({
       describe('offline-version.json', marker)
       writeFileSync(join(dir, 'offline-version.json'), marker)
       const worker = readFileSync(new URL('./scripts/resource-worker.js', import.meta.url), 'utf8')
-      writeFileSync(join(dir, 'game-cache.js'), 'const build = ' + JSON.stringify({ version, files, offline, sizes, bytes }) + '\n' + worker)
+      writeFileSync(join(dir, 'game-cache.js'), 'const build = ' + JSON.stringify({ version, files, offline, sizes, parts, bytes }) + '\n' + worker)
     },
   }],
 })

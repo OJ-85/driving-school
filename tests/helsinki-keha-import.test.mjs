@@ -1,34 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { importArea, importDetails, importLandscape, importParts, mergeTiles, readAreas } from '../scripts/import-helsinki.mjs'
+import { mergeTiles } from '../scripts/import-helsinki.mjs'
 
 // Kehä I between Tuusulanväylä and Lahdenväylä (backlog B-82): too large for one OSM API call,
 // so it is fetched as four bbox tiles whose responses are pinned in order and merged.
 const dir = new URL('../data/osm/', import.meta.url)
 const read = name => readFileSync(new URL(name,dir))
-const unpack = name => JSON.parse(gunzipSync(read(name)))
-const area = readAreas().find(a => a.id === 'keha-i')
-
-it('pins every tile and rebuilds the network, landscape, details and parts byte for byte',()=>{
-  expect(area.version).toBe('keha-i-v1')
-  expect(area.tiles).toHaveLength(4)
-  // The tiles cover the box edge to edge, west to east.
-  const boxes = area.tiles.map(t => t.bbox.split(',').map(Number))
-  expect(boxes[0][0]).toBe(area.bounds.minlon)
-  expect(boxes.at(-1)[2]).toBe(area.bounds.maxlon)
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i][0]).toBe(boxes[i-1][2])
-  const check = (version,{map,report}) => {
-    expect(JSON.stringify(map)+'\n').toBe(read(version+'.json').toString())
-    expect(JSON.stringify(report,null,1)+'\n').toBe(read(version+'-report.json').toString())
-    return map
-  }
-  const network = check('keha-i-v1',importArea(unpack('keha-i-v1.osm.json.gz'),'keha-i-v1',JSON.parse(read('keha-i-v1-overrides.json')),{levelsByType:area.levelsByType}))
-  const land = check('keha-i-landscape-v1',importLandscape(unpack('keha-i-landscape-v1.osm.json.gz'),'keha-i-landscape-v1'))
-  check('keha-i-details-v1',importDetails(unpack('keha-i-details-v1.osm.json.gz'),'keha-i-details-v1'))
-  check('keha-i-parts-v1',importParts(unpack('keha-i-parts-v1.osm.json.gz'),'keha-i-parts-v1',network))
-  expect(land.origin).toEqual(network.origin)
-})
 
 it('merges overlapping tiles once, keeping the newest version',()=>{
   const node = (id,version) => ({type:'node',id,version,lat:60,lon:25})

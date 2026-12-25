@@ -1,0 +1,41 @@
+{
+  "id": "kamppi",
+  "name": "Kamppi–Mannerheimintie",
+  "region": "centre",
+  "base": true,
+  "goals": [
+    "trams",
+    "signals",
+    "bus lanes",
+    "one-way streets",
+    "turn lanes"
+  ],
+  "bounds": {
+    "minlat": 60.166,
+    "minlon": 24.929,
+    "maxlat": 60.1725,
+    "maxlon": 24.945
+  },
+  "version": "kamppi-v1",
+  "extracted": "2026-12-12",
+  "sourceSha256": "4b3e3b8167fed2b93f4ac33590095b11a2308d3bb157fb6f7bae05da4a2ca0f4",
+  "responseSha256": "2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74",
+  "landscape": {
+    "version": "kamppi-landscape-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "c702ba80efc6bb2c517891e587aeba820738f764f301f45ad36aa46c9e2121f3",
+    "sourceSha256": "8424215bb0efb67fd6710dbcd114d7873016f76370fe31eeee20364209278eb9"
+  },
+  "details": {
+    "version": "kamppi-details-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "6017277fb78fadd364053c0a45fdf4a45917def4b7eaad6d75ddfb8890247a12",
+    "sourceSha256": "7e128bcb01917bbe7606c5216effeae2e49b03dac6b47f471e28a7507147c852"
+  },
+  "parts": {
+    "version": "kamppi-parts-v1",
+    "extracted": "2026-12-13",
+    "responseSha256": "9e26b45af918d8c9890530f27f196c81aaff36cb28a55107948eb1bb502aa749",
+    "sourceSha256": "5f2e65cdd2465dee4be76f065d7a9c9ab411ef40d97ef154deaaa0254ba7d79b"
+  }
+}
