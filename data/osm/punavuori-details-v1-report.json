@@ -1,0 +1,27 @@
+{
+ "version": "punavuori-details-v1",
+ "paths": {
+  "footway": 1160,
+  "cycleway": 41,
+  "steps": 525,
+  "pedestrian": 64,
+  "path": 21
+ },
+ "squares": 17,
+ "benches": 115,
+ "roofs": {
+  "quadruple_saltbox": 3,
+  "untagged": 34,
+  "flat": 16,
+  "gabled": 37,
+  "gambrel": 7,
+  "hipped": 3,
+  "round": 1,
+  "half-hipped": 1,
+  "pyramidal": 1,
+  "mansard": 3,
+  "saltbox": 5,
+  "gabled_height_moved": 1
+ },
+ "skipped": []
+}

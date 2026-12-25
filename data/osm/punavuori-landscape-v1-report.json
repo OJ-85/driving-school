@@ -1,0 +1,17 @@
+{
+ "version": "punavuori-landscape-v1",
+ "trees": 646,
+ "treeRows": 1,
+ "green": {
+  "grass": 148,
+  "scrub": 59,
+  "park": 22,
+  "playground": 18,
+  "flowerbed": 15
+ },
+ "water": 3,
+ "coast": 3,
+ "skipped": [],
+ "sea": 3,
+ "islands": 0
+}
