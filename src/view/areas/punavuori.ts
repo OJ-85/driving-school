@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline.',
   },
   street: 'Bulevardi',
-  load: () => Promise.all([
-    import('../../../data/osm/punavuori-v1.json'),
-    import('../../../data/osm/punavuori-landscape-v1.json'),
-    import('../../../data/osm/punavuori-details-v1.json'),
-    import('../../../data/osm/punavuori-parts-v1.json'),
-  ]),
 } satisfies AreaView

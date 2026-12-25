@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds, garages and other small buildings one storey, houses two, others six. The sea comes from the OSM coastline. Bridges are shown flat.',
   },
   street: 'Hiihtomäentie',
-  load: () => Promise.all([
-    import('../../../data/osm/kulosaari-herttoniemi-v1.json'),
-    import('../../../data/osm/kulosaari-herttoniemi-landscape-v1.json'),
-    import('../../../data/osm/kulosaari-herttoniemi-details-v1.json'),
-    import('../../../data/osm/kulosaari-herttoniemi-parts-v1.json'),
-  ]),
 } satisfies AreaView

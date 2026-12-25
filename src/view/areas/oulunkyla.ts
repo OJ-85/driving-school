@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights, and missing heights are estimated from the type and size of the building. Bridges and underpasses are shown flat.',
   },
   street: 'Käskynhaltijantie',
-  load: () => Promise.all([
-    import('../../../data/osm/oulunkyla-v1.json'),
-    import('../../../data/osm/oulunkyla-landscape-v1.json'),
-    import('../../../data/osm/oulunkyla-details-v1.json'),
-    import('../../../data/osm/oulunkyla-parts-v1.json'),
-  ]),
 } satisfies AreaView

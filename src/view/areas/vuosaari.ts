@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from building type and size: sheds, garages and other small buildings one storey, houses two, others six. The sea and quays come from the OSM coastline. Bridges are shown flat.',
   },
   street: 'Leikosaarentie',
-  load: () => Promise.all([
-    import('../../../data/osm/vuosaari-v1.json'),
-    import('../../../data/osm/vuosaari-landscape-v1.json'),
-    import('../../../data/osm/vuosaari-details-v1.json'),
-    import('../../../data/osm/vuosaari-parts-v1.json'),
-  ]),
 } satisfies AreaView

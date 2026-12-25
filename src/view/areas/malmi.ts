@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights, and missing heights are estimated from the type and size of the building. Bridges and underpasses are shown flat.',
   },
   street: 'Malmin kauppatie',
-  load: () => Promise.all([
-    import('../../../data/osm/malmi-v1.json'),
-    import('../../../data/osm/malmi-landscape-v1.json'),
-    import('../../../data/osm/malmi-details-v1.json'),
-    import('../../../data/osm/malmi-parts-v1.json'),
-  ]),
 } satisfies AreaView

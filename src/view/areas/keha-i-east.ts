@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights, and missing heights are estimated from the type and size of the building. Bridges and underpasses are shown flat.',
   },
   street: 'Myllypurontie',
-  load: () => Promise.all([
-    import('../../../data/osm/keha-i-east-v1.json'),
-    import('../../../data/osm/keha-i-east-landscape-v1.json'),
-    import('../../../data/osm/keha-i-east-details-v1.json'),
-    import('../../../data/osm/keha-i-east-parts-v1.json'),
-  ]),
 } satisfies AreaView

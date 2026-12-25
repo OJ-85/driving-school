@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds, garages and other small buildings one storey, houses two, others six. The sea comes from the OSM coastline. Bridges are shown flat.',
   },
   street: 'Koirasaarentie',
-  load: () => Promise.all([
-    import('../../../data/osm/laajasalo-v1.json'),
-    import('../../../data/osm/laajasalo-landscape-v1.json'),
-    import('../../../data/osm/laajasalo-details-v1.json'),
-    import('../../../data/osm/laajasalo-parts-v1.json'),
-  ]),
 } satisfies AreaView

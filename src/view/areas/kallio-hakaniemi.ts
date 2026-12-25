@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are six storeys. The sea and quays come from the OSM coastline.',
   },
   street: 'Hämeentie',
-  load: () => Promise.all([
-    import('../../../data/osm/kallio-hakaniemi-v1.json'),
-    import('../../../data/osm/kallio-hakaniemi-landscape-v1.json'),
-    import('../../../data/osm/kallio-hakaniemi-details-v1.json'),
-    import('../../../data/osm/kallio-hakaniemi-parts-v1.json'),
-  ]),
 } satisfies AreaView

@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type and size: sheds, garages and other small buildings one storey, houses two, others six. The sea and islands come from the OSM coastline. Bridges, tunnels and interchanges are shown flat.',
   },
   street: 'Munkkiniemen puistotie',
-  load: () => Promise.all([
-    import('../../../data/osm/munkkiniemi-v1.json'),
-    import('../../../data/osm/munkkiniemi-landscape-v1.json'),
-    import('../../../data/osm/munkkiniemi-details-v1.json'),
-    import('../../../data/osm/munkkiniemi-parts-v1.json'),
-  ]),
 } satisfies AreaView

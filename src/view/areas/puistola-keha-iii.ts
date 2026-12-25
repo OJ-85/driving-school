@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the type and size of the building: sheds and garages one storey, houses and other smaller buildings two, others six. Bridges and interchanges are shown flat.',
   },
   street: 'Puistolantie',
-  load: () => Promise.all([
-    import('../../../data/osm/puistola-keha-iii-v1.json'),
-    import('../../../data/osm/puistola-keha-iii-landscape-v1.json'),
-    import('../../../data/osm/puistola-keha-iii-details-v1.json'),
-    import('../../../data/osm/puistola-keha-iii-parts-v1.json'),
-  ]),
 } satisfies AreaView

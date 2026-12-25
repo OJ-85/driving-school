@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from building type and size: sheds, garages and other small buildings one storey, houses two, others six. The sea and quays come from the OSM coastline. Bridges are shown flat.',
   },
   street: 'Kontulantie',
-  load: () => Promise.all([
-    import('../../../data/osm/kontula-mellunmaki-v1.json'),
-    import('../../../data/osm/kontula-mellunmaki-landscape-v1.json'),
-    import('../../../data/osm/kontula-mellunmaki-details-v1.json'),
-    import('../../../data/osm/kontula-mellunmaki-parts-v1.json'),
-  ]),
 } satisfies AreaView

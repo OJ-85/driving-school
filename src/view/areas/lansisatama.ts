@@ -17,10 +17,4 @@ export default {
     en: 'The sea and quays come from the OSM coastline, building heights from OSM storeys and heights; missing heights are six storeys. Quay edge height and bridges are modelling choices.',
   },
   street: 'Tyynenmerenkatu',
-  load: () => Promise.all([
-    import('../../../data/osm/lansisatama-v1.json'),
-    import('../../../data/osm/lansisatama-landscape-v1.json'),
-    import('../../../data/osm/lansisatama-details-v1.json'),
-    import('../../../data/osm/lansisatama-parts-v1.json'),
-  ]),
 } satisfies AreaView

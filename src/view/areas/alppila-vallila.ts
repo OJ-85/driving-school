@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds, kiosks and other small buildings one storey, houses two, others six. Bridges and tunnels are shown flat.',
   },
   street: 'Sturenkatu',
-  load: () => Promise.all([
-    import('../../../data/osm/alppila-vallila-v1.json'),
-    import('../../../data/osm/alppila-vallila-landscape-v1.json'),
-    import('../../../data/osm/alppila-vallila-details-v1.json'),
-    import('../../../data/osm/alppila-vallila-parts-v1.json'),
-  ]),
 } satisfies AreaView
