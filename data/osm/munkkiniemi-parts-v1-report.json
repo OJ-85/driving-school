@@ -1,0 +1,17 @@
+{
+ "version": "munkkiniemi-parts-v1",
+ "parts": 29,
+ "raised": 0,
+ "roofs": {
+  "side_hipped": 2,
+  "untagged": 14,
+  "pyramidal": 2,
+  "hipped": 2,
+  "gabled": 3,
+  "flat": 6
+ },
+ "hosts": 5,
+ "partial": 11,
+ "outside": 1,
+ "skipped": []
+}

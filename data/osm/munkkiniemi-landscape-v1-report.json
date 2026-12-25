@@ -1,0 +1,38 @@
+{
+ "version": "munkkiniemi-landscape-v1",
+ "trees": 529,
+ "treeRows": 21,
+ "green": {
+  "park": 28,
+  "wood": 74,
+  "grass": 284,
+  "scrub": 101,
+  "playground": 12,
+  "flowerbed": 19,
+  "garden": 3
+ },
+ "water": 7,
+ "coast": 21,
+ "skipped": [
+  {
+   "id": "r76445",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8211117",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8973634",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 117,
+ "islands": 13,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box",
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "munkkiniemi",
+  "name": "Munkkiniemi, Kuusisaari ja Lehtisaari",
+  "region": "west",
+  "goals": [
+    "trams",
+    "narrow bridges",
+    "residential streets"
+  ],
+  "streets": [
+    "Munkkiniemen puistotie",
+    "Paciuksenkatu",
+    "Kuusisaarentie",
+    "Huopalahdentie"
+  ],
+  "bounds": {
+    "minlat": 60.178,
+    "minlon": 24.84,
+    "maxlat": 60.198,
+    "maxlon": 24.898
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "munkkiniemi-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "34c21ef301a0be66527d92e1a6d0470d7c4a9bb60d03b15ed0744fad0fcdc31a",
+  "landscape": {
+    "version": "munkkiniemi-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "34c21ef301a0be66527d92e1a6d0470d7c4a9bb60d03b15ed0744fad0fcdc31a",
+    "sourceSha256": "e6a764d35602c89b4ea14da984591974a46978401318436ceab33f817d421a6f"
+  },
+  "details": {
+    "version": "munkkiniemi-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "34c21ef301a0be66527d92e1a6d0470d7c4a9bb60d03b15ed0744fad0fcdc31a",
+    "sourceSha256": "892479d1e95ee39e3c11d24965838c9eea898d5143832b2afa53be9408381eea"
+  },
+  "parts": {
+    "version": "munkkiniemi-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "34c21ef301a0be66527d92e1a6d0470d7c4a9bb60d03b15ed0744fad0fcdc31a",
+    "sourceSha256": "47d0cd9956b0975f6d3882c4acc71199db7222a3e6c96722c3d565cede3fe7eb"
+  },
+  "sourceSha256": "5677713b9a6278dc3bf581dfa4e5cf13a5bced851663f11cb6f36ed7cdba7ee0"
+}
