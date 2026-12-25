@@ -1,0 +1,62 @@
+{
+ "version": "keha-i-east-landscape-v1",
+ "trees": 2054,
+ "treeRows": 3,
+ "green": {
+  "wood": 198,
+  "park": 29,
+  "garden": 1,
+  "grass": 773,
+  "playground": 122,
+  "scrub": 180,
+  "flowerbed": 2
+ },
+ "water": 7,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r382805",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1127220",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1757265",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r5524902",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r5524903",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18320940",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18320941",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18320942",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18889364",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18995797",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r21240125",
+   "reason": "members outside the extract"
+  }
+ ]
+}

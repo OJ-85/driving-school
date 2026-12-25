@@ -1,0 +1,54 @@
+{
+  "id": "keha-i-east",
+  "name": "Kehä I:n itäosa, Lahdenväylä–Myllypuro",
+  "region": "north-east",
+  "goals": [
+    "signalised arterial",
+    "interchanges",
+    "driving-test streets"
+  ],
+  "streets": [
+    "Myllypurontie",
+    "Kivikonkaari",
+    "Kontulantie",
+    "Takoraudantie",
+    "Kehä I"
+  ],
+  "bounds": {
+    "minlat": 60.218,
+    "minlon": 25.045,
+    "maxlat": 60.249,
+    "maxlon": 25.085
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "keha-i-east-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.045,60.218,25.085,60.2335",
+      "responseSha256": "dbc0fe672a9accad84b6713f59bfef47e7655e741dde7e894b600994b49822ef"
+    },
+    {
+      "bbox": "25.045,60.2335,25.085,60.249",
+      "responseSha256": "6d51c83faef18f7d2c452658ca508c1c7f86baea6dd64a3e2937710b514504f6"
+    }
+  ],
+  "landscape": {
+    "version": "keha-i-east-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "6b9ef92b131ac11f365e06e1a89f3ca4d3df1c3c4028d162cc17cfd575cd9085"
+  },
+  "details": {
+    "version": "keha-i-east-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "29e361bf209f9ad8ac9d1ac76462e356e2e9af9262271942a4ab8498347924fb"
+  },
+  "parts": {
+    "version": "keha-i-east-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "928a98ca4de0e3c5ec1de8f37b08f219d123f69da71aa45b027412824da1d714"
+  },
+  "sourceSha256": "54e8bfe890ed4ad8b88ae980923375ee3cc9c35dbc8bf4e254ef592c8c681720"
+}

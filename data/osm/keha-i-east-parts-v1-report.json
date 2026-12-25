@@ -1,0 +1,14 @@
+{
+ "version": "keha-i-east-parts-v1",
+ "parts": 65,
+ "raised": 27,
+ "roofs": {
+  "untagged": 61,
+  "round": 1,
+  "flat": 3
+ },
+ "hosts": 10,
+ "partial": 27,
+ "outside": 2,
+ "skipped": []
+}
