@@ -1,0 +1,23 @@
+{
+ "version": "pasila-parts-v1",
+ "parts": 407,
+ "raised": 189,
+ "roofs": {
+  "untagged": 370,
+  "flat": 11,
+  "gabled": 11,
+  "pitched": 4,
+  "round": 1,
+  "skillion": 9,
+  "dome": 1
+ },
+ "hosts": 59,
+ "partial": 51,
+ "outside": 27,
+ "skipped": [
+  {
+   "id": "pw1023991831",
+   "reason": "top below base"
+  }
+ ]
+}

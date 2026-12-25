@@ -1,0 +1,47 @@
+{
+  "id": "alppila-vallila",
+  "name": "Alppila ja Vallila",
+  "region": "inner-north",
+  "goals": [
+    "turn lanes",
+    "bus lanes",
+    "trams",
+    "signalised arterial"
+  ],
+  "streets": [
+    "Mäkelänkatu",
+    "Sturenkatu",
+    "Teollisuuskatu",
+    "Aleksis Kiven katu"
+  ],
+  "bounds": {
+    "minlat": 60.188,
+    "minlon": 24.94,
+    "maxlat": 60.198,
+    "maxlon": 24.964
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "version": "alppila-vallila-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "a9ff9df4fe80fba92c891ffe3524f4074a8e3494398e49adfc921d772215eaae",
+  "landscape": {
+    "version": "alppila-vallila-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "a9ff9df4fe80fba92c891ffe3524f4074a8e3494398e49adfc921d772215eaae",
+    "sourceSha256": "d0e6ec1058b1ed220afaca201f4ce7902ec388d0a4894e7aed283a417b93e531"
+  },
+  "details": {
+    "version": "alppila-vallila-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "a9ff9df4fe80fba92c891ffe3524f4074a8e3494398e49adfc921d772215eaae",
+    "sourceSha256": "da4c3fd296e4e96a8305b34625cca49f9406721dc32c6ba1ea2f767e1b526d94"
+  },
+  "parts": {
+    "version": "alppila-vallila-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "a9ff9df4fe80fba92c891ffe3524f4074a8e3494398e49adfc921d772215eaae",
+    "sourceSha256": "25ad20569d51a3136bd752a87f126dc4bcaa42231dcdc050d1d1a237139c006b"
+  },
+  "sourceSha256": "b464cde92a27638dc633ef34b1bd0486e1c0d6b380184414c335a9e6b18a49fc"
+}

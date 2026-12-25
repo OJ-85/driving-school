@@ -1,0 +1,44 @@
+{
+ "version": "taka-toolo-meilahti-landscape-v1",
+ "trees": 1637,
+ "treeRows": 40,
+ "green": {
+  "park": 44,
+  "playground": 21,
+  "wood": 110,
+  "grass": 817,
+  "scrub": 228,
+  "flowerbed": 22,
+  "garden": 4
+ },
+ "water": 9,
+ "coast": 5,
+ "skipped": [
+  {
+   "id": "r76445",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r149039",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8211117",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r13706893",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r16663751",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 16,
+ "islands": 0,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

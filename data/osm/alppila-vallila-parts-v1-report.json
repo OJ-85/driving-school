@@ -1,0 +1,17 @@
+{
+ "version": "alppila-vallila-parts-v1",
+ "parts": 88,
+ "raised": 20,
+ "roofs": {
+  "untagged": 64,
+  "gabled": 13,
+  "hipped": 5,
+  "flat": 1,
+  "skillion": 4,
+  "pyramidal": 1
+ },
+ "hosts": 20,
+ "partial": 22,
+ "outside": 4,
+ "skipped": []
+}

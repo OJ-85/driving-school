@@ -1,0 +1,53 @@
+{
+  "id": "kapyla-koskela",
+  "name": "Käpylä, Koskela ja Metsälä",
+  "region": "inner-north",
+  "goals": [
+    "motorway start",
+    "residential streets",
+    "signalised arterial"
+  ],
+  "streets": [
+    "Tuusulanväylä",
+    "Mäkelänkatu",
+    "Koskelantie",
+    "Pohjolankatu"
+  ],
+  "bounds": {
+    "minlat": 60.212,
+    "minlon": 24.915,
+    "maxlat": 60.224,
+    "maxlon": 24.99
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "kapyla-koskela-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.915,60.212,24.9525,60.224",
+      "responseSha256": "e9c8265eecefafbd65b898912fc6a8b60fe90f04939d40ecce4e9e37ec0cd17d"
+    },
+    {
+      "bbox": "24.9525,60.212,24.99,60.224",
+      "responseSha256": "98ab001775c25f73f57aa019b8eff505a6afde9e1e4cc9b0316f0c9ce4f98336"
+    }
+  ],
+  "landscape": {
+    "version": "kapyla-koskela-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "b48339382d1feb6fbba49ff11309ebe8d7481fd358349db625f8439bc0dfa1c9"
+  },
+  "details": {
+    "version": "kapyla-koskela-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "e1854ca4a064a83e6b233e9f3a4d76ed9f1b8da06cdc8cece476728dd56a00d5"
+  },
+  "parts": {
+    "version": "kapyla-koskela-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "7c5633df9526abd37b860f2cdd021f771addb5fa84f39fd0de421463558b7182"
+  },
+  "sourceSha256": "be6ddd05fa51e7ddc0c30fbce8c34938a93ef587470c7314291a2c4dbd9f5bcf"
+}

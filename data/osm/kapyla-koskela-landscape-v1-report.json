@@ -1,0 +1,36 @@
+{
+ "version": "kapyla-koskela-landscape-v1",
+ "trees": 901,
+ "treeRows": 0,
+ "green": {
+  "wood": 117,
+  "park": 44,
+  "grass": 420,
+  "flowerbed": 20,
+  "scrub": 171,
+  "playground": 38,
+  "garden": 8
+ },
+ "water": 11,
+ "coast": 1,
+ "skipped": [
+  {
+   "id": "r103103",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r105968",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r150322",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1607586",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 5,
+ "islands": 0
+}

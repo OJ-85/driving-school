@@ -1,0 +1,24 @@
+{
+ "version": "pasila-details-v1",
+ "paths": {
+  "cycleway": 599,
+  "footway": 1865,
+  "pedestrian": 120,
+  "steps": 273,
+  "path": 346
+ },
+ "squares": 34,
+ "benches": 197,
+ "roofs": {
+  "gabled": 30,
+  "untagged": 58,
+  "flat": 43,
+  "many": 1,
+  "hipped": 4,
+  "pitched": 1,
+  "saltbox": 1,
+  "equal_hipped": 1,
+  "skillion": 10
+ },
+ "skipped": []
+}

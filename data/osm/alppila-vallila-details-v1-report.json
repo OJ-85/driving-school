@@ -1,0 +1,25 @@
+{
+ "version": "alppila-vallila-details-v1",
+ "paths": {
+  "footway": 987,
+  "steps": 148,
+  "cycleway": 134,
+  "pedestrian": 20,
+  "path": 57
+ },
+ "squares": 51,
+ "benches": 159,
+ "roofs": {
+  "untagged": 68,
+  "many": 4,
+  "hipped": 15,
+  "gabled": 42,
+  "quadruple_saltbox": 3,
+  "flat": 18,
+  "gabled_height_moved": 1,
+  "mansard": 8,
+  "side_hipped": 1,
+  "gambrel": 5
+ },
+ "skipped": []
+}

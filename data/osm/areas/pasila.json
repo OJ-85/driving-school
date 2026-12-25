@@ -1,0 +1,54 @@
+{
+  "id": "pasila",
+  "name": "Pasila ja Mall of Tripla",
+  "region": "inner-north",
+  "goals": [
+    "signalised arterial",
+    "tunnels",
+    "trams",
+    "turn lanes"
+  ],
+  "streets": [
+    "Veturitie",
+    "Hakamäentie",
+    "Pasilansilta",
+    "Ratapihantie"
+  ],
+  "bounds": {
+    "minlat": 60.198,
+    "minlon": 24.915,
+    "maxlat": 60.212,
+    "maxlon": 24.964
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "pasila-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.915,60.198,24.9395,60.212",
+      "responseSha256": "cd240763b78ed8533fbc0ca59e572314ec1334f3dc68136225fd7cf174a6b305"
+    },
+    {
+      "bbox": "24.9395,60.198,24.964,60.212",
+      "responseSha256": "c8b3d4a06f132ee8bbef7c50b9f05c07869d00213410234fe8d3f535f4239f4b"
+    }
+  ],
+  "landscape": {
+    "version": "pasila-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "5d38fa87053c2c82e80debeea341f6376d2ea1d2ada0b986d679b9b4924a04d4"
+  },
+  "details": {
+    "version": "pasila-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "fd89894cd953acc4db0918c7499d3805149d31bac50df08ea6f5d2da57bcfbf9"
+  },
+  "parts": {
+    "version": "pasila-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "1487db1148ea734586115177b9040ae0254db2e928cc458194a3a2692f28b648"
+  },
+  "sourceSha256": "29e3475fbf1e41dab9b18a87b89bd66634d5ea891b4fa7b7aac31300058a61eb"
+}

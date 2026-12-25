@@ -1,0 +1,23 @@
+{
+ "version": "kumpula-arabia-parts-v1",
+ "parts": 223,
+ "raised": 99,
+ "roofs": {
+  "untagged": 198,
+  "flat": 5,
+  "gabled": 2,
+  "skillion": 2,
+  "mansard": 1,
+  "round": 14,
+  "hipped": 1
+ },
+ "hosts": 29,
+ "partial": 30,
+ "outside": 14,
+ "skipped": [
+  {
+   "id": "pr19372214",
+   "reason": "top below base"
+  }
+ ]
+}

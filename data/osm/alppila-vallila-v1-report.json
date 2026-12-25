@@ -1,0 +1,535 @@
+{
+ "version": "alppila-vallila-v1",
+ "overridden": [
+  24424793,
+  52882056,
+  52887369,
+  52887370,
+  56191352,
+  1022572939
+ ],
+ "inheritedLimit": [
+  28789657,
+  520885092,
+  1422445653,
+  1595713099
+ ],
+ "laneIssues": [
+  {
+   "way": 30242145,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 30933839,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 32873885,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 34733039,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 34733040,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 34733046,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 54119871,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990210,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990211,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990212,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990213,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990214,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990215,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990217,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990218,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 73990219,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 74700650,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 74700651,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 76043669,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 76043670,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 76043672,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 76043673,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 76043674,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 78626062,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 78626063,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 101492760,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 101492761,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 123243547,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 184154034,
+   "issue": "tram:lanes backward has 1 entries for 2 lanes"
+  },
+  {
+   "way": 246922478,
+   "issue": "tram:lanes forward has 1 entries for 2 lanes"
+  },
+  {
+   "way": 316499826,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 316499827,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 316499828,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 316499829,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 316499830,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 316499831,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676695,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676696,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676697,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676698,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676699,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676700,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 332676701,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 368900597,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 368900598,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 368900600,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  },
+  {
+   "way": 1465031542,
+   "issue": "odd lanes=3 without lanes:forward/backward"
+  }
+ ],
+ "estimatedLanes": [
+  5074063,
+  5074078,
+  5079350,
+  5079389,
+  5079727,
+  5079772,
+  5079846,
+  5079848,
+  5085840,
+  5085842,
+  5085855,
+  5086168,
+  5086170,
+  5086173,
+  15741834,
+  15878001,
+  15878005,
+  15878996,
+  16996458,
+  17101572,
+  22957237,
+  24424793,
+  24450174,
+  24453161,
+  25601433,
+  26426336,
+  28561805,
+  28561806,
+  28701976,
+  28701984,
+  30242142,
+  30262879,
+  30471887,
+  30690515,
+  30692839,
+  32278062,
+  32278065,
+  32278075,
+  33807808,
+  35030126,
+  37296670,
+  37296680,
+  37932036,
+  37932614,
+  39341300,
+  39345408,
+  42560932,
+  42560933,
+  43199885,
+  49259075,
+  49722820,
+  51740733,
+  52882056,
+  52887369,
+  52887370,
+  56191352,
+  60889800,
+  60911975,
+  60911976,
+  60911977,
+  60911978,
+  60911979,
+  60911980,
+  60954295,
+  60957362,
+  60957461,
+  61270477,
+  61270478,
+  61270484,
+  61270485,
+  61270486,
+  61381674,
+  61410661,
+  61410689,
+  61410691,
+  61410693,
+  61410694,
+  61410696,
+  61410697,
+  61412729,
+  61412730,
+  61452130,
+  61453177,
+  61453574,
+  61453575,
+  73688540,
+  73688545,
+  73691387,
+  73691389,
+  73698040,
+  73847907,
+  73847908,
+  73847910,
+  73847916,
+  73848387,
+  73848388,
+  73848389,
+  73848390,
+  73848515,
+  73848516,
+  73849823,
+  73849826,
+  73849830,
+  73849833,
+  73849836,
+  73852081,
+  73852088,
+  73852090,
+  73854023,
+  73854024,
+  73989414,
+  73989415,
+  73989417,
+  73989420,
+  73989421,
+  73989424,
+  73989586,
+  73989587,
+  74048904,
+  74055529,
+  74338605,
+  74338616,
+  75394228,
+  75394231,
+  75394233,
+  75394235,
+  75399835,
+  75399836,
+  75399837,
+  75399838,
+  75514859,
+  75615218,
+  75615221,
+  75615222,
+  79240122,
+  79240124,
+  82198455,
+  82198458,
+  82198467,
+  82680127,
+  82680128,
+  84529451,
+  113550158,
+  113550160,
+  122590733,
+  122590735,
+  122590736,
+  122590742,
+  122590746,
+  122590748,
+  122590749,
+  125837554,
+  126380651,
+  126380652,
+  126380660,
+  126380663,
+  126380664,
+  126382093,
+  126382095,
+  126382096,
+  126382097,
+  126382098,
+  126382099,
+  132766493,
+  139066979,
+  139188772,
+  139189569,
+  139189570,
+  140499031,
+  140499034,
+  140499035,
+  140499036,
+  140499038,
+  140499040,
+  140499045,
+  140499046,
+  140499063,
+  140559212,
+  140559218,
+  140559220,
+  145227948,
+  162143145,
+  193671819,
+  195720443,
+  195720445,
+  195740205,
+  195959634,
+  203116610,
+  217554199,
+  222355683,
+  230548919,
+  231185879,
+  235390372,
+  235420618,
+  236137695,
+  236636238,
+  236991026,
+  238134195,
+  238134444,
+  260898350,
+  260898351,
+  260898352,
+  260900664,
+  260900665,
+  261218659,
+  261374484,
+  262038602,
+  262038604,
+  262038606,
+  262038608,
+  262038609,
+  262197283,
+  262373646,
+  262373647,
+  297501276,
+  378106162,
+  378106163,
+  378106165,
+  378106166,
+  378106168,
+  645556981,
+  908437455,
+  1022572939,
+  1065857777,
+  1146025245,
+  1189821978,
+  1243855141,
+  1422445653,
+  1422445654
+ ],
+ "missingLimit": [
+  30471758,
+  30471759,
+  139189578,
+  262038602,
+  1065857777
+ ],
+ "deadEnds": [
+  {
+   "way": 5079350,
+   "node": 313769631
+  },
+  {
+   "way": 5079772,
+   "node": 362830597
+  },
+  {
+   "way": 5086145,
+   "node": 34638293
+  },
+  {
+   "way": 25601433,
+   "node": 746003764
+  },
+  {
+   "way": 52882056,
+   "node": 177777591
+  },
+  {
+   "way": 56191352,
+   "node": 705101339
+  },
+  {
+   "way": 73849826,
+   "node": 159561510
+  },
+  {
+   "way": 139189578,
+   "node": 1525450377
+  },
+  {
+   "way": 140499036,
+   "node": 1539284552
+  },
+  {
+   "way": 140499037,
+   "node": 1539284590
+  },
+  {
+   "way": 140499063,
+   "node": 1539284507
+  },
+  {
+   "way": 231185879,
+   "node": 1539284633
+  },
+  {
+   "way": 236137695,
+   "node": 1539765306
+  },
+  {
+   "way": 260898351,
+   "node": 1539284645
+  },
+  {
+   "way": 262038606,
+   "node": 14061876764
+  },
+  {
+   "way": 262518267,
+   "node": 1539765253
+  },
+  {
+   "way": 378106168,
+   "node": 1539765268
+  },
+  {
+   "way": 908437455,
+   "node": 9043625417
+  },
+  {
+   "way": 1022572939,
+   "node": 9430995296
+  },
+  {
+   "way": 1065857777,
+   "node": 9788197761
+  },
+  {
+   "way": 1065857777,
+   "node": 11821256174
+  }
+ ],
+ "skippedBuildings": [],
+ "unsupportedTurns": [],
+ "levelsByType": 151,
+ "smallLevels": 51
+}
