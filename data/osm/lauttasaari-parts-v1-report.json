@@ -1,0 +1,15 @@
+{
+ "version": "lauttasaari-parts-v1",
+ "parts": 188,
+ "raised": 14,
+ "roofs": {
+  "untagged": 179,
+  "gabled": 3,
+  "flat": 4,
+  "hipped": 2
+ },
+ "hosts": 7,
+ "partial": 81,
+ "outside": 1,
+ "skipped": []
+}

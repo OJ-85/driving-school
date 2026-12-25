@@ -1,0 +1,22 @@
+{
+ "version": "lauttasaari-details-v1",
+ "paths": {
+  "cycleway": 268,
+  "path": 793,
+  "footway": 1932,
+  "steps": 335,
+  "pedestrian": 11
+ },
+ "squares": 88,
+ "benches": 322,
+ "roofs": {
+  "gabled": 91,
+  "flat": 88,
+  "skillion": 5,
+  "hipped": 13,
+  "untagged": 16,
+  "pyramidal": 1,
+  "saltbox": 2
+ },
+ "skipped": []
+}
