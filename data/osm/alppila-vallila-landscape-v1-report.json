@@ -1,0 +1,26 @@
+{
+ "version": "alppila-vallila-landscape-v1",
+ "trees": 1604,
+ "treeRows": 4,
+ "green": {
+  "park": 34,
+  "grass": 266,
+  "scrub": 116,
+  "playground": 24,
+  "flowerbed": 23,
+  "wood": 5,
+  "garden": 8
+ },
+ "water": 4,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r12759204",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14653575",
+   "reason": "members outside the extract"
+  }
+ ]
+}
