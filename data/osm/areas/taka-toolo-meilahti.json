@@ -1,0 +1,53 @@
+{
+  "id": "taka-toolo-meilahti",
+  "name": "Taka-Töölö ja Meilahti",
+  "region": "inner-north",
+  "goals": [
+    "signalised arterial",
+    "trams",
+    "turn lanes",
+    "hospital area"
+  ],
+  "streets": [
+    "Mannerheimintie",
+    "Nordenskiöldinkatu",
+    "Topeliuksenkatu",
+    "Paciuksenkatu"
+  ],
+  "bounds": {
+    "minlat": 60.1815,
+    "minlon": 24.898,
+    "maxlat": 60.198,
+    "maxlon": 24.94
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "version": "taka-toolo-meilahti-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.898,60.1815,24.919,60.198",
+      "responseSha256": "7f6064c3117a5f1ccd6e65eedb2f917625f479101a48066daca79375411cc9df"
+    },
+    {
+      "bbox": "24.919,60.1815,24.94,60.198",
+      "responseSha256": "0957f8459cd7ac628dd8ecb13a432b63c00f0e5134fd5f02070f941fb7e582f2"
+    }
+  ],
+  "landscape": {
+    "version": "taka-toolo-meilahti-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f3e0868bd49f9da1a28ec38e8ec4320a83095e98c39938ded241b4a376dc3ea4"
+  },
+  "details": {
+    "version": "taka-toolo-meilahti-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "ab724a234d15bf44e5b799817585ab413a432fa3d9991608a57189f0fa274917"
+  },
+  "parts": {
+    "version": "taka-toolo-meilahti-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "5abe48045b83da9fca91506d40bdb75be7b5552081811a606655f153edb65d55"
+  },
+  "sourceSha256": "7f1ccfccce698d4476149986753945f54afd7eb8f6b995155e785dd8d9814ba7"
+}

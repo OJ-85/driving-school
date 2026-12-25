@@ -1,0 +1,21 @@
+{
+ "version": "taka-toolo-meilahti-parts-v1",
+ "parts": 150,
+ "raised": 30,
+ "roofs": {
+  "untagged": 126,
+  "flat": 8,
+  "round": 2,
+  "skillion": 6,
+  "gabled": 8
+ },
+ "hosts": 21,
+ "partial": 37,
+ "outside": 8,
+ "skipped": [
+  {
+   "id": "pw206515597",
+   "reason": "top below base"
+  }
+ ]
+}

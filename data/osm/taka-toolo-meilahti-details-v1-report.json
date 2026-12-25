@@ -1,0 +1,29 @@
+{
+ "version": "taka-toolo-meilahti-details-v1",
+ "paths": {
+  "footway": 1540,
+  "cycleway": 505,
+  "pedestrian": 31,
+  "path": 312,
+  "steps": 229
+ },
+ "squares": 42,
+ "benches": 186,
+ "roofs": {
+  "untagged": 19,
+  "gabled": 107,
+  "hipped": 57,
+  "many": 2,
+  "side_hipped": 12,
+  "flat": 32,
+  "9.0": 4,
+  "saltbox": 4,
+  "mansard": 1,
+  "three_aisled": 6,
+  "pitched": 1,
+  "2.2": 4,
+  "skillion": 3,
+  "pyramidal": 1
+ },
+ "skipped": []
+}
