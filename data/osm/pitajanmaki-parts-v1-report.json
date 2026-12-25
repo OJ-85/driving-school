@@ -1,0 +1,15 @@
+{
+ "version": "pitajanmaki-parts-v1",
+ "parts": 100,
+ "raised": 15,
+ "roofs": {
+  "untagged": 75,
+  "flat": 17,
+  "gabled": 6,
+  "skillion": 2
+ },
+ "hosts": 11,
+ "partial": 31,
+ "outside": 2,
+ "skipped": []
+}

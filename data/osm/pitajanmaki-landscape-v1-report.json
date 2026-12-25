@@ -1,0 +1,23 @@
+{
+ "version": "pitajanmaki-landscape-v1",
+ "trees": 508,
+ "treeRows": 12,
+ "green": {
+  "wood": 144,
+  "grass": 395,
+  "scrub": 108,
+  "park": 21,
+  "playground": 54,
+  "flowerbed": 2
+ },
+ "water": 10,
+ "coast": 1,
+ "skipped": [
+  {
+   "id": "r19190909",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 28,
+ "islands": 0
+}

@@ -1,0 +1,28 @@
+{
+ "version": "pitajanmaki-details-v1",
+ "paths": {
+  "cycleway": 407,
+  "footway": 1167,
+  "path": 338,
+  "steps": 116
+ },
+ "squares": 36,
+ "benches": 76,
+ "roofs": {
+  "round": 2,
+  "untagged": 53,
+  "flat": 78,
+  "gabled": 351,
+  "skillion": 14,
+  "saltbox": 5,
+  "hipped": 14,
+  "gabled_height_moved": 5,
+  "many": 1,
+  "side_hipped": 2,
+  "pyramidal": 4,
+  "gambrel": 1,
+  "half-hipped": 1,
+  "dome": 1
+ },
+ "skipped": []
+}
