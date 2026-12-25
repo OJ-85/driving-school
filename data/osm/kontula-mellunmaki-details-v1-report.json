@@ -1,0 +1,24 @@
+{
+ "version": "kontula-mellunmaki-details-v1",
+ "paths": {
+  "cycleway": 699,
+  "footway": 2544,
+  "steps": 138,
+  "path": 1015,
+  "pedestrian": 7
+ },
+ "squares": 42,
+ "benches": 105,
+ "roofs": {
+  "flat": 170,
+  "untagged": 49,
+  "gabled": 891,
+  "skillion": 31,
+  "saltbox": 6,
+  "hipped": 32,
+  "gambrel": 2,
+  "many": 1,
+  "pyramidal": 1
+ },
+ "skipped": []
+}

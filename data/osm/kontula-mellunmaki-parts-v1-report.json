@@ -1,0 +1,28 @@
+{
+ "version": "kontula-mellunmaki-parts-v1",
+ "parts": 86,
+ "raised": 32,
+ "roofs": {
+  "untagged": 70,
+  "flat": 11,
+  "skillion": 4,
+  "gabled": 1
+ },
+ "hosts": 15,
+ "partial": 24,
+ "outside": 9,
+ "skipped": [
+  {
+   "id": "w1539707817",
+   "reason": "open outline"
+  },
+  {
+   "id": "w1539707818",
+   "reason": "open outline"
+  },
+  {
+   "id": "w1539707819",
+   "reason": "open outline"
+  }
+ ]
+}
