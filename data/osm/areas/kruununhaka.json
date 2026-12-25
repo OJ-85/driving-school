@@ -1,0 +1,44 @@
+{
+  "id": "kruununhaka",
+  "name": "Kruununhaan ranta ja Tervasaari",
+  "region": "centre",
+  "goals": [
+    "waterfront road",
+    "signals"
+  ],
+  "streets": [
+    "Pohjoisranta",
+    "Siltavuorenranta",
+    "Liisankatu"
+  ],
+  "bounds": {
+    "minlat": 60.172,
+    "minlon": 24.958,
+    "maxlat": 60.177,
+    "maxlon": 24.982
+  },
+  "levelsByType": true,
+  "smallLevels": 500,
+  "version": "kruununhaka-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "8114210d28bcaeb74c291102365c4e98239919ed6b72098ffe877336d3e759f4",
+  "landscape": {
+    "version": "kruununhaka-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8114210d28bcaeb74c291102365c4e98239919ed6b72098ffe877336d3e759f4",
+    "sourceSha256": "7a513347279fad1e1c0687eb77f2b5b040c1fc0b95744a33bcbb87110b66889c"
+  },
+  "details": {
+    "version": "kruununhaka-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8114210d28bcaeb74c291102365c4e98239919ed6b72098ffe877336d3e759f4",
+    "sourceSha256": "e40bf8b6752ef159a58562da249ee89761ab3c7af0b62b6b3c0ed518bd7c2f1c"
+  },
+  "parts": {
+    "version": "kruununhaka-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "8114210d28bcaeb74c291102365c4e98239919ed6b72098ffe877336d3e759f4",
+    "sourceSha256": "6dda468161d1af660c139be9bb5a8039d0081729daee8885a0de0291065c5b3f"
+  },
+  "sourceSha256": "21f8cccbf61ad636fe064b23e5e07cd97f43df2e2a0fcfc3402c445aa4c1a681"
+}

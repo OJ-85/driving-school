@@ -1,0 +1,89 @@
+{
+ "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
+ "ways": {
+  "8046709": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Sammonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "15071229": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Perhonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "83903114": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Perhonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "83903116": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Perhonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "122962419": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "122963284": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "129719716": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Sammonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "129719717": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Sammonkatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "311975524": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "311975525": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "314308165": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "1160859387": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "version": "kruununhaka-details-v1",
+ "paths": {
+  "footway": 280,
+  "steps": 79,
+  "cycleway": 19,
+  "path": 2,
+  "pedestrian": 1
+ },
+ "squares": 8,
+ "benches": 64,
+ "roofs": {
+  "gabled": 7,
+  "hipped": 1,
+  "untagged": 6,
+  "skillion": 1,
+  "mansard": 3
+ },
+ "skipped": []
+}

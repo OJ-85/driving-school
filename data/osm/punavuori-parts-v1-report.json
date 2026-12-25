@@ -1,0 +1,17 @@
+{
+ "version": "punavuori-parts-v1",
+ "parts": 69,
+ "raised": 27,
+ "roofs": {
+  "untagged": 36,
+  "pyramidal": 1,
+  "gabled": 3,
+  "hipped": 2,
+  "skillion": 21,
+  "flat": 6
+ },
+ "hosts": 8,
+ "partial": 13,
+ "outside": 5,
+ "skipped": []
+}

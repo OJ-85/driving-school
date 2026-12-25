@@ -1,0 +1,40 @@
+{
+ "version": "kruununhaka-v1",
+ "overridden": [],
+ "inheritedLimit": [],
+ "laneIssues": [],
+ "estimatedLanes": [
+  4250285,
+  22505405,
+  25623730,
+  28637793,
+  75504292,
+  75504295,
+  1113134098,
+  1273454143
+ ],
+ "missingLimit": [
+  28637793,
+  1113134098,
+  1130718383
+ ],
+ "deadEnds": [
+  {
+   "way": 31018686,
+   "node": 403333915
+  }
+ ],
+ "skippedBuildings": [
+  {
+   "id": "r1688360",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1688371",
+   "reason": "members outside the extract"
+  }
+ ],
+ "unsupportedTurns": [],
+ "levelsByType": 18,
+ "smallLevels": 19
+}

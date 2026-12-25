@@ -1,0 +1,15 @@
+{
+ "version": "kruununhaka-parts-v1",
+ "parts": 15,
+ "raised": 0,
+ "roofs": {
+  "skillion": 4,
+  "hipped": 2,
+  "untagged": 8,
+  "gabled": 1
+ },
+ "hosts": 3,
+ "partial": 3,
+ "outside": 0,
+ "skipped": []
+}

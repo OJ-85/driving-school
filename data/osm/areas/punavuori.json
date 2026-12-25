@@ -1,0 +1,46 @@
+{
+  "id": "punavuori",
+  "name": "Punavuori, Hietalahti ja Bulevardi",
+  "region": "centre",
+  "goals": [
+    "one-way streets",
+    "trams",
+    "equal junctions"
+  ],
+  "streets": [
+    "Bulevardi",
+    "Telakkakatu",
+    "Fredrikinkatu",
+    "Uudenmaankatu"
+  ],
+  "bounds": {
+    "minlat": 60.155,
+    "minlon": 24.929,
+    "maxlat": 60.166,
+    "maxlon": 24.945
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "version": "punavuori-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "aadfd7cc6b869e5f2cea678651ff6bfb71622cb53b70b719c8f1c444a46ac08c",
+  "landscape": {
+    "version": "punavuori-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aadfd7cc6b869e5f2cea678651ff6bfb71622cb53b70b719c8f1c444a46ac08c",
+    "sourceSha256": "f5500f9fa57b5e67c546ad6c5ed2f1b9853bc1bf8f05e0971b5ff8a9ad83a089"
+  },
+  "details": {
+    "version": "punavuori-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aadfd7cc6b869e5f2cea678651ff6bfb71622cb53b70b719c8f1c444a46ac08c",
+    "sourceSha256": "d0376b61fb98eab9f27965255ce96f6f86e46b1dab3c05dc90648680516964fe"
+  },
+  "parts": {
+    "version": "punavuori-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "aadfd7cc6b869e5f2cea678651ff6bfb71622cb53b70b719c8f1c444a46ac08c",
+    "sourceSha256": "f097e313fbde6b3ed0feb777864cb8fd5ddcd2353746c542bcc9dba881de799f"
+  },
+  "sourceSha256": "500413153f13dc579e75889f7d0bbe15617a0fdf340d9160a7515a1f53831997"
+}

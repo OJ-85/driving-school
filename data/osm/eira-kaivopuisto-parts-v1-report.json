@@ -1,0 +1,14 @@
+{
+ "version": "eira-kaivopuisto-parts-v1",
+ "parts": 4,
+ "raised": 0,
+ "roofs": {
+  "gabled": 1,
+  "round": 2,
+  "flat": 1
+ },
+ "hosts": 0,
+ "partial": 1,
+ "outside": 0,
+ "skipped": []
+}

@@ -1,0 +1,36 @@
+{
+ "version": "etu-toolo-landscape-v1",
+ "trees": 1610,
+ "treeRows": 41,
+ "green": {
+  "grass": 459,
+  "park": 25,
+  "wood": 12,
+  "playground": 21,
+  "scrub": 108,
+  "garden": 1,
+  "flowerbed": 7
+ },
+ "water": 3,
+ "coast": 12,
+ "skipped": [
+  {
+   "id": "r117762",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r339478",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18372470",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 23,
+ "islands": 3,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

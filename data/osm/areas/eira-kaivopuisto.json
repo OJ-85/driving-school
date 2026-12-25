@@ -1,0 +1,45 @@
+{
+  "id": "eira-kaivopuisto",
+  "name": "Eira, Kaivopuisto ja Hernesaaren ranta",
+  "region": "centre",
+  "goals": [
+    "low speed",
+    "waterfront road",
+    "cyclists"
+  ],
+  "streets": [
+    "Ehrenströmintie",
+    "Merisatamanranta",
+    "Hernesaarenranta"
+  ],
+  "bounds": {
+    "minlat": 60.147,
+    "minlon": 24.929,
+    "maxlat": 60.155,
+    "maxlon": 24.967
+  },
+  "levelsByType": true,
+  "smallLevels": 600,
+  "version": "eira-kaivopuisto-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "b828e4bdeb04e9666bbf360c368bc292b5987236548b37edd928b8c3a657b7fb",
+  "landscape": {
+    "version": "eira-kaivopuisto-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "b828e4bdeb04e9666bbf360c368bc292b5987236548b37edd928b8c3a657b7fb",
+    "sourceSha256": "682d854c9f5d688cae900ddd83287f43523e020fd4c4962c81b7d40e31535bff"
+  },
+  "details": {
+    "version": "eira-kaivopuisto-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "b828e4bdeb04e9666bbf360c368bc292b5987236548b37edd928b8c3a657b7fb",
+    "sourceSha256": "0fd26e32c359a6a45b4a14208cda222948cc2d5d19a28f61b9c338bf273c5e44"
+  },
+  "parts": {
+    "version": "eira-kaivopuisto-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "b828e4bdeb04e9666bbf360c368bc292b5987236548b37edd928b8c3a657b7fb",
+    "sourceSha256": "7d7353379e4c9431971a3f33f6def53e89be3d52768980dac837bcbfbd21ee06"
+  },
+  "sourceSha256": "48212c605dbf4d210e42f078991cb0299a7626a986d0494e1dfb3435bb6184d2"
+}

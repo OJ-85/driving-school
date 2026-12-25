@@ -1,0 +1,54 @@
+{
+ "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
+ "ways": {
+  "92839991": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Birgittalaiskatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "92844239": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Vadstenankuja is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "92868400": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Birgittalaiskuja is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "92869178": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Piritankuja is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "124002062": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Piritankatu is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "317858169": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "732350536": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Piritanaukio is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  }
+ }
+}

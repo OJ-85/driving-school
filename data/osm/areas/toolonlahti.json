@@ -1,0 +1,45 @@
+{
+  "id": "toolonlahti",
+  "name": "Töölönlahti, Kiasma ja Mannerheimintie",
+  "region": "centre",
+  "goals": [
+    "signalised arterial",
+    "trams",
+    "bus lanes"
+  ],
+  "streets": [
+    "Mannerheimintie",
+    "Töölönlahdenkatu",
+    "Karamzininranta"
+  ],
+  "bounds": {
+    "minlat": 60.1725,
+    "minlon": 24.929,
+    "maxlat": 60.1815,
+    "maxlon": 24.945
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "version": "toolonlahti-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "1db269351393ca4d567781eb6b39eeba7a3f94540e76df3c07b7e7b1499db827",
+  "landscape": {
+    "version": "toolonlahti-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "1db269351393ca4d567781eb6b39eeba7a3f94540e76df3c07b7e7b1499db827",
+    "sourceSha256": "beda6a7e8d1b9d13e8bb2d137c5f429c535bd5a9d4850c5e8fd6c38daecf07e2"
+  },
+  "details": {
+    "version": "toolonlahti-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "1db269351393ca4d567781eb6b39eeba7a3f94540e76df3c07b7e7b1499db827",
+    "sourceSha256": "99fc2c62c921c51f223599a9727b41f8073584bafa98973185ccbb1ddb4ddf0b"
+  },
+  "parts": {
+    "version": "toolonlahti-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "1db269351393ca4d567781eb6b39eeba7a3f94540e76df3c07b7e7b1499db827",
+    "sourceSha256": "5bb64d33b9b99c4b684a1bf48a64d2286133e0edd761899e3f85e1ea0aba51fe"
+  },
+  "sourceSha256": "3820e4a246e2b75587851bdfd74b259f06dc936a095263d7cd23f30c25a40f2c"
+}
