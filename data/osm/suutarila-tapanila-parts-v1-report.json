@@ -1,0 +1,13 @@
+{
+ "version": "suutarila-tapanila-parts-v1",
+ "parts": 16,
+ "raised": 1,
+ "roofs": {
+  "flat": 2,
+  "untagged": 14
+ },
+ "hosts": 2,
+ "partial": 6,
+ "outside": 3,
+ "skipped": []
+}

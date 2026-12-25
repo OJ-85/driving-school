@@ -1,0 +1,20 @@
+{
+ "version": "suutarila-tapanila-details-v1",
+ "paths": {
+  "cycleway": 499,
+  "path": 269,
+  "footway": 1393,
+  "steps": 106
+ },
+ "squares": 16,
+ "benches": 138,
+ "roofs": {
+  "untagged": 41,
+  "flat": 13,
+  "quadruple_saltbox": 1,
+  "gabled": 88,
+  "skillion": 3,
+  "saltbox": 1
+ },
+ "skipped": []
+}
