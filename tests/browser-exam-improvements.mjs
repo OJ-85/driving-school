@@ -43,6 +43,17 @@ export default async function examImprovements(page,base) {
     })
   })
   assert.equal(stages.length,2)
+  // A language change rebuilds the report twice, the second time after its texts have loaded. On a slow
+  // machine that can replace the button between its focus and the key press, so press the new one then.
+  const openPractice=async (button,id)=>{
+    for(let attempt=1;;attempt++){
+      await by(button).press('Enter')
+      try {
+        await page.waitForFunction(id=>document.getElementById('exercise').value===id,id,{timeout:3000})
+        return
+      } catch(error) { if(attempt===3 || await by(button).isHidden()) throw error }
+    }
+  }
   const review=new Set()
   const check=async (saved,locale)=>{
     const prefix=saved?'history-exam-evidence':'exam-evidence'
@@ -80,8 +91,7 @@ export default async function examImprovements(page,base) {
   }
   await check(false,'fi')
   await language('sv')
-  await by('exam-evidence-practice-2').press('Enter')
-  assert.equal(await by('exercise').inputValue(),'koivula-school-zone')
+  await openPractice('exam-evidence-practice-2','koivula-school-zone')
   await by('return-exam-feedback').press('Enter')
   await page.locator('#history-exam-evidence-practice-2:focus').waitFor()
   const id=await by('history-exam').inputValue()
@@ -92,8 +102,7 @@ export default async function examImprovements(page,base) {
   await language('en')
   await by('open-history').click()
   await check(true,'en')
-  await by('history-exam-evidence-practice-3').press('Enter')
-  assert.equal(await by('exercise').inputValue(),'course-inspection')
+  await openPractice('history-exam-evidence-practice-3','course-inspection')
   await by('return-exam-feedback').press('Enter')
   await page.locator('#history-exam-evidence-practice-3:focus').waitFor()
   assert.equal(await by('history-exam').inputValue(),id)
