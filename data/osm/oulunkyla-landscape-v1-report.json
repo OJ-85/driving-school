@@ -1,0 +1,32 @@
+{
+ "version": "oulunkyla-landscape-v1",
+ "trees": 328,
+ "treeRows": 0,
+ "green": {
+  "wood": 104,
+  "scrub": 89,
+  "grass": 143,
+  "park": 29,
+  "playground": 32
+ },
+ "water": 6,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r85314",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r12727951",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r13160329",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14101133",
+   "reason": "members outside the extract"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "version": "tattarisuo-jakomaki-landscape-v1",
+ "trees": 237,
+ "treeRows": 0,
+ "green": {
+  "wood": 67,
+  "park": 15,
+  "scrub": 91,
+  "grass": 74,
+  "playground": 19
+ },
+ "water": 4,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r1149362",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18199726",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18889364",
+   "reason": "members outside the extract"
+  }
+ ]
+}

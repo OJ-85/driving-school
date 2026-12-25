@@ -1,0 +1,47 @@
+{
+  "id": "oulunkyla",
+  "name": "Oulunkylä, Maunula ja Patola",
+  "region": "north-east",
+  "goals": [
+    "light rail crossings",
+    "zone limits",
+    "equal junctions"
+  ],
+  "streets": [
+    "Käskynhaltijantie",
+    "Siltavoudintie",
+    "Mäkitorpantie",
+    "Pakilantie"
+  ],
+  "bounds": {
+    "minlat": 60.224,
+    "minlon": 24.935,
+    "maxlat": 60.236,
+    "maxlon": 24.99
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "oulunkyla-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "d89c6bfbcd95dc02cd9ea523e1b6c4089eec800fe8c0e9b48152398635894245",
+  "landscape": {
+    "version": "oulunkyla-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d89c6bfbcd95dc02cd9ea523e1b6c4089eec800fe8c0e9b48152398635894245",
+    "sourceSha256": "14880503e5cac98589a6a8645818eed4a59f7b429e791d3d51b6e794e18e4e79"
+  },
+  "details": {
+    "version": "oulunkyla-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d89c6bfbcd95dc02cd9ea523e1b6c4089eec800fe8c0e9b48152398635894245",
+    "sourceSha256": "22df5e2bacfa58bb4d5a2266eab77e3c44ad8962268e55342c90966e877c8a67"
+  },
+  "parts": {
+    "version": "oulunkyla-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "d89c6bfbcd95dc02cd9ea523e1b6c4089eec800fe8c0e9b48152398635894245",
+    "sourceSha256": "d9426b7b2a597ec86b8773b746206667056cf0b54fd3edacca7928ebd2a083ae"
+  },
+  "sourceSha256": "cbee795cd65a7be72e3d73e2763db02ce8ca4469d7d934acb22177f6cea24875"
+}

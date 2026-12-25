@@ -1,0 +1,16 @@
+{
+ "version": "oulunkyla-parts-v1",
+ "parts": 23,
+ "raised": 9,
+ "roofs": {
+  "untagged": 14,
+  "gabled": 3,
+  "flat": 4,
+  "skillion": 1,
+  "side_hipped": 1
+ },
+ "hosts": 0,
+ "partial": 17,
+ "outside": 2,
+ "skipped": []
+}

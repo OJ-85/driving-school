@@ -1,0 +1,23 @@
+{
+ "version": "malmi-details-v1",
+ "paths": {
+  "cycleway": 529,
+  "footway": 1322,
+  "path": 185,
+  "steps": 51,
+  "pedestrian": 13
+ },
+ "squares": 28,
+ "benches": 165,
+ "roofs": {
+  "untagged": 278,
+  "flat": 10,
+  "gabled": 163,
+  "quadruple_saltbox": 1,
+  "gambrel": 1,
+  "saltbox": 1,
+  "hipped": 1,
+  "mansard": 1
+ },
+ "skipped": []
+}

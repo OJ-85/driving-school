@@ -1,0 +1,30 @@
+{
+ "version": "malmi-landscape-v1",
+ "trees": 1348,
+ "treeRows": 4,
+ "green": {
+  "grass": 485,
+  "park": 37,
+  "wood": 103,
+  "scrub": 203,
+  "playground": 50,
+  "flowerbed": 3,
+  "garden": 3
+ },
+ "water": 8,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r13273924",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14129859",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r17408728",
+   "reason": "members outside the extract"
+  }
+ ]
+}

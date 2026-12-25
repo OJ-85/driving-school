@@ -1,0 +1,23 @@
+{
+ "version": "tattarisuo-jakomaki-details-v1",
+ "paths": {
+  "cycleway": 186,
+  "footway": 454,
+  "steps": 51,
+  "path": 260,
+  "pedestrian": 1
+ },
+ "squares": 1,
+ "benches": 38,
+ "roofs": {
+  "flat": 47,
+  "round": 5,
+  "many": 22,
+  "skillion": 6,
+  "gabled": 52,
+  "saltbox": 14,
+  "untagged": 41,
+  "hipped": 1
+ },
+ "skipped": []
+}

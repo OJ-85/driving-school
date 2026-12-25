@@ -1,0 +1,16 @@
+{
+ "version": "viikki-parts-v1",
+ "parts": 88,
+ "raised": 17,
+ "roofs": {
+  "untagged": 47,
+  "flat": 33,
+  "gabled": 4,
+  "hipped": 1,
+  "skillion": 3
+ },
+ "hosts": 8,
+ "partial": 15,
+ "outside": 16,
+ "skipped": []
+}

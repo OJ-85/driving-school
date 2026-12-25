@@ -1,0 +1,15 @@
+{
+ "version": "tattarisuo-jakomaki-parts-v1",
+ "parts": 71,
+ "raised": 1,
+ "roofs": {
+  "gabled": 9,
+  "untagged": 28,
+  "flat": 33,
+  "skillion": 1
+ },
+ "hosts": 4,
+ "partial": 8,
+ "outside": 0,
+ "skipped": []
+}

@@ -1,0 +1,22 @@
+{
+ "version": "viikki-details-v1",
+ "paths": {
+  "footway": 2051,
+  "cycleway": 664,
+  "path": 653,
+  "steps": 276,
+  "pedestrian": 1
+ },
+ "squares": 33,
+ "benches": 160,
+ "roofs": {
+  "untagged": 228,
+  "flat": 26,
+  "hipped": 10,
+  "gabled": 31,
+  "pyramidal": 3,
+  "skillion": 17,
+  "saltbox": 7
+ },
+ "skipped": []
+}

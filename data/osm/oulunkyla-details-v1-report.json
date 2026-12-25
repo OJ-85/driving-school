@@ -1,0 +1,25 @@
+{
+ "version": "oulunkyla-details-v1",
+ "paths": {
+  "cycleway": 293,
+  "path": 273,
+  "footway": 955,
+  "steps": 102,
+  "pedestrian": 1
+ },
+ "squares": 3,
+ "benches": 80,
+ "roofs": {
+  "untagged": 234,
+  "gabled": 637,
+  "flat": 238,
+  "hipped": 23,
+  "saltbox": 13,
+  "skillion": 30,
+  "gambrel": 7,
+  "pyramidal": 1,
+  "double_saltbox": 1,
+  "gabled_height_moved": 1
+ },
+ "skipped": []
+}

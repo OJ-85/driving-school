@@ -1,0 +1,20 @@
+{
+ "version": "keha-i-east-details-v1",
+ "paths": {
+  "cycleway": 718,
+  "pedestrian": 25,
+  "footway": 2361,
+  "path": 766,
+  "steps": 183
+ },
+ "squares": 32,
+ "benches": 159,
+ "roofs": {
+  "flat": 56,
+  "untagged": 36,
+  "skillion": 40,
+  "saltbox": 1,
+  "gabled": 15
+ },
+ "skipped": []
+}
