@@ -1,0 +1,24 @@
+{
+ "version": "puistola-keha-iii-details-v1",
+ "paths": {
+  "cycleway": 691,
+  "footway": 1169,
+  "path": 364,
+  "steps": 26,
+  "pedestrian": 1
+ },
+ "squares": 8,
+ "benches": 103,
+ "roofs": {
+  "flat": 52,
+  "untagged": 66,
+  "many": 1,
+  "gabled": 81,
+  "gambrel": 7,
+  "saltbox": 2,
+  "mansard": 1,
+  "hipped": 1,
+  "skillion": 1
+ },
+ "skipped": []
+}

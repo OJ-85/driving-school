@@ -1,0 +1,57 @@
+{
+  "id": "puistola-keha-iii",
+  "name": "Puistola ja Kehä III:n ja Lahdenväylän liittymä",
+  "region": "north",
+  "goals": [
+    "motorway merging",
+    "interchanges",
+    "exit choice"
+  ],
+  "streets": [
+    "Tapulikaupungintie",
+    "Suurmetsäntie",
+    "Puistolantie",
+    "Vanha Porvoontie"
+  ],
+  "bounds": {
+    "minlat": 60.262,
+    "minlon": 25.02,
+    "maxlat": 60.285,
+    "maxlon": 25.095
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "puistola-keha-iii-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.02,60.262,25.0575,60.2735",
+      "responseSha256": "cda8bd9773cfed3dc5fe6e24f657c33b534ea16ee10cf9ae701323ecd1fbbbca"
+    },
+    {
+      "bbox": "25.02,60.2735,25.0575,60.285",
+      "responseSha256": "9d9ed30736df39afa4b81c5decf198cfc817432d9d58d8138e0e50dc4fd5fa60"
+    },
+    {
+      "bbox": "25.0575,60.262,25.095,60.285",
+      "responseSha256": "abdd787317d46d4ffc9a7bb5249c18038384348e7d477520691fd1d538a83ed8"
+    }
+  ],
+  "landscape": {
+    "version": "puistola-keha-iii-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "fd405ea2adcecf38dc0dae1642369fc0abb3ac7fff1c86f0f64e0e4178331043"
+  },
+  "details": {
+    "version": "puistola-keha-iii-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "4f6c5608d5e388a7b7bf08fb0591764e035553d336e524e897c74028cc952a40"
+  },
+  "parts": {
+    "version": "puistola-keha-iii-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "9b98cb42c2e95b2adfa4e48d5e337abd7c95451b45eed0156295b66cac09d777"
+  },
+  "sourceSha256": "8a28889dc1d601007eaee7e6d1ddc4b20b430b2c4696abfadb186856715630c8"
+}
