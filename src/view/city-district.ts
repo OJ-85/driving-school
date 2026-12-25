@@ -349,7 +349,9 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
   walls.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   walls.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   walls.computeVertexNormals()
-  const roofPaint = tagColour(building.roof?.colour, sloped ? pitchedColour : roofColour)
+  // OSM names roof colours plainly ("red", "black"); soften them toward the usual roof, like the walls above.
+  const plainRoof = sloped ? pitchedColour : roofColour
+  const roofPaint = tagColour(building.roof?.colour, plainRoof).clone().lerp(plainRoof, 0.5)
   let roof: T.BufferGeometry
   if (sloped) {
     roof = new T.BufferGeometry()
