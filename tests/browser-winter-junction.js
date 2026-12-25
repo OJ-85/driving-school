@@ -1,6 +1,6 @@
 // Look left from behind the bank, then compare otherwise identical drives with and without a second check.
 async root => {
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:600}})
   try {
     await context.addInitScript(() => {
       // Software WebGL queues every rendered frame. Drain it now and then so the
