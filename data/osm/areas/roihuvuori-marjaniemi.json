@@ -1,0 +1,53 @@
+{
+  "id": "roihuvuori-marjaniemi",
+  "name": "Roihuvuori, Tammisalo ja Marjaniemi",
+  "region": "east",
+  "goals": [
+    "residential streets",
+    "equal junctions",
+    "bridges"
+  ],
+  "streets": [
+    "Roihuvuorentie",
+    "Tammisalontie",
+    "Marjaniementie",
+    "Prinsessantie"
+  ],
+  "bounds": {
+    "minlat": 60.18,
+    "minlon": 25.055,
+    "maxlat": 60.206,
+    "maxlon": 25.105
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "roihuvuori-marjaniemi-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.055,60.18,25.105,60.193",
+      "responseSha256": "b54a3f66817daefaae8b971bf4b523a0c58a3842f26dce70094d2e5d18d530a1"
+    },
+    {
+      "bbox": "25.055,60.193,25.105,60.206",
+      "responseSha256": "a9ff021dbf8839afda763d801bfba628d501b646d140cb93ed2e5b5c1eadd59c"
+    }
+  ],
+  "landscape": {
+    "version": "roihuvuori-marjaniemi-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "83198337f121b4a8c37daa869f83cdae28a7d5e66a1c43e6dc15fcba7938659a"
+  },
+  "details": {
+    "version": "roihuvuori-marjaniemi-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f55e5230e154c1afdc810e87a82cee41bec106cae6dbab32f9791c0762ed06d6"
+  },
+  "parts": {
+    "version": "roihuvuori-marjaniemi-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "49d91c11ce889c72637461796b31d00032eede1c904b9006ad17c300f37a81e0"
+  },
+  "sourceSha256": "2113a1b85afca2487996d569e69af7fac56ff72cd3cc25321aadf33e9b976f64"
+}

@@ -1,0 +1,40 @@
+{
+ "version": "roihuvuori-marjaniemi-landscape-v1",
+ "trees": 549,
+ "treeRows": 12,
+ "green": {
+  "wood": 129,
+  "scrub": 189,
+  "grass": 647,
+  "garden": 279,
+  "park": 32,
+  "playground": 56,
+  "flowerbed": 16
+ },
+ "water": 7,
+ "coast": 26,
+ "skipped": [
+  {
+   "id": "r338173",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r6916843",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r20322070",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r20684465",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 103,
+ "islands": 16,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

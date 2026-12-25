@@ -1,0 +1,15 @@
+{
+ "version": "roihuvuori-marjaniemi-parts-v1",
+ "parts": 34,
+ "raised": 12,
+ "roofs": {
+  "untagged": 23,
+  "flat": 4,
+  "gabled": 1,
+  "skillion": 6
+ },
+ "hosts": 3,
+ "partial": 12,
+ "outside": 0,
+ "skipped": []
+}
