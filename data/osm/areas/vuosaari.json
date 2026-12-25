@@ -1,0 +1,53 @@
+{
+  "id": "vuosaari",
+  "name": "Vuosaaren keskusta ja Aurinkolahti",
+  "region": "vuosaari",
+  "goals": [
+    "multi-lane street",
+    "metro station",
+    "residential streets"
+  ],
+  "streets": [
+    "Vuotie",
+    "Leikosaarentie",
+    "Porslahdentie",
+    "Gustav Pauligin katu"
+  ],
+  "bounds": {
+    "minlat": 60.198,
+    "minlon": 25.135,
+    "maxlat": 60.218,
+    "maxlon": 25.165
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "vuosaari-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.135,60.198,25.165,60.208",
+      "responseSha256": "786cafb625fac4ae1115f468acaf78eeee811622da9c1a5cef8170411c90ba08"
+    },
+    {
+      "bbox": "25.135,60.208,25.165,60.218",
+      "responseSha256": "0561ab410d364c4d6d9ff0c67f171bf5360f8016aa35449db8b77c25477d4dad"
+    }
+  ],
+  "landscape": {
+    "version": "vuosaari-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "df0d093e54b71139bd4dc6542f8bec26056ca0c33c40f96e1083f0fdaeebcde0"
+  },
+  "details": {
+    "version": "vuosaari-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "11bd7102edfbc5149e9ff7fe3a6a640634b9191e170cdf274938e12d41861c21"
+  },
+  "parts": {
+    "version": "vuosaari-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "c123c072415cae08931c99930d713e0be19fbc16a508e8df04fd7bbf0f0804f5"
+  },
+  "sourceSha256": "2e3f0214e0c081f5b4b724d54b3ee5a12aa784a5f0934ad0a18bba6eedf0f7ca"
+}

@@ -1,0 +1,103 @@
+{
+ "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
+ "ways": {
+  "23278600": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "61123670": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "61123673": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "61123674": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "61123675": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "61123676": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "78490126": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "78625619": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "80193537": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "94652109": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "94652219": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "900275703": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "1515262364": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "1515262366": {
+   "tags": {
+    "maxspeed": "20"
+   },
+   "reason": "Unnamed living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
+   "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  }
+ }
+}

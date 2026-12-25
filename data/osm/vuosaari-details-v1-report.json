@@ -1,0 +1,23 @@
+{
+ "version": "vuosaari-details-v1",
+ "paths": {
+  "cycleway": 521,
+  "footway": 2102,
+  "pedestrian": 24,
+  "path": 843,
+  "steps": 334
+ },
+ "squares": 54,
+ "benches": 310,
+ "roofs": {
+  "gabled": 25,
+  "flat": 10,
+  "skillion": 7,
+  "untagged": 7,
+  "hipped": 1,
+  "saltbox": 1,
+  "cone": 1,
+  "pyramidal": 2
+ },
+ "skipped": []
+}
