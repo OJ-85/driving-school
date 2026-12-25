@@ -1,0 +1,22 @@
+{
+ "version": "puistola-keha-iii-landscape-v1",
+ "trees": 689,
+ "treeRows": 3,
+ "green": {
+  "wood": 184,
+  "grass": 403,
+  "park": 43,
+  "scrub": 176,
+  "playground": 54,
+  "flowerbed": 20,
+  "garden": 11
+ },
+ "water": 2,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r2459933",
+   "reason": "members outside the extract"
+  }
+ ]
+}

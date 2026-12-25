@@ -1,0 +1,24 @@
+{
+ "version": "pakila-paloheina-landscape-v1",
+ "trees": 634,
+ "treeRows": 1,
+ "green": {
+  "grass": 276,
+  "park": 24,
+  "wood": 65,
+  "scrub": 56,
+  "playground": 22
+ },
+ "water": 10,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r71491",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r17408728",
+   "reason": "members outside the extract"
+  }
+ ]
+}

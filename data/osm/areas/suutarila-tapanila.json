@@ -1,0 +1,53 @@
+{
+  "id": "suutarila-tapanila",
+  "name": "Suutarila, Siltamäki ja Tapanila",
+  "region": "north",
+  "goals": [
+    "interchanges",
+    "suburban main streets",
+    "equal junctions"
+  ],
+  "streets": [
+    "Suutarilantie",
+    "Tapaninkyläntie",
+    "Kirkonkyläntie",
+    "Tapulikaupungintie"
+  ],
+  "bounds": {
+    "minlat": 60.262,
+    "minlon": 24.965,
+    "maxlat": 60.285,
+    "maxlon": 25.02
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "suutarila-tapanila-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.965,60.262,24.9925,60.285",
+      "responseSha256": "a499dee28f3386cc2d975d4a4d4db2076e53d4113cf391834428b20779e91be7"
+    },
+    {
+      "bbox": "24.9925,60.262,25.02,60.285",
+      "responseSha256": "d152dd0942fb46bf29af75ebbe81e5543d157f1c4c1528b53e26d0efd7857f14"
+    }
+  ],
+  "landscape": {
+    "version": "suutarila-tapanila-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "099f39552950638178f3c027f44aa474458b746d24f4ca5c89737d74091af012"
+  },
+  "details": {
+    "version": "suutarila-tapanila-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "b616c1239e23f2322f4a0816c3d386276b57aea51d61ea111aa1dd69854e8584"
+  },
+  "parts": {
+    "version": "suutarila-tapanila-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "516a12bde9270982dda8f911ee0b9ac3fb0886002536bac63126a1c48fc8d50f"
+  },
+  "sourceSha256": "7e1585d6c880342680409bcfeb69b0dfa0528341e0c28bc28cf9b8298ca5ddf1"
+}

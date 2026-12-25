@@ -1,0 +1,12 @@
+{
+ "version": "puistola-keha-iii-parts-v1",
+ "parts": 29,
+ "raised": 19,
+ "roofs": {
+  "untagged": 29
+ },
+ "hosts": 3,
+ "partial": 13,
+ "outside": 0,
+ "skipped": []
+}
