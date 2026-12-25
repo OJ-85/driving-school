@@ -1,0 +1,53 @@
+{
+  "id": "laajasalo",
+  "name": "Laajasalo–Kruunuvuorenranta",
+  "region": "east",
+  "goals": [
+    "trams",
+    "bridge and island roads",
+    "long main road"
+  ],
+  "streets": [
+    "Laajasalontie",
+    "Koirasaarentie",
+    "Reposalmentie",
+    "Gunillantie"
+  ],
+  "bounds": {
+    "minlat": 60.158,
+    "minlon": 25.01,
+    "maxlat": 60.18,
+    "maxlon": 25.085
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "laajasalo-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "25.01,60.158,25.0475,60.18",
+      "responseSha256": "eccb16637dc5ba936685204df688682cd564a2814d9dc83071f837d542ed638c"
+    },
+    {
+      "bbox": "25.0475,60.158,25.085,60.18",
+      "responseSha256": "d46c8344f8a158870de5c31541ef2e0119e281cb962e50c0ef0518d44ab9f16c"
+    }
+  ],
+  "landscape": {
+    "version": "laajasalo-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f67e16085ff7c4b2c57305507bb425118db35acf541db37d597506dc0067ecaf"
+  },
+  "details": {
+    "version": "laajasalo-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "dbdffcf7475eb7d29adc647edbfe67f163f4f519969d86750d6c945a969082c5"
+  },
+  "parts": {
+    "version": "laajasalo-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "d8b0da1c07c14a607be264f4f7aa3c5924e6f93004d219bc7a4225a679dc7108"
+  },
+  "sourceSha256": "4d7d133c641c88dde431d821a7657cc53f4cfc2fe496f707e64f67fa8b64ebaf"
+}

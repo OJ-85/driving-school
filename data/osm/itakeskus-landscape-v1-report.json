@@ -1,0 +1,32 @@
+{
+ "version": "itakeskus-landscape-v1",
+ "trees": 1216,
+ "treeRows": 2,
+ "green": {
+  "wood": 116,
+  "grass": 749,
+  "park": 19,
+  "scrub": 159,
+  "playground": 65,
+  "garden": 1,
+  "flowerbed": 11
+ },
+ "water": 10,
+ "coast": 1,
+ "skipped": [
+  {
+   "id": "r15088508",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r18804176",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r20684465",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 2,
+ "islands": 0
+}

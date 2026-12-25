@@ -1,0 +1,54 @@
+{
+ "version": "kulosaari-herttoniemi-landscape-v1",
+ "trees": 1007,
+ "treeRows": 32,
+ "green": {
+  "wood": 187,
+  "park": 60,
+  "grass": 1022,
+  "garden": 173,
+  "playground": 130,
+  "scrub": 353,
+  "flowerbed": 21
+ },
+ "water": 7,
+ "coast": 24,
+ "skipped": [
+  {
+   "id": "r940963",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1227911",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r12901403",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14693193",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r16765065",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r20948024",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r21861519",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 105,
+ "islands": 7,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box",
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

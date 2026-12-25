@@ -1,0 +1,22 @@
+{
+ "version": "roihuvuori-marjaniemi-details-v1",
+ "paths": {
+  "cycleway": 138,
+  "steps": 90,
+  "footway": 1344,
+  "path": 313,
+  "pedestrian": 10
+ },
+ "squares": 13,
+ "benches": 76,
+ "roofs": {
+  "untagged": 312,
+  "gabled": 22,
+  "flat": 23,
+  "saltbox": 1,
+  "mansard": 1,
+  "gambrel": 1,
+  "pyramidal": 1
+ },
+ "skipped": []
+}

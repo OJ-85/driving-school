@@ -1,0 +1,22 @@
+{
+ "version": "kulosaari-herttoniemi-details-v1",
+ "paths": {
+  "cycleway": 451,
+  "footway": 2377,
+  "path": 501,
+  "steps": 237,
+  "pedestrian": 11
+ },
+ "squares": 31,
+ "benches": 273,
+ "roofs": {
+  "flat": 18,
+  "untagged": 175,
+  "gabled": 27,
+  "hipped": 2,
+  "saltbox": 5,
+  "skillion": 5,
+  "round": 3
+ },
+ "skipped": []
+}

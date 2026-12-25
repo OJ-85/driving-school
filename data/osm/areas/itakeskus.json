@@ -1,0 +1,48 @@
+{
+  "id": "itakeskus",
+  "name": "Itäkeskus–Puotinharju",
+  "region": "east",
+  "goals": [
+    "interchanges",
+    "signalised arterial",
+    "turn lanes",
+    "shopping-centre access"
+  ],
+  "streets": [
+    "Itäväylä",
+    "Kehä I",
+    "Turunlinnantie",
+    "Kauppakartanonkatu"
+  ],
+  "bounds": {
+    "minlat": 60.206,
+    "minlon": 25.045,
+    "maxlat": 60.218,
+    "maxlon": 25.105
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "itakeskus-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "c0d248046ba2536b9af11da7c6c6cf04a4f0e27153fdfef516f7911b72ffd934",
+  "landscape": {
+    "version": "itakeskus-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "c0d248046ba2536b9af11da7c6c6cf04a4f0e27153fdfef516f7911b72ffd934",
+    "sourceSha256": "0e6cfa0650347d753be393391a74461c6192f0e8f2b39326d2c7b65e4a626ce1"
+  },
+  "details": {
+    "version": "itakeskus-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "c0d248046ba2536b9af11da7c6c6cf04a4f0e27153fdfef516f7911b72ffd934",
+    "sourceSha256": "fd7cd75517f71056ac4913026227d929ec693996f749c087990684545cdbfc7a"
+  },
+  "parts": {
+    "version": "itakeskus-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "c0d248046ba2536b9af11da7c6c6cf04a4f0e27153fdfef516f7911b72ffd934",
+    "sourceSha256": "be4fc08ea790312096f8ac86a68814844e4d4d991f1f2c90b53ae1502e881f25"
+  },
+  "sourceSha256": "23922beb560b03678acff11cd67823653c9b616166ec28ceabbbf2eb8185336c"
+}

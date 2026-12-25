@@ -1,0 +1,13 @@
+{
+ "version": "laajasalo-parts-v1",
+ "parts": 71,
+ "raised": 11,
+ "roofs": {
+  "untagged": 69,
+  "skillion": 2
+ },
+ "hosts": 10,
+ "partial": 22,
+ "outside": 6,
+ "skipped": []
+}
