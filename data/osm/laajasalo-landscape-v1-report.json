@@ -1,0 +1,32 @@
+{
+ "version": "laajasalo-landscape-v1",
+ "trees": 676,
+ "treeRows": 5,
+ "green": {
+  "wood": 277,
+  "park": 28,
+  "grass": 582,
+  "garden": 838,
+  "playground": 80,
+  "scrub": 479,
+  "flowerbed": 13
+ },
+ "water": 15,
+ "coast": 37,
+ "skipped": [
+  {
+   "id": "r373443",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r6520935",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 107,
+ "islands": 20,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

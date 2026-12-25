@@ -1,0 +1,20 @@
+{
+ "version": "laajasalo-details-v1",
+ "paths": {
+  "footway": 1792,
+  "cycleway": 272,
+  "path": 812,
+  "steps": 179
+ },
+ "squares": 65,
+ "benches": 75,
+ "roofs": {
+  "untagged": 29,
+  "skillion": 25,
+  "flat": 33,
+  "gabled": 119,
+  "saltbox": 1,
+  "side_hipped": 1
+ },
+ "skipped": []
+}
