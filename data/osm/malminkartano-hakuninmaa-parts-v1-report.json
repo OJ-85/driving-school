@@ -1,0 +1,18 @@
+{
+ "version": "malminkartano-hakuninmaa-parts-v1",
+ "parts": 417,
+ "raised": 66,
+ "roofs": {
+  "untagged": 282,
+  "skillion": 16,
+  "gabled": 19,
+  "flat": 90,
+  "pyramidal": 1,
+  "double_saltbox": 2,
+  "saltbox": 7
+ },
+ "hosts": 89,
+ "partial": 49,
+ "outside": 4,
+ "skipped": []
+}
