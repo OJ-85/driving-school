@@ -1,0 +1,12 @@
+{
+ "version": "malmi-parts-v1",
+ "parts": 51,
+ "raised": 6,
+ "roofs": {
+  "untagged": 51
+ },
+ "hosts": 2,
+ "partial": 9,
+ "outside": 29,
+ "skipped": []
+}

@@ -1,0 +1,54 @@
+{
+  "id": "malmi",
+  "name": "Malmi ja Tapaninvainio",
+  "region": "north-east",
+  "goals": [
+    "suburban main streets",
+    "railway underpass",
+    "zone limits",
+    "equal junctions"
+  ],
+  "streets": [
+    "Malmin kauppatie",
+    "Kirkonkyläntie",
+    "Tapaninvainiontie",
+    "Vilppulantie"
+  ],
+  "bounds": {
+    "minlat": 60.249,
+    "minlon": 24.965,
+    "maxlat": 60.262,
+    "maxlon": 25.045
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "malmi-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.965,60.249,25.005,60.262",
+      "responseSha256": "ede933b891c0e8da83af02f9cccac36ddee14fa25497b5da75dce770ac0847ca"
+    },
+    {
+      "bbox": "25.005,60.249,25.045,60.262",
+      "responseSha256": "31092c746ea8cc9f4b12b23b86b4ea4949848bf0f84ee621ddcd6550f6032fac"
+    }
+  ],
+  "landscape": {
+    "version": "malmi-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f1db93a2cf819dfc88737cace7b2be51b531917b2bacda7f429a188a0144e1e6"
+  },
+  "details": {
+    "version": "malmi-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "115e1e470b95ea9095446b190f4a25952d6b0883efac4f7116a3240665d4e965"
+  },
+  "parts": {
+    "version": "malmi-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "f042637fcdf5cc6ec63716341c748391e12f35d2f39f269c4c383a12367cd39f"
+  },
+  "sourceSha256": "0436a533b80978c79e2ac9f84ed3764cf104b7a0ce8d2f1c57d7eabe590e7a7e"
+}
