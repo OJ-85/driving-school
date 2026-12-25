@@ -77,6 +77,20 @@
       "landscape": {"version": "keskusta-landscape-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"},
       "details": {"version": "keskusta-details-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"},
       "parts": {"version": "keskusta-parts-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"}
+    },
+    {
+      "id": "katajanokka",
+      "name": "Katajanokka ja Katajanokan terminaali",
+      "goals": ["harbour traffic", "ferry queues", "trams", "bridges"],
+      "bounds": {"minlat": 60.162, "minlon": 24.958, "maxlat": 60.172, "maxlon": 24.982},
+      "version": "katajanokka-v1",
+      "levelsByType": true,
+      "smallLevels": 60,
+      "extracted": "2026-12-14",
+      "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09",
+      "landscape": {"version": "katajanokka-landscape-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"},
+      "details": {"version": "katajanokka-details-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"},
+      "parts": {"version": "katajanokka-parts-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"}
     }
   ]
 }

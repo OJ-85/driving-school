@@ -1,0 +1,21 @@
+{
+ "version": "katajanokka-details-v1",
+ "paths": {
+  "cycleway": 50,
+  "footway": 751,
+  "pedestrian": 8,
+  "path": 41,
+  "steps": 178
+ },
+ "squares": 12,
+ "benches": 81,
+ "roofs": {
+  "gabled": 5,
+  "hipped": 3,
+  "untagged": 9,
+  "flat": 6,
+  "skillion": 7,
+  "many": 1
+ },
+ "skipped": []
+}

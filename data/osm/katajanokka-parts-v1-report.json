@@ -1,0 +1,22 @@
+{
+ "version": "katajanokka-parts-v1",
+ "parts": 72,
+ "raised": 5,
+ "roofs": {
+  "untagged": 13,
+  "gabled": 10,
+  "hipped": 1,
+  "flat": 5,
+  "skillion": 8,
+  "pyramidal": 2,
+  "sawtooth": 1,
+  "onion": 14,
+  "cone": 12,
+  "crosspitched": 1,
+  "dome": 5
+ },
+ "hosts": 5,
+ "partial": 5,
+ "outside": 5,
+ "skipped": []
+}
