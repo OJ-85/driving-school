@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline. Bridges are shown flat.',
   },
   street: 'Kalasatamankatu',
-  load: () => Promise.all([
-    import('../../../data/osm/sornainen-v1.json'),
-    import('../../../data/osm/sornainen-landscape-v1.json'),
-    import('../../../data/osm/sornainen-details-v1.json'),
-    import('../../../data/osm/sornainen-parts-v1.json'),
-  ]),
 } satisfies AreaView

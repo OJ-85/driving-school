@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type and size: sheds, garages and other small buildings one storey, houses two, others six. Bridges, tunnels and interchanges are shown flat.',
   },
   street: 'Vanha Kaarelantie',
-  load: () => Promise.all([
-    import('../../../data/osm/malminkartano-hakuninmaa-v1.json'),
-    import('../../../data/osm/malminkartano-hakuninmaa-landscape-v1.json'),
-    import('../../../data/osm/malminkartano-hakuninmaa-details-v1.json'),
-    import('../../../data/osm/malminkartano-hakuninmaa-parts-v1.json'),
-  ]),
 } satisfies AreaView

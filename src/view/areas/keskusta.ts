@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline.',
   },
   street: 'Pohjoisesplanadi',
-  load: () => Promise.all([
-    import('../../../data/osm/keskusta-v1.json'),
-    import('../../../data/osm/keskusta-landscape-v1.json'),
-    import('../../../data/osm/keskusta-details-v1.json'),
-    import('../../../data/osm/keskusta-parts-v1.json'),
-  ]),
 } satisfies AreaView

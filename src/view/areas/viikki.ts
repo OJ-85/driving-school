@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights, and missing heights are estimated from the type and size of the building. Bridges and underpasses are shown flat. The sea comes from the OSM coastline.',
   },
   street: 'Latokartanonkaari',
-  load: () => Promise.all([
-    import('../../../data/osm/viikki-v1.json'),
-    import('../../../data/osm/viikki-landscape-v1.json'),
-    import('../../../data/osm/viikki-details-v1.json'),
-    import('../../../data/osm/viikki-parts-v1.json'),
-  ]),
 } satisfies AreaView

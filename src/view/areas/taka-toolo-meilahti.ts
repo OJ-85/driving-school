@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds, kiosks and other small buildings one storey, houses two, others six. The sea comes from the OSM coastline. Bridges and tunnels are shown flat.',
   },
   street: 'Topeliuksenkatu',
-  load: () => Promise.all([
-    import('../../../data/osm/taka-toolo-meilahti-v1.json'),
-    import('../../../data/osm/taka-toolo-meilahti-landscape-v1.json'),
-    import('../../../data/osm/taka-toolo-meilahti-details-v1.json'),
-    import('../../../data/osm/taka-toolo-meilahti-parts-v1.json'),
-  ]),
 } satisfies AreaView

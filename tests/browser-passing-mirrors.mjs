@@ -29,6 +29,15 @@ export default async function passingMirrors(page,base) {
       }
       return link.call(this,program)
     }
+    // Software WebGL queues every frame of the manual clock. Drain it now and then,
+    // so that minutes of drawing never stand in front of the next check.
+    let advanced=0
+    window.advanceDrained=ticks=>{
+      window.advance(ticks)
+      if(++advanced%10) return
+      const context=document.querySelector('.viewport > canvas').getContext('webgl2')
+      if(!context.isContextLost()) context.readPixels(0,0,1,1,context.RGBA,context.UNSIGNED_BYTE,new Uint8Array(4))
+    }
     window.mirrorSample=()=>({links,updates,metres:parseInt(document.querySelector('#trip').textContent),
       limit:Number(document.querySelector('#speed-limit').textContent)})
   })
@@ -64,7 +73,7 @@ export default async function passingMirrors(page,base) {
   await startDrive('koivula-school-zone')
   const approach=await page.evaluate(()=>{window.advance(6);return window.mirrorSample()})
   const gate=await page.evaluate(()=>{
-    for(let i=0;i<60;i++) window.advance(6)
+    for(let i=0;i<60;i++) window.advanceDrained(6)
     return window.mirrorSample()
   })
   assert.deepEqual([approach.limit,gate.limit],[40,30])
@@ -85,12 +94,12 @@ export default async function passingMirrors(page,base) {
     window.advance()
     key('ArrowUp',true)
     press('KeyH')
-    for(let i=0;i<5;i++) window.advance(6)
+    for(let i=0;i<5;i++) window.advanceDrained(6)
     const start=structuredClone({...window.mirrorSample(),beam:beam()})
-    for(let i=0;i<95;i++) window.advance(6)
+    for(let i=0;i<95;i++) window.advanceDrained(6)
     press('KeyH')
     press('KeyF')
-    for(let i=0;i<47;i++) window.advance(6)
+    for(let i=0;i<47;i++) window.advanceDrained(6)
     key('ArrowUp',false)
     return [start,{...window.mirrorSample(),beam:beam()}]
   })
@@ -104,7 +113,7 @@ export default async function passingMirrors(page,base) {
   async function driveTo(goal) {
     return page.evaluate(goal=>{
       for(let i=0;i<100;i++) {
-        window.advance(6)
+        window.advanceDrained(6)
         const sample=window.mirrorSample()
         if(sample.metres>=goal) return sample
       }
@@ -141,7 +150,7 @@ export default async function passingMirrors(page,base) {
         window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:'ArrowUp',bubbles:true}))
         held=down
       }
-      window.advance(8)
+      window.advanceDrained(8)
       const frame=window.mirrorSample()
       if(!first && frame.metres>=5) first=structuredClone(frame)
       if(frame.metres>=95) return [first,frame]

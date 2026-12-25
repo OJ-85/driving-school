@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline.',
   },
   street: 'Katajanokanlaituri',
-  load: () => Promise.all([
-    import('../../../data/osm/katajanokka-v1.json'),
-    import('../../../data/osm/katajanokka-landscape-v1.json'),
-    import('../../../data/osm/katajanokka-details-v1.json'),
-    import('../../../data/osm/katajanokka-parts-v1.json'),
-  ]),
 } satisfies AreaView

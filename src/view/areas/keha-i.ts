@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds and garages one storey, houses two, others six. Interchange bridges are shown flat.',
   },
   street: 'Kehä I',
-  load: () => Promise.all([
-    import('../../../data/osm/keha-i-v1.json'),
-    import('../../../data/osm/keha-i-landscape-v1.json'),
-    import('../../../data/osm/keha-i-details-v1.json'),
-    import('../../../data/osm/keha-i-parts-v1.json'),
-  ]),
 } satisfies AreaView

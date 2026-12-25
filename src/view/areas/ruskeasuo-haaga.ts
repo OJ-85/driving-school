@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type and size: sheds, garages and other small buildings one storey, houses two, others six. Bridges, tunnels and interchanges are shown flat.',
   },
   street: 'Haagan liikenneympyrä',
-  load: () => Promise.all([
-    import('../../../data/osm/ruskeasuo-haaga-v1.json'),
-    import('../../../data/osm/ruskeasuo-haaga-landscape-v1.json'),
-    import('../../../data/osm/ruskeasuo-haaga-details-v1.json'),
-    import('../../../data/osm/ruskeasuo-haaga-parts-v1.json'),
-  ]),
 } satisfies AreaView

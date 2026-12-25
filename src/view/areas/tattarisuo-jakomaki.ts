@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights, and missing heights are estimated from the type and size of the building. Bridges and underpasses are shown flat.',
   },
   street: 'Tattarikatu',
-  load: () => Promise.all([
-    import('../../../data/osm/tattarisuo-jakomaki-v1.json'),
-    import('../../../data/osm/tattarisuo-jakomaki-landscape-v1.json'),
-    import('../../../data/osm/tattarisuo-jakomaki-details-v1.json'),
-    import('../../../data/osm/tattarisuo-jakomaki-parts-v1.json'),
-  ]),
 } satisfies AreaView

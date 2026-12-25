@@ -17,10 +17,4 @@ export default {
     en: 'Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds, kiosks and other small buildings one storey, houses and buildings under 300 m² two, others six. The sea comes from the OSM coastline. Bridges and tunnels are shown flat.',
   },
   street: 'Arabiankatu',
-  load: () => Promise.all([
-    import('../../../data/osm/kumpula-arabia-v1.json'),
-    import('../../../data/osm/kumpula-arabia-landscape-v1.json'),
-    import('../../../data/osm/kumpula-arabia-details-v1.json'),
-    import('../../../data/osm/kumpula-arabia-parts-v1.json'),
-  ]),
 } satisfies AreaView
