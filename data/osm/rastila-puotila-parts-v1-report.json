@@ -1,0 +1,14 @@
+{
+ "version": "rastila-puotila-parts-v1",
+ "parts": 225,
+ "raised": 82,
+ "roofs": {
+  "untagged": 175,
+  "skillion": 5,
+  "gabled": 45
+ },
+ "hosts": 27,
+ "partial": 20,
+ "outside": 47,
+ "skipped": []
+}

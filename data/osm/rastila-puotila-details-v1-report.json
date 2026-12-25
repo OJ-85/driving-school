@@ -1,0 +1,23 @@
+{
+ "version": "rastila-puotila-details-v1",
+ "paths": {
+  "cycleway": 282,
+  "pedestrian": 7,
+  "footway": 1361,
+  "steps": 118,
+  "path": 680
+ },
+ "squares": 6,
+ "benches": 57,
+ "roofs": {
+  "flat": 20,
+  "gabled": 37,
+  "untagged": 8,
+  "skillion": 7,
+  "saltbox": 1,
+  "hipped": 4,
+  "mansard": 1,
+  "pyramidal": 1
+ },
+ "skipped": []
+}
