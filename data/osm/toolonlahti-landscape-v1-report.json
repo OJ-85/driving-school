@@ -1,0 +1,28 @@
+{
+ "version": "toolonlahti-landscape-v1",
+ "trees": 815,
+ "treeRows": 4,
+ "green": {
+  "grass": 245,
+  "park": 12,
+  "playground": 7,
+  "scrub": 123,
+  "garden": 4,
+  "wood": 6,
+  "flowerbed": 40
+ },
+ "water": 3,
+ "coast": 3,
+ "skipped": [
+  {
+   "id": "r8859581",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14659542",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 11,
+ "islands": 0
+}

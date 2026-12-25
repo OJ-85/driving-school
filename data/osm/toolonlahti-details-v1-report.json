@@ -1,0 +1,23 @@
+{
+ "version": "toolonlahti-details-v1",
+ "paths": {
+  "footway": 451,
+  "cycleway": 61,
+  "pedestrian": 54,
+  "steps": 63,
+  "path": 27
+ },
+ "squares": 29,
+ "benches": 163,
+ "roofs": {
+  "gabled": 1,
+  "flat": 20,
+  "quadruple_saltbox": 1,
+  "side_hipped": 1,
+  "hipped": 1,
+  "gambrel": 1,
+  "untagged": 1,
+  "many": 1
+ },
+ "skipped": []
+}

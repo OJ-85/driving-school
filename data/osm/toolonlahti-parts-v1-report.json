@@ -1,0 +1,21 @@
+{
+ "version": "toolonlahti-parts-v1",
+ "parts": 60,
+ "raised": 17,
+ "roofs": {
+  "untagged": 32,
+  "flat": 20,
+  "dome": 2,
+  "gabled": 3,
+  "skillion": 3
+ },
+ "hosts": 7,
+ "partial": 9,
+ "outside": 1,
+ "skipped": [
+  {
+   "id": "pw206520338",
+   "reason": "top below base"
+  }
+ ]
+}
