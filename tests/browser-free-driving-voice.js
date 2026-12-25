@@ -31,6 +31,10 @@ async root => {
     }
     await page.goto(root.url())
     await field('startup').waitFor({state:'hidden'})
+    // Long fast-forwarded free drives: low graphics keeps the software renderer inside the time limit.
+    await click('open-settings')
+    await field('graphics-quality').selectOption('low')
+    await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     await click('free-mode')
     await field('free-destination').selectOption('1')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
