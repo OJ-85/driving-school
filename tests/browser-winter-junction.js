@@ -1,8 +1,21 @@
 // Look left from behind the bank, then compare otherwise identical drives with and without a second check.
 async root => {
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:600}})
   try {
     await context.addInitScript(() => {
+      // Software WebGL queues every rendered frame. Drain it now and then so the
+      // accelerated clock never leaves a whole drive of GPU work in front of a reload.
+      const contexts = [], getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (...args) {
+        const context = getContext.apply(this, args)
+        if (context && /^webgl/.test(args[0]) && !contexts.includes(context)) contexts.push(context)
+        return context
+      }
+      let rendered = 0
+      const drain = () => {
+        if (++rendered % 25) return
+        for (const gl of contexts) if (!gl.isContextLost()) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      }
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceFrame = (ticks=1) => {
@@ -10,6 +23,7 @@ async root => {
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
+        drain()
       }
     })
     const page = await context.newPage()
