@@ -1,0 +1,38 @@
+{
+ "version": "ruskeasuo-haaga-landscape-v1",
+ "trees": 1868,
+ "treeRows": 6,
+ "green": {
+  "wood": 119,
+  "grass": 463,
+  "park": 38,
+  "scrub": 187,
+  "playground": 75
+ },
+ "water": 6,
+ "coast": 1,
+ "skipped": [
+  {
+   "id": "r76445",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r149039",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8188357",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r8778857",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r11955584",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 5,
+ "islands": 0
+}

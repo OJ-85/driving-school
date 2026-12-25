@@ -1,0 +1,28 @@
+{
+ "version": "munkkiniemi-details-v1",
+ "paths": {
+  "cycleway": 178,
+  "footway": 690,
+  "steps": 57,
+  "path": 140,
+  "pedestrian": 10
+ },
+ "squares": 18,
+ "benches": 168,
+ "roofs": {
+  "side_hipped": 10,
+  "gabled": 69,
+  "hipped": 23,
+  "flat": 34,
+  "mansard": 2,
+  "many": 3,
+  "untagged": 8,
+  "saltbox": 18,
+  "skillion": 9,
+  "gabled_height_moved": 5,
+  "gambrel": 1,
+  "half-hipped": 1,
+  "pyramidal": 2
+ },
+ "skipped": []
+}

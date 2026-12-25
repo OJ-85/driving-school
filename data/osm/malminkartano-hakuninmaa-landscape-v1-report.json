@@ -1,0 +1,26 @@
+{
+ "version": "malminkartano-hakuninmaa-landscape-v1",
+ "trees": 3302,
+ "treeRows": 19,
+ "green": {
+  "park": 46,
+  "wood": 144,
+  "grass": 419,
+  "garden": 8,
+  "scrub": 422,
+  "playground": 124,
+  "flowerbed": 52
+ },
+ "water": 18,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r71491",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1752224",
+   "reason": "members outside the extract"
+  }
+ ]
+}

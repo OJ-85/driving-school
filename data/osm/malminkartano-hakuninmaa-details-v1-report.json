@@ -1,0 +1,26 @@
+{
+ "version": "malminkartano-hakuninmaa-details-v1",
+ "paths": {
+  "cycleway": 568,
+  "footway": 1415,
+  "path": 809,
+  "steps": 161,
+  "pedestrian": 21
+ },
+ "squares": 69,
+ "benches": 307,
+ "roofs": {
+  "flat": 209,
+  "many": 17,
+  "gabled": 859,
+  "quadruple_saltbox": 7,
+  "skillion": 89,
+  "saltbox": 37,
+  "untagged": 58,
+  "hipped": 18,
+  "double_saltbox": 9,
+  "pyramidal": 1,
+  "gabled_height_moved": 2
+ },
+ "skipped": []
+}

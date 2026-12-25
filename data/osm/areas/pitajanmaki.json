@@ -1,0 +1,47 @@
+{
+  "id": "pitajanmaki",
+  "name": "Pitäjänmäki ja Turunväylä",
+  "region": "west",
+  "goals": [
+    "motorway start",
+    "light rail",
+    "industrial streets"
+  ],
+  "streets": [
+    "Pitäjänmäentie",
+    "Turunväylä",
+    "Valimotie",
+    "Ulvilantie"
+  ],
+  "bounds": {
+    "minlat": 60.198,
+    "minlon": 24.84,
+    "maxlat": 60.224,
+    "maxlon": 24.88
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "pitajanmaki-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "3bfbd095b18d1a73c1634d090762be10dae736ddb0598e789a3df577f38f5fd3",
+  "landscape": {
+    "version": "pitajanmaki-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "3bfbd095b18d1a73c1634d090762be10dae736ddb0598e789a3df577f38f5fd3",
+    "sourceSha256": "fd8aee4c446f464384da2c397c55b25a1346bfd17cccad1c63b1cda120d26fb3"
+  },
+  "details": {
+    "version": "pitajanmaki-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "3bfbd095b18d1a73c1634d090762be10dae736ddb0598e789a3df577f38f5fd3",
+    "sourceSha256": "e2ff3f927e1dfc133ad45a76e93255c156dd4ce01fd636e8b8112c09a110dad7"
+  },
+  "parts": {
+    "version": "pitajanmaki-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "3bfbd095b18d1a73c1634d090762be10dae736ddb0598e789a3df577f38f5fd3",
+    "sourceSha256": "e2ee7a18017a4466a7add5af8f1f66f902176363bc691562c576c731cabd6fdc"
+  },
+  "sourceSha256": "b298493d02aee3eb6e714ef139d2b3b68947fa5a0b1fd5aaf19bf15272c2b651"
+}

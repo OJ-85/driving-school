@@ -1,0 +1,52 @@
+{
+  "id": "malminkartano-hakuninmaa",
+  "name": "Malminkartano ja Hakuninmaa",
+  "region": "west",
+  "goals": [
+    "motorway",
+    "suburban junctions"
+  ],
+  "streets": [
+    "Vanha Kaarelantie",
+    "Hämeenlinnanväylä",
+    "Rajatorpantie",
+    "Kuninkaantammenkierto"
+  ],
+  "bounds": {
+    "minlat": 60.249,
+    "minlon": 24.845,
+    "maxlat": 60.262,
+    "maxlon": 24.905
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "malminkartano-hakuninmaa-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.845,60.249,24.875,60.262",
+      "responseSha256": "0bd23788cb9d1d88f04c78e7e26e1ad147537d0fc2700ad4e3cdb49aa2576381"
+    },
+    {
+      "bbox": "24.875,60.249,24.905,60.262",
+      "responseSha256": "b02853b20ebd7d4d555dff5907cc9caa8d7df0737538487184d45e9250a7ec0a"
+    }
+  ],
+  "landscape": {
+    "version": "malminkartano-hakuninmaa-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "dd2fdfa8b9308ce82d81bf6431abc55cc2630cba4c3396d12c75f7b433bdf207"
+  },
+  "details": {
+    "version": "malminkartano-hakuninmaa-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "4169dde13cfe1e43de4594b22652ff08f48e9cc51667ce12a8ee11810f1e3dd2"
+  },
+  "parts": {
+    "version": "malminkartano-hakuninmaa-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "4a4e0337b03ed181b5aa6af27c393b89afdea9e03efb1aa93a8d33c36d4f79bc"
+  },
+  "sourceSha256": "42f8ec16c34787fe72a7b4d098548c65da709f6938336ff5311d8cc8841e7c1d"
+}
