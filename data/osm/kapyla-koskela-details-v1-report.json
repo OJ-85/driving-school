@@ -1,0 +1,25 @@
+{
+ "version": "kapyla-koskela-details-v1",
+ "paths": {
+  "footway": 1428,
+  "cycleway": 454,
+  "path": 557,
+  "steps": 161,
+  "pedestrian": 5
+ },
+ "squares": 11,
+ "benches": 113,
+ "roofs": {
+  "flat": 48,
+  "untagged": 315,
+  "hipped": 23,
+  "gabled": 140,
+  "many": 3,
+  "saltbox": 3,
+  "skillion": 13,
+  "pitched": 2,
+  "crosspitched": 3,
+  "gambrel": 7
+ },
+ "skipped": []
+}

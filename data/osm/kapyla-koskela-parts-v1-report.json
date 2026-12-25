@@ -1,0 +1,17 @@
+{
+ "version": "kapyla-koskela-parts-v1",
+ "parts": 67,
+ "raised": 15,
+ "roofs": {
+  "hipped": 1,
+  "untagged": 53,
+  "pitched": 1,
+  "flat": 10,
+  "skillion": 1,
+  "gabled": 1
+ },
+ "hosts": 14,
+ "partial": 17,
+ "outside": 9,
+ "skipped": []
+}
