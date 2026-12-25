@@ -1,0 +1,22 @@
+{
+ "version": "itakeskus-details-v1",
+ "paths": {
+  "cycleway": 406,
+  "pedestrian": 23,
+  "footway": 1424,
+  "steps": 91,
+  "path": 332
+ },
+ "squares": 10,
+ "benches": 66,
+ "roofs": {
+  "flat": 11,
+  "untagged": 91,
+  "hipped": 5,
+  "gabled": 8,
+  "skillion": 2,
+  "quadruple_saltbox": 1,
+  "round": 5
+ },
+ "skipped": []
+}

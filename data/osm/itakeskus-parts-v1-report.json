@@ -1,0 +1,16 @@
+{
+ "version": "itakeskus-parts-v1",
+ "parts": 51,
+ "raised": 4,
+ "roofs": {
+  "untagged": 39,
+  "hipped": 1,
+  "round": 9,
+  "flat": 1,
+  "skillion": 1
+ },
+ "hosts": 5,
+ "partial": 8,
+ "outside": 6,
+ "skipped": []
+}
