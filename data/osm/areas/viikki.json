@@ -1,0 +1,53 @@
+{
+  "id": "viikki",
+  "name": "Viikki, Pihlajamäki ja Viikinranta",
+  "region": "north-east",
+  "goals": [
+    "motorway",
+    "light rail crossings",
+    "suburban main streets"
+  ],
+  "streets": [
+    "Viikintie",
+    "Pihlajamäentie",
+    "Latokartanonkaari",
+    "Siilitie"
+  ],
+  "bounds": {
+    "minlat": 60.206,
+    "minlon": 24.99,
+    "maxlat": 60.236,
+    "maxlon": 25.045
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "viikki-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.99,60.206,25.045,60.221",
+      "responseSha256": "961bf357091a151344839324fca0e424f17f0d654e4c0e5e100b52e7479972d3"
+    },
+    {
+      "bbox": "24.99,60.221,25.045,60.236",
+      "responseSha256": "e4c1c768bdccafea673db0e2916d87c38536b9adf29c151417db1ae87325bd95"
+    }
+  ],
+  "landscape": {
+    "version": "viikki-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "bdf5926d97ded54a9bd9f0b86ac2c64cddd2c000a3890a09c117752df4719475"
+  },
+  "details": {
+    "version": "viikki-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "15a61ff1158b12165dd0cc0def9370e296ecc94ad1d53676330dcc8dd0edf867"
+  },
+  "parts": {
+    "version": "viikki-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "3f4d35b25d93d219a09dac4ccc1811cd5484a8ddfeb4f6df67e7049a29db4799"
+  },
+  "sourceSha256": "e20473053ea18731d89d137f954b48d03901c466bcdc9a638d9584160f035553"
+}

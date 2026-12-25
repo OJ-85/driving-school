@@ -1,0 +1,56 @@
+{
+ "version": "viikki-landscape-v1",
+ "trees": 1522,
+ "treeRows": 6,
+ "green": {
+  "wood": 219,
+  "park": 23,
+  "grass": 597,
+  "scrub": 331,
+  "playground": 58,
+  "garden": 2,
+  "flowerbed": 1
+ },
+ "water": 31,
+ "coast": 5,
+ "skipped": [
+  {
+   "id": "r382805",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r940963",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1127220",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r1757265",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r5402916",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r5524903",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r15688910",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r15688915",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r16765065",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 36,
+ "islands": 1
+}
