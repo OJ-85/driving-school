@@ -1,0 +1,19 @@
+{
+ "version": "keskusta-landscape-v1",
+ "trees": 1157,
+ "treeRows": 2,
+ "green": {
+  "flowerbed": 186,
+  "park": 18,
+  "grass": 326,
+  "garden": 12,
+  "playground": 20,
+  "scrub": 17,
+  "wood": 8
+ },
+ "water": 12,
+ "coast": 5,
+ "skipped": [],
+ "sea": 11,
+ "islands": 0
+}

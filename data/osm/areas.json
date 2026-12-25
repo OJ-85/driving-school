@@ -63,6 +63,20 @@
       "landscape": {"version": "keha-i-landscape-v1", "extracted": "2026-12-13"},
       "details": {"version": "keha-i-details-v1", "extracted": "2026-12-13"},
       "parts": {"version": "keha-i-parts-v1", "extracted": "2026-12-13"}
+    },
+    {
+      "id": "keskusta",
+      "name": "Keskusta: Kluuvi, Kaartinkaupunki, Kauppatori ja Eteläsatama",
+      "goals": ["trams", "signals", "one-way streets", "pedestrian streets", "harbour"],
+      "bounds": {"minlat": 60.155, "minlon": 24.945, "maxlat": 60.1765, "maxlon": 24.958},
+      "version": "keskusta-v1",
+      "levelsByType": true,
+      "smallLevels": 60,
+      "extracted": "2026-12-14",
+      "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba",
+      "landscape": {"version": "keskusta-landscape-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"},
+      "details": {"version": "keskusta-details-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"},
+      "parts": {"version": "keskusta-parts-v1", "extracted": "2026-12-14", "responseSha256": "04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba"}
     }
   ]
 }
