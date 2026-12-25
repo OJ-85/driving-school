@@ -1,0 +1,25 @@
+{
+ "version": "sornainen-landscape-v1",
+ "trees": 1230,
+ "treeRows": 4,
+ "green": {
+  "wood": 107,
+  "grass": 320,
+  "playground": 40,
+  "park": 11,
+  "scrub": 430,
+  "flowerbed": 73,
+  "garden": 25
+ },
+ "water": 1,
+ "coast": 8,
+ "skipped": [],
+ "sea": 47,
+ "islands": 1,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box",
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}

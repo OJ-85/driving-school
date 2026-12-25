@@ -385,6 +385,7 @@ const renderHakaniemiView = createAreaView('hakaniemi',path.preferredLanguage,()
 const renderKehaView = createAreaView('keha',path.preferredLanguage,()=>media.low)
 const renderKeskustaView = createAreaView('keskusta',path.preferredLanguage,()=>media.low)
 const renderKatajanokkaView = createAreaView('katajanokka',path.preferredLanguage,()=>media.low)
+const renderSornainenView = createAreaView('sornainen',path.preferredLanguage,()=>media.low)
 const setEditorLanguage=createScenarioEditor(draft=>{
   freeDriving = false
   planPractice = undefined
@@ -469,6 +470,7 @@ function updateMenuLanguage() {
   renderKehaView()
   renderKeskustaView()
   renderKatajanokkaView()
+  renderSornainenView()
   setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()

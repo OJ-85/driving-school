@@ -1,7 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 
 // 3D looks at the imported Helsinki areas without a drive yet (backlog B-82): Länsisatama–Jätkäsaari
-// with Ruoholahti and Länsiväylä, Kallio–Hakaniemi, Kehä I, the city centre (Keskusta) and Katajanokka. Map data and look only.
+// with Ruoholahti and Länsiväylä, Kallio–Hakaniemi, Kehä I, the city centre (Keskusta), Katajanokka and Sörnäinen–Kalasatama. Map data and look only.
 
 const lansisatama = {
   fi:{title:'Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D',street:'Keskitä katuun',close:'Sulje',loading:'Ladataan näkymää…',
@@ -69,6 +69,12 @@ const katajanokka = {
   en:{title:'Helsinki · Katajanokka and its harbour in 3D',street:'Centre on a street',close:'Close',loading:'Loading view…',error:'The view could not be loaded. Open it again to retry. Offline it needs the Helsinki 3D maps, which you can download under offline play in the settings.',scene:'Katajanokka, the Katajanokka ferry terminal, Pohjoisranta and the Kruununhaka shore in three dimensions',help:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline.'},
 }
 
+const sornainen = {
+  fi:{title:'Helsinki · Sörnäinen, Kalasatama ja Itäväylä 3D',street:'Keskitä katuun',close:'Sulje',loading:'Ladataan näkymää…',error:'Näkymä ei latautunut. Avaa se uudelleen. Ilman verkkoa se tarvitsee Helsingin 3D-kartat, jotka voit ladata asetusten offline-kohdasta.',scene:'Sörnäinen, Kalasatama ja Itäväylän alku Kulosaaren sillalle, kadut, raitiotiet ja rakennukset kolmiulotteisena',help:'Käännä näkymää vetämällä tai nuolinäppäimillä. Lähennä hiiren rullalla tai näppäimillä + ja −. Rakennusten korkeudet tulevat OSM:n kerros- ja korkeustiedoista; puuttuvat korkeudet ovat kuusi kerrosta, mutta kioskit, katokset ja muut pienet rakennukset yksi. Meri ja laiturit tulevat OSM:n rantaviivasta. Sillat näkyvät tasossa.'},
+  sv:{title:'Helsingfors · Sörnäs, Fiskehamnen och Österleden 3D',street:'Centrera på en gata',close:'Stäng',loading:'Laddar vyn…',error:'Vyn kunde inte laddas. Öppna den igen. Offline behöver den Helsingfors 3D-kartor, som du kan ladda ner under offline i inställningarna.',scene:'Sörnäs, Fiskehamnen och början av Österleden till Brändö bro, med gator, spårvägar och byggnader i tre dimensioner',help:'Vrid vyn genom att dra eller med piltangenterna. Zooma med mushjulet eller med + och −. Byggnadshöjderna kommer från OSM:s uppgifter om våningar och höjd; saknade höjder är sex våningar, men kiosker, skärmtak och andra små byggnader en våning. Havet och kajerna kommer från OSM:s strandlinje. Broarna visas i samma plan.'},
+  en:{title:'Helsinki · Sörnäinen, Kalasatama and Itäväylä in 3D',street:'Centre on a street',close:'Close',loading:'Loading view…',error:'The view could not be loaded. Open it again to retry. Offline it needs the Helsinki 3D maps, which you can download under offline play in the settings.',scene:'Sörnäinen, Kalasatama and the start of Itäväylä to the Kulosaari bridge, with streets, tram lines and buildings in three dimensions',help:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are six storeys, but kiosks, canopies and other small buildings one. The sea and quays come from the OSM coastline. Bridges are shown flat.'},
+}
+
 type Network = {nodes: Record<string, number[]>, roads: {name: string | null, sv: string | null, nodes: number[]}[]}
 
 type Copy = typeof lansisatama
@@ -83,7 +89,7 @@ interface Area {
   radius: number
 }
 
-const areas: Record<'lansisatama' | 'hakaniemi' | 'keha' | 'keskusta' | 'katajanokka', Area> = {
+const areas: Record<'lansisatama' | 'hakaniemi' | 'keha' | 'keskusta' | 'katajanokka' | 'sornainen', Area> = {
   // Open water leaves the far tiles mostly empty; a shorter radius keeps the dense blocks in budget.
   lansisatama: {id: 'lansisatama', copy: lansisatama, street: 'Tyynenmerenkatu', radius: 360, load: () => Promise.all([
     import('../../data/osm/lansisatama-v1.json'), import('../../data/osm/lansisatama-landscape-v1.json'),
@@ -100,6 +106,9 @@ const areas: Record<'lansisatama' | 'hakaniemi' | 'keha' | 'keskusta' | 'katajan
   katajanokka: {id: 'katajanokka', copy: katajanokka, street: 'Katajanokanlaituri', radius: 360, load: () => Promise.all([
     import('../../data/osm/katajanokka-v1.json'), import('../../data/osm/katajanokka-landscape-v1.json'),
     import('../../data/osm/katajanokka-details-v1.json'), import('../../data/osm/katajanokka-parts-v1.json')])},
+  sornainen: {id: 'sornainen', copy: sornainen, street: 'Kalasatamankatu', radius: 360, load: () => Promise.all([
+    import('../../data/osm/sornainen-v1.json'), import('../../data/osm/sornainen-landscape-v1.json'),
+    import('../../data/osm/sornainen-details-v1.json'), import('../../data/osm/sornainen-parts-v1.json')])},
 }
 
 /** A 3D look at an imported Helsinki area in its own dialog from the tools menu. */

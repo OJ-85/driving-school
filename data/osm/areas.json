@@ -91,6 +91,20 @@
       "landscape": {"version": "katajanokka-landscape-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"},
       "details": {"version": "katajanokka-details-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"},
       "parts": {"version": "katajanokka-parts-v1", "extracted": "2026-12-14", "responseSha256": "042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09"}
+    },
+    {
+      "id": "sornainen",
+      "name": "Sörnäinen–Kalasatama ja Itäväylän alku",
+      "goals": ["signalised arterial", "motorway start", "trams", "turn lanes"],
+      "bounds": {"minlat": 60.177, "minlon": 24.964, "maxlat": 60.192, "maxlon": 24.995},
+      "version": "sornainen-v1",
+      "levelsByType": true,
+      "smallLevels": 60,
+      "extracted": "2026-12-14",
+      "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382",
+      "landscape": {"version": "sornainen-landscape-v1", "extracted": "2026-12-14", "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382"},
+      "details": {"version": "sornainen-details-v1", "extracted": "2026-12-14", "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382"},
+      "parts": {"version": "sornainen-parts-v1", "extracted": "2026-12-14", "responseSha256": "8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382"}
     }
   ]
 }
