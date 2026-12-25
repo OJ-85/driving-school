@@ -1,0 +1,13 @@
+{
+ "version": "kulosaari-herttoniemi-parts-v1",
+ "parts": 32,
+ "raised": 14,
+ "roofs": {
+  "untagged": 31,
+  "gabled": 1
+ },
+ "hosts": 4,
+ "partial": 10,
+ "outside": 8,
+ "skipped": []
+}

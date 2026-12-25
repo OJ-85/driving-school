@@ -1,0 +1,57 @@
+{
+  "id": "kulosaari-herttoniemi",
+  "name": "Kulosaari–Herttoniemi ja Itäväylä",
+  "region": "east",
+  "goals": [
+    "motorway entry and exit",
+    "slip roads close together",
+    "signalised arterial"
+  ],
+  "streets": [
+    "Itäväylä",
+    "Kulosaarentie",
+    "Laajasalontie",
+    "Hiihtomäentie"
+  ],
+  "bounds": {
+    "minlat": 60.18,
+    "minlon": 24.995,
+    "maxlat": 60.206,
+    "maxlon": 25.055
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "kulosaari-herttoniemi-v1",
+  "extracted": "2026-12-25",
+  "tiles": [
+    {
+      "bbox": "24.995,60.18,25.025,60.206",
+      "responseSha256": "a464fa708dc517104934d4327876564516eaae58f084eb8b3ea21433a1a2bc6d"
+    },
+    {
+      "bbox": "25.025,60.18,25.055,60.193",
+      "responseSha256": "cb689bfd04ae2c4a842a7219637d133275f339c332017e447e7650567bdbb37f"
+    },
+    {
+      "bbox": "25.025,60.193,25.055,60.206",
+      "responseSha256": "eccc1a8254666fa45ef3936eea8ec04872d7efee5e0ffc8702121bcaa32efc94"
+    }
+  ],
+  "landscape": {
+    "version": "kulosaari-herttoniemi-landscape-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "4e15996d3ad4241d3ceeaf9b9977307620425e530c321470360f73641c276364"
+  },
+  "details": {
+    "version": "kulosaari-herttoniemi-details-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "df0388d8d324f84070a6d6879f72180e15bd9e4bcd9c1b7d23df69e512f89461"
+  },
+  "parts": {
+    "version": "kulosaari-herttoniemi-parts-v1",
+    "extracted": "2026-12-25",
+    "sourceSha256": "c65ac0a8358f84a8c3f9f1ab953ca7e48b5369521dfbc68d9dd6f8aabdcc3b56"
+  },
+  "sourceSha256": "5e5302c4c92e7f5591e325f438115bf06c15d4eecee03f9dab0d3b74ef206235"
+}
