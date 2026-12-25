@@ -207,3 +207,43 @@ export function withParts<B extends {id: string}, D extends DistrictSource & {bu
   const hosts = new Set(parts.hosts)
   return {...map, buildings: [...map.buildings.filter(b => !hosts.has(b.id)), ...parts.parts as unknown as B[]]}
 }
+
+type GroundArea = {outer: number[][][], inner?: number[][][]}
+
+/**
+ * How many layers each ground area lies above the bare ground: one more than the highest earlier area it
+ * overlaps, so areas that share ground never share a height, and few heights are needed. The importer
+ * sorts areas from large to small.
+ */
+export function groundLevels<A extends GroundArea>(areas: readonly A[]) {
+  const levels = new Map<A, number>()
+  const placed = areas.map(area => {
+    const xs = area.outer.flatMap(ring => ring.map(p => p[0])), zs = area.outer.flatMap(ring => ring.map(p => p[1]))
+    const least = (values: number[]) => values.reduce((a, b) => Math.min(a, b), Infinity)
+    const most = (values: number[]) => values.reduce((a, b) => Math.max(a, b), -Infinity)
+    return {area, minX: least(xs), maxX: most(xs), minZ: least(zs), maxZ: most(zs), level: 0}
+  })
+  placed.forEach((a, i) => {
+    for (let j = 0; j < i; j++) {
+      const b = placed[j]
+      if (b.level < a.level || a.minX >= b.maxX || b.minX >= a.maxX || a.minZ >= b.maxZ || b.minZ >= a.maxZ) continue
+      if (overlaps(a.area, b.area)) a.level = b.level + 1
+    }
+    levels.set(a.area, a.level)
+  })
+  return levels
+}
+
+function overlaps(a: GroundArea, b: GroundArea) {
+  const covers = (area: GroundArea, [x, z]: number[]) =>
+    area.outer.some(ring => insideRing(x, z, ring)) && !area.inner?.some(ring => insideRing(x, z, ring))
+  if (b.outer.some(ring => ring.some(p => covers(a, p))) || a.outer.some(ring => ring.some(p => covers(b, p)))) return true
+  const rings = (area: GroundArea) => [...area.outer, ...area.inner ?? []]
+  return rings(a).some(r => rings(b).some(s => r.some((p, i) => i > 0 && s.some((q, j) => j > 0 && crosses(r[i - 1], p, s[j - 1], q)))))
+}
+
+/** True when two segments cross at a point inside both; touching ends do not count. */
+function crosses(a: number[], b: number[], c: number[], d: number[]) {
+  const side = (o: number[], p: number[], q: number[]) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+}

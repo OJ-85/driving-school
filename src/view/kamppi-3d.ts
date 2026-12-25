@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { webglFrame } from './webgl-frame'
 import { createCityDistrict, type DistrictMap } from './city-district'
+import { stackedGround } from './surfaces'
 
 // A 3D look at the imported Kamppi district in the street map dialog (backlog B-68).
 // Drag to turn the view and use the wheel or pinch to zoom. The view centres on the selected street.
@@ -21,8 +22,8 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, opti
   sun.shadow.bias = -0.0004
   Object.assign(sun.shadow.camera, {left: -260, right: 260, top: 260, bottom: -260, far: 900})
   scene.add(sun, sun.target)
-  const ground = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.MeshStandardMaterial({color: 0x9c9a91, roughness: 1}))
-  ground.rotation.x = -Math.PI / 2
+  const ground = new T.Mesh(new T.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2),
+    stackedGround(new T.MeshStandardMaterial({color: 0x9c9a91, roughness: 1}), 0.06))
   ground.receiveShadow = true
   scene.add(ground)
   const district = createCityDistrict(map, options)
