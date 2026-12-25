@@ -1,0 +1,46 @@
+{
+  "id": "tattarisuo-jakomaki",
+  "name": "Tattarisuo ja Jakomäki",
+  "region": "north-east",
+  "goals": [
+    "motorway fork",
+    "industrial streets"
+  ],
+  "streets": [
+    "Jakomäentie",
+    "Tattarisuontie",
+    "Tattariharjuntie",
+    "Somerikkotie"
+  ],
+  "bounds": {
+    "minlat": 60.249,
+    "minlon": 25.045,
+    "maxlat": 60.262,
+    "maxlon": 25.095
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "tattarisuo-jakomaki-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "78618456696be58805b277e278d9549522ec96d8b3a8abb7610881b79b9d3010",
+  "landscape": {
+    "version": "tattarisuo-jakomaki-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "78618456696be58805b277e278d9549522ec96d8b3a8abb7610881b79b9d3010",
+    "sourceSha256": "0853af915c8613d77eaade277e21272fcb59aa4fef6009dd293fcd3d96b5c2f1"
+  },
+  "details": {
+    "version": "tattarisuo-jakomaki-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "78618456696be58805b277e278d9549522ec96d8b3a8abb7610881b79b9d3010",
+    "sourceSha256": "b281ec99f5fdd64d6814930cc0841ef6d2081c4e1d222de9b2e6f58bbbc2c193"
+  },
+  "parts": {
+    "version": "tattarisuo-jakomaki-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "78618456696be58805b277e278d9549522ec96d8b3a8abb7610881b79b9d3010",
+    "sourceSha256": "dd840f7a3382dbad117840aa3e241619c1316f4a4e3213e537c609ea97bb44cb"
+  },
+  "sourceSha256": "e8e56da553b724ebd05824f78d26dc336339b57270b9af2b0377459220661219"
+}
