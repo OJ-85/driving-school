@@ -1,0 +1,25 @@
+{
+ "version": "pakila-paloheina-details-v1",
+ "paths": {
+  "cycleway": 224,
+  "footway": 421,
+  "path": 486,
+  "steps": 7
+ },
+ "squares": 8,
+ "benches": 51,
+ "roofs": {
+  "flat": 73,
+  "gabled": 1593,
+  "skillion": 117,
+  "hipped": 36,
+  "saltbox": 17,
+  "mansard": 1,
+  "untagged": 4,
+  "many": 2,
+  "pyramidal": 1,
+  "quadruple_saltbox": 2,
+  "gambrel": 1
+ },
+ "skipped": []
+}

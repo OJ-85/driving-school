@@ -1,0 +1,14 @@
+{
+ "version": "pakila-paloheina-parts-v1",
+ "parts": 3,
+ "raised": 1,
+ "roofs": {
+  "untagged": 1,
+  "gabled": 1,
+  "flat": 1
+ },
+ "hosts": 2,
+ "partial": 1,
+ "outside": 0,
+ "skipped": []
+}

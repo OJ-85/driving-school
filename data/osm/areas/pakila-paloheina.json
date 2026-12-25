@@ -1,0 +1,47 @@
+{
+  "id": "pakila-paloheina",
+  "name": "Pakila ja Paloheinä",
+  "region": "north",
+  "goals": [
+    "urban motorway",
+    "house streets",
+    "school zones"
+  ],
+  "streets": [
+    "Pakilantie",
+    "Paloheinäntie",
+    "Yhdyskunnantie",
+    "Kuusmiehentie"
+  ],
+  "bounds": {
+    "minlat": 60.249,
+    "minlon": 24.905,
+    "maxlat": 60.265,
+    "maxlon": 24.965
+  },
+  "levelsByType": true,
+  "smallLevels": 60,
+  "houseLevels": 300,
+  "version": "pakila-paloheina-v1",
+  "extracted": "2026-12-25",
+  "responseSha256": "459534d09b08381891dd1a8bdf2da41d558a298bc24021471209978c078f9ffd",
+  "landscape": {
+    "version": "pakila-paloheina-landscape-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "459534d09b08381891dd1a8bdf2da41d558a298bc24021471209978c078f9ffd",
+    "sourceSha256": "34b988db06c57b35148ee7c4654c469bed7d8a62baded7074d9660d63da207b3"
+  },
+  "details": {
+    "version": "pakila-paloheina-details-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "459534d09b08381891dd1a8bdf2da41d558a298bc24021471209978c078f9ffd",
+    "sourceSha256": "5cbc608dcbb3c8afdb20fe2d914c94ad9d6e6dca1d266eeeb7e8303928f1025f"
+  },
+  "parts": {
+    "version": "pakila-paloheina-parts-v1",
+    "extracted": "2026-12-25",
+    "responseSha256": "459534d09b08381891dd1a8bdf2da41d558a298bc24021471209978c078f9ffd",
+    "sourceSha256": "80dce7e235cb751df18334dbca86c42520e5f06051621b90c16b5c6a27487d6d"
+  },
+  "sourceSha256": "710605cfd5060b566df77af89208e3210fa84c055f86a64551cecd238df03957"
+}
