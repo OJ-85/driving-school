@@ -107,7 +107,8 @@ export default async function examExit(page,base) {
     await seek('before-reverse-shoulder',2)
     assert.match(await marker('before-reverse-shoulder').textContent(),/Oikean olan yli/)
     assert.equal(await by('camera').textContent(),'Vaihda yläkuvaan')
-    assert.equal(await by('junction-paths').isVisible(),false)
+    // The paths are hidden when the next frame is drawn, which can come after the click returns.
+    await by('junction-paths').waitFor({state:'hidden',timeout:5000})
     const reverse=page.locator('#junction-moments [data-moment^="reverse-"]')
     await reverse.click()
     const start=Number(await by('timeline').inputValue())
