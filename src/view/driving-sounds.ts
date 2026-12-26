@@ -1,3 +1,5 @@
+import { cityTraffic } from '../content/city-drives'
+import { vehiclePoses } from '../content/city-traffic'
 import type { Session } from '../sim/replay'
 import { createSlipMeter } from './tyre-slip'
 import { emergencySignalPhase } from '../sim/emergency-vehicle'
@@ -54,6 +56,14 @@ function passingTraffic(state: Session) {
       if (state.zipper) vehicle(state.trafficX,state.zipper.followerZ,state.zipper.followerSpeed)
       vehicle(state.trafficX,state.trafficZ,state.trafficSpeed)
       break
+    case 'city-drive': {
+      const {actors} = cityTraffic(state.scenarioId)
+      state.traffic?.forEach((a, i) => {
+        if (a.phase !== 'moving') return
+        for (const pose of vehiclePoses(actors[i], a.at)) vehicle(pose.x, pose.z, a.speed)
+      })
+      break
+    }
     case 'departure': vehicle(state.trafficX, state.trafficZ, state.trafficSpeed); break
     case 'narrow-street': vehicle(state.oncomingX, state.oncomingZ, state.oncomingSpeed); break
     case 'night-road': {

@@ -16,8 +16,8 @@ import { changeReady } from '../sim/kamppi-lane-change'
 import { crossingPhase, walkingOnRoad, type StationPedestrian } from '../sim/kamppi-crossings'
 import { nearestAhead } from '../sim/kamppi-traffic'
 import { pedestrianRadius } from '../sim/collisions'
-import { cityFront, cityPhase, crossingOf, onCrossing, type CityDriveState } from '../sim/city-drive'
-import { cityDriveText, cityRoute, streetIn } from '../content/city-drives'
+import { cityFront, cityLead, cityPhase, cityPriority, crossingOf, onCrossing, type CityDriveState } from '../sim/city-drive'
+import { cityDriveText, cityRoute, cityTraffic, streetIn } from '../content/city-drives'
 import { laneAt } from '../content/city-route'
 import { cityCueText } from '../content/city-cue-text'
 import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
@@ -175,11 +175,20 @@ function cityWalkerAhead(s:CityDriveState) {
 export function cityDriveHint(s:CityDriveState,language:LessonLanguage) {
   const route=cityRoute(s.scenarioId),t=cityDriveText[language]
   if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='off-route' ? t.miss :
-    s.events.some(e=>e.rule==='pedestrianContact') ? t.contact : t.kerb
+    s.events.some(e=>e.rule==='pedestrianContact') ? t.contact :
+    s.events.some(e=>e.rule==='carContact') ? queueText[language].contact :
+    s.events.some(e=>e.rule==='tramContact') ? t.tramContact : t.kerb
   const parts:string[]=[]
   const light=route.lights[s.nextLight],distance=light && light.at-cityFront(s)
   if (light && distance<80) parts.push(cityCueText[language].lights[cityPhase(s.nextLight,s.tick)]+' · '+Math.max(0,Math.ceil(distance))+' m')
   if (cityWalkerAhead(s)) parts.push(t.waiting)
+  const priority=cityPriority(s),lead=cityLead(s)
+  if (priority) parts.push(t.giveWay[priority.reason])
+  if (lead && lead.metres<Math.max(12,3*Math.abs(s.speed))) {
+    const other=s.traffic![lead.actor]
+    parts.push(other.speed===0 ? cityTraffic(s.scenarioId).actors[lead.actor].kind==='tram' ? t.tramStopped : t.leadStopped :
+      other.braking ? t.leadBraking : s.closeTicks! >=HZ/2 ? t.lead : '')
+  }
   const {text,metres}=cityInstruction(s,language)
   parts.push(text+(metres ? ' · '+metres+' m' : ''))
   const lane=laneAt(route,s.along)
@@ -188,7 +197,7 @@ export function cityDriveHint(s:CityDriveState,language:LessonLanguage) {
   if (s.opposingTicks>=HZ) parts.push(t.back)
   if (s.reservedTicks>=HZ) parts.push(t.reservedTip)
   if (s.fastTicks>=HZ) parts.push(speedCue(lane.limit,language))
-  return parts.join(' · ')
+  return parts.filter(Boolean).join(' · ')
 }
 
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {

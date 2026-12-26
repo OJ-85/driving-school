@@ -2,14 +2,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { applyTurnOverrides } from '../scripts/import-helsinki.mjs'
 import { buildCityRoute, readMap, readSpecs } from '../scripts/build-city-drives'
-import { cityDriveIds, cityRoute } from '../src/content/city-drives'
+import { buildCityTraffic } from '../scripts/build-city-traffic'
+import { cityDriveIds, cityRoute, cityTraffic } from '../src/content/city-drives'
 
 const data = path => JSON.parse(readFileSync(new URL('../data/osm/' + path, import.meta.url), 'utf8'))
 const specs = readSpecs()
 
 describe('Helsinki drive files', () => {
   it('has a file and an exercise for every route', () => {
-    expect(readdirSync(new URL('../data/osm/drives/', import.meta.url)).sort()).toEqual([...specs.map(s => s.id + '.json'), 'routes.json'].sort())
+    expect(readdirSync(new URL('../data/osm/drives/', import.meta.url)).sort()).toEqual([...specs.map(s => s.id + '.json'), 'routes.json', 'traffic', 'traffic.json'].sort())
     expect([...cityDriveIds].sort()).toEqual(specs.map(s => 'helsinki-' + s.id).sort())
   })
 
@@ -17,6 +18,13 @@ describe('Helsinki drive files', () => {
     const built = JSON.parse(JSON.stringify(buildCityRoute(spec, readMap(spec.area))))
     expect(built).toEqual(data('drives/' + spec.id + '.json'))
     expect(cityRoute('helsinki-' + spec.id)).toEqual(built)
+  })
+
+  it.each(specs)('builds the traffic of $id from its imported map', ({id}) => {
+    const built = JSON.parse(JSON.stringify(buildCityTraffic(id)))
+    expect(built).toEqual(data('drives/traffic/' + id + '.json'))
+    expect(cityTraffic('helsinki-' + id)).toEqual(built)
+    expect(built.actors.length).toBeGreaterThan(3)
   })
 
   it('refuses a route that breaks a turn restriction through several streets', () => {

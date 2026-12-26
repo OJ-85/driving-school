@@ -1,9 +1,10 @@
 import {cockpitGaze} from '../content/cockpit-language'
 import {cityCueText} from '../content/city-cue-text'
-import {cityDriveText,cityLesson,cityRoute,streetIn} from '../content/city-drives'
+import {cityDriveText,cityLesson,cityRoute,cityTraffic,streetIn} from '../content/city-drives'
 import {laneAt,routePlace} from '../content/city-route'
+import {queueDistance} from '../content/kamppi-station'
 import type {LessonLanguage} from '../content/lesson-translations'
-import {checkReach,cityFront,cityPhase,cityWalkerPoint,onCrossing,type CityDriveState} from '../sim/city-drive'
+import {checkReach,cityFront,cityLead,cityPhase,cityWalkerPoint,onCrossing,type CityDriveState} from '../sim/city-drive'
 import type {Session} from '../sim/replay'
 import {signalAtTurnStart} from '../sim/turn-signal'
 import {HZ,type Input} from '../sim/vehicle'
@@ -99,6 +100,8 @@ export function cityDriveGuide(frames:readonly Session[],language:LessonLanguage
     const lines=[text.own+' · '+Math.round(Math.abs(frame.speed)*3.6)+' km/h · '+streetIn(lane,language)+' '+lane.limit+' km/h']
     if(near) lines.push(line.label+' · '+(frame.crossedLight!==undefined ? text.crossed :
       text.line+' '+(line.remaining<.01 ? '< 1 cm' : number.format(line.remaining)+' m')))
+    const lead=cityLead(frame)
+    if(lead && lead.metres<50) lines.push(copy[cityTraffic(frame.scenarioId).actors[lead.actor].kind]+' · '+queueDistance(lead,language))
     if(frame.walkers.some(w=>onCrossing(route,w))) lines.push(copy.waiting)
     const explanation=amber.get(frame.tick)
     const result=line?.phase==='amber' && frame.crossedLight!==undefined
