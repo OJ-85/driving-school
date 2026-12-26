@@ -1,5 +1,10 @@
 [
   {"id": "keskusta-esplanadit", "area": "keskusta", "nodes": [60456094, 1376293687, 1376293699, 25345665, 25345666], "start": 14, "finish": 22, "walkers": 1},
   {"id": "keskusta-senaatintori", "area": "keskusta", "nodes": [1371708589, 25435218, 1369465868, 4435014125], "start": 16, "finish": 30, "walkers": 2},
-  {"id": "keskusta-etelaranta", "area": "keskusta", "nodes": [1379432939, 1379441609, 1376293699], "start": 58, "finish": 50, "walkers": 2}
+  {"id": "keskusta-etelaranta", "area": "keskusta", "nodes": [1379432939, 1379441609, 1376293699], "start": 58, "finish": 50, "walkers": 2},
+  {"id": "katajanokka-kierros", "area": "katajanokka", "nodes": [25413454, 1376000080, 25413466], "start": 16, "finish": 330, "walkers": 2},
+  {"id": "kruununhaka-pohjoisranta", "area": "kruununhaka", "nodes": [25435216, 1371708591, 279266831, 10537641608], "start": 14, "finish": 50, "walkers": 2},
+  {"id": "punavuori-hietalahti", "area": "punavuori", "nodes": [1381100048, 344219179, 25292473, 1379323922], "start": 64, "finish": 30, "walkers": 2},
+  {"id": "etu-toolo-mechelininkatu", "area": "etu-toolo", "nodes": [25416295, 25290829, 60061769, 60061773], "start": 30, "finish": 30, "walkers": 1},
+  {"id": "toolonlahti-mannerheimintie", "area": "toolonlahti", "nodes": [148875355, 1387035978, 1371700230], "start": 14, "finish": 185, "walkers": 1}
 ]

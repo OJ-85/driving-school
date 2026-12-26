@@ -19,6 +19,19 @@ describe('Helsinki drive files', () => {
     expect(cityRoute('helsinki-' + spec.id)).toEqual(built)
   })
 
+  it('refuses a route that breaks a turn restriction through several streets', () => {
+    const spec = specs.find(s => s.id === 'kruununhaka-pohjoisranta'), map = readMap(spec.area)
+    const ban = {id: 1, from: 1041498265, via: {ways: [28321743]}, to: 25623540, restriction: 'no_left_turn'}
+    expect(() => buildCityRoute(spec, {...map, turns: [...map.turns, ban]})).toThrow('breaks turn restriction 1')
+    expect(() => buildCityRoute(spec, {...map, turns: [...map.turns, {...ban, except: 'motorcar'}]})).not.toThrow()
+  })
+
+  it('changes to the turning lane well before the left turn from Mannerheimintie', () => {
+    const {lanes, turns} = data('drives/toolonlahti-mannerheimintie.json')
+    const last = lanes.filter(l => l.name === 'Mannerheimintie' && l.at > turns[1].start - 90)
+    expect(last.every(l => l.lane === 0 && l.arrows[0] === 'left')).toBe(true)
+  })
+
   // Drives are only built where the lane tags agree with each other.
   it.each([...new Set([...specs.map(s => s.area), 'keskusta', 'punavuori', 'etu-toolo'])])('has no open lane conflicts in %s', area => {
     expect(data(area + '-v1-report.json').laneIssues).toEqual([])

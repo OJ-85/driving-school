@@ -6,4 +6,4 @@ Suorita `node scripts/import-helsinki.mjs --area katajanokka` sekä samat komenn
 
 Otteessa on 277 tieosaa, 82 raitiotieosaa, 31 liikennevaloa ja 216 rakennusta sekä 357 puuta, 1 028 polkua, 81 penkkiä ja 72 rakennusosaa. Raportin mukaan 66 tieosan kaistamäärä on arvioitu ja 12 tieosalta puuttuu nopeusrajoitus (Mastokatu, Halkolaituri, Laivastokuja ja Linnankuja). Pihakatuja ilman rajoitusta ei ole. Maisemaraportti mainitsee rantaviivan, joka alkaa ja päättyy otteen sisällä; meri on silti piirtynyt oikein saaren ympärille.
 
-**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoitus **Katajanokan kierros** alkaa saman ikkunan painikkeesta. Reitti kulkee Kruunuvuorenkadulta Laivastokadun, Vyökadun ja Linnankadun kautta Katajanokanrantaan. Se ei käytä Kanavakatua, jonka vasen kaista on suljettu autoilta (`vehicle:lanes=no`). Otteessa kaistaa ei ole merkitty varatuksi, joten korjaa tieto ennen kuin reitti kulkee siellä.

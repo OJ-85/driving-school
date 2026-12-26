@@ -68,11 +68,11 @@ Osa kuuluu sen tieverkon rakennukseen, jonka ääriviivan sisällä osan keskipi
 Tiedosto `data/osm/drives/routes.json` luettelee ajoharjoitusten reitit: alueen, risteyssolmut ajojärjestyksessä, lähtö- ja maalikohdan etäisyyden reitin päistä sekä suojateille lähtevien jalankulkijoiden määrän. Suorita `node --import tsx scripts/build-city-drives.ts`. Komento muodostaa jokaisesta reitistä tiedoston `data/osm/drives/<reitti>.json`, jossa ovat ajolinja, kaistat, nopeusrajoitukset, valot, suojatiet ja ajoradan rajat. Reitillä on oma kopio geometriasta, joten uusi kartan tuonti ei muuta tallennettuja ajoja. Älä muuta julkaistua reittiä, vaan lisää uusi.
 
 1. Tarkista ensin, että alueen raportin `laneIssues` on tyhjä. Korjaa ristiriidat alueen `-overrides.json`-tiedostossa. Kohta `ways` korjaa teitä ja `relations` kääntymisrajoituksia. Kirjaa jokaiselle syy ja lähde.
-2. Tarkista reitin bussikaistojen puoli OSM-tageista. Muodostin olettaa, että bussikaista on oikealla. Vasemmanpuoleiset kaistat luetellaan sen vakiossa `leftReserved`.
+2. Tarkista reitin bussikaistojen puoli OSM-tageista. Muodostin olettaa, että bussikaista on oikealla. Vasemmanpuoleiset kaistat luetellaan sen vakiossa `leftReserved`. Tarkista yksisuuntaisilta kaduilta myös, kulkeeko raitiovaunu niillä vastakkaiseen suuntaan. Muodostin ei tunne tällaista kaistaa.
 3. Lisää reitti ja aja muodostin. Lisää sitten nimi ja ohje kolmella kielellä tiedostoon `src/content/city-drives.ts`.
 4. Suorita `npx vitest run tests/city-drive.test.ts tests/helsinki-drives.test.mjs`. Testit ajavat jokaisen reitin läpi ja tarkistavat, että auto mahtuu ajoradalle ja ajettu kaista on autoille.
 
-Kaistan leveys 3,2 metriä, kaarteiden pyöristys, valojen 36 sekunnin kierto ja jalankulkijoiden lähtöhetki ovat mallinnusratkaisuja. Alle 60 metrin mittainen korkeampi nopeusrajoitus korvataan viereisellä matalammalla. Muita autoja ja raitiovaunuja ei ole liikkeellä, ja sillat ovat tasossa.
+Kaistan leveys 3,2 metriä, kaarteiden pyöristys, valojen 36 sekunnin kierto ja jalankulkijoiden lähtöhetki ovat mallinnusratkaisuja. Valot luetaan OSM-tiedoista, mutta heti käännöksen jälkeen tuleva suojatie tai suunnaton valo kuuluu muulle liikenteelle eikä pysäytä kääntyvää autoa. Usean kadun kautta kulkeva kääntymiskielto tarkistetaan valmiista reitistä. Alle 60 metrin mittainen korkeampi nopeusrajoitus korvataan viereisellä matalammalla. Muita autoja ja raitiovaunuja ei ole liikkeellä, ja sillat ovat tasossa.
 
 ## Offline-käyttö
 

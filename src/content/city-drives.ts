@@ -3,6 +3,11 @@ import type { CityRoute } from './city-route'
 import esplanadit from '../../data/osm/drives/keskusta-esplanadit.json'
 import senaatintori from '../../data/osm/drives/keskusta-senaatintori.json'
 import etelaranta from '../../data/osm/drives/keskusta-etelaranta.json'
+import katajanokka from '../../data/osm/drives/katajanokka-kierros.json'
+import pohjoisranta from '../../data/osm/drives/kruununhaka-pohjoisranta.json'
+import hietalahti from '../../data/osm/drives/punavuori-hietalahti.json'
+import mechelininkatu from '../../data/osm/drives/etu-toolo-mechelininkatu.json'
+import mannerheimintie from '../../data/osm/drives/toolonlahti-mannerheimintie.json'
 
 // Drives in the imported Helsinki areas. Each route in data/osm/drives is one exercise, and its texts are here.
 export const cityDriveVersion=85 as const
@@ -34,6 +39,31 @@ const drives=[
     fi:{title:'Eteläsataman rantaa',brief:'Aja Laivasillankatua Etelärantaan. Vasen kaista on alussa vain busseille ja raitiovaunuille, joten pysy sen oikealla puolella. Anna jalankulkijoille tietä suojateillä.'},
     sv:{title:'Längs Södra hamnen',brief:'Kör Skeppsbrogatan till Södra kajen. I början är vänster körfält bara för bussar och spårvagnar, så håll dig till höger om det. Ge fotgängarna företräde vid övergångsställena.'},
     en:{title:'Along the South Harbour',brief:'Drive along Laivasillankatu to Eteläranta. At first the left lane is only for buses and trams, so stay to the right of it. Give way to pedestrians at the crossings.'},
+  }),
+  drive(katajanokka,{
+    fi:{title:'Katajanokan kierros',brief:'Kierrä Katajanokka Kruunuvuorenkadulta Laivastokadun ja Linnankadun kautta Katajanokanrantaan. Käännöksiä on kuusi eikä yhtään liikennevaloa. Tarkista peili ja katve ja vilkuta ennen jokaista käännöstä. Anna jalankulkijoille tietä suojateillä.'},
+    sv:{title:'Runt Skatudden',brief:'Kör runt Skatudden från Kronobergsgatan via Maringatan och Slottsgatan till Skatuddstranden. Rutten har sex svängar och inga trafikljus. Kontrollera spegeln och döda vinkeln och blinka före varje sväng. Ge fotgängarna företräde vid övergångsställena.'},
+    en:{title:'Around Katajanokka',brief:'Drive around Katajanokka from Kruunuvuorenkatu by Laivastokatu and Linnankatu to Katajanokanranta. There are six turns and no traffic lights. Check your mirror and blind spot and signal before every turn. Give way to pedestrians at the crossings.'},
+  }),
+  drive(pohjoisranta,{
+    fi:{title:'Kruununhaasta Pohjoisrantaan',brief:'Aja Meritullinkatua, käänny oikealle Liisankadulle ja vasemmalle Pohjoisrantaan. Käänny Pohjoisrantaan vasemmalta kaistalta, ja huomaa, että rajoitus nousee siellä 40:een. Varaudu jalankulkijoihin suojateillä.'},
+    sv:{title:'Från Kronohagen till Norra Kajen',brief:'Kör längs Sjötullsgatan, sväng höger in på Elisabetsgatan och vänster in på Norra Kajen. Sväng från vänster körfält och observera att hastighetsgränsen stiger till 40 på kajen. Var beredd på fotgängare vid övergångsställena.'},
+    en:{title:'From Kruununhaka to Pohjoisranta',brief:'Drive along Meritullinkatu, turn right into Liisankatu and left into Pohjoisranta. Make the left turn from the left lane, and note that the limit rises to 40 on Pohjoisranta. Expect pedestrians at the crossings.'},
+  }),
+  drive(hietalahti,{
+    fi:{title:'Hietalahdesta Punavuoreen',brief:'Aja Telakkakatua Hietalahdenrantaan ja käänny oikealle Bulevardille ja uudelleen oikealle Albertinkadulle. Bulevardilla raitiokiskot kulkevat ajokaistalla. Ryhmity oikealle kaistalle ennen käännöksiä ja anna jalankulkijoille tietä suojateillä.'},
+    sv:{title:'Från Sandviken till Rödbergen',brief:'Kör längs Docksgatan till Sandvikskajen, sväng höger in på Bulevarden och höger igen in på Albertsgatan. På Bulevarden går spårvägsspåren i körfältet. Placera bilen i höger körfält före svängarna och ge fotgängarna företräde vid övergångsställena.'},
+    en:{title:'From Hietalahti to Punavuori',brief:'Drive along Telakkakatu to Hietalahdenranta, turn right into Bulevardi and right again into Albertinkatu. On Bulevardi the tram tracks run in the driving lane. Move to the right lane before the turns and give way to pedestrians at the crossings.'},
+  }),
+  drive(mechelininkatu,{
+    fi:{title:'Mechelininkatu Etu-Töölössä',brief:'Aja Arkadiankatua ja käänny oikealle Mechelininkadulle. Noudata liikennevaloja ja käänny oikealle Eteläiselle Hesperiankadulle. Ryhmity ajoissa oikealle kaistalle ja seuraa vaihtuvia nopeusrajoituksia.'},
+    sv:{title:'Mechelingatan i Främre Tölö',brief:'Kör längs Arkadiagatan och sväng höger in på Mechelingatan. Följ trafikljusen och sväng höger in på Södra Hesperiagatan. Placera bilen i höger körfält i god tid och ge akt på hastighetsgränserna, som ändras längs vägen.'},
+    en:{title:'Mechelininkatu in Etu-Töölö',brief:'Drive along Arkadiankatu and turn right into Mechelininkatu. Follow the lights and turn right into Eteläinen Hesperiankatu. Move to the right lane in good time and watch for the speed limits, which change along the way.'},
+  }),
+  drive(mannerheimintie,{
+    fi:{title:'Mannerheimintieltä Töölönlahdelle',brief:'Käänny Cygnaeuksenkadulta oikealle Mannerheimintielle. Vaihda sitten vasemmalle kaistalle: tarkista peili ja katve ja vilkuta. Käänny vasemmalle Töölönlahdenkadulle kääntymiskaistalta.'},
+    sv:{title:'Från Mannerheimvägen till Tölöviken',brief:'Sväng höger från Cygnaeusgatan in på Mannerheimvägen. Byt sedan till vänster körfält: kontrollera spegeln och döda vinkeln och blinka. Sväng vänster in på Tölöviksgatan från svängfältet.'},
+    en:{title:'From Mannerheimintie to Töölönlahti',brief:'Turn right from Cygnaeuksenkatu into Mannerheimintie. Then change to the left lane: check your mirror and blind spot and signal. Turn left into Töölönlahdenkatu from the turning lane.'},
   }),
 ]
 const byId=new Map(drives.map(d=>[d.id,d]))

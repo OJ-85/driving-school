@@ -8,4 +8,4 @@ Otteen määrät: tieosia 696, raitiotieosia 89, liikennevaloja 89, rakennuksia 
 
 **Täydennykset.** Perhonkadun, Sammonkadun ja Lapinrinteen 12 pihakatuosuudelta puuttui rajoitus. `etu-toolo-v1-overrides.json` antaa niille 20 km/h tieliikennelain 43 §:n mukaan.
 
-**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoitus **Mechelininkatu Etu-Töölössä** alkaa saman ikkunan painikkeesta. Reitti kulkee Arkadiankadulta Mechelininkadun kautta Eteläiselle Hesperiankadulle.
