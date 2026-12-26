@@ -16,6 +16,9 @@ import { changeReady } from '../sim/kamppi-lane-change'
 import { crossingPhase, walkingOnRoad, type StationPedestrian } from '../sim/kamppi-crossings'
 import { nearestAhead } from '../sim/kamppi-traffic'
 import { pedestrianRadius } from '../sim/collisions'
+import { cityFront, cityPhase, crossingOf, onCrossing, type CityDriveState } from '../sim/city-drive'
+import { cityDriveText, cityRoute, streetIn } from '../content/city-drives'
+import { laneAt } from '../content/city-route'
 import { cityCueText } from '../content/city-cue-text'
 import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
 import { residentialRule } from '../content/residential-feedback'
@@ -152,6 +155,42 @@ export function stationHint(s:KamppiState,language:LessonLanguage) {
   return aspect+Math.max(0,Math.ceil(distance))+' m · '+cue+(s.fastTicks>=60 ? ' · '+speedCue(30,language) : '')+(warning ? ' · '+warning : '')
 }
 
+// Turns are announced this far ahead, in time for the lane choice.
+const turnNotice=130
+
+function cityInstruction(s:CityDriveState,language:LessonLanguage) {
+  const route=cityRoute(s.scenarioId),t=cityDriveText[language],turn=route.turns[s.nextTurn]
+  if (turn && turn.start-cityFront(s)<=turnNotice)
+    return {voice:turn.side,text:t[turn.side]+' · '+streetIn(turn,language),metres:Math.max(0,Math.round(turn.start-cityFront(s)))}
+  if (!turn && route.finish-s.along<=turnNotice) return {voice:'through' as const,text:t.goal,metres:Math.max(0,Math.round(route.finish-s.along))}
+  return {voice:'follow' as const,text:t.follow+' · '+streetIn(laneAt(route,s.along),language),metres:0}
+}
+
+/** The pedestrian the driver has to let across next. */
+function cityWalkerAhead(s:CityDriveState) {
+  const route=cityRoute(s.scenarioId)
+  return s.walkers.find(w=>onCrossing(route,w) && crossingOf(route,w.crossing).at>s.along-2.2)
+}
+
+export function cityDriveHint(s:CityDriveState,language:LessonLanguage) {
+  const route=cityRoute(s.scenarioId),t=cityDriveText[language]
+  if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='off-route' ? t.miss :
+    s.events.some(e=>e.rule==='pedestrianContact') ? t.contact : t.kerb
+  const parts:string[]=[]
+  const light=route.lights[s.nextLight],distance=light && light.at-cityFront(s)
+  if (light && distance<80) parts.push(cityCueText[language].lights[cityPhase(s.nextLight,s.tick)]+' · '+Math.max(0,Math.ceil(distance))+' m')
+  if (cityWalkerAhead(s)) parts.push(t.waiting)
+  const {text,metres}=cityInstruction(s,language)
+  parts.push(text+(metres ? ' · '+metres+' m' : ''))
+  const lane=laneAt(route,s.along)
+  if (lane.lanes>1 && Math.abs(s.right)>1.6 && !route.turns.some(turn=>s.along>turn.start-4 && s.along<turn.end+4))
+    parts.push(s.right<0 ? t.keepRight : t.keepLeft)
+  if (s.opposingTicks>=HZ) parts.push(t.back)
+  if (s.reservedTicks>=HZ) parts.push(t.reservedTip)
+  if (s.fastTicks>=HZ) parts.push(speedCue(lane.limit,language))
+  return parts.join(' · ')
+}
+
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
   switch (state.world) {
     case 'kamppi': {
@@ -162,6 +201,13 @@ export function navigationSpeech(state: Session, language: LessonLanguage): Driv
       if (actor) return {recording:'kallio/church-yield',text:kallioVoice[language]['church-yield'],approach:actor.site.light}
       return state.passedFork ? {recording:'kallio/through',text:arrivalText[language].through} :
         {recording:'kallio/follow',text:stationText[language].follow}
+    }
+    case 'city-drive': {
+      if (state.outcome!=='driving') return
+      const actor=cityWalkerAhead(state)
+      if (actor) return {recording:'kallio/church-yield',text:kallioVoice[language]['church-yield'],approach:actor.crossing}
+      const {voice,text}=cityInstruction(state,language)
+      return {recording:`kallio/${voice}`,text,approach:state.nextTurn}
     }
     case 'kallio': {
       if (state.route) return state.outcome==='driving' ? plannedInstruction(state,language) : undefined

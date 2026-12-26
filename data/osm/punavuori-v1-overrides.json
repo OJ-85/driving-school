@@ -1,5 +1,5 @@
 {
- "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
+ "note": "Per-way and per-restriction tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
  "ways": {
   "92839991": {
    "tags": {
@@ -49,6 +49,36 @@
    },
    "reason": "Piritanaukio is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
    "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "81527019": {
+   "tags": {
+    "lanes": "1",
+    "tram:lanes": "yes",
+    "tram:lanes:forward": null,
+    "tram:lanes:backward": null
+   },
+   "reason": "Fredrikinkatu is one-way for cars, but trams run both ways. OSM counts the lane of the oncoming tram in lanes=2 and tags it tram:lanes:backward. The mapped track of the oncoming tram lies about 3 m left of the way, so cars have one lane, shared with the tram in their own direction.",
+   "source": "https://www.openstreetmap.org/way/81527019 (tram:lanes:forward, tram:lanes:backward and the track 130284247/377851944)"
+  },
+  "81527023": {
+   "tags": {
+    "lanes": "1",
+    "tram:lanes": "yes",
+    "tram:lanes:forward": null,
+    "tram:lanes:backward": null
+   },
+   "reason": "Fredrikinkatu is one-way for cars, but trams run both ways. OSM counts the lane of the oncoming tram in lanes=2 and tags it tram:lanes:backward. The mapped track of the oncoming tram lies about 3 m left of the way, so cars have one lane, shared with the tram in their own direction.",
+   "source": "https://www.openstreetmap.org/way/81527023 (tram:lanes:forward, tram:lanes:backward and the track 130284247/377851944)"
+  },
+  "122950927": {
+   "tags": {
+    "lanes": "1",
+    "tram:lanes": "yes",
+    "tram:lanes:forward": null,
+    "tram:lanes:backward": null
+   },
+   "reason": "Fredrikinkatu is one-way for cars, but trams run both ways. OSM counts the lane of the oncoming tram in lanes=2 and tags it tram:lanes:backward. The mapped track of the oncoming tram lies about 3 m left of the way, so cars have one lane, shared with the tram in their own direction.",
+   "source": "https://www.openstreetmap.org/way/122950927 (tram:lanes:forward, tram:lanes:backward and the track 130284247/377851944)"
   }
  }
 }

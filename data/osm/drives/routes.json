@@ -1,0 +1,5 @@
+[
+  {"id": "keskusta-esplanadit", "area": "keskusta", "nodes": [60456094, 1376293687, 1376293699, 25345665, 25345666], "start": 14, "finish": 22, "walkers": 1},
+  {"id": "keskusta-senaatintori", "area": "keskusta", "nodes": [1371708589, 25435218, 1369465868, 4435014125], "start": 16, "finish": 30, "walkers": 2},
+  {"id": "keskusta-etelaranta", "area": "keskusta", "nodes": [1379432939, 1379441609, 1376293699], "start": 58, "finish": 50, "walkers": 2}
+]

@@ -5,6 +5,7 @@ import { cycleCrossingId, unsignedCycleId } from '../content/cycle-crossing-prac
 import { freeDriveId } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
 import { stationVersions } from '../content/kamppi-station'
+import { cityDriveIds } from '../content/city-drives'
 import { kallioYieldId } from '../content/kallio-crossings'
 import { plannedKallioId } from '../content/kallio-route-drive'
 import { prepareCollisions } from './collisions'
@@ -12,7 +13,7 @@ import { checkedInput, isPlainObject } from './drive-input'
 import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 
 export function scenarioIds() {
-  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId,unsignedCycleId,kallioId,kallioYieldId,plannedKallioId,...stationVersions.keys()).sort()
+  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId,unsignedCycleId,kallioId,kallioYieldId,plannedKallioId,...stationVersions.keys(),...cityDriveIds).sort()
 }
 
 function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {

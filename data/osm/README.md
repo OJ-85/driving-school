@@ -63,6 +63,17 @@ Suorita `node scripts/import-helsinki.mjs --area kamppi --parts` tai `--area lan
 Osa kuuluu sen tieverkon rakennukseen, jonka ääriviivan sisällä osan keskipiste on. Näkymä jättää rakennuksen pois vain, jos sen osat peittävät vähintään 90 prosenttia pohjasta (yhden metrin näytepisteet). Muuten osat nousevat rakennuksesta, kuten torni korttelin päältä. Kampin otteessa on 321 osaa (87 korotettua), joista 33 rakennusta korvautuu kokonaan ja 18 saa osia päälleen. Länsisatamassa on 185 osaa, 14 korvattua ja 40 osittain peitettyä rakennusta. Kerroskorkeus 3,2 metriä, maanpinnalta alkavan osan 1,2 metrin lisäkorkeus ja `building:colour`-värin pehmennys kiven harmaaseen ovat mallinnusratkaisuja.
 
 
+## Ajoreitit tuoduilla alueilla
+
+Tiedosto `data/osm/drives/routes.json` luettelee ajoharjoitusten reitit: alueen, risteyssolmut ajojärjestyksessä, lähtö- ja maalikohdan etäisyyden reitin päistä sekä suojateille lähtevien jalankulkijoiden määrän. Suorita `node --import tsx scripts/build-city-drives.ts`. Komento muodostaa jokaisesta reitistä tiedoston `data/osm/drives/<reitti>.json`, jossa ovat ajolinja, kaistat, nopeusrajoitukset, valot, suojatiet ja ajoradan rajat. Reitillä on oma kopio geometriasta, joten uusi kartan tuonti ei muuta tallennettuja ajoja. Älä muuta julkaistua reittiä, vaan lisää uusi.
+
+1. Tarkista ensin, että alueen raportin `laneIssues` on tyhjä. Korjaa ristiriidat alueen `-overrides.json`-tiedostossa. Kohta `ways` korjaa teitä ja `relations` kääntymisrajoituksia. Kirjaa jokaiselle syy ja lähde.
+2. Tarkista reitin bussikaistojen puoli OSM-tageista. Muodostin olettaa, että bussikaista on oikealla. Vasemmanpuoleiset kaistat luetellaan sen vakiossa `leftReserved`.
+3. Lisää reitti ja aja muodostin. Lisää sitten nimi ja ohje kolmella kielellä tiedostoon `src/content/city-drives.ts`.
+4. Suorita `npx vitest run tests/city-drive.test.ts tests/helsinki-drives.test.mjs`. Testit ajavat jokaisen reitin läpi ja tarkistavat, että auto mahtuu ajoradalle ja ajettu kaista on autoille.
+
+Kaistan leveys 3,2 metriä, kaarteiden pyöristys, valojen 36 sekunnin kierto ja jalankulkijoiden lähtöhetki ovat mallinnusratkaisuja. Alle 60 metrin mittainen korkeampi nopeusrajoitus korvataan viereisellä matalammalla. Muita autoja ja raitiovaunuja ei ole liikkeellä, ja sillat ovat tasossa.
+
 ## Offline-käyttö
 
 Offline-paketti sisältää Kampin tieverkon (`kamppi-v1`), koska katukartta ja ajot tarvitsevat sitä. Helsingin 3D-karttojen kerrokset ovat valinnainen lisä (backlog B-83), ja ne ladataan alueryhmittäin (backlog B-100). Asetustiedoston `region` määrää ryhmän, ja `base: true` pitää tieverkon peruspaketissa. Asetusten offline-kohta tarjoaa ryhmät kokoineen, kun peli on ladattu. Ilman niitä Kampin ajo toimii ilman ympäröivää kaupunkia, ja 3D-näkymä kertoo, mitä se tarvitsee.

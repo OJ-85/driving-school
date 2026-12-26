@@ -3,6 +3,8 @@ import { kallioWalker, kallioWalkerPoint } from '../content/kallio-crossings'
 import { cyclistPathEnd, cyclistStopAt, kallioRiderPose } from '../sim/kallio-cyclist'
 import { neighbourPoseAhead } from '../sim/free-traffic'
 import { queuePose } from '../sim/kamppi-traffic'
+import { cityRoute } from '../content/city-drives'
+import { cityWalkerPoint, crossingOf } from '../sim/city-drive'
 import { stationWalkerPoint } from '../sim/kamppi-crossings'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
@@ -105,6 +107,11 @@ export function debugTraffic(s: Session) {
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
+    case 'city-drive': {
+      const route=cityRoute(s.scenarioId)
+      s.walkers.forEach(({crossing,walker:w},i)=>walker('Jalankulkija '+(i+1),x=>cityWalkerPoint(route,crossing,x),w.x,w.speed,w.blocked,w.started,-crossingOf(route,crossing).half-0.8))
+      break
+    }
     case 'kamppi':
       s.pedestrians?.forEach(({site,walker:w},i)=>walker('Jalankulkija '+(i+1),x=>stationWalkerPoint(site,x),w.x,w.speed,w.blocked,w.started,site.endX))
       s.traffic?.forEach((actor,i)=>{

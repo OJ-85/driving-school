@@ -4,8 +4,10 @@ Viides laajempi alue (backlog B-97) täyttää Kampin ja Hakaniemen välin: Raut
 
 Suorita `node scripts/import-helsinki.mjs --area keskusta` sekä samat komennot valitsimilla `--landscape`, `--details` ja `--parts`.
 
-Otteessa on 799 tieosaa, 221 raitiotieosaa, 64 liikennevaloa ja 757 rakennusta sekä 1 157 puuta, 2 571 polkua, 297 penkkiä ja 265 rakennusosaa. Raportin mukaan 284 tieosan kaistamäärä on arvioitu ja 16 tieosalta puuttuu nopeusrajoitus (muun muassa Fabianinkadun osuudet, Olympiaranta ja nimettömät satamatiet). Pihakatuja ilman rajoitusta ei ole, joten täydennystiedostoa ei tarvita. Kaksi rakennusrelaatiota ohitetaan, koska niiden jäseniä on otteen ulkopuolella.
+Otteessa on 799 tieosaa, 221 raitiotieosaa, 64 liikennevaloa ja 757 rakennusta sekä 1 157 puuta, 2 571 polkua, 297 penkkiä ja 265 rakennusosaa. Raportin mukaan 284 tieosan kaistamäärä on arvioitu ja 16 tieosalta puuttuu nopeusrajoitus (muun muassa Fabianinkadun osuudet, Olympiaranta ja nimettömät satamatiet). Pihakatuja ilman rajoitusta ei ole. Kaksi rakennusrelaatiota ohitetaan, koska niiden jäseniä on otteen ulkopuolella.
 
 **Pienet rakennukset.** Kauppatorin kioskit, puistojen käymälät ja paviljongit, katokset ja Allas Poolin rakennukset ovat OSM:ssä usein ilman kerros- tai korkeustietoa, jolloin keskustan oletus (kuusi kerrosta) tekisi niistä torneja. Keskustalle on siksi valittu `levelsByType` (kuten Kehä I:llä: vajat, katokset, kioskit, käymälät ja kasvihuoneet yksi kerros) ja uusi `smallLevels: 60`: merkitsemätön rakennus, jonka pohja on alle 60 m², on yksikerroksinen. Raportin kohdat `levelsByType` (74) ja `smallLevels` (49) kertovat, kuinka moneen rakennukseen sääntöjä käytettiin. Raja on mallinnusratkaisu.
 
-**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Kolme ajoharjoitusta alkaa saman ikkunan painikkeista: Esplanadien ympäri, Senaatintorin ohi ja Eteläsataman rantaa.
+
+**Kaistakorjaukset.** Kanavakadun tieosilla 30287919 ja 123403649 `tram:lanes` laskee vastakkaisen suunnan raitiovaunukiskot toiseksi kaistaksi, vaikka autoille on yksi kaista. Tähtitorninkadun osuudella 123812233 on merkintä `lanes=1.5`, ja se tuodaan yhtenä yhteisenä kaistana. Korjaukset lähteineen ovat tiedostossa `keskusta-v1-overrides.json`. Laivasillankadun tieosalla 123813196 vasen kaista on vain busseille ja raitiovaunuille (`vehicle:lanes=no|yes`).

@@ -3,6 +3,9 @@
  "overridden": [
   8046709,
   15071229,
+  28286828,
+  78315535,
+  78315540,
   83903114,
   83903116,
   122962419,
@@ -11,30 +14,14 @@
   129719717,
   311975524,
   311975525,
+  312661224,
   314308165,
   1160859387
  ],
  "inheritedLimit": [
   312651720
  ],
- "laneIssues": [
-  {
-   "way": 28286828,
-   "issue": "turn:lanes forward has 3 entries for 2 lanes"
-  },
-  {
-   "way": 78315535,
-   "issue": "turn:lanes forward has 3 entries for 2 lanes"
-  },
-  {
-   "way": 78315540,
-   "issue": "turn:lanes forward has 3 entries for 2 lanes"
-  },
-  {
-   "way": 312661224,
-   "issue": "turn:lanes forward has 3 entries for 2 lanes"
-  }
- ],
+ "laneIssues": [],
  "estimatedLanes": [
   4247644,
   4250294,
@@ -240,11 +227,12 @@
   }
  ],
  "skippedBuildings": [],
- "unsupportedTurns": [
+ "unsupportedTurns": [],
+ "levelsByType": 50,
+ "smallLevels": 30,
+ "overriddenTurns": [
   2818346,
   2818347,
   21157965
- ],
- "levelsByType": 50,
- "smallLevels": 30
+ ]
 }

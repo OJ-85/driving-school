@@ -446,6 +446,19 @@ export function applyOverrides(ways,overrides) {
   return applied
 }
 
+// The same for turn restrictions. OSM tags some with a time or a vehicle class (restriction:conditional,
+// restriction:bus), which the network has no form for; an override states what holds for a car.
+export function applyTurnOverrides(relations,overrides) {
+  const applied = []
+  for (const [id,{tags}] of Object.entries(overrides?.relations ?? {})) {
+    const relation = relations.find(r => r.id === Number(id))
+    if (!relation) throw Error('Override for a restriction outside the extract: '+id)
+    relation.tags = Object.fromEntries(Object.entries({...relation.tags,...tags}).filter(([,v]) => v !== null))
+    applied.push(Number(id))
+  }
+  return applied
+}
+
 // A street segment without maxspeed takes the limit of a connected segment of the same street,
 // when every such neighbour agrees. Unnamed roads and conflicting neighbours stay unknown.
 export function inheritLimits(roads) {
@@ -541,7 +554,10 @@ export function importArea(source,version,overrides,options = {}) {
 
   const roadIds = new Set(roads.map(r => r.id))
   const turns = []
-  for (const r of source.elements.filter(e => e.type === 'relation' && e.tags.type === 'restriction')) {
+  const restrictions = source.elements.filter(e => e.type === 'relation' && e.tags.type === 'restriction')
+  const correctedTurns = applyTurnOverrides(restrictions,overrides)
+  if (correctedTurns.length) report.overriddenTurns = correctedTurns
+  for (const r of restrictions) {
     const from = r.members.filter(m => m.role === 'from'), to = r.members.filter(m => m.role === 'to')
     const via = r.members.filter(m => m.role === 'via')
     const ok = from.length === 1 && to.length === 1 && via.length > 0 && roadIds.has(from[0].ref) && roadIds.has(to[0].ref) &&

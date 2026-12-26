@@ -47,13 +47,15 @@ import { freeDestinations, freeDriveId, type FreeNavigationVersion, supportsFree
 import { kallioId } from '../content/kallio-approach'
 import { stationRecordingIds, stationVersions } from '../content/kamppi-station'
 import { startKamppi, stepKamppi, type KamppiState } from './kamppi'
+import { cityDriveVersion, isCityDrive } from '../content/city-drives'
+import { startCityDrive, stepCityDrive, type CityDriveState } from './city-drive'
 import { kallioYieldId } from '../content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, type KallioEndpoints } from '../content/kallio-route-drive'
 import { startKallio, startKallioYield, stepKallio, type KallioState } from './kallio'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveVersion, startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState | KallioState | KamppiState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState | KallioState | KamppiState | CityDriveState
 export function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -71,6 +73,7 @@ export function hasAdjustableTraffic(id: string) {
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (stationVersions.has(id)) return startKamppi(id)
+  if (isCityDrive(id)) return startCityDrive(id,seed)
   if (id === kallioId) return startKallio()
   if (id === kallioYieldId) return startKallioYield(seed)
   if (id === plannedKallioId) return startKallio(defaultKallioRoute,seed)
@@ -150,6 +153,7 @@ type Stepper<W extends World> = (state: Extract<Session, { world: W }>, input: I
 const steppers: { [W in World]: Stepper<W> } = {
   kallio:stepKallio,
   kamppi:(state,input,version)=>stepKamppi(state,input,version>=62),
+  'city-drive':(state,input)=>stepCityDrive(state,input),
   'free-drive': (state, input) => stepFreeDrive(state, input),
   'night-road': (state, input) => stepNight(state, input),
   'exam-road': (state, input, version) => stepRoad(state, input, version),
@@ -181,7 +185,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 
 export interface Recording {
   assisted?: AssistedStretch[]
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | FreeNavigationVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion | typeof priorityScanVersion | typeof editedPriorityScanVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | FreeNavigationVersion | typeof reverseVersion | typeof stopVersion | typeof authoredStopVersion | typeof junctionSpeedVersion | typeof authoredSpeedVersion | typeof crossingSpeedVersion | typeof editedCrossingSpeedVersion | typeof roundaboutSpeedVersion | typeof editedRoundaboutSpeedVersion | typeof cycleSpeedVersion | typeof editedCycleSpeedVersion | typeof leftSpeedVersion | typeof editedLeftSpeedVersion | typeof narrowSpeedVersion | typeof priorityScanVersion | typeof editedPriorityScanVersion | typeof cityDriveVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -256,6 +260,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   const practice=cyclePractice(scenarioId)
   const stationVersion=stationVersions.get(scenarioId)
   if (stationVersion) return {version:stationVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  if (isCityDrive(scenarioId)) return {version:cityDriveVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (scenarioId===plannedKallioId) return {version:57,scenarioId,seed:seed ?? defaultSeed(scenarioId),kallioRoute:{...defaultKallioRoute},inputs:[]}
   if (practice) return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
@@ -294,7 +299,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || supportsFreeNavigation(value) || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion || value===cycleSpeedVersion || value===editedCycleSpeedVersion || value===leftSpeedVersion || value===editedLeftSpeedVersion || value===narrowSpeedVersion || value===priorityScanVersion || value===editedPriorityScanVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || supportsFreeNavigation(value) || value===combinedVersion || value===reverseVersion || value===stopVersion || value===authoredStopVersion || value===junctionSpeedVersion || value===authoredSpeedVersion || value===crossingSpeedVersion || value===editedCrossingSpeedVersion || value===roundaboutSpeedVersion || value===editedRoundaboutSpeedVersion || value===cycleSpeedVersion || value===editedCycleSpeedVersion || value===leftSpeedVersion || value===editedLeftSpeedVersion || value===narrowSpeedVersion || value===priorityScanVersion || value===editedPriorityScanVersion || value===cityDriveVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
@@ -312,6 +317,12 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.trafficDensity!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined)
       throw Error('Virheellinen Kampin ajotallenne.')
     return startKamppi(record.scenarioId)
+  }
+  if (version===cityDriveVersion || isCityDrive(record.scenarioId)) {
+    if (version!==cityDriveVersion || !isCityDrive(record.scenarioId) || record.kallioRoute!==undefined || record.freeDestination!==undefined ||
+      record.trafficDensity!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined)
+      throw Error('Virheellinen Helsingin ajotallenne.')
+    return startCityDrive(record.scenarioId,record.seed)
   }
   const plannedVersion=version===45 || version===46 || version===47 || version===48 || version===49 || version===50 || version===51 || version===52 || version===53 || version===54 || version===55 || version===56 || version===57
   if (plannedVersion || record.scenarioId===kallioId || record.scenarioId===kallioYieldId || record.scenarioId===plannedKallioId || record.kallioRoute!==undefined) {

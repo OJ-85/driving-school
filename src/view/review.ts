@@ -58,8 +58,10 @@ import { freeGuideText } from '../content/free-guide-text'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
-import { kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
+import { cityDriveHint, kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
 import { queueDistance, stationLesson } from '../content/kamppi-station'
+import { cityLesson } from '../content/city-drives'
+import { cityStopLine } from './city-drive-guide'
 import { stationGap } from '../sim/kamppi'
 import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
@@ -325,6 +327,15 @@ export function feedback(final:Session, navigation:FeedbackNavigation, recording
     el('feedback-tip').textContent=event?.tip ?? lesson.review
     source.hidden=!event?.section.includes('§')
     if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, '+event.section,language)
+    return
+  }
+  if (final.world==='city-drive') {
+    const lesson=cityLesson(language,final.scenarioId),event=report.events[0]
+    el('feedback-title').textContent=cityDriveHint(final,language)
+    el('feedback-body').textContent=lesson.place+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
+    el('feedback-tip').textContent=event?.tip ?? lesson.review
+    source.hidden=!event?.section.includes('§')
+    if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, '+event.section.replace('Tieliikennelaki ',''),language)
     return
   }
   if (final.world === 'kallio') {
@@ -661,6 +672,11 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
     const moment = cityChecks?.get(index)
     const detail = moment?.includes(cue) ? [moment] : [cue, moment && !cue.includes(moment) && moment]
     return [...detail, gap && queueDistance(gap, language)]
+  },
+  'city-drive': (frame, {index, language, cityChecks}) => {
+    const cue = frame.crossedLight === undefined ? cityDriveHint(frame, language) : cityStopLine(frame, language)!.label
+    const moment = cityChecks?.get(index)
+    return moment?.includes(cue) ? [moment] : [cue, moment && !cue.includes(moment) && moment]
   },
   kallio: (frame, {index, language, cityChecks}) => {
     const moment = cityChecks?.get(index)
@@ -1030,7 +1046,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       checks.push(...guideChecks)
       checks.sort((a,b)=>a.tick-b.tick)
     }
-    cityChecks=end.world==='kallio' || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
+    cityChecks=end.world==='kallio' || end.world==='kamppi' || end.world==='city-drive' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
     if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
     if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
     if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
@@ -1155,7 +1171,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       checks.sort((a,b) => a.tick-b.tick)
     }
     if (hasControls && !parked?.exit) observations.labels![0].textContent = copy.controls
-    if(end.world==='kamppi' || end.world==='kallio') observations.labels![0].textContent=copy.controls
+    if(end.world==='kamppi' || end.world==='city-drive' || end.world==='kallio') observations.labels![0].textContent=copy.controls
     entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
     if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
     handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))

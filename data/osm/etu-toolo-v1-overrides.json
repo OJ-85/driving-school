@@ -1,5 +1,5 @@
 {
- "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
+ "note": "Per-way and per-restriction tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag.",
  "ways": {
   "8046709": {
    "tags": {
@@ -84,6 +84,59 @@
    },
    "reason": "Lapinrinne is a living street (pihakatu, highway=living_street) without maxspeed; the law limits driving there to 20 km/h.",
    "source": "https://www.finlex.fi/fi/lainsaadanto/2018/729 (43 §)"
+  },
+  "78315535": {
+   "tags": {
+    "turn:lanes": "left;through|right"
+   },
+   "reason": "Arkadiankatu lists three turn arrows for two lanes. The middle one belongs to the cycle lane between them (bicycle:lanes=no|designated|no, width:lanes=3|2|3.5), so cars have a left-and-through lane and a right-turn lane.",
+   "source": "https://www.openstreetmap.org/way/78315535 (bicycle:lanes, width:lanes; read 2026-12-26)"
+  },
+  "78315540": {
+   "tags": {
+    "turn:lanes": "left;through|right"
+   },
+   "reason": "Arkadiankatu lists three turn arrows for two lanes. The middle one belongs to the cycle lane between them (bicycle:lanes=no|designated|no, width:lanes=3|2|3.5), so cars have a left-and-through lane and a right-turn lane.",
+   "source": "https://www.openstreetmap.org/way/78315540 (bicycle:lanes, width:lanes; read 2026-12-26)"
+  },
+  "28286828": {
+   "tags": {
+    "turn:lanes": null
+   },
+   "reason": "Eteläinen Hesperiankatu lists three turn arrows for two lanes, and nothing in OSM tells which arrow is extra. The arrows are left out until they have been checked on the street; no drive uses this approach.",
+   "source": "https://www.openstreetmap.org/way/28286828 (lanes=2, turn:lanes=left|through|right; read 2026-12-26)"
+  },
+  "312661224": {
+   "tags": {
+    "turn:lanes": null
+   },
+   "reason": "Eteläinen Hesperiankatu lists three turn arrows for two lanes, and nothing in OSM tells which arrow is extra. The arrows are left out until they have been checked on the street; no drive uses this approach.",
+   "source": "https://www.openstreetmap.org/way/312661224 (lanes=2, turn:lanes=left|through|right; read 2026-12-26)"
+  }
+ },
+ "relations": {
+  "21157965": {
+   "tags": {
+    "restriction": "no_left_turn"
+   },
+   "reason": "No left turn from Runeberginkatu to Museokatu between 6 and 23 every day (restriction:conditional). The drives are in daytime, so the ban always holds.",
+   "source": "https://www.openstreetmap.org/relation/21157965 (read 2026-12-26)"
+  },
+  "2818346": {
+   "tags": {
+    "restriction": "no_right_turn",
+    "except": "motorcar"
+   },
+   "reason": "The ban on turning right to Lutherinkatu concerns buses only (restriction:bus), so a car may turn.",
+   "source": "https://www.openstreetmap.org/relation/2818346 (read 2026-12-26)"
+  },
+  "2818347": {
+   "tags": {
+    "restriction": "no_right_turn",
+    "except": "motorcar"
+   },
+   "reason": "The ban on turning right to Sammonkatu concerns buses only (restriction:bus), so a car may turn.",
+   "source": "https://www.openstreetmap.org/relation/2818347 (read 2026-12-26)"
   }
  }
 }

@@ -1,24 +1,15 @@
 {
  "version": "keskusta-v1",
- "overridden": [],
+ "overridden": [
+  30287919,
+  123403649,
+  123812233
+ ],
  "inheritedLimit": [
   36730366,
   122869883
  ],
- "laneIssues": [
-  {
-   "way": 30287919,
-   "issue": "tram:lanes forward has 1 entries for 2 lanes"
-  },
-  {
-   "way": 123403649,
-   "issue": "tram:lanes forward has 1 entries for 2 lanes"
-  },
-  {
-   "way": 123812233,
-   "issue": "lanes=1.5"
-  }
- ],
+ "laneIssues": [],
  "estimatedLanes": [
   4247500,
   4250285,

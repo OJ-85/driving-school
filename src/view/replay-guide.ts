@@ -32,6 +32,7 @@ import {laneChangeGuide} from './lane-change-guide'
 import {busStopGuide} from './bus-stop-guide'
 import {parkingGuide} from './parking-guide'
 import {kamppiGuide} from './kamppi-guide'
+import {cityDriveGuide} from './city-drive-guide'
 import {kallioGuide} from './kallio-guide'
 import {HZ,type Input} from '../sim/vehicle'
 import {minuteTicks,replayTime} from './replay-time'
@@ -63,7 +64,7 @@ function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:reado
     roundaboutGuide(frames,language,exampleCar) ?? cycleTurnGuide(frames,language,exampleCar) ?? leftTurnGuide(frames,language,exampleCar) ??
     departureGuide(frames,language,exampleCar) ?? laneChangeGuide(frames,language,exampleCar) ?? narrowStreetGuide(frames,language) ??
     busStopGuide(frames,language,inputs) ?? parkingGuide(frames,language) ?? kamppiGuide(frames,language,inputs) ??
-    kallioGuide(frames,language,inputs) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
+    cityDriveGuide(frames,language,inputs) ?? kallioGuide(frames,language,inputs) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
     roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
     schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
     ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
@@ -123,10 +124,10 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     const free=guide.world==='free-drive' && 'route' in guide
     el('free-route-overlay').setAttribute('display',free ? 'inline' : 'none')
     el('cycle-exercise').setAttribute('display',free ? 'none' : 'inline')
-    const hideTraffic=['street','kamppi','parking','motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
+    const hideTraffic=['street','kamppi','city-drive','parking','motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
-    el('shared-reading').hidden=!['street','crossing','cycle-turn','left-turn','roundabout','departure','lane-change','bus-stop','parking','kamppi','kallio','shared-street','narrow-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
-    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','departure','narrow-street','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
+    el('shared-reading').hidden=!['street','crossing','cycle-turn','left-turn','roundabout','departure','lane-change','bus-stop','parking','kamppi','city-drive','kallio','shared-street','narrow-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
+    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','departure','narrow-street','lane-change','bus-stop','parking','kamppi','city-drive','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
       el(world+'-routes').setAttribute('display',!course && guide.world===world ? 'inline' : 'none')
     }
 
@@ -166,6 +167,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
       guide?.world==='bus-stop' && frame.world==='bus-stop' ? guide.describe(frame) :
       guide?.world==='parking' && frame.world==='parking' ? guide.describe(frame) :
       guide?.world==='kamppi' && frame.world==='kamppi' ? guide.describe(frame) :
+      guide?.world==='city-drive' && frame.world==='city-drive' ? guide.describe(frame) :
       guide?.world==='kallio' && frame.world==='kallio' ? guide.describe(frame) :
       guide?.world==='shared-street' && frame.world==='shared-street' ? guide.describe(frame) :
       guide?.world==='exam-road' && frame.world==='exam-road' ? guide.describe(frame) :
@@ -225,6 +227,9 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
         const bounds=projectPaths(camera,frame)
         guide.project(frame,bounds.height/Math.max(1,el('viewport').clientHeight))
       } else if(guide?.world==='kallio' && frame.world==='kallio') {
+        projectPaths(camera,frame)
+        guide.project(frame)
+      } else if(guide?.world==='city-drive' && frame.world==='city-drive') {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='kamppi' && frame.world==='kamppi') {
