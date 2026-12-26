@@ -183,8 +183,9 @@ function nearestHeading(lines: number[][][], x: number, z: number) {
   return heading
 }
 
-/** Catenary poles on both sides of the track every 35 m, with the contact wire 5.8 m up. */
-function catenary(points: number[][]) {
+/** Catenary poles on both sides of the track every 35 m, with the contact wire 5.8 m up. Poles that would
+ * stand on a street in `onStreet` move out to its edge. */
+function catenary(points: number[][], onStreet: (x: number, z: number) => boolean = () => false) {
   const parts: T.BufferGeometry[] = []
   let carried = 0
   for (let i = 1; i < points.length; i++) {
@@ -193,15 +194,21 @@ function catenary(points: number[][]) {
     if (!length) continue
     const ux = (bx - ax) / length, uz = (bz - az) / length
     for (let at = (35 - carried) % 35; at < length; at += 35) {
-      for (const side of [-1, 1]) {
+      const [left, right] = [-1, 1].map(side => {
+        const place = (d: number) => [ax + ux * at - uz * side * d, az + uz * at + ux * side * d] as const
+        let reach = 3.4
+        while (reach < 20 && onStreet(...place(reach))) reach += 0.4
+        const [x, z] = place(reach)
         const pole = new T.CylinderGeometry(0.09, 0.12, 6.4, 6)
-        pole.translate(ax + ux * at - uz * side * 3.4, 3.2, az + uz * at + ux * side * 3.4)
+        pole.translate(x, 3.2, z)
         parts.push(pole)
-      }
+        return reach
+      })
       // The span wire across the track between the two poles.
-      const span = new T.BoxGeometry(6.8, 0.04, 0.04)
+      const span = new T.BoxGeometry(left + right, 0.04, 0.04)
       span.rotateY(-Math.atan2(uz, ux) + Math.PI / 2)
-      span.translate(ax + ux * at, 6.2, az + uz * at)
+      const shift = (right - left) / 2
+      span.translate(ax + ux * at - uz * shift, 6.2, az + uz * at + ux * shift)
       parts.push(span)
     }
     carried = (carried + length) % 35
@@ -395,10 +402,11 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
 
 /**
  * `exclude` leaves out roads and buildings that a drive already models in detail, and `streetY`
- * lowers the district's streets beneath a drive's own carriageway and pavements.
+ * lowers the district's streets beneath a drive's own carriageway and pavements. `onStreet` tells where a
+ * drive needs a clear carriageway, so tram poles stand beside it.
  */
 export function createCityDistrict(map: DistrictMap, options: {radius?: number, keep?: number,
-  exclude?: {roads?: ReadonlySet<number>, buildings?: ReadonlySet<string>}, streetY?: number} = {}) {
+  exclude?: {roads?: ReadonlySet<number>, buildings?: ReadonlySet<string>}, streetY?: number, onStreet?: (x: number, z: number) => boolean} = {}) {
   const radius = options.radius ?? 420, keep = options.keep ?? 12, streetY = options.streetY ?? 0.05
   const skipRoads = options.exclude?.roads, skipBuildings = options.exclude?.buildings
   const tiles = partitionDistrict({...map,
@@ -505,7 +513,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
       })
     })
     if (tracks.length) mesh.add(new T.Mesh(mergeGeometries(tracks), rails))
-    const wires = tile.tram.flatMap(line => catenary(line.nodes.map(point)))
+    const wires = tile.tram.flatMap(line => catenary(line.nodes.map(point), options.onStreet))
     if (wires.length) mesh.add(new T.Mesh(mergeGeometries(wires.map(w => { w.deleteAttribute('uv'); return w })), metal))
     const streets = [...tile.roads, ...tile.tram].map(way => way.nodes.map(point))
     const shelters = tile.stops.flatMap(stop =>

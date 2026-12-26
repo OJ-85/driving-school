@@ -1,8 +1,9 @@
 import { helsinkiRegions, regionIds } from '../content/helsinki-regions'
 import type { LessonLanguage } from '../content/lesson-translations'
+import { cityDriveCopy, cityDrivesIn, cityDriveText } from '../content/city-drives'
 import type { Area } from './area-list'
 
-// 3D looks at the imported Helsinki areas without a drive yet (backlog B-82). One dialog with an area
+// 3D looks at the imported Helsinki areas (backlog B-82), with buttons for the areas' drives. One dialog with an area
 // picker serves every area (B-100); the areas themselves are listed in area-list.ts.
 
 const copy = {
@@ -25,7 +26,8 @@ const firstArea = 'keskusta'
 type Network = {nodes: Record<string, number[]>, roads: {name: string | null, sv: string | null, nodes: number[]}[]}
 
 /** The dialog with the 3D areas, opened from the tools menu. */
-export function createAreaView(language: () => LessonLanguage, lowQuality: () => boolean = () => false) {
+export function createAreaView(language: () => LessonLanguage, lowQuality: () => boolean = () => false,
+  drive: (id: string) => void = () => {}) {
   const dialog = document.querySelector<HTMLDialogElement>('#helsinki-view')!
   const open = document.getElementById('open-helsinki-view')!
   const picker = dialog.querySelector<HTMLSelectElement>('#helsinki-area')!
@@ -37,6 +39,7 @@ export function createAreaView(language: () => LessonLanguage, lowQuality: () =>
   let network: Network | undefined
   let view: ReturnType<typeof import('./kamppi-3d').createKamppi3d> | undefined
   let visit = 0
+  const drives = dialog.querySelector<HTMLElement>('#helsinki-drives')!
   let failed = false
 
   function focus() {
@@ -70,6 +73,15 @@ export function createAreaView(language: () => LessonLanguage, lowQuality: () =>
     info.textContent = failed ? t.error : view ? '' : t.loading
     info.hidden = !info.textContent
     renderPicker(lang)
+    drives.replaceChildren(...cityDrivesIn(area?.id ?? '').map(id => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.drive = id
+      button.textContent = cityDriveText[lang].start + ' · ' + cityDriveCopy[id][lang].title
+      button.addEventListener('click', () => { dialog.close(); drive(id) })
+      return button
+    }))
+    drives.hidden = !drives.childElementCount
     if (!network) { select.disabled = true; return }
     const previous = select.value
     const streets = new Map(network.roads.filter(r => r.name).map(r => [r.name!, lang === 'sv' ? r.sv || r.name! : r.name!]))

@@ -223,6 +223,7 @@ export type AboveFocus = 'car' | 'scene' | ((state: Session) => Point)
 export const aboveFocus: { [W in World]: AboveFocus } = {
   kallio: 'car',
   kamppi: 'car',
+  'city-drive': 'car',
   parking: state => {
     if(state.world!=='parking') return state
     const {target,crosswalk}=parkingRoads.get(state.scenarioId)!

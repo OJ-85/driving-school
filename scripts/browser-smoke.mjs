@@ -268,6 +268,7 @@ const smoke = [
   'tests/browser-roundabout-navigation.js',
   'tests/browser-free-driving-voice.js',
   'tests/browser-crossing-comparison.mjs',
+  'tests/browser-city-drive.mjs',
 ]
 // The default suite can run in batches. Explicit file lists always run in full.
 const args = process.argv.slice(2)

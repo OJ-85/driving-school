@@ -389,6 +389,12 @@
               <path id="kallio-offset" stroke="#fff" stroke-width=".19"/>
               <path id="kallio-brake" stroke="#ff694b" stroke-width=".35"/>
             </g>
+            <g id="city-drive-routes" display="none">
+              <path id="city-drive-lane" stroke="#92ffda" stroke-width=".18" stroke-dasharray=".8 .6"/>
+              <path id="city-drive-line" stroke-width=".32"/>
+              <path id="city-drive-brake" stroke="#ff694b" stroke-width=".3"/>
+              <path id="city-drive-walker" stroke="#fff" stroke-width=".14"/>
+            </g>
             <g id="kamppi-routes" display="none">
               <g stroke="#ff9c83" stroke-width=".28">
                 <path id="station-first-past" opacity=".6"/>
@@ -1102,6 +1108,7 @@
     <div><label for="helsinki-area"></label><select id="helsinki-area" disabled></select></div>
     <div><label for="helsinki-street"></label><select id="helsinki-street" disabled></select></div>
     <p id="helsinki-info" role="status"></p>
+    <div id="helsinki-drives" class="actions" hidden></div>
     <canvas id="helsinki-3d" tabindex="0" role="img" aria-describedby="helsinki-help" hidden></canvas>
     <p id="helsinki-help"></p>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>

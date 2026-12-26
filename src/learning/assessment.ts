@@ -23,6 +23,8 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationSpeedLimit, stationText } from '../content/kamppi-station'
+import { cityDriveText, cityRoute, streetIn } from '../content/city-drives'
+import { laneAt } from '../content/city-route'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, streetName, turnCheckTiming, turnPositionText } from '../content/kallio-route-drive'
 import { freeSignalEvidence, turnSignalTiming } from '../content/turn-signal-feedback'
@@ -213,6 +215,29 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.rule==='signal') return {...turnSignalEvent(e.tick,e.fault,' · '+t.station,language),practiceId}
       if (e.rule==='speed') return {...rated(e.tick,urbanSpeedRule(e.speedKmh,stationSpeedLimit,language),suffix),practiceId}
       return {...courseEvent(e.tick,t[e.rule],e.rule==='lane' ? t.tip : t.review,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId}
+    })
+    case 'city-drive': return s.events.map(e=>{
+      const t=cityDriveText[language],route=cityRoute(s.scenarioId),practiceId=s.scenarioId
+      const at=e.rule==='signal' || e.rule==='turnObservation' || e.rule==='lane' ? route.turns[e.turn] : laneAt(route,e.along)
+      const suffix=' · '+streetIn(at,language)
+      switch (e.rule) {
+        case 'redLight':
+        case 'amberLight': return {...rated(e.tick,reviewedJunction(e.rule,undefined,undefined,language),suffix),practiceId}
+        case 'blocked': return {...rated(e.tick,reviewedCrossing('yield',e.closePass,language),suffix),practiceId}
+        case 'pedestrianContact': return {...rated(e.tick,reviewedCrossing('contact',e.closePass,language),suffix),practiceId}
+        case 'nearMiss': return {...rated(e.tick,reviewedCrossing('nearMiss',e.closePass,language),suffix),practiceId}
+        case 'speed': return {...rated(e.tick,urbanSpeedRule(e.speedKmh,e.limit,language),suffix),practiceId}
+        case 'signal': return {...turnSignalEvent(e.tick,e.fault,suffix,language),practiceId}
+        case 'turnObservation': {
+          const {side,name}=route.turns[e.turn]
+          return {...turnObservationEvent({rule:e.rule,side,missed:e.missed,tick:e.tick,street:name,position:s},suffix,language),practiceId}
+        }
+        case 'opposing': return {...rated(e.tick,{...reviewedRuralRule('signposted','lane',signposted.rules.lane,language),title:t.opposing,tip:t.back+'.'},suffix),practiceId}
+        case 'reserved': return {...rated(e.tick,{...reviewedCityRule('lane-change','reserved',laneChange.rules.reserved,language),title:t.reserved,tip:t.reservedTip},suffix),practiceId}
+        case 'lane': return {...courseEvent(e.tick,t.lane+suffix,t.laneTip[route.turns[e.turn].side],handling,'virhe'),practiceId}
+        case 'kerb':
+        case 'miss': return {...courseEvent(e.tick,t[e.rule]+suffix,t.review,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId}
+      }
     })
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
@@ -508,6 +533,7 @@ type Strengths = Partial<Record<Area, string>>
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
     case 'kamppi': return {[handling]:stationText.fi.finish,[anticipation]:stationText.fi.lightStrength,[others]:freeSignalText.fi.strength}
+    case 'city-drive': return cityGoals(s,'fi')
     case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,
       ...(s.route && s.turnSignals && recordedKallioRoute(s).hasTurns && {
         [others]:freeSignalText.fi.strength,...(s.turnObservation && {[anticipation]:freeTurnObservationText.fi.strength})}),
@@ -539,8 +565,20 @@ export function skillGoals(s: Session): Strengths {
   return {}
 }
 
+function cityGoals(s:Extract<Session,{world:'city-drive'}>,language:LessonLanguage):Strengths {
+  const t=cityDriveText[language],{lights,turns}=cityRoute(s.scenarioId)
+  const failed=(...rules:string[])=>s.events.some(e=>rules.includes(e.rule))
+  return {
+    ...(!failed('lane','opposing','reserved') && {[handling]:t.clean}),
+    ...(!failed('signal','blocked','nearMiss') && {[others]:turns.length ? t.others : t.gave}),
+    ...(turns.length && !failed('turnObservation') ? {[anticipation]:t.checks} :
+      lights.length && !failed('redLight','amberLight') ? {[anticipation]:t.lights} : !failed('speed') && {[anticipation]:t.ahead}),
+  }
+}
+
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
+  if (s.world==='city-drive') return cityGoals(s,language)
   if (s.world==='kamppi') return {[handling]:stationText[language].finish,
     ...(!s.events.some(e=>e.rule==='redLight' || e.rule==='amberLight') && {[anticipation]:s.change?.phase==='settled' &&
       !s.events.some(e=>e.rule==='change' && (e.fault==='mirror' || e.fault==='shoulder')) ? stationChangeText[language].strength : stationText[language].lightStrength}),

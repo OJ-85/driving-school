@@ -1,10 +1,13 @@
 {
  "version": "punavuori-v1",
  "overridden": [
+  81527019,
+  81527023,
   92839991,
   92844239,
   92868400,
   92869178,
+  122950927,
   124002062,
   317858169,
   732350536
@@ -13,20 +16,7 @@
   22821418,
   80331271
  ],
- "laneIssues": [
-  {
-   "way": 81527019,
-   "issue": "tram:lanes forward has 1 entries for 2 lanes"
-  },
-  {
-   "way": 81527023,
-   "issue": "tram:lanes forward has 1 entries for 2 lanes"
-  },
-  {
-   "way": 122950927,
-   "issue": "tram:lanes forward has 1 entries for 2 lanes"
-  }
- ],
+ "laneIssues": [],
  "estimatedLanes": [
   4236649,
   4242851,

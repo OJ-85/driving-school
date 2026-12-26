@@ -8,6 +8,10 @@ import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationZebras } from '../content/kamppi-station'
 import { stationPhase } from '../sim/kamppi'
+import { cityRoute } from '../content/city-drives'
+import { cityWalkerPoint, crossingOf, walkerSide } from '../sim/city-drive'
+import { nearLine } from '../content/city-route'
+import { cityDriveScenery } from './city-drive'
 import { crossingPhase, stationSites, stationWalkerPoint, type StationPedestrian } from '../sim/kamppi-crossings'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { kallioTurnBans, networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
@@ -1789,6 +1793,36 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   // The rest of the imported Kamppi district surrounds the station drive once it has loaded (B-68, B-83).
   let kamppiDistrict:ReturnType<typeof import('./city-district').createCityDistrict>|undefined
   let kamppiDistrictLoading=false
+  // The Helsinki area drives. Only the current route's scenery and its area's district are kept.
+  let cityDrive:{id:string,area:string,scenery:ReturnType<typeof cityDriveScenery>,district?:ReturnType<typeof import('./city-district').createCityDistrict>}|undefined
+  const cityWalkers:ReturnType<typeof pedestrian>[]=[]
+  function openCityDrive(id:string) {
+    if (cityDrive) {
+      cityDrive.scenery.dispose()
+      cityDrive.district?.dispose()
+      for (const {person} of cityWalkers.splice(0)) person.removeFromParent()
+    }
+    const route=cityRoute(id),opened:NonNullable<typeof cityDrive>={id,area:route.area,scenery:cityDriveScenery(route)}
+    scene.add(opened.scenery.group)
+    void Promise.all([import('./area-list'),import('./city-district'),import('../content/city-tiles')])
+      .then(async([{areas},{createCityDistrict},{withDetails,withParts}])=>{
+        const [network,landscape,details,parts]=await areas.find(a=>a.id===route.area)!.load()
+        if (cityDrive!==opened) return
+        type Map=import('./city-district').DistrictMap
+        const map=withParts(withDetails({...network.default as object,...landscape.default as object} as Map,
+          details.default as Parameters<typeof withDetails>[1]),parts.default as Parameters<typeof withParts>[1]) as Map
+        // Trees mapped at the kerb would stand in the lane once the streets have their full width.
+        const lanes=route.surfaces.map(({half,points})=>({margin:half+0.6,points}))
+        const onStreet=(x:number,z:number)=>lanes.some(({margin,points})=>nearLine(points,x,z,margin))
+        map.trees=map.trees?.filter(({point:[x,z]})=>!onStreet(x,z))
+        const district=createCityDistrict(map,{radius:280,onStreet})
+        // The district draws its streets 5 cm up. Lower them to the level that cars drive on.
+        district.group.position.y=-0.05
+        opened.scenery.group.add(district.group)
+        opened.district=district
+      }).catch(()=>{ /* The route can be driven without the surrounding district. */ })
+    return opened
+  }
   let kallioTransit:T.Group | undefined
   let kallioRestrictions:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
@@ -1992,7 +2026,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
       const eye = driverEye(state)
       lowSun.positionAt(eye.x,eye.z)
-    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
+    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'city-drive' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
       // In the driver's view the shadowed box reaches farther down the road than behind the car (B-88).
       const ahead = view === 'driver' ? 18 : 0
       sun.target.position.set(state.x + ahead * Math.sin(state.heading), 0, state.z - ahead * Math.cos(state.heading))
@@ -2224,6 +2258,16 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         model.rotation.y=-actor.heading
         model.brakes.visible=actor.braking
         model.left.visible=actor.signalling && Math.floor(state.tick/20)%2===0
+      }
+    } else if (state.world==='city-drive') {
+      if (cityDrive?.id!==state.scenarioId) cityDrive=openCityDrive(state.scenarioId)
+      const {scenery,district}=cityDrive,route=cityRoute(state.scenarioId)
+      scenery.update(state.tick)
+      canvas.dataset.districtTiles=String(district?.update(state.x,state.z,low).shown ?? 0)
+      for (const [i,{crossing,walker}] of state.walkers.entries()) {
+        const p=cityWalkerPoint(route,crossing,walker.x),end=crossingOf(route,crossing).half+0.8
+        const stride=!walker.started || walker.blocked || walker.x===-end ? 0 : Math.sin((end-walker.x)*5.8)
+        placePedestrian(scenery.group,cityWalkers,i,p.x,p.z,walkerSide(route,crossing)*Math.PI/2-p.heading,stride)
       }
     } else if (state.world==='kamppi') {
       if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
@@ -2523,8 +2567,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (freeGround) freeGround.visible = state.world === 'free-drive'
     if (kamppi) {
       kamppi.group.visible=state.world==='kamppi'
-      if (!kamppi.group.visible && canvas.dataset.districtTiles!==undefined) delete canvas.dataset.districtTiles
     }
+    if (cityDrive) cityDrive.scenery.group.visible=state.world==='city-drive'
+    if (state.world!=='kamppi' && state.world!=='city-drive' && canvas.dataset.districtTiles!==undefined) delete canvas.dataset.districtTiles
     if (kallioScene) kallioScene.visible = state.world === 'kallio' && !state.route
     if (kallioNetwork) kallioNetwork.visible = state.world === 'kallio' && !!state.route
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
@@ -2611,8 +2656,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      const centerX = state.world === 'motorway' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
+      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'city-drive' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerX = state.world === 'motorway' || state.world === 'city-drive' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
     }
