@@ -38,12 +38,23 @@ function profile(road:AreaRoad,leg:Leg) {
 }
 
 export function buildCityRoute(spec:RouteSpec,map:KamppiMap):CityRoute {
-  const graph = kamppiGraph(map)
+  // The street graph knows restrictions at one junction. One that runs through a whole street is checked on the
+  // finished route instead.
+  const through = map.turns.filter(t => !('node' in t.via))
+  const graph = kamppiGraph({...map,turns:map.turns.filter(t => 'node' in t.via)})
   const legs:Leg[] = []
   for (let i=1;i<spec.nodes.length;i++) {
     const part = findStreetRoute(graph,String(spec.nodes[i-1]),String(spec.nodes[i]))
     if (!part?.length) throw Error(spec.id+': no route from '+spec.nodes[i-1]+' to '+spec.nodes[i])
     legs.push(...part)
+  }
+  const ways = legs.map(l => l.road.id).filter((id,i,list) => id!==list[i-1])
+  for (const t of through) {
+    if (!('ways' in t.via) || t.except?.split(';').includes('motorcar')) continue
+    const banned = [t.from,...t.via.ways,t.to]
+    if (!t.restriction.startsWith('no_')) {
+      if (ways.includes(t.from)) throw Error(spec.id+': check turn restriction '+t.id)
+    } else if (ways.some((_,i) => banned.every((id,k) => ways[i+k]===id))) throw Error(spec.id+': breaks turn restriction '+t.id)
   }
   const roads = new Map(map.roads.map(r => [r.id,r as AreaRoad]))
   const starts:number[] = []
@@ -81,7 +92,7 @@ export function buildCityRoute(spec:RouteSpec,map:KamppiMap):CityRoute {
     if (next && next.at-starts[i]<400 && !(previous && starts[i]-previous.at<15)) hold = next.angle<0 ? 'left' : 'right'
     const arrows = side.turn?.length===side.lanes ? side.turn : null
     let lane = hold==='left' ? first : last
-    if (arrows && !(next && next.at-starts[i]<60) && !(previous && starts[i]-previous.at<15)) {
+    if (arrows && !(next && next.at-starts[i]<115) && !(previous && starts[i]-previous.at<15)) {
       const through = arrows.flatMap((a,k) => k>=first && k<=last && /through|none/.test(a) ? [k] : [])
       if (through.length && !through.includes(lane)) lane = hold==='left' ? through[0] : through.at(-1)!
     }
@@ -162,14 +173,16 @@ export function buildCityRoute(spec:RouteSpec,map:KamppiMap):CityRoute {
     if (branches.size || arriving) junctions.push(cm(place(at)))
     if (!control || i===legs.length-1) return
     const {ahead} = profile(roads.get(leg.road.id)!,leg)
-    if (control.kind==='signals' && (!control.facing || control.facing==='both' || control.facing===(ahead ? 'forward' : 'backward'))) {
+    // Just after a turn, a crossing or an undirected signal belongs to the traffic coming the other way.
+    const exit = corners.some(c => at>c.at && at-c.at<30)
+    if (control.kind==='signals' && !(exit && !control.facing) && (!control.facing || control.facing==='both' || control.facing===(ahead ? 'forward' : 'backward'))) {
       lights.push({id:control.id,at:cm(place(at))})
       lastLine = at
     }
     if (control.kind!=='crossing') return
     const signalled = control.crossing==='traffic_signals'
     // Without a mapped stop line, stop before the first signalled crossing of the junction.
-    if (signalled && at-lastLine>45) {
+    if (signalled && !exit && at-lastLine>45) {
       const ahead2 = legs.slice(i+1,i+6).find(l => controls.get(l.to)?.kind==='signals')
       if (!ahead2 || starts[legs.indexOf(ahead2)]+ahead2.length-at>8) { lights.push({id:control.id,at:cm(place(at-3))}); lastLine = at-3 }
     }

@@ -6,4 +6,4 @@ Suorita `node scripts/import-helsinki.mjs --area toolonlahti` sekä samat komenn
 
 Otteen määrät: tieosia 133, raitiotieosia 28, liikennevaloja 19, rakennuksia 133, puita 815, polkuja 656, penkkejä 163 ja rakennusosia 60. Kaistamäärä on arvioitu 41 tieosalle. Nopeusrajoitus puuttuu kahdelta nimettömältä tieosalta. Kaistatagit ovat ristiriidattomia. Maisemasta puuttuu kaksi ja rakennusosista yksi kohde, jotka OSM-aineistossa ovat otteen ulkopuolella tai mitoiltaan virheellisiä. Siltojen korkeuserot eivät näy (B-78).
 
-**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoitus **Mannerheimintieltä Töölönlahdelle** alkaa saman ikkunan painikkeesta. Reitti kulkee Cygnaeuksenkadulta Mannerheimintien kautta Töölönlahdenkadulle.

@@ -8,4 +8,4 @@ Otteen määrät: tieosia 87, raitiotieosia 0, liikennevaloja 14, rakennuksia 10
 
 **Pienet rakennukset.** Rannan paviljongeilta, kerhotaloilta ja Korkeasaaren rakennuksilta puuttuu usein kerrostieto, ja kuusi kerrosta tekisi niistä torneja. Siksi raja on tällä alueella 500 m² eikä tavallinen 60 m². Raja on mallinnusratkaisu.
 
-**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsingin 3D-näkymät** näyttää alueen kolmiulotteisena. Ajoharjoitus **Kruununhaasta Pohjoisrantaan** alkaa saman ikkunan painikkeesta. Reitti kulkee Meritullinkadulta Liisankadun kautta Pohjoisrantaan ja päättyy ennen Hakaniemensiltaa.
