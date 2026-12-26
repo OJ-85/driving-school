@@ -1,7 +1,8 @@
-import { cityRoute } from '../src/content/city-drives'
+import { cityRoute, cityTraffic } from '../src/content/city-drives'
 import { laneAt, routePlace, type CityRoute } from '../src/content/city-route'
+import { vehicleLength } from '../src/content/city-traffic'
 import { stickSteer } from '../src/controls/steering'
-import { cityFront, cityPhase, crossingOf, onCrossing, startCityDrive, stepCityDrive, type CityDriveState } from '../src/sim/city-drive'
+import { cityFront, cityLead, cityPhase, crossingOf, onCrossing, startCityDrive, stepCityDrive, type CityDriveState } from '../src/sim/city-drive'
 import { prepareCollisions } from '../src/sim/collisions'
 import { neutral, type Input } from '../src/sim/vehicle'
 
@@ -14,6 +15,14 @@ export interface CityDriver {
   offset?:(at:number,route:CityRoute)=>number
   /** Added to the speed limit, km/h. */
   over?:number
+  /** Drives without the other cars and trams, as in version 85. */
+  quiet?:boolean
+  /** Pays no attention to them. */
+  ignoreTraffic?:boolean
+  /** Whether to give way to traffic that has priority. */
+  yields?:boolean
+  /** Tenths of a second the car stands before the driver sets off. The lights keep changing. */
+  idle?:number
   until?:(state:CityDriveState)=>boolean
 }
 
@@ -24,7 +33,8 @@ export interface CityDriver {
 export async function driveCity(id:string,driver:CityDriver={}) {
   await prepareCollisions()
   const route=cityRoute(id),frames:Input[]=[],inputs:Input[]=[]
-  let state=startCityDrive(id,85)
+  let state=startCityDrive(id,85,!driver.quiet)
+  for (let i=0;i<(driver.idle ?? 0)*6;i++) { inputs.push(neutral); state=stepCityDrive(state,neutral) }
   while (state.outcome==='driving' && state.tick<18000 && !driver.until?.(state)) {
     const frame=decide(state,route,driver)
     frames.push(frame)
@@ -53,6 +63,21 @@ function decide(state:CityDriveState,route:CityRoute,driver:CityDriver):Input {
   if (!driver.ignoreWalkers) for (const actor of state.walkers) {
     const site=crossingOf(route,actor.crossing)
     if (site.at-front>-1 && site.at-front<35 && onCrossing(route,actor)) allow(site.at-front-4,0)
+  }
+  const lead=cityLead(state)
+  if (lead && !driver.ignoreTraffic) {
+    // Two and a half seconds behind the vehicle ahead, and two metres when it stands.
+    limit=Math.min(limit,3.6*Math.max(0,lead.speed+(lead.metres-2.5-lead.speed*2.5)/2.5))
+    allow(lead.metres-3,lead.speed*3.6)
+  }
+  if (state.traffic && !driver.ignoreTraffic && driver.yields!==false) for (const [i,spec] of cityTraffic(state.scenarioId).actors.entries()) {
+    const other=state.traffic[i]
+    if (other.phase!=='moving') continue
+    for (const zone of spec.zones) {
+      if (zone.first==='learner' || front>zone.start-0.3 || zone.start-front>60 || other.at-vehicleLength(spec.kind)>zone.to) continue
+      const arrives=(zone.from-other.at)/Math.max(other.speed,3)
+      if (zone.first==='other' ? arrives<Math.max(5,(zone.end+4-along)/3.5+1.5) : other.at>zone.from-1) allow(zone.start-front-1.5,0)
+    }
   }
   const kmh=speed*3.6,input:Input={...neutral,steer,analog:true,gas:kmh<limit-1,brake:kmh>limit+0.5 || limit<2}
   const turn=route.turns[state.nextTurn]

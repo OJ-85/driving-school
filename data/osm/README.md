@@ -72,7 +72,15 @@ Tiedosto `data/osm/drives/routes.json` luettelee ajoharjoitusten reitit: alueen,
 3. Lisää reitti ja aja muodostin. Lisää sitten nimi ja ohje kolmella kielellä tiedostoon `src/content/city-drives.ts`.
 4. Suorita `npx vitest run tests/city-drive.test.ts tests/helsinki-drives.test.mjs`. Testit ajavat jokaisen reitin läpi ja tarkistavat, että auto mahtuu ajoradalle ja ajettu kaista on autoille.
 
-Kaistan leveys 3,2 metriä, kaarteiden pyöristys, valojen 36 sekunnin kierto ja jalankulkijoiden lähtöhetki ovat mallinnusratkaisuja. Valot luetaan OSM-tiedoista, mutta heti käännöksen jälkeen tuleva suojatie tai suunnaton valo kuuluu muulle liikenteelle eikä pysäytä kääntyvää autoa. Usean kadun kautta kulkeva kääntymiskielto tarkistetaan valmiista reitistä. Alle 60 metrin mittainen korkeampi nopeusrajoitus korvataan viereisellä matalammalla. Muita autoja ja raitiovaunuja ei ole liikkeellä, ja sillat ovat tasossa.
+Kaistan leveys 3,2 metriä, kaarteiden pyöristys, valojen 36 sekunnin kierto ja jalankulkijoiden lähtöhetki ovat mallinnusratkaisuja. Valot luetaan OSM-tiedoista, mutta heti käännöksen jälkeen tuleva suojatie tai suunnaton valo kuuluu muulle liikenteelle eikä pysäytä kääntyvää autoa. Usean kadun kautta kulkeva kääntymiskielto tarkistetaan valmiista reitistä. Alle 60 metrin mittainen korkeampi nopeusrajoitus korvataan viereisellä matalammalla. Sillat ovat tasossa.
+
+### Muu liikenne
+
+Tiedosto `data/osm/drives/traffic.json` luettelee kunkin reitin autot ja raitiovaunut. Auton rivi antaa risteyssolmut, joiden kautta se ajaa, ja raitiovaunun rivi kohdan reitillä, jonka vierestä raide haetaan. `when` on oppilaan sijainti reitillä, kun ajoneuvo lähtee liikkeelle. Suorita `node --import tsx scripts/build-city-traffic.ts`. Komento kirjoittaa tiedostot `data/osm/drives/traffic/<reitti>.json` eikä muuta reittitiedostoja. Raiteet on OSM:ssä piirretty kulkusuuntaan.
+
+Muodostin merkitsee kohdat, joissa ajoneuvo risteää oppilaan ajolinjan kanssa, ja kuka niissä ajaa ensin. Valoissa risteävä liikenne kulkee oppilaan punaisella. Valottomassa risteyksessä raitiovaunulla on etuajo-oikeus, ja muuten ratkaisee kartan väistämismerkki tai oikealta tulevan sääntö. OSM:stä puuttuu väistämismerkkejä, joten valitse oikealta tulevat autot asuinkatujen risteyksiin. Oppilaan kärkikolmio piirretään vain, jos se on kartassa.
+
+Ajoneuvojen määrä, lähtöhetket, nopeudet ja pysäkkiajat ovat mallinnusratkaisuja, eivät todellisia liikennemääriä tai aikatauluja. Julkaistua liikennettä ei saa muuttaa ilman uutta uusintaversiota, koska tallennetut ajot käyttävät sitä. Suorita lopuksi `npx vitest run tests/city-traffic.test.ts tests/helsinki-drives.test.mjs`.
 
 ## Offline-käyttö
 

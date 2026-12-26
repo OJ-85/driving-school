@@ -1,0 +1,64 @@
+{
+  "keskusta-esplanadit": [
+    {"kind": "car", "nodes": [60456094, 1376293687, 1376293699, 25345665, 25345666], "after": 90, "when": 0, "at": 52},
+    {"kind": "car", "nodes": [60456094, 25345669, 1376293687], "after": 150, "lane": "right", "when": 0, "at": 34},
+    {"kind": "car", "nodes": [292728916, 25345669], "before": 130, "after": 80, "when": 14, "at": 70},
+    {"kind": "tram", "near": 252, "going": "across", "before": 140, "after": 110, "when": 130},
+    {"kind": "car", "nodes": [264015224, 25469822], "before": 130, "after": 130, "when": 250},
+    {"kind": "car", "nodes": [264015226, 25345665], "before": 130, "after": 60, "when": 350}
+  ],
+  "keskusta-senaatintori": [
+    {"kind": "tram", "near": 100, "going": "ahead", "before": 70, "after": 330, "when": 0, "at": 118, "stop": 314032287, "seconds": 9},
+    {"kind": "tram", "near": 200, "going": "back", "before": 150, "after": 220, "when": 24},
+    {"kind": "car", "nodes": [25435218, 1371708589], "before": 60, "after": 40, "when": 130},
+    {"kind": "car", "nodes": [324708158, 1369465868], "before": 90, "after": 110, "when": 390},
+    {"kind": "car", "nodes": [890175722, 298277823], "before": 100, "after": 90, "when": 505}
+  ],
+  "keskusta-etelaranta": [
+    {"kind": "tram", "near": 200, "going": "ahead", "before": 140, "after": 600, "when": 58, "at": 60},
+    {"kind": "tram", "near": 300, "going": "back", "before": 200, "after": 260, "when": 120},
+    {"kind": "car", "nodes": [1379432939, 1379441609, 1376293699], "after": 10, "when": 0, "at": 92},
+    {"kind": "car", "nodes": [6478042727, 6478042726], "before": 90, "after": 60, "when": 400},
+    {"kind": "tram", "near": 700, "going": "back", "before": 100, "after": 250, "when": 480}
+  ],
+  "katajanokka-kierros": [
+    {"kind": "tram", "near": 110, "going": "back", "before": 60, "after": 110, "when": 0, "at": 104},
+    {"kind": "tram", "near": 120, "going": "ahead", "before": 50, "after": 200, "when": 0, "at": 46, "stop": 13442311167, "seconds": 10},
+    {"kind": "car", "nodes": [259482505, 1376000080, 25413454], "before": 110, "after": 10, "when": 205},
+    {"kind": "car", "nodes": [778224425, 324586289], "before": 100, "after": 70, "when": 505},
+    {"kind": "car", "nodes": [2000951608, 25413463], "before": 80, "after": 110, "when": 975},
+    {"kind": "car", "nodes": [1014582459, 25413463], "before": 70, "after": 170, "when": 985},
+    {"kind": "car", "nodes": [29928298, 25413459], "before": 60, "after": 0, "when": 1105}
+  ],
+  "kruununhaka-pohjoisranta": [
+    {"kind": "car", "nodes": [25435216, 25470391, 1371708591], "after": 100, "when": 0, "at": 44},
+    {"kind": "car", "nodes": [311029382, 25470391], "before": 90, "after": 70, "when": 20},
+    {"kind": "car", "nodes": [1371708591, 25435216], "before": 60, "after": 30, "when": 100},
+    {"kind": "car", "nodes": [344360039, 1371708591, 279266831, 10537641608], "before": 60, "after": 90, "when": 150},
+    {"kind": "car", "nodes": [333818416, 279266831], "before": 130, "after": 100, "when": 270}
+  ],
+  "punavuori-hietalahti": [
+    {"kind": "car", "nodes": [1381100048, 344219179, 25292473, 1379323922], "after": 90, "when": 0, "at": 104},
+    {"kind": "tram", "near": 400, "going": "ahead", "before": 130, "after": 460, "when": 230, "stop": 359594845, "seconds": 9},
+    {"kind": "tram", "near": 640, "going": "back", "before": 140, "after": 200, "when": 480},
+    {"kind": "car", "nodes": [6518372914, 6518372915], "before": 70, "after": 110, "when": 430},
+    {"kind": "car", "nodes": [25292473, 311043735], "before": 60, "after": 30, "when": 560},
+    {"kind": "car", "nodes": [1372247485, 315385840], "before": 130, "after": 120, "when": 800},
+    {"kind": "car", "nodes": [7673624749, 315385849], "before": 90, "after": 90, "when": 955}
+  ],
+  "etu-toolo-mechelininkatu": [
+    {"kind": "car", "nodes": [25416295, 25290829, 60061769, 60071475], "after": 120, "when": 0, "at": 72},
+    {"kind": "car", "nodes": [293890029, 25290829], "before": 120, "after": 500, "lane": "left", "when": 80},
+    {"kind": "car", "nodes": [333533308, 295569056], "before": 110, "after": 90, "when": 230},
+    {"kind": "tram", "near": 452, "going": "across", "before": 160, "after": 130, "when": 270},
+    {"kind": "car", "nodes": [333533903, 299905549], "before": 110, "after": 90, "when": 480},
+    {"kind": "car", "nodes": [1720932570, 60061769], "before": 120, "after": 110, "when": 560}
+  ],
+  "toolonlahti-mannerheimintie": [
+    {"kind": "car", "nodes": [250680649, 1387035978], "before": 100, "after": 330, "lane": "left", "when": 0, "at": 60},
+    {"kind": "car", "nodes": [250680649, 1387035978], "before": 100, "after": 330, "when": 0, "at": 48},
+    {"kind": "tram", "near": 250, "going": "ahead", "before": 190, "after": 230, "when": 90, "at": 40},
+    {"kind": "tram", "near": 250, "going": "back", "before": 200, "after": 160, "when": 110},
+    {"kind": "car", "nodes": [319771975, 1371713727], "before": 130, "after": 200, "when": 230}
+  ]
+}

@@ -8,7 +8,8 @@ import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationZebras } from '../content/kamppi-station'
 import { stationPhase } from '../sim/kamppi'
-import { cityRoute } from '../content/city-drives'
+import { cityRoute, cityTraffic } from '../content/city-drives'
+import { cityTrafficScene } from './city-traffic'
 import { cityWalkerPoint, crossingOf, walkerSide } from '../sim/city-drive'
 import { nearLine } from '../content/city-route'
 import { cityDriveScenery } from './city-drive'
@@ -1794,15 +1795,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let kamppiDistrict:ReturnType<typeof import('./city-district').createCityDistrict>|undefined
   let kamppiDistrictLoading=false
   // The Helsinki area drives. Only the current route's scenery and its area's district are kept.
-  let cityDrive:{id:string,area:string,scenery:ReturnType<typeof cityDriveScenery>,district?:ReturnType<typeof import('./city-district').createCityDistrict>}|undefined
+  let cityDrive:{id:string,area:string,scenery:ReturnType<typeof cityDriveScenery>,traffic:ReturnType<typeof cityTrafficScene>,district?:ReturnType<typeof import('./city-district').createCityDistrict>}|undefined
   const cityWalkers:ReturnType<typeof pedestrian>[]=[]
   function openCityDrive(id:string) {
     if (cityDrive) {
+      cityDrive.traffic.dispose()
       cityDrive.scenery.dispose()
       cityDrive.district?.dispose()
       for (const {person} of cityWalkers.splice(0)) person.removeFromParent()
     }
-    const route=cityRoute(id),opened:NonNullable<typeof cityDrive>={id,area:route.area,scenery:cityDriveScenery(route)}
+    const route=cityRoute(id),opened:NonNullable<typeof cityDrive>={id,area:route.area,scenery:cityDriveScenery(route),traffic:cityTrafficScene(route,cityTraffic(id),car)}
+    opened.scenery.group.add(opened.traffic.group)
     scene.add(opened.scenery.group)
     void Promise.all([import('./area-list'),import('./city-district'),import('../content/city-tiles')])
       .then(async([{areas},{createCityDistrict},{withDetails,withParts}])=>{
@@ -1812,7 +1815,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         const map=withParts(withDetails({...network.default as object,...landscape.default as object} as Map,
           details.default as Parameters<typeof withDetails>[1]),parts.default as Parameters<typeof withParts>[1]) as Map
         // Trees mapped at the kerb would stand in the lane once the streets have their full width.
-        const lanes=route.surfaces.map(({half,points})=>({margin:half+0.6,points}))
+        const lanes=[...route.surfaces.map(({half,points})=>({margin:half+0.6,points})),
+          ...cityTraffic(id).actors.map(a=>({margin:2,points:a.path.map(([x,z]):[number,number]=>[x,z])}))]
         const onStreet=(x:number,z:number)=>lanes.some(({margin,points})=>nearLine(points,x,z,margin))
         map.trees=map.trees?.filter(({point:[x,z]})=>!onStreet(x,z))
         const district=createCityDistrict(map,{radius:280,onStreet})
@@ -2261,8 +2265,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
     } else if (state.world==='city-drive') {
       if (cityDrive?.id!==state.scenarioId) cityDrive=openCityDrive(state.scenarioId)
-      const {scenery,district}=cityDrive,route=cityRoute(state.scenarioId)
+      const {scenery,traffic,district}=cityDrive,route=cityRoute(state.scenarioId)
       scenery.update(state.tick)
+      traffic.update(state.traffic,state.tick,low)
       canvas.dataset.districtTiles=String(district?.update(state.x,state.z,low).shown ?? 0)
       for (const [i,{crossing,walker}] of state.walkers.entries()) {
         const p=cityWalkerPoint(route,crossing,walker.x),end=crossingOf(route,crossing).half+0.8

@@ -226,6 +226,23 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         case 'blocked': return {...rated(e.tick,reviewedCrossing('yield',e.closePass,language),suffix),practiceId}
         case 'pedestrianContact': return {...rated(e.tick,reviewedCrossing('contact',e.closePass,language),suffix),practiceId}
         case 'nearMiss': return {...rated(e.tick,reviewedCrossing('nearMiss',e.closePass,language),suffix),practiceId}
+        case 'yield': {
+          if (e.reason==='tram') return {...rated(e.tick,reviewedJunction('tramYield',undefined,undefined,language),suffix),practiceId}
+          const rule=reviewedJunction('yield',e.reason==='sign' ? 'B5' : 'equal',undefined,language)
+          return {...rated(e.tick,{...rule,title:t.forced[e.reason],tip:t.giveWay[e.reason]+'. '+t.yieldTip},suffix),practiceId}
+        }
+        case 'tramContact': return {...rated(e.tick,reviewedJunction('tramContact',undefined,undefined,language),suffix),practiceId}
+        case 'carContact': return {...rated(e.tick,{title:queueText[language].contact,tip:t.carTip,area:others,severity:'vaaratilanne',
+          section:'3 ja 20 §',lawCheckedOn:ruleReviewDates.get('kamppi.contact')},suffix),practiceId}
+        case 'carNearMiss': {
+          const rule={...junctionRules.nearMiss,...freeCarPassText[language],section:'Harjoituksen turvaväli toiseen autoon'}
+          return {...rated(e.tick,withClearance(rule,e.closePass,language),suffix),practiceId}
+        }
+        case 'gap': {
+          const rule=ruralRule('motorway','gap',motorway.rules.gap,language)
+          const tip=queueDistance(e,language)+'. '+rule.tip+' '+queueText[language].target
+          return {...rated(e.tick,{...rule,tip,lawCheckedOn:ruleReviewDates.get('kamppi.gap')},suffix),practiceId}
+        }
         case 'speed': return {...rated(e.tick,urbanSpeedRule(e.speedKmh,e.limit,language),suffix),practiceId}
         case 'signal': return {...turnSignalEvent(e.tick,e.fault,suffix,language),practiceId}
         case 'turnObservation': {
@@ -570,7 +587,7 @@ function cityGoals(s:Extract<Session,{world:'city-drive'}>,language:LessonLangua
   const failed=(...rules:string[])=>s.events.some(e=>rules.includes(e.rule))
   return {
     ...(!failed('lane','opposing','reserved') && {[handling]:t.clean}),
-    ...(!failed('signal','blocked','nearMiss') && {[others]:turns.length ? t.others : t.gave}),
+    ...(!failed('signal','blocked','nearMiss','yield','carNearMiss','gap') && {[others]:turns.length ? t.others : t.gave}),
     ...(turns.length && !failed('turnObservation') ? {[anticipation]:t.checks} :
       lights.length && !failed('redLight','amberLight') ? {[anticipation]:t.lights} : !failed('speed') && {[anticipation]:t.ahead}),
   }

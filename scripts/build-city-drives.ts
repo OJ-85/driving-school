@@ -8,7 +8,9 @@ import { kamppiGraph, type KamppiMap, type KamppiRoad } from '../src/content/kam
 import { laneWidth, roadMargin, type CityRoute } from '../src/content/city-route'
 
 type Point = [number,number]
-export interface RouteSpec {id:string,area:string,nodes:number[],start:number,finish:number,walkers:number}
+export interface RouteSpec {id:string,area:string,nodes:number[],start:number,finish:number,walkers:number,
+  /** The lane to start in where the route leaves a choice. */
+  lane?:'left'|'right'}
 type AreaRoad = KamppiRoad & {layer?:number,tunnel?:boolean}
 type Control = KamppiMap['controls'][number] & {markings?:string,facing?:string}
 
@@ -20,7 +22,7 @@ const directory = new URL('../data/osm/',import.meta.url)
 const cm = (v:number) => Math.round(v*100)/100 || 0
 const turnOf = (a:number,b:number) => Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const headingOf = (a:Point,b:Point) => Math.atan2(b[0]-a[0],a[1]-b[1])
-function lastIndex<V>(list:readonly V[],test:(v:V) => boolean) {
+export function lastIndex<V>(list:readonly V[],test:(v:V) => boolean) {
   for (let i=list.length-1;i>=0;i--) if (test(list[i])) return i
   return -1
 }
@@ -82,7 +84,7 @@ export function buildCityRoute(spec:RouteSpec,map:KamppiMap):CityRoute {
 
   // Choose the lane for the next turn early: leftmost for a left turn, rightmost for a right turn. After a
   // turn, stay in the lane it led to. Lanes reserved for buses and trams are not for cars.
-  let hold:'left'|'right' = 'right', lastCorner = -Infinity
+  let hold:'left'|'right' = spec.lane ?? 'right', lastCorner = -Infinity
   const stretches = legs.map((leg,i) => {
     const road = roads.get(leg.road.id)!, {side,back} = profile(road,leg)
     const next = corners.find(c => c.at>starts[i]), previous:typeof corners[number] | undefined = corners[lastIndex(corners,c => c.at<=starts[i])]

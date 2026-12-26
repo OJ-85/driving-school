@@ -3,7 +3,9 @@ import { kallioWalker, kallioWalkerPoint } from '../content/kallio-crossings'
 import { cyclistPathEnd, cyclistStopAt, kallioRiderPose } from '../sim/kallio-cyclist'
 import { neighbourPoseAhead } from '../sim/free-traffic'
 import { queuePose } from '../sim/kamppi-traffic'
-import { cityRoute } from '../content/city-drives'
+import { cityRoute, cityTraffic } from '../content/city-drives'
+import { pathPoint, vehiclePoses } from '../content/city-traffic'
+import { inView } from '../sim/city-traffic'
 import { cityWalkerPoint, crossingOf } from '../sim/city-drive'
 import { stationWalkerPoint } from '../sim/kamppi-crossings'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
@@ -110,6 +112,12 @@ export function debugTraffic(s: Session) {
     case 'city-drive': {
       const route=cityRoute(s.scenarioId)
       s.walkers.forEach(({crossing,walker:w},i)=>walker('Jalankulkija '+(i+1),x=>cityWalkerPoint(route,crossing,x),w.x,w.speed,w.blocked,w.started,-crossingOf(route,crossing).half-0.8))
+      s.traffic?.forEach((actor,i)=>{
+        if (!inView(actor)) return
+        const spec=cityTraffic(s.scenarioId).actors[i],waiting=actor.speed===0
+        add((spec.kind==='tram' ? 'Raitiovaunu ' : 'Auto ')+(i+1),waiting ? 'Odottaa' : actor.braking ? 'Jarruttaa' : 'Jatkaa ajolinjaa',vehiclePoses(spec,actor.at)[0],
+          waiting ? [] : [1,2].map(t=>pathPoint(spec,actor.at+t*actor.speed)),waiting || actor.braking)
+      })
       break
     }
     case 'kamppi':

@@ -50,8 +50,13 @@ describe('city drive rules',()=>{
     expect(state.nextLight).toBe(route.lights.length)
     expect(assess(state).scores.filter(s=>s.strength)).toHaveLength(3)
   })
+  it.each(cityDriveIds)('finishes %s without other traffic, as recordings of version 85 do',async id=>{
+    const {state}=await driveCity(id,{quiet:true})
+    expect(state).toMatchObject({outcome:'finished',events:[]})
+    expect(state.traffic).toBeUndefined()
+  })
   it('records red and late amber lights',async()=>{
-    const {state,route}=await driveCity(esplanadit,{ignoreLights:true})
+    const {state,route}=await driveCity(esplanadit,{ignoreLights:true,quiet:true})
     expect(new Set(rules(state))).toEqual(new Set(['redLight','amberLight']))
     for (const event of state.events) if ('light' in event) {
       const index=route.lights.findIndex(l=>l.id===event.light)
@@ -60,7 +65,7 @@ describe('city drive rules',()=>{
   })
   it('stops the drive when a pedestrian is hit',async()=>{
     for (const id of cityDriveIds) {
-      const {state}=await driveCity(id,{ignoreWalkers:true})
+      const {state}=await driveCity(id,{ignoreWalkers:true,quiet:true})
       expect(state.outcome).toBe('collision')
       expect(rules(state)).toContain('pedestrianContact')
     }
@@ -81,7 +86,7 @@ describe('city drive rules',()=>{
     expect(rules(oncoming.state)).toEqual(['opposing'])
     const tram=await driveCity(etelaranta,{offset:at=>at>120 ? -3.2 : 0,until:s=>s.events.length>0 || s.along>200})
     expect(rules(tram.state)).toEqual(['reserved'])
-    const wrong=await driveCity(esplanadit,{offset:at=>at>205 && at<240 ? 3.2 : 0,until:s=>s.nextTurn>0})
+    const wrong=await driveCity(esplanadit,{quiet:true,offset:at=>at>205 && at<240 ? 3.2 : 0,until:s=>s.nextTurn>0})
     expect(wrong.state.events).toMatchObject([{rule:'lane',turn:0}])
   })
   it('allows a brief move over the middle line',async()=>{
@@ -104,11 +109,11 @@ describe('city drive recordings and texts',()=>{
   it('replays a drive from its inputs',async()=>{
     const {state,inputs}=await driveCity(senaatintori,{signal:false})
     const record={...newRecording(85,senaatintori),inputs}
-    expect(record.version).toBe(85)
+    expect(record.version).toBe(86)
     const report=await playRecording({replay:packReplay(record)})
     expect(report.state).toEqual(state)
     const early=await driveScenario(senaatintori,85,60,()=>neutral,false)
-    expect(early.report.version).toBe(85)
+    expect(early.report.version).toBe(86)
   })
   it('rejects recordings that mix the version with another exercise',()=>{
     expect(()=>startRecording({version:85,scenarioId:'helsinki-tuntematon',seed:85})).toThrow()

@@ -1,6 +1,10 @@
-import { cityRoute } from '../content/city-drives'
+import { cityRoute, cityTraffic } from '../content/city-drives'
 import { inTurn, laneAt, laneWidth, nearJunction, onStreet, placeOnRoute, roadWidth, routePlace, type CityRoute } from '../content/city-route'
-import type { ClosePass } from './collisions'
+import { inView, startTraffic, advanceTraffic, type Forced, type MovingActor } from './city-traffic'
+import { vehicleLength, vehiclePoses } from '../content/city-traffic'
+import { queueTargetSeconds } from '../content/kamppi-station'
+import { trackClosePass } from './close-pass'
+import { rapierContact, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { gazeTarget, turnCheck, type TurnCheck } from './observation'
 import { committedOnAmber, type Light } from './traffic-lights'
@@ -15,7 +19,9 @@ export type CityDriveEvent={tick:number,along:number} & (
   {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number,limit:number} |
   {rule:'signal',fault:SignalFault,turn:number} | {rule:'turnObservation',missed:TurnCheck,turn:number} |
   {rule:'lane',turn:number} | {rule:'opposing'|'reserved'|'kerb'|'miss'} |
-  {rule:'blocked'|'pedestrianContact'|'nearMiss',crossing:number,closePass?:ClosePass})
+  {rule:'blocked'|'pedestrianContact'|'nearMiss',crossing:number,closePass?:ClosePass} |
+  {rule:'yield',actor:number,reason:Forced['reason']} | {rule:'carContact'|'tramContact',actor:number} |
+  {rule:'carNearMiss',actor:number,closePass:ClosePass} | {rule:'gap',actor:number,metres:number,seconds:number})
 
 export interface CityDriveState extends DriveFrame, Vehicle, Indicators {
   world:'city-drive'
@@ -34,6 +40,10 @@ export interface CityDriveState extends DriveFrame, Vehicle, Indicators {
   checked:Partial<Record<`${Side}-${TurnCheck}`,number>>
   walkers:readonly {crossing:number,walker:FreeWalker}[]
   events:readonly CityDriveEvent[]
+  /** Other cars and trams, in the order of the route's traffic file. Recordings of version 85 have none. */
+  traffic?:readonly MovingActor[]
+  /** Ticks spent too close to the vehicle ahead. */
+  closeTicks?:number
 }
 
 /** A check counts for a turn that starts within this many metres. */
@@ -44,8 +54,9 @@ const laneTolerance=1.3
 const lostDistance=12
 
 // A training plan, not the real one: each light has its own place in a 36 second cycle.
+const citySecond=(index:number,tick:number)=>(tick/HZ+index*13+20)%36
 export function cityPhase(index:number,tick:number):Light {
-  const phase=(tick/HZ+index*13+20)%36
+  const phase=citySecond(index,tick)
   return phase<18 ? 'green' : phase<21 ? 'amber' : phase<35 ? 'red' : 'red-amber'
 }
 
@@ -66,12 +77,39 @@ export function onCrossing(route:CityRoute,{crossing,walker}:CityDriveState['wal
   return walker.started && Math.abs(walker.x)<crossingOf(route,crossing).half+0.3
 }
 
-export function startCityDrive(scenarioId:string,seed:number):CityDriveState {
+/** The vehicle ahead in the learner's lane, with the free distance to it. */
+export function cityLead(s:Pick<CityDriveState,'scenarioId'|'along'|'right'|'speed'|'traffic'>) {
+  if (!s.traffic) return
+  const route=cityRoute(s.scenarioId),{actors}=cityTraffic(s.scenarioId)
+  let lead:{actor:number,metres:number,seconds?:number,speed:number}|undefined
+  s.traffic.forEach((other,actor)=>{
+    if (!inView(other)) return
+    const poses=vehiclePoses(actors[actor],other.at),rear=poses[poses.length-1]
+    const place=placeOnRoute(route,rear,s.along+30,45)
+    if (place.distance>2 || Math.abs(place.right-s.right)>1.5 || Math.cos(rear.heading-place.heading)<0.8) return
+    const metres=place.at-vehicleLength(actors[actor].kind)/(2*poses.length)-cityFront(s)
+    if (place.at<=s.along || (lead && lead.metres<=metres)) return
+    lead={actor,metres:Math.max(0,metres),speed:other.speed,...(s.speed>2 && {seconds:Math.max(0,metres)/s.speed})}
+  })
+  return lead
+}
+
+/** The vehicle to give way to next: it has priority and comes to the learner's path within a few seconds. */
+export function cityPriority(s:Pick<CityDriveState,'scenarioId'|'along'|'traffic'>) {
+  const {actors}=cityTraffic(s.scenarioId),front=cityFront(s)
+  for (const [actor,other] of (s.traffic ?? []).entries()) if (other.phase==='moving') for (const zone of actors[actor].zones) {
+    if (zone.first!=='other' || front>zone.start || zone.start-front>45) continue
+    if (other.at-vehicleLength(actors[actor].kind)<zone.to && zone.from-other.at<Math.max(other.speed,4)*7) return {actor,zone,reason:zone.reason!}
+  }
+}
+
+export function startCityDrive(scenarioId:string,seed:number,traffic=true):CityDriveState {
   const route=cityRoute(scenarioId),{x,z,heading}=routePlace(route,route.start)
   return {x,z,heading,world:'city-drive',scenarioId,along:route.start,right:0,tick:0,gear:'D',speed:0,steering:0,pedal:0,brake:0,
     gaze:'forward',signal:'off',cancellationArmed:false,outcome:'driving',events:[],eventTick:null,fastTicks:0,opposingTicks:0,reservedTicks:0,
     signalSince:0,nextLight:0,committed:false,nextTurn:0,checked:{},
-    walkers:route.walkers.map((crossing,i)=>({crossing,walker:startFreeWalker(seed+i*7,walking(crossingOf(route,crossing).half).startX)}))}
+    walkers:route.walkers.map((crossing,i)=>({crossing,walker:startFreeWalker(seed+i*7,walking(crossingOf(route,crossing).half).startX)})),
+    ...(traffic && {traffic:startTraffic(route,cityTraffic(scenarioId)),closeTicks:0})}
 }
 
 /** How far the front bumper has come along the route. */
@@ -164,6 +202,30 @@ export function stepCityDrive(prev:CityDriveState,input:Input):CityDriveState {
     return {crossing,walker:step.walker}
   })
 
+  let {traffic,closeTicks}=prev
+  if (traffic) {
+    const {actors}=cityTraffic(prev.scenarioId)
+    const step=advanceTraffic(traffic,{route,traffic:cityTraffic(prev.scenarioId),tick,phase:cityPhase,second:citySecond,player:{...car,along},
+      walkers:walkers.map(({crossing,walker})=>{
+        const {at,half}=crossingOf(route,crossing)
+        return {crossing,at,started:walker.started,done:walker.x<=-half-0.8}
+      })})
+    traffic=step.actors
+    for (const {actor,reason} of step.forced) if (!events.some(e=>e.rule==='yield' && e.actor===actor)) record({tick,along,rule:'yield',actor,reason})
+    for (const [actor,other] of traffic.entries()) if (outcome==='driving' && inView(other)) {
+      const {kind}=actors[actor]
+      if (vehiclePoses(actors[actor],other.at).some(p=>rapierContact(car,p.x,p.z,kind==='car' ? 'car' : 'tramSection',p.heading))) {
+        record({tick,along,rule:kind==='car' ? 'carContact' : 'tramContact',actor})
+        outcome='collision'
+      }
+    }
+    // Braking towards a stopped queue is not driving too close.
+    const lead=cityLead({scenarioId:prev.scenarioId,along,right,speed:car.speed,traffic})
+    const close=lead?.seconds!==undefined && lead.seconds<queueTargetSeconds && !input.brake && lead.speed>2 && car.speed>lead.speed-1.5
+    closeTicks=close ? closeTicks!+1 : 0
+    if (closeTicks===HZ && !events.some(e=>e.rule==='gap')) record({tick,along,rule:'gap',actor:lead!.actor,metres:lead!.metres,seconds:lead!.seconds!})
+  }
+
   const outside=[-2.2,2.2].some(z=>[-0.9,0.9].some(x=>!onStreet(route,bodyPoint(car,x,z),along)))
   if (outcome==='driving' && outside) {
     record({tick,along,rule:'kerb'})
@@ -173,6 +235,20 @@ export function stepCityDrive(prev:CityDriveState,input:Input):CityDriveState {
     outcome='off-route'
   } else if (outcome==='driving' && along>=route.finish && Math.cos(car.heading-place.heading)>0.9) outcome='finished'
 
+  // Wait for the cars to separate before grading the closest moment. A collision cancels it.
+  if (traffic) traffic=traffic.map((other,actor)=>{
+    const spec=cityTraffic(prev.scenarioId).actors[actor]
+    if (spec.kind==='tram' || !inView(other)) return other
+    const {pass,...rest}=other,[pose]=vehiclePoses(spec,other.at)
+    const next=trackClosePass(pass,car,pose,'car',lane.name,tick,outcome!=='driving',other.speed)
+    if (next.completed) {
+      const {tick:closest,closePass,position}=next.completed
+      events=[...events,{tick:closest,along:placeOnRoute(route,position,along).at,rule:'carNearMiss' as const,actor,closePass}].sort((a,b)=>a.tick-b.tick)
+      eventTick=events[0].tick
+    }
+    return next.active ? {...rest,pass:next.active} : rest
+  })
+
   return {...prev,...car,...lamps,tick,along,right,gaze,fastTicks,opposingTicks,reservedTicks,signalSince,nextLight,crossedLight,committed,nextTurn,
-    checked,walkers,events,eventTick,outcome}
+    checked,walkers,events,eventTick,outcome,...(traffic && {traffic,closeTicks})}
 }
